@@ -41,4 +41,5 @@
 - Angular checks: `npm test`, `npm run type-check`, `npm run lint`, `npm run build`.
 - Backend checks: `dotnet test` from `src/backend`; integration tests require Docker.
 - Update directly affected docs for significant changes; do not rewrite historical migrations.
-- Back up PostgreSQL before production migration; deployment requires explicit authorization.
+- While the project is in test (2026-11-28), a PR is merged as soon as its CI is green, migrations included,
+  without asking nor waiting for a backup; this changes once the app holds critical data.

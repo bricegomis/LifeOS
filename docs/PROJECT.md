@@ -63,7 +63,8 @@ Sur ordinateur, un todo, une routine du foyer ou un complément s'ouvre dans un 
 complète », Échap pour fermer) ; Ctrl K (ou la loupe, aussi sur téléphone) ouvre une palette pour aller à une page, trouver
 un todo, une routine, une recette, un aliment, un livre ou un complément, ou créer un todo. Seul le
 contenu de la page défile. Tout ce qui se coche (accueil, pages du jour de Tâches, Sport et Santé, listes de
-todos, routines et compléments) a la même ligne : case, point de couleur du module ou photo, détails, action ; un défi se remplit
+todos, routines et compléments) a la même ligne : case, point de couleur du module ou photo, détails, action ; sur téléphone, glisser la ligne vers la
+droite la coche ; un défi se remplit
 par « +n » (dernière série du jour) ou « ⋯ ». Une coche s'affiche aussitôt, les chargements montrent des emplacements gris, et l'interface tutoie. Tous les écrans (Alimentation, Sport, Tâches, Santé, Paramètres, connexion) utilisent
 Angular Material 3 avec le thème LifeOS et les icônes Material Symbols
 ([ADR 0016](architecture/decisions/0016-angular-material-ui-kit.md)) : chaque liste commence

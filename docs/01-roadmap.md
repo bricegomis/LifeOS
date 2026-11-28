@@ -40,9 +40,11 @@ Vision : [00-vision.md](00-vision.md).
 
 - Le travail arrive par petites PR sur `main`, jamais par un envoi direct. La CI
   (tests backend, contrôles Angular, garmin-sync) tourne sur chaque PR.
-- Chaque fusion dans `main` publie les images et vaut déploiement : elle se fait avec
-  l'accord explicite de l'utilisateur, qui sauvegarde la base et les volumes avant
-  quand une migration arrive.
+- Chaque fusion dans `main` publie les images et vaut déploiement. Tant que le projet est en
+  test (décision du 2026-11-28, une perte de données est acceptable), une PR est fusionnée dès
+  que sa CI est verte, migrations comprises, sans attendre d'accord ni de sauvegarde. Quand
+  l'appli contiendra des données critiques, la fusion redemandera l'accord de l'utilisateur,
+  qui sauvegardera la base et les volumes avant une migration.
 - Pas de version d'intégration pour l'instant : un seul utilisateur, peu de données. Une
   seconde pile, avec sa propre base, sera remise en place quand l'appli contiendra des
   données critiques.
