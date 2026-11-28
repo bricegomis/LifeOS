@@ -1,6 +1,7 @@
 # ADR 0021 — Accueil « Aujourd'hui » : ce qu'il reste à cocher dans la journée
 
-Statut : accepté, 2026-11-26. Premier point de « En attendant le semainier » dans la
+Statut : accepté, 2026-11-26 ; rangement par moment de la journée depuis le 2026-11-28
+([ADR 0023](0023-navigation-and-day.md)). Premier point de « En attendant le semainier » dans la
 [roadmap](../../01-roadmap.md). Maquette validée le 2026-11-26 (canevas des maquettes,
 « Aujourd'hui — ordinateur » et « Aujourd'hui — smartphone ») ; livré en code le même jour.
 Applique l'[ADR 0009](0009-modular-monolith-and-planning-core.md) (l'accueil lit les modules
@@ -18,16 +19,17 @@ aujourd'hui » de l'app iPhone.
 La page **Aujourd'hui** (`/today`, l'accueil) montre d'abord **ce qu'il reste à faire**, puis
 la nuit et l'énergie.
 
-### À faire, dans cet ordre
+### À faire, par moment de la journée (ADR 0023)
 
 1. **En retard** : todos ouverts dont l'échéance est passée et routines du foyer dont
    l'échéance ouverte est passée.
-2. **Tâches du jour** : todos dont l'échéance est aujourd'hui et routines du foyer dues aujourd'hui.
-3. **Sport** : routines sportives prévues aujourd'hui et défis du jour actifs.
-4. **Compléments** : compléments actifs du jour (hors pause de cure), rangés par moment
-   (Matin, Midi, Soir, Au choix).
+2. **Matin**, **Midi**, **Dans la journée**, **Soir** : todos du jour (dans la journée), routines
+   du foyer et routines sportives prévues aujourd'hui (dans leur moment, s'il y en a un, sinon
+   dans la journée), défis du jour actifs (dans la journée), compléments actifs du jour (hors
+   pause de cure) dans leur moment (« au choix » va dans la journée).
 
-Les todos sans échéance et ceux des jours suivants restent sur la page Tâches.
+Chaque ligne porte le point de couleur de son module. Les todos sans échéance et ceux des jours
+suivants restent sur la page Tâches.
 
 ### Cocher depuis l'accueil
 
@@ -52,9 +54,10 @@ En haut : la date, « n à faire, m faits » et une barre d'avancement de la jou
 
 ### Le reste de la page
 
-Inchangé ([ADR 0019](0019-garmin-import.md)) : cette nuit (sommeil, Body Battery, HRV, FC au
-repos), séances du jour, objectifs de la semaine, pas et stress. Sur ordinateur, « À faire » à
-gauche et ces blocs à droite ; sur téléphone, l'un sous l'autre.
+La nuit tient en une ligne sous le titre (sommeil, Body Battery, HRV), qui ouvre la page Sommeil.
+Sur ordinateur, « À faire » à gauche et à droite le détail de la nuit, les séances du jour, les
+objectifs de la semaine, les pas et le stress ([ADR 0019](0019-garmin-import.md)) ; sur téléphone,
+ces blocs (sans le détail de la nuit) suivent la liste.
 
 ## Conséquences
 

@@ -53,6 +53,13 @@ export interface RoutineDialogResult { routineId: string, message: string, delet
           <p class="lo-help">Un joker couvre un jour prévu manqué sans casser la série.</p>
         </div>
         <div class="lo-field-group">
+          <span class="lo-field-label">Moment de la journée</span>
+          <mat-button-toggle-group name="moment" aria-label="Moment de la journée" [(ngModel)]="draft.moment">
+            @for (m of moments; track m.value) { <mat-button-toggle [value]="m.value">{{ m.label }}</mat-button-toggle> }
+          </mat-button-toggle-group>
+          <p class="lo-help">Range la routine dans ce moment sur l’accueil.</p>
+        </div>
+        <div class="lo-field-group">
           <span class="lo-field-label">Exercices et cibles</span>
           @for (line of draft.lines; track line.exerciseId; let index = $index) {
             @if (exerciseOf(line.exerciseId); as exercise) {
@@ -122,6 +129,7 @@ export interface RoutineDialogResult { routineId: string, message: string, delet
   `],
 })
 export class RoutineDialogComponent {
+  readonly moments = [{ value: '', label: 'Dans la journée' }, { value: 'matin', label: 'Matin' }, { value: 'midi', label: 'Midi' }, { value: 'soir', label: 'Soir' }]
   private readonly api = inject(SportsApiService)
   private readonly ref = inject<MatDialogRef<RoutineDialogComponent, RoutineDialogResult>>(MatDialogRef)
   private readonly data = inject<RoutineDialogData>(MAT_DIALOG_DATA)

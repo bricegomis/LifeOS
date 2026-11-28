@@ -48,7 +48,7 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
             <div class="lo-list">
               @for (report of challenges(); track report.challenge.id) {
                 <app-check-row [title]="report.challenge.name" [sub]="challengeRowLine(report)" [link]="'/sports/challenges'" tone="sport"
-                  [checkable]="false" [done]="report.reachedToday" [percent]="challengePercent(report)">
+                  [checkable]="false" [indent]="false" [done]="report.reachedToday" [percent]="challengePercent(report)">
                   <span rowAction class="set-actions">
                     <button mat-flat-button type="button" class="tonal" [disabled]="pending() === report.challenge.id" (click)="add(report, quickSet(report))"
                       [attr.aria-label]="'Ajouter ' + quickSet(report) + ' à ' + report.challenge.name">+{{ quickSet(report) }}</button>

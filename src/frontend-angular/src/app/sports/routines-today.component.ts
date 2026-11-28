@@ -30,7 +30,7 @@ import type { RoutineReportDto } from './sports.models'
           <div class="lo-list">
             @for (report of planned(); track report.routine.id) {
               <app-check-row [title]="report.routine.name" [sub]="subLine(report)" [link]="['/sports/routine', report.routine.id]" tone="sport"
-                [checkable]="false" [done]="report.completedToday && !openPass(report)" [percent]="openPass(report) ? routinePercent(report) : null">
+                [checkable]="false" [indent]="false" [done]="report.completedToday && !openPass(report)" [percent]="openPass(report) ? routinePercent(report) : null">
                 <button rowAction mat-flat-button type="button" [class.tonal]="report.completedToday && !openPass(report)" [disabled]="pending() === report.routine.id"
                   (click)="go(report)" [attr.aria-label]="routineAction(report) + ' « ' + report.routine.name + ' »'"><mat-icon svgIcon="play_arrow" />{{ routineAction(report) }}</button>
               </app-check-row>

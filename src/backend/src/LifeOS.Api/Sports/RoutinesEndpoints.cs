@@ -16,12 +16,14 @@ public sealed record RoutineLineRequest(Guid ExerciseId, int Sets, int Target, d
 /// <param name="MemberProfileId">The main profile when omitted. Ignored on update.</param>
 /// <param name="Days">Days of the week, 1 (Monday) to 7 (Sunday); every day when omitted or empty.</param>
 /// <param name="Lines">Exercises in order, each once.</param>
+/// <param name="Moment">matin, midi or soir; none means « dans la journée » (ADR 0023).</param>
 public sealed record RoutineRequest(
     Guid? MemberProfileId,
     [property: Required, StringLength(100)] string Name,
     IReadOnlyList<int>? Days,
     [property: Range(0, 2)] int JokersPerWeek,
-    [property: Required] IReadOnlyList<RoutineLineRequest> Lines);
+    [property: Required] IReadOnlyList<RoutineLineRequest> Lines,
+    string? Moment = null);
 
 /// <param name="Date">Day of the pass; today when omitted.</param>
 public sealed record RoutineSessionStartRequest(DateOnly? Date);
@@ -112,6 +114,7 @@ public sealed class RoutineLibrary(LifeOSDbContext db, SportProfiles profiles, S
         var profile = await profiles.ResolveAsync(householdId, r.MemberProfileId, ct);
         var routine = Routine.Create(householdId, profile, r.Name, DayBits(r.Days), r.JokersPerWeek,
             await LinesAsync(householdId, r.Lines, ct), SportClock.Today(clock));
+        routine.SetMoment(r.Moment);
         db.Routines.Add(routine);
         await db.SaveChangesAsync(ct);
         return await ReportAsync(routine, ct);
@@ -123,6 +126,7 @@ public sealed class RoutineLibrary(LifeOSDbContext db, SportProfiles profiles, S
         var routine = await FindAsync(householdId, id, ct);
         if (routine is null) return null;
         routine.Rename(r.Name);
+        routine.SetMoment(r.Moment);
         routine.Change(DayBits(r.Days), r.JokersPerWeek, await LinesAsync(householdId, r.Lines, ct), SportClock.Today(clock));
         await db.SaveChangesAsync(ct);
         return await ReportAsync(routine, ct);

@@ -23,7 +23,7 @@ describe('today: tasks', () => {
       todo({ id: 'e', state: 'done', doneOn: today, dueOn: '2026-11-20' }),
       todo({ id: 'f', state: 'done', doneOn: '2026-11-25' }),
     ] })
-    assert.deepEqual(items.map(i => [i.id, i.section, i.done]), [['a', 'late', false], ['b', 'tasks', false], ['e', 'tasks', true]])
+    assert.deepEqual(items.map(i => [i.id, i.section, i.done]), [['a', 'late', false], ['b', 'journee', false], ['e', 'journee', true]])
     assert.equal(items[0]!.sub, 'Tâche · en retard de 2 jours · 30 min')
     assert.equal(items[1]!.sub, 'Tâche · checklist 1/2 · Chambre')
   })
@@ -36,7 +36,7 @@ describe('today: tasks', () => {
       routine({ id: 'd', nextDueOn: '2026-11-28' }),
       routine({ id: 'e', state: 'paused', nextDueOn: null }),
     ] })
-    assert.deepEqual(items.map(i => [i.id, i.section, i.done]), [['a', 'late', false], ['b', 'tasks', false], ['c', 'tasks', true]])
+    assert.deepEqual(items.map(i => [i.id, i.section, i.done]), [['a', 'late', false], ['b', 'journee', false], ['c', 'journee', true]])
     assert.equal(items[0]!.sub, 'Routine du foyer · prévue hier · série 3')
   })
 })
@@ -77,7 +77,7 @@ describe('today: supplements and sections', () => {
     id: 's', name: 'Zinc', dose: 1, unit: 'gelule', moment: 'soir', isStopped: false, status: { active: true }, takenToday: false, ...over,
   })
 
-  it('keeps active supplements and groups the open ones by moment', () => {
+  it('keeps active supplements and puts the open ones in their moment of the day', () => {
     const items = supplementItems([
       supplement({ id: 'z' }),
       supplement({ id: 'o', name: 'Oméga-3', dose: 2, moment: 'matin' }),
@@ -86,10 +86,9 @@ describe('today: supplements and sections', () => {
       supplement({ id: 'x', isStopped: true }),
     ])
     assert.deepEqual(items.map(i => i.id), ['z', 'o', 'd'])
-    assert.equal(items[1]!.sub, '2 gélules')
-    const sections = openSections(items)
-    assert.deepEqual(sections.map(s => s.key), ['supplements'])
-    assert.deepEqual(sections[0]!.groups.map(g => [g.label, g.items.map(i => i.id)]), [['Matin', ['o']], ['Soir', ['z']]])
+    assert.equal(items[1]!.sub, 'Complément · 2 gélules')
+    const sections = openSections([...items, ...supplementItems([supplement({ id: 'c', moment: 'choix' })])])
+    assert.deepEqual(sections.map(s => [s.key, s.groups[0]!.items.map(i => i.id)]), [['matin', ['o']], ['journee', ['c']], ['soir', ['z']]])
     assert.deepEqual(doneItems(items).map(i => i.id), ['d'])
   })
 
@@ -98,7 +97,7 @@ describe('today: supplements and sections', () => {
       ...supplementItems([supplement({})]),
       ...taskItems({ today, todos: [todo({ id: 'l', dueOn: '2026-11-20' }), todo({ id: 'k', state: 'done', doneOn: today })], routines: [] }),
     ]
-    assert.deepEqual(openSections(items).map(s => s.key), ['late', 'supplements'])
+    assert.deepEqual(openSections(items).map(s => s.key), ['late', 'soir'])
     assert.deepEqual(daySummary(items), { open: 2, done: 1, percent: 33, text: '2 à faire, 1 fait' })
     assert.equal(daySummary([]).text, 'rien de prévu')
   })
@@ -120,5 +119,18 @@ describe('today: supplements and sections', () => {
     assert.equal(quickSetAmount({ steps: [5, 10] }), 5)
     assert.equal(quickSetAmount({ steps: [10, 20, 25], lastQuantity: 15 }), 15)
     assert.equal(quickSetAmount({}), 1)
+  })
+
+  it('puts routines in their moment, the others in « Dans la journée »', () => {
+    const tasks = taskItems({ today, todos: [], routines: [
+      { id: 'm', title: 'Plantes', state: 'active', nextDueOn: today, isLate: false, streak: 0, doneToday: false, moment: 'matin' },
+      { id: 'n', title: 'Draps', state: 'active', nextDueOn: today, isLate: false, streak: 0, doneToday: false, moment: null },
+      { id: 'l', title: 'Poubelles', state: 'active', nextDueOn: '2026-11-20', isLate: true, streak: 0, doneToday: false, moment: 'soir' },
+    ] })
+    const sport = sportRoutineItems([
+      { routine: { id: 'r', name: 'Étirements', lines: [1], moment: 'soir' }, plannedToday: true, completedToday: false, streak: 0, todaySessions: [] },
+    ])
+    assert.deepEqual(openSections([...tasks, ...sport]).map(s => [s.key, s.groups[0]!.items.map(i => i.id)]),
+      [['late', ['l']], ['matin', ['m']], ['journee', ['n']], ['soir', ['r']]])
   })
 })

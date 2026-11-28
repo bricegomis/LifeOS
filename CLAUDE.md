@@ -132,13 +132,16 @@ code, identifiers and code comments are English.
   e.g. `feat(foods): add optional food images`, `fix(reviews): ...`.
 - Work on a branch and open a PR to `main`; never push to `main` directly. Every merge
   to `main` publishes Docker images (`ghcr.io/bricegomis/lifeos-{api,web,garmin-sync}:latest`)
-  that watchtower picks up, and deploys GitHub Pages: it is a deploy, so ask before
-  merging. There is no integration environment for now (single user, little data); it
-  will come back once the app holds critical data (`docs/01-roadmap.md`).
+  that watchtower picks up, and deploys GitHub Pages: it is a deploy. While the project is
+  in test (user decision, 2026-11-28; losing data is acceptable), merge your own PR as soon as
+  its CI is green, without asking and without waiting for a backup, migrations included. There
+  is no integration environment for now (single user, little data); it will come back once the
+  app holds critical data (`docs/01-roadmap.md`), and asking before merging with it.
 - Roadmap step 1 may drop existing data (user decision, 2026-11-11): a destructive
   migration is allowed there, once the user confirms what is reset.
-- Never run migrations against a shared/production database, reset user data, or
-  touch the VPS. The user backs up PostgreSQL **and** the `lifeos_receipts`,
+- Never run migrations against a shared/production database by hand, reset user data, or
+  touch the VPS (a merged migration is applied by the API at startup). Once the app holds
+  critical data, the user backs up PostgreSQL **and** the `lifeos_receipts`,
   `lifeos_food_images`, `lifeos_sport_images`, `lifeos_task_images`, `lifeos_book_images`, `lifeos_health_files` and `lifeos_garmin_tokens` volumes, plus the
   `HEALTH_FILES_KEY` encryption key kept apart, then refreshes the containers themselves.
 - When behaviour changes, update the directly affected docs (ADR status/extension,

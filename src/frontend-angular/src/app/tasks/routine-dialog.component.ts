@@ -119,6 +119,13 @@ export interface RoutineDialogResult { detail: TaskRoutineDetailDto, message: st
           </mat-form-field>
         </div>
         <div class="lo-field-group">
+          <span class="lo-field-label">Moment de la journée</span>
+          <mat-button-toggle-group name="moment" aria-label="Moment de la journée" [(ngModel)]="draft.moment">
+            @for (m of moments; track m.value) { <mat-button-toggle [value]="m.value">{{ m.label }}</mat-button-toggle> }
+          </mat-button-toggle-group>
+          <p class="lo-help">Range la routine dans ce moment sur l’accueil.</p>
+        </div>
+        <div class="lo-field-group">
           <span class="lo-field-label">Priorité</span>
           <mat-button-toggle-group name="priority" aria-label="Priorité" [(ngModel)]="draft.priority" hideSingleSelectionIndicator="false">
             @for (p of priorities; track p.value) { <mat-button-toggle [value]="p.value">{{ p.label }}</mat-button-toggle> }
@@ -173,6 +180,7 @@ export class RoutineDialogComponent {
   private readonly ref = inject<MatDialogRef<RoutineDialogComponent, RoutineDialogResult>>(MatDialogRef)
   private readonly data = inject<RoutineDialogData>(MAT_DIALOG_DATA)
   readonly routine = this.data.routine
+  readonly moments = [{ value: '', label: 'Dans la journée' }, { value: 'matin', label: 'Matin' }, { value: 'midi', label: 'Midi' }, { value: 'soir', label: 'Soir' }]
   readonly priorities = PRIORITIES
   readonly weekdays = WEEKDAY_CHIPS
   readonly busy = signal(false)

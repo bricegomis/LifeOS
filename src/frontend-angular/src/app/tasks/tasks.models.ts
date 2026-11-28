@@ -90,6 +90,7 @@ export interface TaskRoutineDto {
   doneToday: boolean
   hasImage: boolean
   updatedAt: string
+  moment: TaskMoment | null
 }
 
 export interface RoutinePassDto { id: string, kind: 'done' | 'skipped', day: string, dueOn: string, onTime: boolean, note: string | null }
@@ -113,7 +114,11 @@ export interface TaskRoutineRequest {
   tags: string[]
   recurrence: RecurrenceRequest
   startOn: string | null
+  /** Moment of the day it is usually done (ADR 0023); null for « dans la journée ». */
+  moment: TaskMoment | null
 }
+
+export type TaskMoment = 'matin' | 'midi' | 'soir'
 
 /** Open todos due within a week (late ones included), undated open todos and those done today; routines due within a week or done today. */
 export interface TaskTodayDto { today: string, todos: TodoDto[], routines: TaskRoutineDto[] }

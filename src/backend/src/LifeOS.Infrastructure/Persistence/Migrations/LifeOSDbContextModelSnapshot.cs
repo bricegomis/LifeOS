@@ -2005,6 +2005,10 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("MemberProfileId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("Moment")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -2019,7 +2023,10 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("MemberProfileId", "HouseholdId");
 
-                    b.ToTable("routines", "sports");
+                    b.ToTable("routines", "sports", t =>
+                        {
+                            t.HasCheckConstraint("ck_routine_moment", "\"Moment\" IS NULL OR \"Moment\" IN ('matin', 'midi', 'soir')");
+                        });
                 });
 
             modelBuilder.Entity("LifeOS.Domain.Sports.RoutineSession", b =>
@@ -2403,6 +2410,10 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("MemberProfileId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("Moment")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
                     b.Property<string>("Notes")
                         .HasMaxLength(4000)
                         .HasColumnType("character varying(4000)");
@@ -2493,6 +2504,8 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("ck_task_routine_image", "(\"ImagePath\" IS NULL) = (\"ImageContentType\" IS NULL)");
 
                             t.HasCheckConstraint("ck_task_routine_kind", "\"RecurrenceKind\" IN ('fixed', 'delay')");
+
+                            t.HasCheckConstraint("ck_task_routine_moment", "\"Moment\" IS NULL OR \"Moment\" IN ('matin', 'midi', 'soir')");
 
                             t.HasCheckConstraint("ck_task_routine_month_day", "\"RecurrenceMonthDay\" >= 1 AND \"RecurrenceMonthDay\" <= 31");
 

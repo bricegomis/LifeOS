@@ -30,6 +30,7 @@ public sealed record RecurrenceRequest(string Kind, string? Unit, int? Every, IR
 
 /// <param name="MemberProfileId">The main profile when omitted. Ignored on update.</param>
 /// <param name="StartOn">The first possible due day; today when omitted. Fixed dates are counted from it.</param>
+/// <param name="Moment">matin, midi or soir; none means « dans la journée » (ADR 0023).</param>
 public sealed record TaskRoutineRequest(
     Guid? MemberProfileId,
     [property: Required, StringLength(Todo.MaxTitleLength)] string Title,
@@ -38,7 +39,8 @@ public sealed record TaskRoutineRequest(
     string? Priority,
     IReadOnlyList<string>? Tags,
     [property: Required] RecurrenceRequest Recurrence,
-    DateOnly? StartOn);
+    DateOnly? StartOn,
+    string? Moment = null);
 
 /// <param name="Day">Day it was done; today when omitted, never in the future nor before the last pass.</param>
 public sealed record RoutineDoneRequest(DateOnly? Day, [property: StringLength(TaskRoutine.MaxNoteLength)] string? Note);
@@ -155,14 +157,18 @@ public sealed class TaskRoutineLibrary(LifeOSDbContext db, TaskImageStorage imag
         var profile = await profiles.ResolveAsync(householdId, r.MemberProfileId, ct);
         var routine = TaskRoutine.Create(householdId, profile, r.Title, r.Notes, r.DurationMinutes, r.Priority, r.Tags,
             r.Recurrence.ToRecurrence(), r.StartOn ?? Today, clock.GetUtcNow());
+        routine.SetMoment(r.Moment, clock.GetUtcNow());
         db.TaskRoutines.Add(routine);
         await db.SaveChangesAsync(ct);
         return TaskRoutineDetailDto.From(routine, Today);
     }
 
     public Task<TaskRoutineDetailDto?> UpdateAsync(Guid householdId, Guid id, TaskRoutineRequest r, CancellationToken ct) =>
-        ChangeAsync(householdId, id, routine => routine.Update(r.Title, r.Notes, r.DurationMinutes, r.Priority, r.Tags,
-            r.Recurrence.ToRecurrence(), r.StartOn ?? routine.StartOn, clock.GetUtcNow()), ct);
+        ChangeAsync(householdId, id, routine =>
+        {
+            routine.Update(r.Title, r.Notes, r.DurationMinutes, r.Priority, r.Tags, r.Recurrence.ToRecurrence(), r.StartOn ?? routine.StartOn, clock.GetUtcNow());
+            routine.SetMoment(r.Moment, clock.GetUtcNow());
+        }, ct);
 
     public Task<TaskRoutineDetailDto?> CompleteAsync(Guid householdId, Guid id, DateOnly? day, string? note, CancellationToken ct) =>
         ChangeAsync(householdId, id, routine => routine.Complete(day ?? Today, note, Today, clock.GetUtcNow()), ct);

@@ -65,16 +65,17 @@ public sealed record RecurrenceDto(string Kind, string Unit, int Every, IReadOnl
 /// <param name="State">active, paused or stopped.</param>
 /// <param name="NextDueOn">The open due day; none while paused or stopped.</param>
 /// <param name="Streak">Due days done on time in a row; a late or skipped one resets it.</param>
+/// <param name="Moment">matin, midi or soir; null for « dans la journée ».</param>
 public sealed record TaskRoutineDto(Guid Id, Guid MemberProfileId, string Title, string? Notes, int? DurationMinutes, string Priority,
     IReadOnlyList<string> Tags, RecurrenceDto Recurrence, DateOnly StartOn, string State, DateOnly? NextDueOn, bool IsLate,
-    int Streak, int Record, DateOnly? LastDoneOn, bool DoneToday, bool HasImage, DateTimeOffset UpdatedAt)
+    int Streak, int Record, DateOnly? LastDoneOn, bool DoneToday, bool HasImage, DateTimeOffset UpdatedAt, string? Moment)
 {
     public static TaskRoutineDto From(TaskRoutine r, DateOnly today)
     {
         var status = RoutineSchedule.Compute(r, today);
         return new(r.Id, r.MemberProfileId, r.Title, r.Notes, r.DurationMinutes, r.Priority, r.Tags, RecurrenceDto.From(r.Recurrence),
             r.StartOn, r.State, status.NextDueOn, status.IsLate, status.Streak, status.Record, status.LastDoneOn, status.DoneToday,
-            r.HasImage, r.UpdatedAt);
+            r.HasImage, r.UpdatedAt, r.Moment);
     }
 }
 

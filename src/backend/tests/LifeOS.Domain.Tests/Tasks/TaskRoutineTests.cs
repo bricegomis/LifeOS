@@ -147,4 +147,16 @@ public sealed class TaskRoutineTests
         paused.Pause(Now);
         Assert.Empty(RoutineSchedule.DueDays(paused, Sunday, new DateOnly(2026, 12, 31)));
     }
+
+    [Fact]
+    public void A_routine_may_have_a_moment_of_the_day()
+    {
+        var routine = Create(Recurrence.FixedDays(7), Sunday);
+        Assert.Null(routine.Moment);
+        routine.SetMoment(" soir ", Now);
+        Assert.Equal("soir", routine.Moment);
+        routine.SetMoment("", Now);
+        Assert.Null(routine.Moment);
+        Assert.Throws<ArgumentException>(() => routine.SetMoment("nuit", Now));
+    }
 }

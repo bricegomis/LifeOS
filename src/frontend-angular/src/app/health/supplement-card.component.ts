@@ -15,7 +15,7 @@ import type { SupplementDto } from './health.models'
   host: { class: 'lo-row-host' },
   template: `
     @let s = supplement();
-    <app-check-row [hasLead]="s.hasImage" [title]="s.name" [sub]="meta()" [done]="tick() && s.takenToday" [checkable]="tick()" [busy]="busy()"
+    <app-check-row [hasLead]="s.hasImage" [title]="s.name" [sub]="meta()" [done]="tick() && s.takenToday" [checkable]="tick()" [indent]="false" [busy]="busy()"
       [link]="['/health/supplement', s.id]" [panel]="'supplement/' + s.id" tone="health" [checkLabel]="'Marquer « ' + s.name + ' » comme pris aujourd’hui'" (check)="taken.emit(s)">
       @if (s.hasImage) { <app-health-image rowLead [path]="'/health/supplements/' + s.id + '/image'" [name]="s.name" [version]="s.updatedAt" [size]="36" /> }
       @if (s.isStopped || !s.status.active || s.streak > 1) {
