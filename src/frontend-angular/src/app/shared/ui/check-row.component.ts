@@ -26,7 +26,7 @@ export type CheckRowTone = 'tasks' | 'home' | 'sport' | 'health' | 'food'
         <mat-icon [svgIcon]="done() ? 'check_circle' : 'radio_button_unchecked'" />
       </button>
     } @else {
-      <span class="check-space" aria-hidden="true"></span>
+      <span class="check-space" [class.is-flush]="!indent()" aria-hidden="true"></span>
     }
     <a class="main" [routerLink]="link()" (click)="open($event)">
       <span class="lead">@if (!hasLead()) { <span class="dot" [attr.data-tone]="tone()"></span> }<ng-content select="[rowLead]" /></span>
@@ -43,7 +43,8 @@ export type CheckRowTone = 'tasks' | 'home' | 'sport' | 'health' | 'food'
     :host { min-height: 56px; gap: 0; padding-right: 8px; }
     .check { flex: 0 0 auto; margin-left: 4px; color: var(--mat-sys-on-surface-variant); }
     .check.is-on { color: var(--mat-sys-primary); }
-    .check-space { flex: 0 0 12px; }
+    .check-space { flex: 0 0 44px; }
+    .check-space.is-flush { flex-basis: 12px; }
     .main { display: flex; min-width: 0; flex: 1 1 auto; align-items: center; gap: 12px; padding: 8px 8px 8px 4px; color: inherit; text-decoration: none; }
     .main:focus-visible { outline: 3px solid var(--mat-sys-primary); outline-offset: -3px; border-radius: 8px; }
     .lead { display: flex; flex: 0 0 auto; align-items: center; justify-content: center; min-width: 10px; }
@@ -72,6 +73,8 @@ export class CheckRowComponent {
   readonly done = input(false)
   /** Without a check (a sport routine is started, a challenge gets a set), the row keeps its alignment. */
   readonly checkable = input(true)
+  /** Without a check, keep the check's room so the row lines up with checkable ones; false in a list without checks. */
+  readonly indent = input(true)
   readonly checkLabel = input('')
   readonly uncheckLabel = input('')
   readonly busy = input(false)

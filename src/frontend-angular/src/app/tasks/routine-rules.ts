@@ -1,5 +1,5 @@
 import { durationLabel, dayLabel } from './task-format.ts'
-import type { RecurrenceDto, RecurrenceKind, RecurrenceUnit, TaskRoutineDto, TaskRoutineRequest, TodoPriority } from './tasks.models.ts'
+import type { RecurrenceDto, RecurrenceKind, RecurrenceUnit, TaskMoment, TaskRoutineDto, TaskRoutineRequest, TodoPriority } from './tasks.models.ts'
 
 const WEEKDAYS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche']
 export const WEEKDAY_CHIPS = ['Lun.', 'Mar.', 'Mer.', 'Jeu.', 'Ven.', 'Sam.', 'Dim.']
@@ -47,17 +47,19 @@ export interface RoutineDraft {
   monthDay: number | string
   delayDays: number | string
   startOn: string
+  /** '' for « dans la journée ». */
+  moment: '' | TaskMoment
 }
 
 export function routineDraftOf(routine: TaskRoutineDto | null, today: string): RoutineDraft {
   if (!routine) {
-    return { title: '', notes: '', durationMinutes: null, priority: 'normal', tags: [], kind: 'fixed', unit: 'week', every: 1, days: [1], monthDay: 1, delayDays: 7, startOn: today }
+    return { title: '', notes: '', durationMinutes: null, priority: 'normal', tags: [], kind: 'fixed', unit: 'week', every: 1, days: [1], monthDay: 1, delayDays: 7, startOn: today, moment: '' }
   }
   const r = routine.recurrence
   return {
     title: routine.title, notes: routine.notes ?? '', durationMinutes: routine.durationMinutes, priority: routine.priority, tags: [...routine.tags],
     kind: r.kind, unit: r.unit, every: r.every, days: r.kind === 'fixed' && r.unit === 'week' ? [...r.days] : [1],
-    monthDay: r.monthDay, delayDays: r.delayDays, startOn: routine.startOn,
+    monthDay: r.monthDay, delayDays: r.delayDays, startOn: routine.startOn, moment: routine.moment ?? '',
   }
 }
 
@@ -93,6 +95,6 @@ export function routineRequest(draft: RoutineDraft): TaskRoutineRequest | string
   }
   return {
     title, notes: draft.notes.trim() || null, durationMinutes: duration, priority: draft.priority, tags: draft.tags,
-    recurrence, startOn: draft.startOn,
+    recurrence, startOn: draft.startOn, moment: draft.moment || null,
   }
 }

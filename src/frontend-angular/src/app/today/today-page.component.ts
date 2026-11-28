@@ -11,7 +11,7 @@ import { apiErrorMessage, LifeosApiService } from '@/app/core/api/lifeos-api.ser
 import { HANDSET_QUERY } from '@/app/shared/ui/breakpoints'
 import { QuickCaptureComponent, type QuickCaptureResult } from './quick-capture.component'
 import { TodayAgendaComponent } from './today-agenda.component'
-import { hrvText, sleepText, stepsText, type TodayNight } from './today-rules'
+import { hrvText, nightLine, sleepText, stepsText, type TodayNight } from './today-rules'
 
 interface TodayWellness extends TodayNight { date: string }
 interface TodaySession { id: string, sportLabel: string, startedAt: string, endedAt: string, durationMinutes: number, distanceKm: number | null, source: string, garminName: string | null }
@@ -30,7 +30,8 @@ interface TodayGarmin { state: string, stateLabel: string, waitsForCode: boolean
   imports: [MatButtonModule, MatIconModule, RouterLink, TodayAgendaComponent],
   template: `
     <div class="lo-page is-wide">
-      <header class="lo-page-head"><h1 class="lo-bar-title">Aujourd’hui</h1>
+      <header class="lo-page-head"><div class="lo-page-title"><h1 class="lo-bar-title">Aujourd’hui</h1>
+        @if (nightLine()) { <p class="lo-intro"><a class="night" routerLink="/health/sleep">{{ nightLine() }}</a></p> }</div>
         <button mat-stroked-button type="button" class="lo-desktop-only" (click)="capture()"><mat-icon svgIcon="add" />Noter…</button></header>
       @if (error()) { <p class="lo-error" role="alert">{{ error() }}</p> }
       @if (garminWarning(); as warning) {
@@ -40,7 +41,7 @@ interface TodayGarmin { state: string, stateLabel: string, waitsForCode: boolean
       <div class="columns">
       <app-today-agenda #agenda class="todo-column" />
       <div class="well-column">
-      <section class="lo-section" aria-labelledby="today-night">
+      <section class="lo-section lo-desktop-only" aria-labelledby="today-night">
         <div class="lo-section-head"><h2 id="today-night">Cette nuit</h2><a mat-button routerLink="/health/sleep"><mat-icon svgIcon="bedtime" />Sommeil</a></div>
         <div class="lo-stats">
           <div class="lo-stat"><div class="lo-stat-label">Sommeil</div><div class="lo-stat-value">{{ sleep().value }}</div><div class="lo-help">{{ sleep().sub }}</div></div>
@@ -98,6 +99,7 @@ interface TodayGarmin { state: string, stateLabel: string, waitsForCode: boolean
     </div>
   `,
   styles: [`
+    .night { color: inherit; }
     /* Phone: the quick capture stays at the bottom of the page, above the tab bar (ADR 0023). */
     .capture-bar {
       position: sticky; bottom: 8px; z-index: 2; display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 14px;
@@ -138,6 +140,7 @@ export class TodayPageComponent implements OnInit {
   readonly sleep = computed(() => sleepText(this.night()))
   readonly hrv = computed(() => hrvText(this.night()))
   readonly steps = computed(() => stepsText(this.night()?.steps ?? null))
+  readonly nightLine = computed(() => nightLine(this.night()))
   readonly garminWarning = computed(() => {
     const g = this.garmin()
     if (!g || g.state === 'ok' || g.state === 'never') return ''

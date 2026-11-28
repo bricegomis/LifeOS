@@ -17,6 +17,14 @@ public sealed class TaskRoutine : Entity
         ["stopped"] = "Arrêtée",
     };
 
+    /// <summary>Moment of the day it is usually done (ADR 0023); none means « dans la journée ».</summary>
+    public static readonly IReadOnlyDictionary<string, string> Moments = new Dictionary<string, string>
+    {
+        ["matin"] = "Matin",
+        ["midi"] = "Midi",
+        ["soir"] = "Soir",
+    };
+
     public const int MaxNoteLength = 500;
 
     private readonly List<RoutinePass> _passes = [];
@@ -34,6 +42,8 @@ public sealed class TaskRoutine : Entity
     /// <summary>The day it last resumed after a pause: no due day before it, so a pause never makes it late.</summary>
     public DateOnly? ResumedOn { get; private set; }
     public string State { get; private set; } = "active";
+    /// <summary>matin, midi or soir; null when it has no moment of its own.</summary>
+    public string? Moment { get; private set; }
     public string? ImagePath { get; private set; }
     public string? ImageContentType { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
@@ -73,6 +83,15 @@ public sealed class TaskRoutine : Entity
         Tags = Todo.CleanTags(tags);
         Recurrence = recurrence ?? throw new ArgumentException("Récurrence obligatoire.");
         StartOn = startOn;
+        UpdatedAt = now;
+    }
+
+    /// <summary>Sets the moment of the day it is usually done; empty clears it.</summary>
+    public void SetMoment(string? moment, DateTimeOffset now)
+    {
+        var code = string.IsNullOrWhiteSpace(moment) ? null : moment.Trim();
+        if (code is not null && !Moments.ContainsKey(code)) throw new ArgumentException("Moment : matin, midi ou soir.");
+        Moment = code;
         UpdatedAt = now;
     }
 

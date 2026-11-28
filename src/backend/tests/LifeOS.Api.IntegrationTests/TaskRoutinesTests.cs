@@ -63,8 +63,10 @@ public sealed class TaskRoutinesTests(PostgresContainerFixture postgres)
         Assert.False(routine.Routine.IsLate);
 
         routine = await Read(await client.PutAsJsonAsync($"/api/tasks/routines/{routine.Routine.Id}", new TaskRoutineRequest(null, "Sortir les poubelles",
-            "Jaune le lundi.", 5, "high", ["maison"], new RecurrenceRequest("fixed", "month", 1, null, 31, null), null)));
-        Assert.Equal(("month", 31, "high"), (routine.Routine.Recurrence.Unit, routine.Routine.Recurrence.MonthDay, routine.Routine.Priority));
+            "Jaune le lundi.", 5, "high", ["maison"], new RecurrenceRequest("fixed", "month", 1, null, 31, null), null, "soir")));
+        Assert.Equal(("month", 31, "high", "soir"), (routine.Routine.Recurrence.Unit, routine.Routine.Recurrence.MonthDay, routine.Routine.Priority, routine.Routine.Moment));
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync($"/api/tasks/routines/{routine.Routine.Id}", new TaskRoutineRequest(null, "Sortir les poubelles",
+            null, 5, null, null, new RecurrenceRequest("fixed", "month", 1, null, 31, null), null, "nuit"))).StatusCode);
 
         routine = await Read(await client.PostAsync($"/api/tasks/routines/{routine.Routine.Id}/stop", null));
         Assert.Equal("stopped", routine.Routine.State);

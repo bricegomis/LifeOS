@@ -24,12 +24,13 @@ export interface TodayTaskRoutine {
   isLate: boolean
   streak: number
   doneToday: boolean
+  moment?: TodayMoment | null
 }
 
 export interface TodayTasks { today: string, todos: TodayTodo[], routines: TodayTaskRoutine[] }
 
 export interface TodaySportRoutine {
-  routine: { id: string, name: string, lines: unknown[] }
+  routine: { id: string, name: string, lines: unknown[], moment?: TodayMoment | null }
   plannedToday: boolean
   completedToday: boolean
   streak: number
@@ -59,7 +60,10 @@ export interface TodaySupplement {
 }
 
 export type TodayItemKind = 'todo' | 'task-routine' | 'sport-routine' | 'challenge' | 'supplement'
-export type TodaySectionKey = 'late' | 'tasks' | 'sport' | 'supplements'
+/** Moment of a routine (ADR 0023); none means « dans la journée ». */
+export type TodayMoment = 'matin' | 'midi' | 'soir'
+/** The home is grouped by moment of the day (ADR 0023): late first, then morning, noon, the rest of the day, evening. */
+export type TodaySectionKey = 'late' | 'matin' | 'midi' | 'journee' | 'soir'
 
 export interface TodayItem {
   key: string
@@ -124,7 +128,7 @@ export function taskItems(tasks: TodayTasks): TodayItem[] {
       todo.checklist.length ? `checklist ${checked}/${todo.checklist.length}` : '',
       todo.projectTitle ?? '',
     ])
-    return [{ key: `todo-${todo.id}`, kind: 'todo', id: todo.id, title: todo.title, sub, section: late ? 'late' : 'tasks', done, link: `/tasks/todo/${todo.id}` }]
+    return [{ key: `todo-${todo.id}`, kind: 'todo', id: todo.id, title: todo.title, sub, section: late ? 'late' : 'journee', done, link: `/tasks/todo/${todo.id}` }]
   })
   const routines = tasks.routines.flatMap((routine): TodayItem[] => {
     const due = routine.state === 'active' && !routine.doneToday && routine.nextDueOn !== null && routine.nextDueOn <= today
@@ -135,7 +139,7 @@ export function taskItems(tasks: TodayTasks): TodayItem[] {
       late ? (daysBetween(routine.nextDueOn!, today) === 1 ? 'prévue hier' : `prévue le ${shortDay(routine.nextDueOn!)}`) : '',
       routine.streak > 0 ? `série ${routine.streak}` : '',
     ])
-    return [{ key: `task-routine-${routine.id}`, kind: 'task-routine', id: routine.id, title: routine.title, sub, section: late ? 'late' : 'tasks', done: routine.doneToday, link: `/tasks/routine/${routine.id}` }]
+    return [{ key: `task-routine-${routine.id}`, kind: 'task-routine', id: routine.id, title: routine.title, sub, section: late ? 'late' : routine.moment ?? 'journee', done: routine.doneToday, link: `/tasks/routine/${routine.id}` }]
   })
   return [...todos, ...routines]
 }
@@ -152,7 +156,7 @@ export function sportRoutineItems(reports: TodaySportRoutine[]): TodayItem[] {
         : joined([`${exercises} exercice${exercises > 1 ? 's' : ''}`, report.streak > 0 ? `série ${report.streak} j` : ''])
     return [{
       key: `sport-routine-${report.routine.id}`, kind: 'sport-routine', id: report.routine.id, title: report.routine.name, sub,
-      section: 'sport', done: report.completedToday, link: `/sports/routine/${report.routine.id}`, inProgress: Boolean(open),
+      section: report.routine.moment ?? 'journee', done: report.completedToday, link: `/sports/routine/${report.routine.id}`, inProgress: Boolean(open),
     }]
   })
 }
@@ -176,7 +180,7 @@ export function challengeItems(reports: TodayChallenge[]): TodayItem[] {
     return {
       key: `challenge-${report.challenge.id}`, kind: 'challenge', id: report.challenge.id, title: report.challenge.name,
       sub: joined([`${total} aujourd’hui`, report.streak > 0 ? `série ${report.streak} j` : '']),
-      section: 'sport', done: report.reachedToday, link: '/sports',
+      section: 'journee', done: report.reachedToday, link: '/sports',
       percent: Math.min(100, Math.round(report.todayTotal * 100 / Math.max(1, report.todayTarget))),
       steps: challengeSteps(unit, report.todayTarget), unit,
       lastQuantity: report.todayEntries.reduce<{ quantity: number, loggedAt: string } | null>((last, e) => !last || e.loggedAt >= last.loggedAt ? e : last, null)?.quantity,
@@ -199,34 +203,27 @@ function doseText(dose: number, unit: string): string {
   return `${String(dose).replace('.', ',')} ${dose > 1 ? many : one}`
 }
 
-export const MOMENT_LABELS: Record<TodaySupplementMoment, string> = { matin: 'Matin', midi: 'Midi', soir: 'Soir', choix: 'Au choix' }
-
 export function supplementItems(supplements: TodaySupplement[]): TodayItem[] {
   return supplements.filter(s => !s.isStopped && s.status.active).map((s): TodayItem => ({
-    key: `supplement-${s.id}`, kind: 'supplement', id: s.id, title: s.name, sub: doseText(s.dose, s.unit),
-    section: 'supplements', done: s.takenToday, link: `/health/supplement/${s.id}`, moment: s.moment,
+    key: `supplement-${s.id}`, kind: 'supplement', id: s.id, title: s.name, sub: `Complément · ${doseText(s.dose, s.unit)}`,
+    section: s.moment === 'choix' ? 'journee' : s.moment, done: s.takenToday, link: `/health/supplement/${s.id}`, moment: s.moment,
   }))
 }
 
 const SECTIONS: { key: TodaySectionKey, label: string, icon: string }[] = [
   { key: 'late', label: 'En retard', icon: 'schedule' },
-  { key: 'tasks', label: 'Tâches du jour', icon: 'task_alt' },
-  { key: 'sport', label: 'Sport', icon: 'fitness_center' },
-  { key: 'supplements', label: 'Compléments', icon: 'medication' },
+  { key: 'matin', label: 'Matin', icon: 'wb_twilight' },
+  { key: 'midi', label: 'Midi', icon: 'lunch_dining' },
+  { key: 'journee', label: 'Dans la journée', icon: 'light_mode' },
+  { key: 'soir', label: 'Soir', icon: 'bedtime' },
 ]
 
-/** Open items by section, in the page's order; supplements grouped by moment. Empty sections are left out. */
+/** Open items by moment of the day, in the page's order (ADR 0023); empty moments are left out. */
 export function openSections(items: TodayItem[]): TodaySection[] {
   const open = items.filter(item => !item.done)
   return SECTIONS.flatMap((section): TodaySection[] => {
     const list = open.filter(item => item.section === section.key)
-    if (!list.length) return []
-    const groups = section.key === 'supplements'
-      ? (Object.keys(MOMENT_LABELS) as TodaySupplementMoment[])
-        .map(moment => ({ label: MOMENT_LABELS[moment], items: list.filter(item => item.moment === moment) }))
-        .filter(group => group.items.length)
-      : [{ label: null, items: list }]
-    return [{ ...section, groups, count: list.length }]
+    return list.length ? [{ ...section, groups: [{ label: null, items: list }], count: list.length }] : []
   })
 }
 

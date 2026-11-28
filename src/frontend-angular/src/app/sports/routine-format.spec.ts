@@ -21,7 +21,7 @@ function pass(finished: boolean, startedAt: string, completions: ExerciseComplet
 }
 const routine: RoutineDto = {
   id: 'r', name: 'Tendons', days: [2, 4, 6], jokersPerWeek: 1, lines: [line(wallSit, 2, 45, 10), line(bridge, 1, 12, null)],
-  startedOn: '2026-11-01',
+  startedOn: '2026-11-01', moment: null,
 }
 function report(patch: Partial<RoutineReportDto>): RoutineReportDto {
   return {
@@ -114,8 +114,9 @@ describe('routine formatting', () => {
     assert.deepEqual(draft.days, [false, true, false, true, false, true, false])
     assert.deepEqual(routineRequest(draft, [wallSit, bridge]), {
       name: 'Tendons', days: [2, 4, 6], jokersPerWeek: 1,
-      lines: [{ exerciseId: 'e1', sets: 2, target: 45, loadKg: 10 }, { exerciseId: 'e2', sets: 1, target: 12, loadKg: 0 }],
+      lines: [{ exerciseId: 'e1', sets: 2, target: 45, loadKg: 10 }, { exerciseId: 'e2', sets: 1, target: 12, loadKg: 0 }], moment: null,
     })
+    assert.equal((routineRequest({ ...draft, moment: 'soir' }, [wallSit, bridge]) as { moment: string }).moment, 'soir')
     assert.equal(routineRequest(emptyRoutineDraft(), []), 'Donne un nom à la routine.')
     assert.equal(routineRequest({ ...draft, days: Array<boolean>(7).fill(false) }, [wallSit, bridge]), 'Choisis au moins un jour.')
     assert.equal(routineRequest({ ...draft, lines: [] }, [wallSit, bridge]), 'Ajoute au moins un exercice.')

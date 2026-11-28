@@ -31,10 +31,11 @@ public sealed class SportRoutinesTests(PostgresContainerFixture postgres)
 
         // A line without a load takes the exercise's usual load.
         var created = await client.PostAsJsonAsync("/api/sport/routines", new RoutineRequest(null, "Tendons", null, 1,
-            [new RoutineLineRequest(wallSit.Id, 2, 45, null), new RoutineLineRequest(bridge.Id, 2, 12, null)]));
+            [new RoutineLineRequest(wallSit.Id, 2, 45, null), new RoutineLineRequest(bridge.Id, 2, 12, null)], "matin"));
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
         var report = await Report(created);
         var id = report.Routine.Id;
+        Assert.Equal("matin", report.Routine.Moment);
         Assert.Equal([1, 2, 3, 4, 5, 6, 7], report.Routine.Days);
         Assert.Equal(new decimal?[] { 10, null }, report.Routine.Lines.Select(line => line.LoadKg));
         Assert.All(report.Routine.Lines, line => Assert.False(line.PerSide));

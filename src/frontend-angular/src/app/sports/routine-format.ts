@@ -1,6 +1,6 @@
 import type {
   ExerciseCompletionDto, ExerciseDto, ExerciseLogRequest, ExerciseMeasure, ExerciseProgressDto, ExerciseRequest, RoutineDayDto, RoutineDto,
-  RoutineLineDto, RoutineReportDto, RoutineRequest, RoutineSessionDto,
+  RoutineLineDto, RoutineMoment, RoutineReportDto, RoutineRequest, RoutineSessionDto,
 } from './sports.models.ts'
 
 const SHORT_DAYS = ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.']
@@ -164,13 +164,14 @@ export function exerciseCharts(exercise: ExerciseDto, progress: ExerciseProgress
 }
 
 export interface RoutineLineDraft { exerciseId: string, sets: number | null, target: number | null, loadKg: number | null }
-export interface RoutineDraft { name: string, days: boolean[], jokersPerWeek: number, lines: RoutineLineDraft[] }
+/** moment: '' for « dans la journée » (ADR 0023). */
+export interface RoutineDraft { name: string, days: boolean[], jokersPerWeek: number, lines: RoutineLineDraft[], moment: '' | RoutineMoment }
 
-export function emptyRoutineDraft(): RoutineDraft { return { name: '', days: Array<boolean>(7).fill(true), jokersPerWeek: 1, lines: [] } }
+export function emptyRoutineDraft(): RoutineDraft { return { name: '', days: Array<boolean>(7).fill(true), jokersPerWeek: 1, lines: [], moment: '' } }
 export function draftFromRoutine(routine: RoutineDto): RoutineDraft {
   return {
     name: routine.name, days: DAY_LETTERS.map((_, index) => routine.days.includes(index + 1)), jokersPerWeek: routine.jokersPerWeek,
-    lines: routine.lines.map(({ exerciseId, sets, target, loadKg }) => ({ exerciseId, sets, target, loadKg })),
+    lines: routine.lines.map(({ exerciseId, sets, target, loadKg }) => ({ exerciseId, sets, target, loadKg })), moment: routine.moment ?? '',
   }
 }
 export function newLine(exercise: ExerciseDto): RoutineLineDraft {
@@ -203,7 +204,7 @@ export function routineRequest(draft: RoutineDraft, exercises: ExerciseDto[]): R
     // 0 is sent as such: bodyweight, rather than the exercise's usual load.
     lines.push({ exerciseId: exercise.id, sets, target, loadKg: load ?? 0 })
   }
-  return { name, days, jokersPerWeek: draft.jokersPerWeek, lines }
+  return { name, days, jokersPerWeek: draft.jokersPerWeek, lines, moment: draft.moment || null }
 }
 
 /** An optional load from a form field: null when empty or 0 (bodyweight), undefined when invalid. */

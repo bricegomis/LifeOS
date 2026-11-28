@@ -12,6 +12,7 @@ namespace LifeOS.Api.Sports;
 [McpServerToolType]
 public sealed class RoutineAssistantTools
 {
+    public const string MomentHelp = "Moment de la journée : matin, midi ou soir ; vide = dans la journée (accueil rangé par moment).";
     public const string MeasureHelp = "Mesure : hold (tenue, en secondes) ou reps (répétitions).";
     public const string LoadHelp = "Charge habituelle en kg, par pas de 0,5, proposée comme cible quand l'exercice est ajouté à " +
         "une routine ; vide ou 0 = au poids du corps.";
@@ -128,11 +129,12 @@ public sealed class RoutineAssistantTools
             "loadKg (charge par pas de 0,5 ; la charge habituelle de l'exercice si omis, 0 = au poids du corps).")] RoutineLineRequest[] lines,
         [Description("Jours de la semaine, 1 (lundi) à 7 (dimanche) ; tous les jours si omis.")] int[]? days = null,
         [Description("Jours prévus manqués tolérés par semaine sans casser la série (0 à 2).")] int jokersPerWeek = 0,
-        [Description(SportAssistantTools.ProfileHelp)] Guid? profileId = null, CancellationToken ct = default)
+        [Description(SportAssistantTools.ProfileHelp)] Guid? profileId = null, [Description(MomentHelp)] string? moment = null,
+        CancellationToken ct = default)
     {
         var household = await AssistantRequest.HouseholdAsync(accessor);
         return await routines.CreateAsync(household.HouseholdId,
-            AssistantRequest.Validated(new RoutineRequest(profileId, name, days, jokersPerWeek, lines)), ct);
+            AssistantRequest.Validated(new RoutineRequest(profileId, name, days, jokersPerWeek, lines, moment)), ct);
     }
 
     [McpServerTool(Name = "update_routine", Idempotent = true, Title = "Modifier une routine")]
@@ -142,10 +144,10 @@ public sealed class RoutineAssistantTools
         Guid routineId, string name,
         [Description("Liste complète des exercices dans l'ordre : exerciseId, sets, target, loadKg.")] RoutineLineRequest[] lines,
         [Description("Jours de la semaine, 1 (lundi) à 7 (dimanche) ; tous les jours si omis.")] int[]? days = null,
-        int jokersPerWeek = 0, CancellationToken ct = default)
+        int jokersPerWeek = 0, [Description(MomentHelp)] string? moment = null, CancellationToken ct = default)
     {
         var household = await AssistantRequest.HouseholdAsync(accessor);
-        var request = AssistantRequest.Validated(new RoutineRequest(null, name, days, jokersPerWeek, lines));
+        var request = AssistantRequest.Validated(new RoutineRequest(null, name, days, jokersPerWeek, lines, moment));
         return (await routines.UpdateAsync(household.HouseholdId, routineId, request, ct)).OrNotFound("Routine");
     }
 

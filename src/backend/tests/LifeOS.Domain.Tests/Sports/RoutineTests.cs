@@ -254,4 +254,16 @@ public sealed class RoutineTests
         Assert.Equal(2, empty.Weeks.Count);
         Assert.Empty(empty.Recent);
     }
+
+    [Fact]
+    public void A_routine_may_have_a_moment_of_the_day()
+    {
+        var routine = Tendons(Monday);
+        Assert.Null(routine.Moment);
+        routine.SetMoment("matin");
+        Assert.Equal("matin", routine.Moment);
+        routine.SetMoment(null);
+        Assert.Null(routine.Moment);
+        Assert.Throws<ArgumentException>(() => routine.SetMoment("choix"));
+    }
 }
