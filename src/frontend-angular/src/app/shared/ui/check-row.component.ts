@@ -1,7 +1,9 @@
-import { Component, input, output } from '@angular/core'
+import { BreakpointObserver } from '@angular/cdk/layout'
+import { Component, inject, input, output } from '@angular/core'
 import { MatButtonModule } from '@angular/material/button'
 import { MatIconModule } from '@angular/material/icon'
-import { RouterLink } from '@angular/router'
+import { Router, RouterLink } from '@angular/router'
+import { HANDSET_QUERY } from './breakpoints'
 
 /** Colour family of the dot that tells a row's module at a glance. */
 export type CheckRowTone = 'tasks' | 'home' | 'sport' | 'health' | 'food'
@@ -26,7 +28,7 @@ export type CheckRowTone = 'tasks' | 'home' | 'sport' | 'health' | 'food'
     } @else {
       <span class="check-space" aria-hidden="true"></span>
     }
-    <a class="main" [routerLink]="link()">
+    <a class="main" [routerLink]="link()" (click)="open($event)">
       <span class="lead">@if (!hasLead()) { <span class="dot" [attr.data-tone]="tone()"></span> }<ng-content select="[rowLead]" /></span>
       <span class="text">
         <span class="title">{{ title() }}</span>
@@ -79,5 +81,16 @@ export class CheckRowComponent {
   readonly hasLead = input(false)
   /** A progress bar under the details (a challenge, a goal), 0 to 100. */
   readonly percent = input<number | null>(null)
+  /** On the computer, opens the item in the side panel instead (`todo/<id>`, ADR 0023); its page stays a ctrl-click away. */
+  readonly panel = input<string | null>(null)
   readonly check = output<void>()
+  private readonly router = inject(Router)
+  private readonly breakpoints = inject(BreakpointObserver)
+
+  open(event: MouseEvent): void {
+    const panel = this.panel()
+    if (!panel || this.breakpoints.isMatched(HANDSET_QUERY) || event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0) return
+    event.preventDefault()
+    void this.router.navigate([{ outlets: { panel: panel.split('/') } }])
+  }
 }

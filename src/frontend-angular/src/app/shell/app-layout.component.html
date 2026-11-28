@@ -5,6 +5,7 @@
         <button mat-icon-button type="button" (click)="back()" aria-label="Retour"><mat-icon svgIcon="arrow_back" /></button>
       }
       <span class="top-title" [class.is-root]="!detail()">{{ title() }}</span>
+      <button mat-icon-button type="button" class="top-search" (click)="openPalette()" aria-label="Rechercher"><mat-icon svgIcon="search" /></button>
     } @else {
       <button mat-icon-button type="button" (click)="toggleMenu()" [attr.aria-expanded]="menuOpened()"
         aria-controls="main-menu" [attr.aria-label]="menuOpened() ? 'Fermer le menu' : 'Ouvrir le menu'">
@@ -17,6 +18,7 @@
   <mat-sidenav-container class="shell-body">
     <mat-sidenav id="main-menu" class="side-menu" mode="side" [opened]="menuOpened()">
       <nav class="menu" aria-label="Navigation principale">
+        <button type="button" class="menu-search" (click)="openPalette()"><mat-icon svgIcon="search" /><span>Rechercher…</span><kbd>Ctrl K</kbd></button>
         <mat-nav-list class="menu-list">
           @for (block of blocks; track block.id) {
             <button mat-list-item type="button" class="menu-group" [attr.aria-expanded]="isOpen(block.id)"
@@ -82,6 +84,16 @@
         <router-outlet />
       </main>
     </mat-sidenav-content>
+
+    <mat-sidenav class="detail-panel" position="end" mode="side" [opened]="!!panel()" (keydown.escape)="closePanel()" aria-label="Détail">
+      @if (panel(); as p) {
+        <div class="panel-bar">
+          <a mat-button [routerLink]="fullPage()"><mat-icon svgIcon="open_in_new" />Page complète</a>
+          <button mat-icon-button type="button" (click)="closePanel()" aria-label="Fermer le détail" title="Fermer (Échap)"><mat-icon svgIcon="close" /></button>
+        </div>
+        @for (key of [p]; track key) { <router-outlet name="panel" /> }
+      }
+    </mat-sidenav>
   </mat-sidenav-container>
 
   @if (handset()) {

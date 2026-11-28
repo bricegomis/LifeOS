@@ -1,6 +1,6 @@
 import { BreakpointObserver } from '@angular/cdk/layout'
 import { Location } from '@angular/common'
-import { Component, computed, DestroyRef, effect, inject, OnInit, signal, viewChild } from '@angular/core'
+import { Component, computed, DestroyRef, effect, HostListener, inject, OnInit, signal, viewChild } from '@angular/core'
 import { toSignal } from '@angular/core/rxjs-interop'
 import { MatBottomSheet } from '@angular/material/bottom-sheet'
 import { MatButtonModule } from '@angular/material/button'
@@ -15,9 +15,12 @@ import { AuthService } from '@/app/core/auth/auth.service'
 import { LifeosApiService } from '@/app/core/api/lifeos-api.service'
 import { NativeSyncService } from '@/app/core/native/native-sync.service'
 import { HANDSET_QUERY } from '@/app/shared/ui/breakpoints'
+import { MatDialog } from '@angular/material/dialog'
+import { PanelEvents } from '@/app/shared/ui/panel-events'
+import { CommandPaletteComponent } from './command-palette.component'
 import { MoreSheetComponent, type MoreSheetData, type MoreSheetResult } from './more-sheet.component'
 import {
-  fallbackBackPath, isDetailPage, NAVIGATION_BLOCKS, openBlocksAfterNavigation, pageTitle, PHONE_TABS, phoneChips, phoneTabOf, readMenuOpen,
+  fallbackBackPath, isDetailPage, NAVIGATION_BLOCKS, openBlocksAfterNavigation, pageTitle, panelFullPage, panelOf, PHONE_TABS, phoneChips, phoneTabOf, readMenuOpen,
   type PhoneTab, writeMenuOpen,
 } from './navigation'
 
@@ -50,6 +53,11 @@ export class AppLayoutComponent implements OnInit {
   /** Phone: a detail page shows a back arrow in the top bar instead of the menu button. */
   readonly detail = computed(() => this.handset() && isDetailPage(this.url()))
   readonly activeTab = computed(() => phoneTabOf(this.url()))
+  /** The computer's side panel (ADR 0023): `todo/7` while open. */
+  readonly panel = computed(() => this.handset() ? null : panelOf(this.url()))
+  readonly fullPage = computed(() => panelFullPage(this.panel() ?? ''))
+  private readonly dialog = inject(MatDialog)
+  private readonly panelEvents = inject(PanelEvents)
   /** Phone: the pages of the current domain as chips; none on a detail page. */
   readonly chips = computed(() => this.handset() ? phoneChips(this.url()) : null)
   /** Last page opened in each tab, so a tab reopens where it was left. */
@@ -72,7 +80,9 @@ export class AppLayoutComponent implements OnInit {
     })
     const subscription = this.router.events.pipe(filter(event => event instanceof NavigationEnd)).subscribe(() => {
       const samePage = pathOf(this.url()) === pathOf(this.router.url)
+      const panelClosed = panelOf(this.url()) !== null && panelOf(this.router.url) === null
       this.url.set(this.router.url)
+      if (panelClosed) this.panelEvents.notify()
       if (!samePage) {
         this.scrollAfterNavigation()
         this.openBlocks.set(openBlocksAfterNavigation(this.router.url))
@@ -104,6 +114,25 @@ export class AppLayoutComponent implements OnInit {
   }
 
   toggleMenu(): void { this.setDesktop(!this.desktopOpen()) }
+
+  /** Ctrl K (⌘ K on a Mac) anywhere opens the palette. */
+  @HostListener('document:keydown', ['$event'])
+  shortcut(event: KeyboardEvent): void {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+      event.preventDefault()
+      this.openPalette()
+    }
+  }
+
+  openPalette(): void {
+    if (this.dialog.openDialogs.some(ref => ref.componentInstance instanceof CommandPaletteComponent)) return
+    const ref = this.dialog.open<CommandPaletteComponent, unknown, string>(CommandPaletteComponent, {
+      width: 'min(560px, calc(100vw - 32px))', position: { top: '12vh' }, autoFocus: 'input', ariaLabel: 'Rechercher ou aller à',
+    })
+    ref.afterClosed().subscribe(link => { if (link) void this.router.navigateByUrl(link) })
+  }
+
+  closePanel(): void { void this.router.navigate([{ outlets: { panel: null } }]) }
 
   /**
    * A tab of the phone: another tab reopens the page left there, with its scroll position; the
@@ -168,7 +197,7 @@ export class AppLayoutComponent implements OnInit {
   }
 }
 
-/** URL without its query string: a filter change is not a new page. */
+/** URL without its query string nor the side panel: a filter change or opening the panel is not a new page. */
 function pathOf(url: string): string {
-  return url.split(/[?#]/)[0] ?? ''
+  return url.split(/[?#(]/)[0] ?? ''
 }

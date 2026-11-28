@@ -16,7 +16,7 @@ import type { TodoDto } from './tasks.models'
   template: `
     @let t = todo();
     <app-check-row [hasLead]="t.hasImage" [title]="t.title" [sub]="meta()" [late]="t.isLate && showDue()" [done]="t.state !== 'open'" [checkable]="t.state !== 'abandoned'"
-      [busy]="busy()" [link]="['/tasks/todo', t.id]" tone="tasks" [uncheckLabel]="'Rouvrir « ' + t.title + ' »'" (check)="tick.emit(t)">
+      [busy]="busy()" [link]="['/tasks/todo', t.id]" [panel]="'todo/' + t.id" tone="tasks" [uncheckLabel]="'Rouvrir « ' + t.title + ' »'" (check)="tick.emit(t)">
       @if (t.hasImage) { <app-task-image rowLead [todoId]="t.id" [hasImage]="true" [title]="t.title" [version]="t.updatedAt" [size]="36" /> }
       @if (t.priority !== 'normal' || t.tags.length) {
         <span rowTags class="lo-tags">

@@ -18,7 +18,7 @@ import type { TaskRoutineDto } from './tasks.models'
   template: `
     @let r = routine();
     <app-check-row [hasLead]="r.hasImage" [title]="r.title" [sub]="struck() ? 'Fait aujourd’hui' : meta()" [late]="r.isLate && !struck()" [done]="struck()"
-      [checkable]="canAct() || struck()" [busy]="busy() || struck()" [link]="['/tasks/routine', r.id]" tone="home"
+      [checkable]="canAct() || struck()" [busy]="busy() || struck()" [link]="['/tasks/routine', r.id]" [panel]="'routine/' + r.id" tone="home"
       [checkLabel]="'Marquer « ' + r.title + ' » comme fait aujourd’hui'" (check)="done.emit(r)">
       @if (r.hasImage) { <app-task-image rowLead kind="routines" [todoId]="r.id" [hasImage]="true" [title]="r.title" [version]="r.updatedAt" [size]="36" /> }
       @if ((r.streak > 0 && r.state !== 'stopped') || r.priority !== 'normal' || r.tags.length) {

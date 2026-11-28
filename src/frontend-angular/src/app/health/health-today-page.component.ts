@@ -1,4 +1,4 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core'
+import { Component, computed, effect, inject, OnInit, signal, untracked } from '@angular/core'
 import { MatDialog } from '@angular/material/dialog'
 import { MatSnackBar } from '@angular/material/snack-bar'
 import { MatButtonModule } from '@angular/material/button'
@@ -18,6 +18,7 @@ import { SupplementCardComponent } from './supplement-card.component'
 import { todayGroups } from './supplement-rules'
 import { appointmentWhen, inDays } from './document-rules'
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
+import { PanelEvents } from '@/app/shared/ui/panel-events'
 
 /** Home of the Health module (ADR 0018): today's supplements by moment, one tick each, and the daily check-in. */
 @Component({
@@ -89,6 +90,9 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
   `],
 })
 export class HealthTodayPageComponent implements OnInit {
+  /** Reloads when the computer's side panel closes after changing an item (ADR 0023). */
+  private readonly panelEvents = inject(PanelEvents)
+  private readonly reloadAfterPanel = effect(() => { if (this.panelEvents.changed()) untracked(() => void this.load()) })
   private readonly api = inject(HealthApiService)
   private readonly actions = inject(SupplementActionsService)
   private readonly dialog = inject(MatDialog)
