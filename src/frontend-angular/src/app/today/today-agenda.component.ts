@@ -131,6 +131,9 @@ export class TodayAgendaComponent implements OnInit {
 
   async ngOnInit(): Promise<void> { await this.load() }
 
+  /** Reloads the day after something was added from the quick capture. */
+  refresh(): Promise<void> { return this.load() }
+
   uncheckLabel(item: TodayItem): string {
     return item.kind === 'challenge' ? `Retirer la dernière série de « ${item.title} »` : `Remettre « ${item.title} » à faire`
   }

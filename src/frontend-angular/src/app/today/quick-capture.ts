@@ -1,0 +1,43 @@
+/** Quick capture of the home page (ADR 0023): a todo (title and when) or a symptom (type and intensity, now). */
+
+export type QuickWhen = 'today' | 'tomorrow' | 'weekend' | 'none'
+
+export const QUICK_WHENS: { value: QuickWhen, label: string }[] = [
+  { value: 'today', label: 'Aujourd’hui' },
+  { value: 'tomorrow', label: 'Demain' },
+  { value: 'weekend', label: 'Ce week-end' },
+  { value: 'none', label: 'Sans date' },
+]
+
+function addDays(iso: string, days: number): string {
+  const date = new Date(`${iso}T12:00:00Z`)
+  date.setUTCDate(date.getUTCDate() + days)
+  return date.toISOString().slice(0, 10)
+}
+
+/** Due day of a choice: « Ce week-end » is the coming Saturday, or today on a Saturday or a Sunday. */
+export function quickDueOn(when: QuickWhen, today: string): string | null {
+  if (when === 'none') return null
+  if (when === 'today') return today
+  if (when === 'tomorrow') return addDays(today, 1)
+  const weekday = new Date(`${today}T12:00:00Z`).getUTCDay() // 0 Sunday … 6 Saturday
+  return weekday === 0 || weekday === 6 ? today : addDays(today, 6 - weekday)
+}
+
+export interface QuickTodoRequest {
+  title: string, notes: null, dueOn: string | null, durationMinutes: null, priority: 'normal', tags: string[], projectId: null
+}
+
+/** The todo to create, or the message to show. */
+export function quickTodoRequest(title: string, when: QuickWhen, today: string): QuickTodoRequest | string {
+  const text = title.trim()
+  if (!text) return 'Écris d’abord le todo.'
+  if (text.length > 200) return 'Titre : 200 caractères au plus.'
+  return { title: text, notes: null, dueOn: quickDueOn(when, today), durationMinutes: null, priority: 'normal', tags: [], projectId: null }
+}
+
+/** « 09:41:00 »: the time of a symptom noted now, in Paris. */
+export function parisTime(now: Date): string {
+  const text = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(now)
+  return `${text}:00`
+}

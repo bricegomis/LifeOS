@@ -150,5 +150,6 @@ calculé à la lecture :
 - Aucune dépendance vers les autres modules ; le test d'architecture le vérifie.
 - Durée et priorité ne servent qu'à l'affichage et au tri jusqu'au semainier.
 - Hors périmètre : rappels et notifications (étape 6), tâches des enfants,
-  dépendances entre tâches, checklist de routine, boîte de réception et saisie
-  rapide (un todo sans échéance suffit), partage avec d'autres adultes.
+  dépendances entre tâches, checklist de routine, boîte de réception (un todo sans échéance
+  suffit), partage avec d'autres adultes. Une saisie rapide (titre et quand, depuis l'accueil)
+  crée un vrai todo depuis le 2026-11-28 ([ADR 0023](0023-navigation-and-day.md)).

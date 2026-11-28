@@ -6,6 +6,7 @@ import { MatButtonModule } from '@angular/material/button'
 import { MatDialog } from '@angular/material/dialog'
 import { MatIconModule } from '@angular/material/icon'
 import { MatSnackBar } from '@angular/material/snack-bar'
+import { ActivatedRoute, Router } from '@angular/router'
 import { firstValueFrom, map } from 'rxjs'
 import { apiErrorMessage } from '@/app/core/api/lifeos-api.service'
 import { HANDSET_QUERY } from '@/app/shared/ui/breakpoints'
@@ -107,6 +108,8 @@ export class TasksTodayPageComponent implements OnInit {
   private readonly actions = inject(TodoActionsService)
   private readonly dialog = inject(MatDialog)
   private readonly snack = inject(MatSnackBar)
+  private readonly route = inject(ActivatedRoute)
+  private readonly router = inject(Router)
   readonly handset = toSignal(inject(BreakpointObserver).observe(HANDSET_QUERY).pipe(map(state => state.matches)),
     { initialValue: globalThis.matchMedia?.(HANDSET_QUERY).matches ?? false })
   readonly page = signal<TaskTodayDto | null>(null)
@@ -125,7 +128,15 @@ export class TasksTodayPageComponent implements OnInit {
     return `${longDay(p.today)} · ${late} en retard · ${now} pour aujourd’hui`
   })
 
-  async ngOnInit(): Promise<void> { await this.load() }
+  async ngOnInit(): Promise<void> {
+    await this.load()
+    // « Détails… » of the home's quick capture (ADR 0023): the new todo window, with the title and day typed there.
+    const params = this.route.snapshot.queryParamMap
+    if (params.has('new')) {
+      void this.router.navigate([], { queryParams: {}, replaceUrl: true })
+      await this.add(params.get('new') ?? '', params.get('due'))
+    }
+  }
 
   async toggle(todo: TodoDto): Promise<void> {
     this.pending.set(todo.id)
@@ -141,8 +152,8 @@ export class TasksTodayPageComponent implements OnInit {
     await this.load()
   }
 
-  async add(): Promise<void> {
-    const data: TodoDialogData = { todo: null, dueOn: this.page()?.today, tags: await this.knownTags() }
+  async add(title = '', dueOn: string | null = null): Promise<void> {
+    const data: TodoDialogData = { todo: null, dueOn: dueOn === null ? this.page()?.today : dueOn || undefined, tags: await this.knownTags(), title }
     const result = await firstValueFrom(openEditor<TodoDialogComponent, TodoDialogData, TodoDialogResult>(this.dialog, TodoDialogComponent, data).afterClosed())
     if (!result) return
     this.snack.open(result.message, undefined, { duration: 4000 })

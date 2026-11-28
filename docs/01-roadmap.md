@@ -214,7 +214,8 @@ avancement des objectifs et des défis).
 - Routines du foyer à date fixe ou à délai après la dernière fois, avec historique
   des passages et série.
 - Projets : simple regroupement de todos avec avancement.
-- Étiquettes libres du foyer. Pas de boîte de réception ni de saisie rapide.
+- Étiquettes libres du foyer. Pas de boîte de réception ; une saisie rapide depuis l'accueil
+  crée un todo (ADR 0023, 2026-11-28).
 - Un profil sur chaque tâche ; seul l'utilisateur principal est proposé.
 - Écran principal « Aujourd'hui » : en retard, aujourd'hui, 7 prochains jours ;
   page « Toutes les tâches » avec recherche texte et filtres.
