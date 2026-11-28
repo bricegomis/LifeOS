@@ -1,0 +1,78 @@
+import { Component, inject, OnInit, signal } from '@angular/core'
+import { MatButtonModule } from '@angular/material/button'
+import { MAT_BOTTOM_SHEET_DATA, MatBottomSheetRef } from '@angular/material/bottom-sheet'
+import { MatIconModule } from '@angular/material/icon'
+import { RouterLink } from '@angular/router'
+import { firstValueFrom } from 'rxjs'
+import { LifeosApiService } from '@/app/core/api/lifeos-api.service'
+import { moreSummaries, type MoreSummaries } from './more-summaries'
+
+export interface MoreSheetData { today: string, month: string }
+export type MoreSheetResult = 'sign-out' | undefined
+
+interface MoreEntry { key: keyof MoreSummaries | 'settings', path: string, label: string, icon: string }
+
+const ENTRIES: MoreEntry[] = [
+  { key: 'health', path: '/health', label: 'Santé', icon: 'favorite' },
+  { key: 'budget', path: '/budget', label: 'Budget', icon: 'account_balance_wallet' },
+  { key: 'reading', path: '/reading', label: 'Lecture', icon: 'menu_book' },
+  { key: 'settings', path: '/settings', label: 'Paramètres', icon: 'settings' },
+]
+
+/**
+ * « Plus » sheet of the phone (ADR 0023): the domains outside the tab bar, each with what waits in it,
+ * read from the modules' own endpoints (a failed read just leaves the line empty), and sign-out.
+ */
+@Component({
+  selector: 'app-more-sheet',
+  standalone: true,
+  imports: [MatButtonModule, MatIconModule, RouterLink],
+  template: `
+    <nav class="more" aria-label="Autres domaines">
+      <div class="tiles">
+        @for (entry of entries; track entry.key) {
+          <a class="tile" [routerLink]="entry.path" (click)="ref.dismiss()">
+            <mat-icon [svgIcon]="entry.icon" />
+            <span class="text"><strong>{{ entry.label }}</strong><span class="sub">{{ sub(entry) }}</span></span>
+          </a>
+        }
+      </div>
+      <button mat-button type="button" class="sign-out" (click)="ref.dismiss('sign-out')"><mat-icon svgIcon="logout" />Déconnexion</button>
+    </nav>
+  `,
+  styles: [`
+    .more { display: flex; flex-direction: column; gap: 12px; letter-spacing: normal; padding: 8px 0 calc(8px + env(safe-area-inset-bottom)); }
+    .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .tile {
+      display: flex; min-height: 72px; flex-direction: column; gap: 6px; padding: 12px; border: 1px solid var(--mat-sys-outline-variant);
+      border-radius: 12px; background: var(--mat-sys-surface); color: var(--mat-sys-on-surface); text-decoration: none;
+    }
+    .tile mat-icon { color: var(--mat-sys-primary); }
+    .text { display: flex; flex-direction: column; gap: 2px; }
+    .sub { color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-body-small); }
+    .sign-out { align-self: flex-start; }
+  `],
+})
+export class MoreSheetComponent implements OnInit {
+  readonly ref = inject<MatBottomSheetRef<MoreSheetComponent, MoreSheetResult>>(MatBottomSheetRef)
+  private readonly data = inject<MoreSheetData>(MAT_BOTTOM_SHEET_DATA)
+  private readonly api = inject(LifeosApiService)
+  readonly entries = ENTRIES
+  readonly summaries = signal<MoreSummaries>({ health: '', budget: '', reading: '' })
+
+  sub(entry: MoreEntry): string {
+    return entry.key === 'settings' ? 'Profils, Garmin, accès' : this.summaries()[entry.key]
+  }
+
+  async ngOnInit(): Promise<void> {
+    const read = async <T>(path: string, params: Record<string, string | boolean>): Promise<T | null> => {
+      try { return await firstValueFrom(this.api.get<T>(path, params)) } catch { return null }
+    }
+    const [supplements, operations, books] = await Promise.all([
+      read<{ supplements: { isStopped: boolean, status: { active: boolean }, takenToday: boolean }[] }>('/health/supplements', { includeStopped: false }),
+      read<{ unclassifiedCount: number }>('/budget/operations', { month: this.data.month, filter: 'unclassified' }),
+      read<unknown[]>('/reading/books', { state: 'reading' }),
+    ])
+    this.summaries.set(moreSummaries(supplements?.supplements ?? null, operations?.unclassifiedCount ?? null, books?.length ?? null))
+  }
+}

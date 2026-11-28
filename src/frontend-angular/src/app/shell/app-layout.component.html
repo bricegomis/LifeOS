@@ -1,19 +1,21 @@
-<div class="shell">
+<div class="shell" [class.has-tabs]="handset()">
   <mat-toolbar class="top-bar">
-    @if (detail()) {
-      <button mat-icon-button type="button" (click)="back()" aria-label="Retour"><mat-icon svgIcon="arrow_back" /></button>
+    @if (handset()) {
+      @if (detail()) {
+        <button mat-icon-button type="button" (click)="back()" aria-label="Retour"><mat-icon svgIcon="arrow_back" /></button>
+      }
+      <span class="top-title" [class.is-root]="!detail()">{{ title() }}</span>
     } @else {
       <button mat-icon-button type="button" (click)="toggleMenu()" [attr.aria-expanded]="menuOpened()"
         aria-controls="main-menu" [attr.aria-label]="menuOpened() ? 'Fermer le menu' : 'Ouvrir le menu'">
         <mat-icon svgIcon="menu" />
       </button>
+      <span class="top-title">LifeOS</span>
     }
-    <span class="top-title">{{ handset() ? title() : 'LifeOS' }}</span>
   </mat-toolbar>
 
   <mat-sidenav-container class="shell-body">
-    <mat-sidenav id="main-menu" class="side-menu" [mode]="handset() ? 'over' : 'side'" [opened]="menuOpened()"
-      (closed)="menuClosed()">
+    <mat-sidenav id="main-menu" class="side-menu" mode="side" [opened]="menuOpened()">
       <nav class="menu" aria-label="Navigation principale">
         <mat-nav-list class="menu-list">
           @for (block of blocks; track block.id) {
@@ -59,9 +61,37 @@
     </mat-sidenav>
 
     <mat-sidenav-content class="shell-content">
+      @if (chips(); as c) {
+        <nav class="chips-bar" aria-label="Pages du domaine">
+          @for (item of c.visible; track item.path) {
+            <a class="lo-filter-chip" [routerLink]="item.path" routerLinkActive="is-on" #chip="routerLinkActive"
+              [routerLinkActiveOptions]="{ exact: item.exact ?? false }" [attr.aria-current]="chip.isActive ? 'page' : null">
+              {{ item.short ?? item.label }}
+              @if (item.receiptsBadge && pendingReceipts()) { <span class="chip-badge">{{ pendingReceipts() }}</span> }
+            </a>
+          }
+          @if (c.more.length) {
+            <button type="button" class="lo-filter-chip" [matMenuTriggerFor]="moreChips">Plus…</button>
+            <mat-menu #moreChips="matMenu">
+              @for (item of c.more; track item.path) { <a mat-menu-item [routerLink]="item.path">{{ item.label }}</a> }
+            </mat-menu>
+          }
+        </nav>
+      }
       <main class="shell-main">
         <router-outlet />
       </main>
     </mat-sidenav-content>
   </mat-sidenav-container>
+
+  @if (handset()) {
+    <nav class="tab-bar" aria-label="Navigation principale">
+      @for (tab of tabs; track tab.id) {
+        <button type="button" class="tab" [class.is-on]="activeTab() === tab.id" [attr.aria-current]="activeTab() === tab.id ? 'page' : null"
+          (click)="openTab(tab)">
+          <span class="tab-icon"><mat-icon [svgIcon]="tab.icon" /></span>{{ tab.label }}
+        </button>
+      }
+    </nav>
+  }
 </div>

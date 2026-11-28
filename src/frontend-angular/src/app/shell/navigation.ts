@@ -7,6 +7,8 @@ export interface NavigationItem {
   exact?: boolean
   /** Title of the phone's top bar when the label alone is too vague (« Aujourd'hui » of a module). */
   title?: string
+  /** Shorter label for the phone's page chips (« Sommeil » for « Sommeil et récupération »). */
+  short?: string
 }
 
 export interface NavigationBlock {
@@ -18,8 +20,8 @@ export interface NavigationBlock {
 }
 
 /**
- * Left menu, on the desktop and on the phone (ADR 0015): one block per domain that opens on its
- * pages. The phone has no tab bar any more; the same menu opens from the top bar.
+ * Left menu of the computer (ADR 0016): one block per domain that opens on its pages. The phone uses
+ * the tab bar, the « Plus » sheet and the page chips built from the same blocks (ADR 0023).
  */
 export const NAVIGATION_BLOCKS: NavigationBlock[] = [
   {
@@ -35,7 +37,7 @@ export const NAVIGATION_BLOCKS: NavigationBlock[] = [
     items: [
       { path: '/recipes', label: 'Recettes' },
       { path: '/foods', label: 'Aliments' },
-      { path: '/products', label: 'Produits et prix' },
+      { path: '/products', label: 'Produits et prix', short: 'Produits' },
       { path: '/stores', label: 'Magasins' },
       { path: '/tickets', label: 'Tickets', receiptsBadge: true },
     ],
@@ -63,7 +65,7 @@ export const NAVIGATION_BLOCKS: NavigationBlock[] = [
     icon: 'task_alt',
     items: [
       { path: '/tasks', label: 'Aujourd’hui', exact: true, title: 'Tâches' },
-      { path: '/tasks/all', label: 'Toutes les tâches' },
+      { path: '/tasks/all', label: 'Toutes les tâches', short: 'Toutes' },
       { path: '/tasks/routines', label: 'Routines' },
       { path: '/tasks/projects', label: 'Projets' },
     ],
@@ -74,7 +76,7 @@ export const NAVIGATION_BLOCKS: NavigationBlock[] = [
     icon: 'favorite',
     items: [
       { path: '/health', label: 'Aujourd’hui', exact: true, title: 'Santé' },
-      { path: '/health/sleep', label: 'Sommeil et récupération' },
+      { path: '/health/sleep', label: 'Sommeil et récupération', short: 'Sommeil' },
       { path: '/health/supplements', label: 'Compléments' },
       { path: '/health/symptoms', label: 'Symptômes' },
       { path: '/health/analyses', label: 'Analyses' },
@@ -90,7 +92,7 @@ export const NAVIGATION_BLOCKS: NavigationBlock[] = [
     items: [
       { path: '/budget', label: 'Mois', exact: true, title: 'Budget' },
       { path: '/budget/operations', label: 'Opérations' },
-      { path: '/budget/lines', label: 'Lignes prévues' },
+      { path: '/budget/lines', label: 'Lignes prévues', short: 'Lignes' },
       { path: '/budget/rules', label: 'Règles' },
       { path: '/budget/trend', label: 'Évolution' },
     ],
@@ -105,6 +107,45 @@ export const NAVIGATION_BLOCKS: NavigationBlock[] = [
     ],
   },
 ]
+
+/** A tab of the phone's bottom bar (ADR 0023); « Plus » opens a sheet instead of a page. */
+export interface PhoneTab { id: string, label: string, icon: string, path: string | null, blocks: string[] }
+
+export const PHONE_TABS: PhoneTab[] = [
+  { id: 'today', label: 'Aujourd’hui', icon: 'home', path: '/today', blocks: ['home'] },
+  { id: 'tasks', label: 'Tâches', icon: 'task_alt', path: '/tasks', blocks: ['tasks'] },
+  { id: 'sport', label: 'Sport', icon: 'fitness_center', path: '/sports', blocks: ['sport'] },
+  { id: 'food', label: 'Alimentation', icon: 'restaurant', path: '/recipes', blocks: ['food'] },
+  { id: 'more', label: 'Plus', icon: 'more_horiz', path: null, blocks: ['health', 'budget', 'leisure', 'settings'] },
+]
+
+/** Tab of a URL: the one holding its domain; Paramètres and the domains of « Plus » light up « Plus ». */
+export function phoneTabOf(url: string): string {
+  const block = pathOf(url).startsWith('/settings') ? 'settings' : currentEntry(url)?.block.id
+  return PHONE_TABS.find(tab => block && tab.blocks.includes(block))?.id ?? 'today'
+}
+
+/** Pages shown first as chips on the phone; the others go behind « Plus… ». */
+const CHIP_FIRST: Record<string, string[]> = {
+  sport: ['/sports', '/sports/sessions', '/sports/routines', '/sports/challenges', '/sports/progress'],
+  health: ['/health', '/health/supplements', '/health/symptoms', '/health/analyses', '/health/sleep'],
+}
+export const VISIBLE_CHIPS = 5
+
+/**
+ * Page chips of a domain on the phone (ADR 0023): five chips, then « Plus… » for the rest. The page
+ * shown is always among the chips; a domain of six pages or fewer shows them all.
+ */
+export function phoneChips(url: string): { visible: NavigationItem[], more: NavigationItem[] } | null {
+  const entry = currentEntry(url)
+  if (!entry || !entry.item || entry.block.items.length < 2) return null
+  const items = entry.block.items
+  if (items.length <= VISIBLE_CHIPS + 1) return { visible: items, more: [] }
+  const first = CHIP_FIRST[entry.block.id] ?? items.slice(0, VISIBLE_CHIPS).map(item => item.path)
+  const visible = first.map(path => items.find(item => item.path === path)!).filter(Boolean)
+  if (!visible.includes(entry.item)) visible[visible.length - 1] = entry.item
+  return { visible, more: items.filter(item => !visible.includes(item)) }
+}
 
 /** The menu entry of a URL: the longest matching path, so `/sports/routine/42` belongs to Sport. */
 export function currentEntry(url: string): { block: NavigationBlock, item: NavigationItem | null } | null {

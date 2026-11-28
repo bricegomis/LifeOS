@@ -70,9 +70,8 @@ pour montrer ses pages :
 Le domaine de la page affichée est ouvert à l'arrivée ; chaque item s'ouvre et se
 referme d'un appui. Paramètres et le compte restent en bas du menu.
 
-**Sur téléphone, ce même menu remplace les onglets du bas** et les sous-onglets du
-Sport : un bouton en haut de l'écran l'ouvre en panneau à gauche, et choisir une
-page le referme. La barre du haut rappelle la page affichée (« Sport · Routines »).
+Sur téléphone, la navigation est celle de l'[ADR 0023](0023-navigation-and-day.md) depuis le
+2026-11-28 : une barre d'onglets en bas et, dans le Sport, ses pages en puces en haut de page.
 
 ### Photo à la création d'un exercice
 
@@ -230,6 +229,5 @@ L'état des routines du jour gagne le nombre de passages terminés.
   devient « par passage ».
 - Les écrans de réglages du sport (`sport-settings-page`, `routine-settings`) sont
   remplacés par cinq pages et leurs fenêtres de modification.
-- La barre d'onglets du téléphone et les sous-onglets du Sport (`sport-nav`) sont
-  retirés ; le menu de gauche devient le seul moyen de naviguer, sur les deux
-  formats. `docs/PROJECT.md` (paragraphe Navigation) est mis à jour à la livraison.
+- Les anciens sous-onglets du Sport (`sport-nav`) sont retirés ; le menu de gauche sert sur
+  ordinateur, le téléphone a sa barre d'onglets et ses puces ([ADR 0023](0023-navigation-and-day.md)).

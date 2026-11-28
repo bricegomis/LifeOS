@@ -1,25 +1,31 @@
 import { BreakpointObserver } from '@angular/cdk/layout'
 import { Location } from '@angular/common'
-import { Component, computed, DestroyRef, inject, OnInit, signal, viewChild } from '@angular/core'
+import { Component, computed, DestroyRef, effect, inject, OnInit, signal, viewChild } from '@angular/core'
 import { toSignal } from '@angular/core/rxjs-interop'
+import { MatBottomSheet } from '@angular/material/bottom-sheet'
 import { MatButtonModule } from '@angular/material/button'
 import { MatIconModule } from '@angular/material/icon'
 import { MatListModule } from '@angular/material/list'
+import { MatMenuModule } from '@angular/material/menu'
 import { MatSidenavContent, MatSidenavModule } from '@angular/material/sidenav'
 import { MatToolbarModule } from '@angular/material/toolbar'
-import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router'
+import { NavigationEnd, NavigationStart, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router'
 import { filter, firstValueFrom, map } from 'rxjs'
 import { AuthService } from '@/app/core/auth/auth.service'
 import { LifeosApiService } from '@/app/core/api/lifeos-api.service'
 import { NativeSyncService } from '@/app/core/native/native-sync.service'
 import { HANDSET_QUERY } from '@/app/shared/ui/breakpoints'
-import { fallbackBackPath, isDetailPage, NAVIGATION_BLOCKS, openBlocksAfterNavigation, pageTitle, readMenuOpen, writeMenuOpen } from './navigation'
+import { MoreSheetComponent, type MoreSheetData, type MoreSheetResult } from './more-sheet.component'
+import {
+  fallbackBackPath, isDetailPage, NAVIGATION_BLOCKS, openBlocksAfterNavigation, pageTitle, PHONE_TABS, phoneChips, phoneTabOf, readMenuOpen,
+  type PhoneTab, writeMenuOpen,
+} from './navigation'
 
 
 @Component({
   selector: 'app-layout',
   standalone: true,
-  imports: [MatButtonModule, MatIconModule, MatListModule, MatSidenavModule, MatToolbarModule, RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [MatButtonModule, MatIconModule, MatListModule, MatMenuModule, MatSidenavModule, MatToolbarModule, RouterLink, RouterLinkActive, RouterOutlet],
   templateUrl: './app-layout.component.html',
   styleUrl: './app-layout.component.css',
 })
@@ -32,16 +38,25 @@ export class AppLayoutComponent implements OnInit {
   readonly blocks = NAVIGATION_BLOCKS
   readonly handset = toSignal(inject(BreakpointObserver).observe(HANDSET_QUERY).pipe(map(state => state.matches)),
     { initialValue: globalThis.matchMedia?.(HANDSET_QUERY).matches ?? false })
-  /** Desktop menu shown or hidden (remembered); the phone panel opens on demand. */
+  /** Desktop menu shown or hidden (remembered). The phone has no side menu: a tab bar and the « Plus » sheet (ADR 0023). */
   readonly desktopOpen = signal(readMenuOpen())
-  readonly phoneOpen = signal(false)
-  readonly menuOpened = computed(() => this.handset() ? this.phoneOpen() : this.desktopOpen())
+  readonly menuOpened = computed(() => !this.handset() && this.desktopOpen())
+  readonly tabs = PHONE_TABS
+  private readonly sheet = inject(MatBottomSheet)
   private readonly url = signal(this.router.url)
   /** The only scrolling area of the app; brought back to the top when the page changes. */
   private readonly content = viewChild(MatSidenavContent)
   readonly title = computed(() => pageTitle(this.url()))
   /** Phone: a detail page shows a back arrow in the top bar instead of the menu button. */
   readonly detail = computed(() => this.handset() && isDetailPage(this.url()))
+  readonly activeTab = computed(() => phoneTabOf(this.url()))
+  /** Phone: the pages of the current domain as chips; none on a detail page. */
+  readonly chips = computed(() => this.handset() ? phoneChips(this.url()) : null)
+  /** Last page opened in each tab, so a tab reopens where it was left. */
+  private readonly lastByTab = new Map<string, string>()
+  /** Scroll position of each page, given back when a tab brings it back. */
+  private readonly scrollByUrl = new Map<string, number>()
+  private restoreScroll = false
   /** Only the block of the current page is open on arrival; a block unfolded by hand stays until the next page. */
   readonly openBlocks = signal(openBlocksAfterNavigation(this.router.url))
   /** Pages opened inside the app since it started: the back arrow uses the history only when there is one. */
@@ -52,18 +67,23 @@ export class AppLayoutComponent implements OnInit {
   readonly initial = computed(() => (this.email()[0] ?? 'L').toLocaleUpperCase('fr'))
 
   constructor() {
+    const starts = this.router.events.pipe(filter(event => event instanceof NavigationStart)).subscribe(() => {
+      this.scrollByUrl.set(this.router.url, this.content()?.measureScrollOffset('top') ?? 0)
+    })
     const subscription = this.router.events.pipe(filter(event => event instanceof NavigationEnd)).subscribe(() => {
       const samePage = pathOf(this.url()) === pathOf(this.router.url)
       this.url.set(this.router.url)
       if (!samePage) {
-        this.content()?.scrollTo({ top: 0 })
+        this.scrollAfterNavigation()
         this.openBlocks.set(openBlocksAfterNavigation(this.router.url))
         this.pagesSeen++
       }
-      this.phoneOpen.set(false)
+      this.lastByTab.set(phoneTabOf(this.router.url), this.router.url)
       void this.refreshPendingReceipts()
     })
-    inject(DestroyRef).onDestroy(() => subscription.unsubscribe())
+    inject(DestroyRef).onDestroy(() => { subscription.unsubscribe(); starts.unsubscribe() })
+    // The floating + and the snack bars rise above the tab bar.
+    effect(() => document.body.classList.toggle('lo-has-tabbar', this.handset()))
   }
 
   ngOnInit(): void {
@@ -83,14 +103,34 @@ export class AppLayoutComponent implements OnInit {
     })
   }
 
-  toggleMenu(): void {
-    if (this.handset()) this.phoneOpen.set(!this.phoneOpen())
-    else this.setDesktop(!this.desktopOpen())
+  toggleMenu(): void { this.setDesktop(!this.desktopOpen()) }
+
+  /**
+   * A tab of the phone: another tab reopens the page left there, with its scroll position; the
+   * current tab goes back to its first page. « Plus » opens its sheet.
+   */
+  openTab(tab: PhoneTab): void {
+    if (!tab.path) { this.openMore(); return }
+    const current = this.activeTab() === tab.id
+    const target = current ? tab.path : this.lastByTab.get(tab.id) ?? tab.path
+    this.restoreScroll = !current
+    void this.router.navigateByUrl(target)
   }
 
-  /** The panel was closed by its backdrop or the Escape key. */
-  menuClosed(): void {
-    if (this.handset()) this.phoneOpen.set(false)
+  private openMore(): void {
+    const today = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' }).format(new Date())
+    const ref = this.sheet.open<MoreSheetComponent, MoreSheetData, MoreSheetResult>(MoreSheetComponent, {
+      data: { today, month: today.slice(0, 7) }, ariaLabel: 'Plus',
+    })
+    ref.afterDismissed().subscribe(result => { if (result === 'sign-out') void this.signOut() })
+  }
+
+  /** Top of the new page, or the position it was left at when a tab brings it back (once its data has arrived). */
+  private scrollAfterNavigation(): void {
+    const top = this.restoreScroll ? this.scrollByUrl.get(this.router.url) ?? 0 : 0
+    this.restoreScroll = false
+    this.content()?.scrollTo({ top: 0 })
+    if (top) for (const delay of [60, 400]) setTimeout(() => this.content()?.scrollTo({ top }), delay)
   }
 
   private setDesktop(open: boolean): void {

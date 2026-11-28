@@ -8,6 +8,7 @@ import ArrowForwardIcon from '@material-symbols/svg-400/rounded/arrow_forward.sv
 import ChevronRightIcon from '@material-symbols/svg-400/rounded/chevron_right.svg'
 import KeyboardArrowDownIcon from '@material-symbols/svg-400/rounded/keyboard_arrow_down.svg'
 import SettingsIcon from '@material-symbols/svg-400/rounded/settings.svg'
+import MoreHorizIcon from '@material-symbols/svg-400/rounded/more_horiz.svg'
 import LogoutIcon from '@material-symbols/svg-400/rounded/logout.svg'
 import RestaurantIcon from '@material-symbols/svg-400/rounded/restaurant.svg'
 import FitnessCenterIcon from '@material-symbols/svg-400/rounded/fitness_center.svg'
@@ -132,6 +133,7 @@ export const ICONS: Record<string, string> = {
   chevron_right: ChevronRightIcon,
   keyboard_arrow_down: KeyboardArrowDownIcon,
   settings: SettingsIcon,
+  more_horiz: MoreHorizIcon,
   logout: LogoutIcon,
   restaurant: RestaurantIcon,
   fitness_center: FitnessCenterIcon,

@@ -103,6 +103,9 @@ h1, h2, h3 { line-height: 1.2; }
 
 /* Doubled class: Material's own `.mat-mdc-fab { position: relative }` would otherwise win. */
 .lo-fab.lo-fab { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 5; }
+/* Phone tab bar (ADR 0023): the floating + and the snack bars rise above it. */
+.lo-has-tabbar .lo-fab.lo-fab { bottom: calc(88px + env(safe-area-inset-bottom)); }
+.lo-has-tabbar .mat-mdc-snack-bar-container { margin-bottom: calc(80px + env(safe-area-inset-bottom)); }
 
 .lo-fullscreen-dialog .mat-mdc-dialog-surface { border-radius: 0; }
 .lo-fullscreen-dialog .mat-mdc-dialog-content { max-height: none; flex: 1 1 auto; }
