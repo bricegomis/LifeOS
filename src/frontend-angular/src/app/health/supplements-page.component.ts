@@ -28,7 +28,7 @@ import { euro } from './supplement-rules'
         </div>
         <p class="lo-help">Coût par mois = prix × dose par jour × 30 ÷ contenu du conditionnement ; une cure qui se répète compte pour ses jours de cure.</p>
         @if (shown().length) {
-          <div class="cards">@for (s of shown(); track s.id) { <app-supplement-card [supplement]="s" /> }</div>
+          <div class="lo-list">@for (s of shown(); track s.id) { <app-supplement-card [supplement]="s" /> }</div>
         } @else {
           <p class="lo-empty">{{ l.supplements.length ? 'Aucun résultat.' : 'Aucun complément. Ajoute par exemple « Magnésium ».' }}</p>
         }
@@ -37,8 +37,6 @@ import { euro } from './supplement-rules'
   `,
   styles: [`
     .lo-stat { display: flex; flex-direction: column; }
-    .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 8px; }
-    @media (max-width: 400px) { .cards { grid-template-columns: 1fr; } }
   `],
 })
 export class SupplementsPageComponent implements OnInit {

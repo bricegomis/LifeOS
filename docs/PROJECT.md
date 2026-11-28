@@ -59,7 +59,9 @@ Navigation ([ADR 0023](architecture/decisions/0023-navigation-and-day.md)) : sur
 courante est ouvert. Sur téléphone, une barre d'onglets en bas (Aujourd'hui, Tâches, Sport, Alimentation, Plus) ; « Plus » ouvre une
 feuille avec Santé, Budget, Lecture, Paramètres et la déconnexion ; les pages d'un domaine sont des puces sous la barre du haut, qui
 donne le titre de la page et, sur une page détail, une flèche de retour. Chaque onglet rouvre la page qui y était laissée. Seul le
-contenu de la page défile. Une coche s'affiche aussitôt, les chargements montrent des emplacements gris, et l'interface tutoie. Tous les écrans (Alimentation, Sport, Tâches, Santé, Paramètres, connexion) utilisent
+contenu de la page défile. Tout ce qui se coche (accueil, pages du jour de Tâches, Sport et Santé, listes de
+todos, routines et compléments) a la même ligne : case, point de couleur du module ou photo, détails, action ; un défi se remplit
+par « +n » (dernière série du jour) ou « ⋯ ». Une coche s'affiche aussitôt, les chargements montrent des emplacements gris, et l'interface tutoie. Tous les écrans (Alimentation, Sport, Tâches, Santé, Paramètres, connexion) utilisent
 Angular Material 3 avec le thème LifeOS et les icônes Material Symbols
 ([ADR 0016](architecture/decisions/0016-angular-material-ui-kit.md)) : chaque liste commence
 par une zone de recherche et de filtres, chaque création ou modification s'ouvre dans une

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import {
-  challengeItems, daySummary, doneItems, openSections, sportRoutineItems, supplementItems, taskItems, withMarks,
+  challengeItems, daySummary, doneItems, openSections, sportRoutineItems, supplementItems, taskItems, withMarks, quickSetAmount,
   type TodayChallenge, type TodaySportRoutine, type TodaySupplement, type TodayTodo, type TodayTaskRoutine,
 } from './today-items.ts'
 
@@ -113,5 +113,12 @@ describe('today: supplements and sections', () => {
     assert.deepEqual(marked.map(item => item.done), [true, false])
     assert.deepEqual(doneItems(marked).map(item => item.id), ['a'])
     assert.equal(items[0]!.done, false)
+  })
+
+  it('offers the day’s last set again, else the middle proposed amount', () => {
+    assert.equal(quickSetAmount({ steps: [10, 20, 25] }), 20)
+    assert.equal(quickSetAmount({ steps: [5, 10] }), 5)
+    assert.equal(quickSetAmount({ steps: [10, 20, 25], lastQuantity: 15 }), 15)
+    assert.equal(quickSetAmount({}), 1)
   })
 })

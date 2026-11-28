@@ -3,7 +3,7 @@ import { describe, it } from 'node:test'
 import {
   clockTime, completionText, daysLabel, doneText, emptyLogDraft, exerciseLogRequest, logValueLabel, draftFromRoutine, emptyRoutineDraft, exerciseCharts, exerciseRequest, exerciseSummary, moveLine,
   newLine, nextDayLabel, openPass, optionalLoad, passesLine, routineAction, routineCelebration, routineChip, routineDayLevel, routinePercent,
-  routineRequest, routineSummary, setButton, setsDone, targetText,
+  routineRequest, routineRowLine, routineSummary, setButton, setsDone, targetText,
 } from './routine-format.ts'
 import type { ExerciseCompletionDto, ExerciseDto, RoutineDto, RoutineLineDto, RoutineReportDto, RoutineSessionDto } from './sports.models.ts'
 
@@ -67,6 +67,9 @@ describe('routine formatting', () => {
     assert.equal(clockTime('2026-11-17T08:12:00Z'), '9 h 12')
     assert.equal(passesLine(report({ todaySessions: [morning, pass(true, '2026-11-17T13:40:00Z'), open] })), '2 passages : 9 h 12, 14 h 40')
     assert.equal(passesLine(report({})), 'Aucun passage terminé aujourd’hui')
+    assert.equal(routineRowLine(report({})), '2 exercices · série 4 j')
+    assert.equal(routineRowLine(report({ todaySessions: [open] })), 'En cours · 1 / 2 exercices · série 4 j')
+    assert.equal(routineRowLine(done), '1 passage : 9 h 12 · série 5 j')
     assert.equal(routineCelebration(report({}), done), 'Tendons : routine faite. Série de 5 jours.')
     assert.equal(routineCelebration(done, report({ completedToday: true, passesToday: 2 })), 'Tendons : passage terminé, 2 aujourd’hui.')
     assert.equal(routineCelebration(done, done), '')

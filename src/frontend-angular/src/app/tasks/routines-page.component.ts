@@ -25,7 +25,7 @@ import { TodoActionsService } from './todo-actions.service'
           @if (group.routines.length) {
             <section class="lo-section">
               <div class="lo-section-head"><h2>{{ group.title }}</h2><span class="lo-muted">{{ group.routines.length }}</span></div>
-              <div class="cards">
+              <div class="lo-list">
                 @for (routine of group.routines; track routine.id) {
                   <app-routine-card [routine]="routine" [today]="today()" [showDue]="true" [busy]="pending() === routine.id"
                     (done)="close($event, 'done')" (skip)="close($event, 'skip')" />
@@ -41,8 +41,6 @@ import { TodoActionsService } from './todo-actions.service'
     </app-list-page>
   `,
   styles: [`
-    .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 8px; }
-    @media (max-width: 400px) { .cards { grid-template-columns: 1fr; } }
   `],
 })
 export class RoutinesPageComponent implements OnInit {

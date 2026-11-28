@@ -76,6 +76,8 @@ export interface TodayItem {
   percent?: number
   steps?: number[]
   unit?: 'reps' | 'minutes'
+  /** Challenges: quantity of the day's last set, offered again by « +n ». */
+  lastQuantity?: number
   /** Sport routines: a pass is started and not finished. */
   inProgress?: boolean
 }
@@ -177,8 +179,15 @@ export function challengeItems(reports: TodayChallenge[]): TodayItem[] {
       section: 'sport', done: report.reachedToday, link: '/sports',
       percent: Math.min(100, Math.round(report.todayTotal * 100 / Math.max(1, report.todayTarget))),
       steps: challengeSteps(unit, report.todayTarget), unit,
+      lastQuantity: report.todayEntries.reduce<{ quantity: number, loggedAt: string } | null>((last, e) => !last || e.loggedAt >= last.loggedAt ? e : last, null)?.quantity,
     }
   })
+}
+
+/** Amount of the compact « +n » button: the day's last set again, else the middle proposed amount. */
+export function quickSetAmount(item: Pick<TodayItem, 'lastQuantity' | 'steps'>): number {
+  const steps = item.steps ?? []
+  return item.lastQuantity ?? steps[Math.floor((steps.length - 1) / 2)] ?? steps[0] ?? 1
 }
 
 const UNITS: Record<string, [string, string]> = {

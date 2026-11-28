@@ -68,7 +68,7 @@ const ROUTINE_STATE: Record<TodoStateFilter, RoutineStateFilter | null> = { open
       @if (loaded()) {
         <p class="lo-muted" role="status">{{ items().length }} résultat{{ items().length > 1 ? 's' : '' }}</p>
         @if (items().length) {
-          <div class="cards">
+          <div class="lo-list">
             @for (item of items(); track item.key) {
               @if (item.kind === 'todo') {
                 <app-todo-card [todo]="item.todo" [today]="today()" [showDue]="true" [busy]="pending() === item.todo.id" (tick)="toggle($event)" />
@@ -85,8 +85,6 @@ const ROUTINE_STATE: Record<TodoStateFilter, RoutineStateFilter | null> = { open
     </app-list-page>
   `,
   styles: [`
-    .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 8px; }
-    @media (max-width: 400px) { .cards { grid-template-columns: 1fr; } }
   `],
 })
 export class TasksAllPageComponent {

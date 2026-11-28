@@ -72,6 +72,9 @@ h1, h2, h3 { line-height: 1.2; }
 .lo-list { overflow: hidden; border: 1px solid var(--mat-sys-outline-variant); border-radius: 12px; background: var(--mat-sys-surface); }
 .lo-row { display: flex; align-items: center; }
 .lo-row + .lo-row { border-top: 1px solid var(--mat-sys-outline-variant); }
+/* A component wrapping one `app-check-row` (todo, routine, supplement) is a row of the list too (ADR 0023). */
+.lo-row-host { display: block; }
+.lo-row-host + .lo-row-host, .lo-row-host + .lo-row, .lo-row + .lo-row-host { border-top: 1px solid var(--mat-sys-outline-variant); }
 .lo-row-main {
   display: flex; min-width: 0; min-height: 72px; flex: 1 1 auto; align-items: center; gap: 16px; padding: 8px 16px;
   border: 0; background: transparent; color: var(--mat-sys-on-surface); text-align: left;
