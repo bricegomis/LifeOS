@@ -24,7 +24,8 @@
   `reading/book-cover.component.ts`; rules in `reading/reading-rules.ts`),
   `household` (settings: profiles, versions, account), and `today` (the day at a glance, `/today`, the home page, ADR 0021:
   what is left to tick today, then the night and energy; it reads and ticks through the Tasks, Sport and Health endpoints
-  with the API client, without importing their modules; rules in `today/today-items.ts`). Garmin (ADR 0019):
+  with the API client, without importing their modules; rules in `today/today-items.ts`; quick capture of a todo or a symptom
+  `today/quick-capture*.ts`, ADR 0023, whose « Détails… » opens `/tasks?new=<title>&due=<day>`). Garmin (ADR 0019):
   `sports/session/:id`, `sports/vo2max`, `sports/garmin` (connection, MFA code, import token) and `health/sleep`;
   charts through `shared/ui/line-chart.component.ts` (geometry in `shared/ui/chart-geometry.ts`).
 - A module folder holds its models, its API service (all HTTP calls), pure rules in

@@ -17,7 +17,8 @@ import { TasksApiService } from './tasks-api.service'
 import type { TodoDto } from './tasks.models'
 
 /** `projectId`: the project of a new todo (from its project page). */
-export interface TodoDialogData { todo: TodoDto | null, dueOn?: string, tags: string[], projectId?: string }
+/** title: a title typed in the home's quick capture, handed over by « Détails… » (ADR 0023). */
+export interface TodoDialogData { todo: TodoDto | null, dueOn?: string, tags: string[], projectId?: string, title?: string }
 export interface TodoDialogResult { todo: TodoDto, message: string }
 
 /**
@@ -139,7 +140,7 @@ export class TodoDialogComponent {
   readonly error = signal('')
   readonly preview = signal<string | null>(null)
   readonly removePhoto = signal(false)
-  readonly draft = draftOf(this.todo, this.data.dueOn, this.data.projectId)
+  readonly draft = { ...draftOf(this.todo, this.data.dueOn, this.data.projectId), ...(this.data.title ? { title: this.data.title } : {}) }
   /** Projects in progress, plus the todo's current one even when closed. */
   readonly projects = signal<{ id: string, title: string, parentId: string | null }[]>(
     this.todo?.projectId ? [{ id: this.todo.projectId, title: this.todo.projectTitle ?? 'Projet', parentId: null }] : [])

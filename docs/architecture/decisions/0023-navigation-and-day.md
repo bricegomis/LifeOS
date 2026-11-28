@@ -2,8 +2,8 @@
 
 Statut : accepté, 2026-11-28. Plan 2 de la revue UX du 2026-11-28 ; cadrage fait le même jour,
 maquette cliquable « Maquette navigation et journée » validée le même jour, avec les trois points
-ouverts. Livré par étapes : barre d'onglets, feuille « Plus » et puces ; ligne unique et défi compact
-(2026-11-28). Modifie
+ouverts. Livré par étapes : barre d'onglets, feuille « Plus » et puces ; ligne unique et défi compact ;
+saisie rapide (2026-11-28). Modifie
 l'[ADR 0015](0015-sport-pages-and-routine-sessions.md) (plus de barre d'onglets sur téléphone),
 l'[ADR 0016](0016-angular-material-ui-kit.md) (conventions d'écran), l'[ADR 0017](0017-tasks-module.md)
 (saisie rapide) et l'[ADR 0021](0021-today-home.md) (accueil rangé par moment).

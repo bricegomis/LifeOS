@@ -1,9 +1,15 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core'
+import { BreakpointObserver } from '@angular/cdk/layout'
+import { Component, computed, inject, OnInit, signal, viewChild } from '@angular/core'
+import { MatBottomSheet } from '@angular/material/bottom-sheet'
+import { MatDialog } from '@angular/material/dialog'
+import { MatSnackBar } from '@angular/material/snack-bar'
 import { MatButtonModule } from '@angular/material/button'
 import { MatIconModule } from '@angular/material/icon'
-import { RouterLink } from '@angular/router'
+import { Router, RouterLink } from '@angular/router'
 import { firstValueFrom } from 'rxjs'
 import { apiErrorMessage, LifeosApiService } from '@/app/core/api/lifeos-api.service'
+import { HANDSET_QUERY } from '@/app/shared/ui/breakpoints'
+import { QuickCaptureComponent, type QuickCaptureResult } from './quick-capture.component'
 import { TodayAgendaComponent } from './today-agenda.component'
 import { hrvText, sleepText, stepsText, type TodayNight } from './today-rules'
 
@@ -24,14 +30,15 @@ interface TodayGarmin { state: string, stateLabel: string, waitsForCode: boolean
   imports: [MatButtonModule, MatIconModule, RouterLink, TodayAgendaComponent],
   template: `
     <div class="lo-page is-wide">
-      <header class="lo-page-head"><h1 class="lo-bar-title">Aujourd’hui</h1></header>
+      <header class="lo-page-head"><h1 class="lo-bar-title">Aujourd’hui</h1>
+        <button mat-stroked-button type="button" class="lo-desktop-only" (click)="capture()"><mat-icon svgIcon="add" />Noter…</button></header>
       @if (error()) { <p class="lo-error" role="alert">{{ error() }}</p> }
       @if (garminWarning(); as warning) {
         <p class="lo-notice warn" role="status"><mat-icon svgIcon="mark_email_unread" /><span>{{ warning }}</span>
           <a mat-flat-button routerLink="/sports/garmin">{{ garmin()?.waitsForCode ? 'Saisir le code' : 'Voir' }}</a></p>
       }
       <div class="columns">
-      <app-today-agenda class="todo-column" />
+      <app-today-agenda #agenda class="todo-column" />
       <div class="well-column">
       <section class="lo-section" aria-labelledby="today-night">
         <div class="lo-section-head"><h2 id="today-night">Cette nuit</h2><a mat-button routerLink="/health/sleep"><mat-icon svgIcon="bedtime" />Sommeil</a></div>
@@ -86,9 +93,18 @@ interface TodayGarmin { state: string, stateLabel: string, waitsForCode: boolean
       </section>
       </div>
       </div>
+      <button type="button" class="capture-bar lo-phone-only" (click)="capture()">
+        <span class="plus"><mat-icon svgIcon="add" /></span>Noter un todo, un symptôme…</button>
     </div>
   `,
   styles: [`
+    /* Phone: the quick capture stays at the bottom of the page, above the tab bar (ADR 0023). */
+    .capture-bar {
+      position: sticky; bottom: 8px; z-index: 2; display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 14px;
+      border: 0; border-radius: 28px; background: var(--mat-sys-surface-container-high); color: var(--mat-sys-on-surface-variant);
+      font: var(--mat-sys-body-large); text-align: left; box-shadow: var(--mat-sys-level2);
+    }
+    .capture-bar .plus { display: grid; width: 32px; height: 32px; place-items: center; border-radius: 16px; background: var(--mat-sys-primary); color: var(--mat-sys-on-primary); }
     .columns { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px; }
     .todo-column, .well-column { display: flex; min-width: 0; flex: 1 1 340px; flex-direction: column; gap: 16px; }
     .lo-notice.warn { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
@@ -105,6 +121,12 @@ interface TodayGarmin { state: string, stateLabel: string, waitsForCode: boolean
 })
 export class TodayPageComponent implements OnInit {
   private readonly api = inject(LifeosApiService)
+  private readonly sheet = inject(MatBottomSheet)
+  private readonly dialog = inject(MatDialog)
+  private readonly snack = inject(MatSnackBar)
+  private readonly router = inject(Router)
+  private readonly breakpoints = inject(BreakpointObserver)
+  private readonly agenda = viewChild<TodayAgendaComponent>('agenda')
   readonly wellness = signal<TodayWellness[]>([])
   readonly sessions = signal<TodaySession[]>([])
   readonly week = signal<TodayWeek | null>(null)
@@ -128,6 +150,36 @@ export class TodayPageComponent implements OnInit {
   km(value: number): string { return value.toFixed(2).replace('.', ',') }
   amount(progress: TodayGoal): string { return `${Math.round(progress.achieved * 100) / 100} / ${progress.goal.target}` }
   percent(progress: TodayGoal): number { return Math.min(100, Math.round(progress.achieved * 100 / progress.goal.target)) }
+
+  /** Quick capture (ADR 0023): a bottom sheet on the phone, a small window on the computer. */
+  capture(): void {
+    const data = { today: this.today }
+    if (this.breakpoints.isMatched(HANDSET_QUERY)) {
+      const ref = this.sheet.open<QuickCaptureComponent, unknown, QuickCaptureResult>(QuickCaptureComponent, { ariaLabel: 'Noter', autoFocus: 'input' })
+      ref.instance.data = data
+      ref.instance.close = result => ref.dismiss(result)
+      ref.afterDismissed().subscribe(result => void this.captured(result))
+    } else {
+      const ref = this.dialog.open<QuickCaptureComponent, unknown, QuickCaptureResult>(QuickCaptureComponent, {
+        width: 'min(480px, calc(100vw - 32px))', autoFocus: 'input', ariaLabel: 'Noter',
+      })
+      ref.componentInstance.data = data
+      ref.componentInstance.close = result => ref.close(result)
+      ref.afterClosed().subscribe(result => void this.captured(result))
+    }
+  }
+
+  private async captured(result: QuickCaptureResult | undefined): Promise<void> {
+    if (!result) return
+    if ('saved' in result) {
+      this.snack.open(result.saved, undefined, { duration: 4000 })
+      await this.agenda()?.refresh()
+    } else if (result.details === 'todo') {
+      await this.router.navigate(['/tasks'], { queryParams: { new: result.title, due: result.dueOn ?? '' } })
+    } else {
+      await this.router.navigate(['/health/symptoms'])
+    }
+  }
 
   async ngOnInit(): Promise<void> {
     const yesterday = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' }).format(new Date(Date.now() - 86_400_000))
