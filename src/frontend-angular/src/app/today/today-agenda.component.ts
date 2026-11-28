@@ -1,4 +1,4 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core'
+import { Component, computed, effect, inject, OnInit, signal, untracked } from '@angular/core'
 import { MatButtonModule } from '@angular/material/button'
 import { MatDialog } from '@angular/material/dialog'
 import { MatIconModule } from '@angular/material/icon'
@@ -13,6 +13,7 @@ import {
 import { CheckRowComponent, type CheckRowTone } from '@/app/shared/ui/check-row.component'
 import { SetDialogComponent, type SetDialogData, type SetDialogResult } from '@/app/shared/ui/set-dialog.component'
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
+import { PanelEvents } from '@/app/shared/ui/panel-events'
 
 interface RoutinePasses { passes: { id: string, kind: 'done' | 'skipped', day: string }[] }
 const enc = encodeURIComponent
@@ -46,7 +47,7 @@ const enc = encodeURIComponent
             @for (group of section.groups; track $index) {
               @if (group.label) { <div class="moment">{{ group.label }}</div> }
               @for (item of group.items; track item.key) {
-                <app-check-row [title]="item.title" [sub]="item.sub" [late]="item.section === 'late'" [link]="item.link" [tone]="tone(item)"
+                <app-check-row [title]="item.title" [sub]="item.sub" [late]="item.section === 'late'" [link]="item.link" [tone]="tone(item)" [panel]="panelOf(item)"
                   [checkable]="item.kind !== 'sport-routine' && item.kind !== 'challenge'" [busy]="pending().has(item.key)"
                   [percent]="item.percent ?? null" (check)="check(item)">
                   @if (item.kind === 'sport-routine') {
@@ -103,6 +104,9 @@ const enc = encodeURIComponent
   `],
 })
 export class TodayAgendaComponent implements OnInit {
+  /** Reloads when the computer's side panel closes after changing an item (ADR 0023). */
+  private readonly panelEvents = inject(PanelEvents)
+  private readonly reloadAfterPanel = effect(() => { if (this.panelEvents.changed()) untracked(() => void this.load()) })
   private readonly api = inject(LifeosApiService)
   private readonly dialog = inject(MatDialog)
   private readonly snack = inject(MatSnackBar)
@@ -174,6 +178,11 @@ export class TodayAgendaComponent implements OnInit {
 
   tone(item: TodayItem): CheckRowTone {
     return item.kind === 'todo' ? 'tasks' : item.kind === 'task-routine' ? 'home' : item.kind === 'supplement' ? 'health' : 'sport'
+  }
+
+  /** Todos, household routines and supplements open in the computer's side panel (ADR 0023). */
+  panelOf(item: TodayItem): string | null {
+    return item.kind === 'todo' ? `todo/${item.id}` : item.kind === 'task-routine' ? `routine/${item.id}` : item.kind === 'supplement' ? `supplement/${item.id}` : null
   }
 
   quickAmount(item: TodayItem): number { return quickSetAmount(item) }

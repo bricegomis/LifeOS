@@ -3,7 +3,7 @@
 Statut : accepté, 2026-11-28. Plan 2 de la revue UX du 2026-11-28 ; cadrage fait le même jour,
 maquette cliquable « Maquette navigation et journée » validée le même jour, avec les trois points
 ouverts. Livré par étapes : barre d'onglets, feuille « Plus » et puces ; ligne unique et défi compact ;
-saisie rapide (2026-11-28). Modifie
+saisie rapide ; palette Ctrl K et panneau de détail (2026-11-28). Modifie
 l'[ADR 0015](0015-sport-pages-and-routine-sessions.md) (plus de barre d'onglets sur téléphone),
 l'[ADR 0016](0016-angular-material-ui-kit.md) (conventions d'écran), l'[ADR 0017](0017-tasks-module.md)
 (saisie rapide) et l'[ADR 0021](0021-today-home.md) (accueil rangé par moment).
@@ -60,9 +60,14 @@ coche immédiate, chargement, tutoiement) est livré ; ce plan traite la navigat
 
 - **Palette Ctrl K** : aller à une page, chercher dans les modules (par leurs recherches
   existantes) et créer un todo.
-- **Panneau de détail** à droite pour les todos, routines du foyer, compléments et opérations du
-  budget ; la liste reste en place. Les recettes, aliments et livres gardent leur page.
-- Raccourcis : ↑ ↓ change de ligne, Espace coche, Entrée ouvre la page complète, Échap ferme.
+- **Panneau de détail** à droite pour les todos, routines du foyer et compléments ; la liste reste en
+  place. Les opérations du budget s'ouvrent déjà dans une fenêtre sur place ; les recettes, aliments et
+  livres gardent leur page.
+- Le panneau est une sortie de routeur nommée (`/tasks(panel:todo/7)`) : « Page complète » ouvre la page,
+  Échap ou la croix ferme, et les listes se rechargent à la fermeture. Un ctrl-clic ouvre toujours la page.
+- Palette : ↑ ↓ choisissent, Entrée ouvre, Échap ferme ; elle s'ouvre aussi par la loupe (menu sur
+  ordinateur, barre du haut sur téléphone). Les éléments viennent des listes des modules (todos ouverts,
+  routines du foyer, recettes, aliments, livres, compléments), filtrés sans accents ni majuscules.
 
 ## Points tranchés (2026-11-28)
 
@@ -71,8 +76,8 @@ coche immédiate, chargement, tutoiement) est livré ; ce plan traite la navigat
 2. Cinq puces visibles, puis « Plus… » (Sport : Aujourd'hui, Séances, Routines, Défis, Progression ;
    Santé : Aujourd'hui, Compléments, Symptômes, Analyses, Sommeil). Un domaine de six pages ou moins
    les montre toutes ; la page affichée est toujours parmi les puces.
-3. Panneau de détail sur ordinateur pour les todos, routines du foyer, compléments et opérations du
-   budget.
+3. Panneau de détail sur ordinateur pour les todos, routines du foyer et compléments (les opérations du
+   budget s'ouvrent déjà dans une fenêtre sans quitter la liste).
 
 ## Livraison
 

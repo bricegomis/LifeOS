@@ -1,4 +1,4 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core'
+import { Component, computed, effect, inject, OnInit, signal, untracked } from '@angular/core'
 import { MatDialog } from '@angular/material/dialog'
 import { MatSnackBar } from '@angular/material/snack-bar'
 import { firstValueFrom } from 'rxjs'
@@ -10,6 +10,7 @@ import type { SupplementDto, SupplementListDto } from './health.models'
 import { SupplementCardComponent } from './supplement-card.component'
 import { SupplementDialogComponent, type SupplementDialogData, type SupplementDialogResult } from './supplement-dialog.component'
 import { euro } from './supplement-rules'
+import { PanelEvents } from '@/app/shared/ui/panel-events'
 
 /** The supplements (ADR 0018) with their monthly cost; the stopped ones on demand. */
 @Component({
@@ -40,6 +41,9 @@ import { euro } from './supplement-rules'
   `],
 })
 export class SupplementsPageComponent implements OnInit {
+  /** Reloads when the computer's side panel closes after changing an item (ADR 0023). */
+  private readonly panelEvents = inject(PanelEvents)
+  private readonly reloadAfterPanel = effect(() => { if (this.panelEvents.changed()) untracked(() => void this.load()) })
   private readonly api = inject(HealthApiService)
   private readonly dialog = inject(MatDialog)
   private readonly snack = inject(MatSnackBar)

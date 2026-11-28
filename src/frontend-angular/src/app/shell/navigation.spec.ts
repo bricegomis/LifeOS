@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import {
   currentEntry, fallbackBackPath, isDetailPage, NAVIGATION_BLOCKS, openBlocksAfterNavigation, pageTitle, PHONE_TABS, phoneChips, phoneTabOf,
-  readMenuOpen, writeMenuOpen,
+  panelFullPage, panelOf, readMenuOpen, writeMenuOpen,
 } from './navigation.ts'
 
 describe('navigation', () => {
@@ -89,6 +89,15 @@ describe('navigation', () => {
     assert.equal(phoneChips('/today'), null)
     assert.equal(phoneChips('/tasks/todo/7'), null)
     assert.equal(phoneChips('/settings'), null)
+  })
+
+  it('reads the side panel out of the URL without losing the page', () => {
+    assert.equal(panelOf('/tasks(panel:todo/7)'), 'todo/7')
+    assert.equal(panelOf('/tasks'), null)
+    assert.equal(pageTitle('/tasks(panel:todo/7)'), 'Tâches')
+    assert.equal(currentEntry('/health/supplements(panel:supplement/2)')?.item?.label, 'Compléments')
+    assert.equal(panelFullPage('todo/7'), '/tasks/todo/7')
+    assert.equal(panelFullPage('supplement/2'), '/health/supplement/2')
   })
 
   it('remembers the menu state and survives an unavailable storage', () => {

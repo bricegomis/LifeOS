@@ -194,8 +194,24 @@ export function openBlocksAfterNavigation(url: string): Set<string> {
   return new Set(block ? [block] : [])
 }
 
+/** The page's path: without query, fragment, nor the side panel's outlet (`/tasks(panel:todo/7)`). */
 function pathOf(url: string): string {
-  return url.split(/[?#]/)[0] ?? ''
+  return url.split(/[?#(]/)[0] ?? ''
+}
+
+/** Items opened in the computer's side panel (ADR 0023), with their full page. */
+const PANEL_PAGES: Record<string, string> = { todo: '/tasks/todo/', routine: '/tasks/routine/', supplement: '/health/supplement/' }
+
+/** The side panel's content in a URL (`todo/7`), or null. */
+export function panelOf(url: string): string | null {
+  const match = /\(panel:([^)]+)\)/.exec(url)
+  return match?.[1] ?? null
+}
+
+/** Full page of what the side panel shows: `todo/7` → `/tasks/todo/7`. */
+export function panelFullPage(panel: string): string {
+  const [kind = '', id = ''] = panel.split('/')
+  return PANEL_PAGES[kind] ? PANEL_PAGES[kind] + id : '/today'
 }
 
 const MENU_KEY = 'lifeos.menu-open'

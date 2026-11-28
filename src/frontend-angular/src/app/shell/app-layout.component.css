@@ -16,6 +16,18 @@
 .side-menu { width: 280px; border: 0; border-right: 1px solid var(--mat-sys-outline-variant); border-radius: 0; background: var(--mat-sys-surface-container-low); }
 .menu { display: flex; min-height: 100%; flex-direction: column; padding: 8px 12px calc(16px + env(safe-area-inset-bottom)); }
 /* A group header is a button inside the nav list: drop the native button look. */
+.menu-search {
+  display: flex; align-items: center; gap: 10px; margin: 4px 4px 8px; padding: 10px 12px; border: 0; border-radius: 12px;
+  background: var(--mat-sys-surface-container-high); color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-body-medium); text-align: left;
+}
+.menu-search span { flex: 1 1 auto; }
+.menu-search kbd, .top-search kbd { padding: 0 5px; border: 1px solid var(--mat-sys-outline-variant); border-radius: 4px; font: var(--mat-sys-label-small); }
+.top-title { flex: 1 1 auto; }
+/* Computer: a todo, routine or supplement opens next to its list (ADR 0023). */
+.detail-panel { width: min(440px, 40vw); border-left: 1px solid var(--mat-sys-outline-variant); border-radius: 0; background: var(--mat-sys-surface); }
+.panel-bar { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; padding: 8px; background: var(--mat-sys-surface); }
+.detail-panel ::ng-deep .lo-page { padding: 0 20px 32px; }
+.detail-panel ::ng-deep .lo-back, .detail-panel ::ng-deep .lo-back-link { display: none; }
 .menu-group { width: 100%; border: 0; background: transparent; text-align: left; }
 .menu-group-title { font-weight: 700; }
 .menu-chevron { transition: transform 150ms ease; }

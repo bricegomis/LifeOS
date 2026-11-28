@@ -58,7 +58,10 @@ Navigation ([ADR 0023](architecture/decisions/0023-navigation-and-day.md)) : sur
 (Alimentation, Sport, Tâches, Santé, Budget, Loisirs) qui s'ouvre sur ses pages, Paramètres et compte en bas ; seul le groupe de la page
 courante est ouvert. Sur téléphone, une barre d'onglets en bas (Aujourd'hui, Tâches, Sport, Alimentation, Plus) ; « Plus » ouvre une
 feuille avec Santé, Budget, Lecture, Paramètres et la déconnexion ; les pages d'un domaine sont des puces sous la barre du haut, qui
-donne le titre de la page et, sur une page détail, une flèche de retour. Chaque onglet rouvre la page qui y était laissée. Seul le
+donne le titre de la page et, sur une page détail, une flèche de retour. Chaque onglet rouvre la page qui y était laissée.
+Sur ordinateur, un todo, une routine du foyer ou un complément s'ouvre dans un panneau à droite de sa liste (« Page
+complète », Échap pour fermer) ; Ctrl K (ou la loupe, aussi sur téléphone) ouvre une palette pour aller à une page, trouver
+un todo, une routine, une recette, un aliment, un livre ou un complément, ou créer un todo. Seul le
 contenu de la page défile. Tout ce qui se coche (accueil, pages du jour de Tâches, Sport et Santé, listes de
 todos, routines et compléments) a la même ligne : case, point de couleur du module ou photo, détails, action ; un défi se remplit
 par « +n » (dernière série du jour) ou « ⋯ ». Une coche s'affiche aussitôt, les chargements montrent des emplacements gris, et l'interface tutoie. Tous les écrans (Alimentation, Sport, Tâches, Santé, Paramètres, connexion) utilisent
