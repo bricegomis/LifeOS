@@ -1,0 +1,83 @@
+import { Component, input, output } from '@angular/core'
+import { MatButtonModule } from '@angular/material/button'
+import { MatIconModule } from '@angular/material/icon'
+import { RouterLink } from '@angular/router'
+
+/** Colour family of the dot that tells a row's module at a glance. */
+export type CheckRowTone = 'tasks' | 'home' | 'sport' | 'health' | 'food'
+
+/**
+ * The one row for what gets ticked (ADR 0023): the check on the left, a dot of the module's colour (or
+ * the item's photo, projected with `rowLead` and `hasLead`), title and details that open the item, then an optional
+ * action on the right (`rowAction`: « Démarrer », « +20 », « Sauter »). Put rows in a `lo-list`.
+ */
+@Component({
+  selector: 'app-check-row',
+  standalone: true,
+  imports: [MatButtonModule, MatIconModule, RouterLink],
+  host: { class: 'lo-row lo-check-row', '[class.is-done]': 'done()' },
+  template: `
+    @if (checkable()) {
+      <button mat-icon-button type="button" class="check" [class.is-on]="done()" [disabled]="busy()"
+        [attr.aria-label]="done() ? uncheckLabel() || 'Décocher « ' + title() + ' »' : checkLabel() || 'Marquer « ' + title() + ' » comme fait'"
+        [attr.title]="done() ? 'Décocher' : 'Marquer comme fait'" (click)="check.emit()">
+        <mat-icon [svgIcon]="done() ? 'check_circle' : 'radio_button_unchecked'" />
+      </button>
+    } @else {
+      <span class="check-space" aria-hidden="true"></span>
+    }
+    <a class="main" [routerLink]="link()">
+      <span class="lead">@if (!hasLead()) { <span class="dot" [attr.data-tone]="tone()"></span> }<ng-content select="[rowLead]" /></span>
+      <span class="text">
+        <span class="title">{{ title() }}</span>
+        @if (sub()) { <span class="sub" [class.is-late]="late()">{{ sub() }}</span> }
+        @if (percent() !== null) { <span class="bar" aria-hidden="true"><span [style.width.%]="percent()"></span></span> }
+        <ng-content select="[rowTags]" />
+      </span>
+    </a>
+    <ng-content select="[rowAction]" />
+  `,
+  styles: [`
+    :host { min-height: 56px; gap: 0; padding-right: 8px; }
+    .check { flex: 0 0 auto; margin-left: 4px; color: var(--mat-sys-on-surface-variant); }
+    .check.is-on { color: var(--mat-sys-primary); }
+    .check-space { flex: 0 0 12px; }
+    .main { display: flex; min-width: 0; flex: 1 1 auto; align-items: center; gap: 12px; padding: 8px 8px 8px 4px; color: inherit; text-decoration: none; }
+    .main:focus-visible { outline: 3px solid var(--mat-sys-primary); outline-offset: -3px; border-radius: 8px; }
+    .lead { display: flex; flex: 0 0 auto; align-items: center; justify-content: center; min-width: 10px; }
+    .lead ::ng-deep .lo-media { width: 36px !important; height: 36px !important; overflow: hidden; border-radius: 8px; }
+    .dot { width: 10px; height: 10px; border-radius: 5px; background: var(--mat-sys-primary); }
+    .dot[data-tone='tasks'] { background: var(--mat-sys-primary); }
+    .dot[data-tone='home'] { background: var(--mat-sys-tertiary); }
+    .dot[data-tone='sport'] { background: var(--mat-sys-secondary); }
+    .dot[data-tone='health'] { background: color-mix(in srgb, var(--mat-sys-error) 55%, var(--mat-sys-tertiary)); }
+    .dot[data-tone='food'] { background: var(--mat-sys-outline); }
+    .text { display: flex; min-width: 0; flex: 1 1 auto; flex-direction: column; gap: 2px; }
+    .title { overflow: hidden; font: var(--mat-sys-body-large); text-overflow: ellipsis; }
+    .sub { color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-body-medium); }
+    .sub.is-late { color: var(--mat-sys-error); }
+    .bar { display: block; height: 4px; margin-top: 4px; overflow: hidden; border-radius: 2px; background: var(--mat-sys-secondary-container); }
+    .bar span { display: block; height: 100%; background: var(--mat-sys-primary); }
+    :host(.is-done) .title { color: var(--mat-sys-on-surface-variant); text-decoration: line-through; }
+    :host ::ng-deep [rowAction] { flex: 0 0 auto; }
+  `],
+})
+export class CheckRowComponent {
+  readonly title = input.required<string>()
+  readonly sub = input('')
+  /** The details in the error colour: late, overdue. */
+  readonly late = input(false)
+  readonly done = input(false)
+  /** Without a check (a sport routine is started, a challenge gets a set), the row keeps its alignment. */
+  readonly checkable = input(true)
+  readonly checkLabel = input('')
+  readonly uncheckLabel = input('')
+  readonly busy = input(false)
+  readonly link = input.required<string | unknown[]>()
+  readonly tone = input<CheckRowTone>('tasks')
+  /** A photo is projected with `rowLead` in place of the dot. */
+  readonly hasLead = input(false)
+  /** A progress bar under the details (a challenge, a goal), 0 to 100. */
+  readonly percent = input<number | null>(null)
+  readonly check = output<void>()
+}

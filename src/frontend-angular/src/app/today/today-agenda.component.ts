@@ -6,11 +6,12 @@ import { MatSnackBar } from '@angular/material/snack-bar'
 import { RouterLink } from '@angular/router'
 import { firstValueFrom, type Observable } from 'rxjs'
 import { apiErrorMessage, LifeosApiService } from '@/app/core/api/lifeos-api.service'
-import { ChallengeSetDialogComponent, type ChallengeSetData } from './challenge-set-dialog.component'
 import {
-  challengeAmount, challengeItems, daySummary, doneItems, openSections, sportRoutineItems, supplementItems, taskItems, withMarks,
+  challengeAmount, challengeItems, daySummary, quickSetAmount, doneItems, openSections, sportRoutineItems, supplementItems, taskItems, withMarks,
   type TodayChallenge, type TodayItem, type TodaySportRoutine, type TodaySupplement, type TodayTasks,
 } from './today-items'
+import { CheckRowComponent, type CheckRowTone } from '@/app/shared/ui/check-row.component'
+import { SetDialogComponent, type SetDialogData, type SetDialogResult } from '@/app/shared/ui/set-dialog.component'
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
 
 interface RoutinePasses { passes: { id: string, kind: 'done' | 'skipped', day: string }[] }
@@ -24,7 +25,7 @@ const enc = encodeURIComponent
 @Component({
   selector: 'app-today-agenda',
   standalone: true,
-  imports: [SkeletonComponent, MatButtonModule, MatIconModule, RouterLink],
+  imports: [CheckRowComponent, SkeletonComponent, MatButtonModule, MatIconModule, RouterLink],
   template: `
     <div class="agenda">
       <div class="day">
@@ -45,27 +46,22 @@ const enc = encodeURIComponent
             @for (group of section.groups; track $index) {
               @if (group.label) { <div class="moment">{{ group.label }}</div> }
               @for (item of group.items; track item.key) {
-                <div class="lo-row item">
-                  @if (item.kind === 'sport-routine' || item.kind === 'challenge') {
-                    <span class="lead"><span class="lo-lead-icon"><mat-icon [svgIcon]="item.kind === 'challenge' ? 'local_fire_department' : 'self_improvement'" /></span></span>
-                  } @else {
-                    <button mat-icon-button type="button" class="check" [disabled]="pending().has(item.key)" (click)="check(item)"
-                      [attr.aria-label]="'Marquer « ' + item.title + ' » comme fait'" title="Marquer comme fait"><mat-icon svgIcon="radio_button_unchecked" /></button>
-                  }
-                  <a class="text" [routerLink]="item.link">
-                    <span class="lo-row-title">{{ item.title }}</span>
-                    <span class="lo-row-sub" [class.is-late]="item.section === 'late'">{{ item.sub }}</span>
-                    @if (item.percent !== undefined) { <span class="mini-bar" aria-hidden="true"><span [style.width.%]="item.percent"></span></span> }
-                  </a>
+                <app-check-row [title]="item.title" [sub]="item.sub" [late]="item.section === 'late'" [link]="item.link" [tone]="tone(item)"
+                  [checkable]="item.kind !== 'sport-routine' && item.kind !== 'challenge'" [busy]="pending().has(item.key)"
+                  [percent]="item.percent ?? null" (check)="check(item)">
                   @if (item.kind === 'sport-routine') {
-                    <a mat-flat-button class="tonal" [routerLink]="item.link" [attr.aria-label]="(item.inProgress ? 'Continuer' : 'Démarrer') + ' la routine « ' + item.title + ' »'">
+                    <a rowAction mat-flat-button class="tonal" [routerLink]="item.link" [attr.aria-label]="(item.inProgress ? 'Continuer' : 'Démarrer') + ' la routine « ' + item.title + ' »'">
                       <mat-icon svgIcon="play_arrow" />{{ item.inProgress ? 'Continuer' : 'Démarrer' }}</a>
                   }
                   @if (item.kind === 'challenge') {
-                    <button mat-flat-button type="button" class="tonal" [disabled]="pending().has(item.key)" (click)="addSet(item)"
-                      [attr.aria-label]="'Ajouter une série au défi « ' + item.title + ' »'"><mat-icon svgIcon="add" />Série</button>
+                    <span rowAction class="set-actions">
+                      <button mat-flat-button type="button" class="tonal" [disabled]="pending().has(item.key)" (click)="quickSet(item)"
+                        [attr.aria-label]="'Ajouter ' + quickAmount(item) + ' au défi « ' + item.title + ' »'">+{{ quickAmount(item) }}</button>
+                      <button mat-icon-button type="button" [disabled]="pending().has(item.key)" (click)="addSet(item)"
+                        [attr.aria-label]="'Autre série pour « ' + item.title + ' »'" title="Autre valeur"><mat-icon svgIcon="more_horiz" /></button>
+                    </span>
                   }
-                </div>
+                </app-check-row>
               }
             }
           </div>
@@ -78,15 +74,8 @@ const enc = encodeURIComponent
           @if (doneOpen()) {
             <div class="lo-list">
               @for (item of done(); track item.key) {
-                <div class="lo-row item is-done">
-                  @if (item.kind === 'sport-routine') {
-                    <span class="lead"><span class="lo-lead-icon"><mat-icon svgIcon="check" /></span></span>
-                  } @else {
-                    <button mat-icon-button type="button" class="check is-done" [disabled]="pending().has(item.key)" (click)="uncheck(item)"
-                      [attr.aria-label]="uncheckLabel(item)" [attr.title]="uncheckLabel(item)"><mat-icon svgIcon="check_circle" /></button>
-                  }
-                  <a class="text" [routerLink]="item.link"><span class="lo-row-title">{{ item.title }}</span><span class="lo-row-sub">{{ item.sub }}</span></a>
-                </div>
+                <app-check-row [title]="item.title" [sub]="item.sub" [link]="item.link" [tone]="tone(item)" [done]="true"
+                  [checkable]="item.kind !== 'sport-routine'" [busy]="pending().has(item.key)" [uncheckLabel]="uncheckLabel(item)" (check)="uncheck(item)" />
               }
             </div>
           }
@@ -97,24 +86,16 @@ const enc = encodeURIComponent
   styles: [`
     .agenda { display: flex; flex-direction: column; gap: 16px; }
     .day { display: flex; flex-direction: column; gap: 8px; }
-    .bar, .mini-bar { display: block; overflow: hidden; border-radius: 4px; background: var(--mat-sys-secondary-container); }
-    .bar { height: 8px; } .mini-bar { height: 6px; margin-top: 4px; }
-    .bar span, .mini-bar span { display: block; height: 100%; background: var(--mat-sys-primary); }
+    .bar { display: block; height: 8px; overflow: hidden; border-radius: 4px; background: var(--mat-sys-secondary-container); }
+    .bar span { display: block; height: 100%; background: var(--mat-sys-primary); }
     .all-done { display: flex; align-items: center; gap: 8px; }
     .head { display: flex; align-items: center; gap: 8px; }
     .head h2 { margin: 0; font: var(--mat-sys-title-medium); font-weight: 600; }
     .head .count { color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-label-large); }
     .head.is-late { color: var(--mat-sys-error); }
+    .set-actions { display: flex; align-items: center; }
+    .moment + app-check-row { border-top: 0; }
     .moment { padding: 10px 16px 2px; color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-label-medium); text-transform: uppercase; letter-spacing: .04em; }
-    .item { min-height: 64px; gap: 4px; padding: 4px 12px 4px 4px; }
-    .moment + .item { border-top: 0; }
-    .check, .lead { flex: 0 0 auto; color: var(--mat-sys-on-surface-variant); }
-    .lead { display: inline-flex; width: 48px; justify-content: center; }
-    .check.is-done { color: var(--mat-sys-primary); }
-    .text { display: flex; min-width: 0; flex: 1 1 auto; flex-direction: column; padding: 6px 4px; color: inherit; text-decoration: none; }
-    .text:focus-visible { outline: 3px solid var(--mat-sys-primary); outline-offset: 2px; border-radius: 4px; }
-    .lo-row-sub.is-late { color: var(--mat-sys-error); }
-    .is-done .lo-row-title { color: var(--mat-sys-on-surface-variant); text-decoration: line-through; }
     .tonal { flex: 0 0 auto; --mat-button-filled-container-color: var(--mat-sys-secondary-container); --mat-button-filled-label-text-color: var(--mat-sys-on-secondary-container); }
     .done-section { display: flex; flex-direction: column; gap: 8px; }
     .done-toggle { align-self: flex-start; }
@@ -188,13 +169,33 @@ export class TodayAgendaComponent implements OnInit {
     if (ok) this.snack.open(item.kind === 'challenge' ? `Dernière série de « ${item.title} » retirée` : `« ${item.title} » remis à faire`, undefined, { duration: 4000 })
   }
 
+  tone(item: TodayItem): CheckRowTone {
+    return item.kind === 'todo' ? 'tasks' : item.kind === 'task-routine' ? 'home' : item.kind === 'supplement' ? 'health' : 'sport'
+  }
+
+  quickAmount(item: TodayItem): number { return quickSetAmount(item) }
+
+  /** « +20 »: the last set of the day again, or the middle proposed amount. */
+  async quickSet(item: TodayItem): Promise<void> { await this.postSet(item, quickSetAmount(item)) }
+
+  /** « ⋯ » of a challenge: another amount, or removing the day's last set. */
   async addSet(item: TodayItem): Promise<void> {
-    const data: ChallengeSetData = { title: item.title, sub: item.sub, unit: item.unit ?? 'reps', steps: item.steps ?? [] }
-    const ref = this.dialog.open<ChallengeSetDialogComponent, ChallengeSetData, number>(ChallengeSetDialogComponent, {
-      data, width: 'min(400px, calc(100vw - 32px))', autoFocus: 'first-tabbable',
+    const unit = item.unit ?? 'reps'
+    const data: SetDialogData = {
+      title: item.title, lines: [item.sub], fieldLabel: unit === 'reps' ? 'Répétitions' : 'Minutes',
+      steps: (item.steps ?? []).map(value => ({ value, label: challengeAmount(unit, value) })), canUndo: item.lastQuantity !== undefined,
+    }
+    const ref = this.dialog.open<SetDialogComponent, SetDialogData, SetDialogResult>(SetDialogComponent, {
+      data, width: 'min(420px, calc(100vw - 32px))', autoFocus: 'first-tabbable',
     })
-    const quantity = await firstValueFrom(ref.afterClosed())
-    if (!quantity) return
+    const result = await firstValueFrom(ref.afterClosed())
+    if (!result) return
+    if ('add' in result) await this.postSet(item, result.add)
+    else await this.uncheck(item)
+  }
+
+  private async postSet(item: TodayItem, quantity: number): Promise<void> {
+    const unit = item.unit ?? 'reps'
     this.setPending(item.key, true)
     try {
       // The answer is the challenge's fresh report: it replaces the line without reloading the page.
@@ -203,7 +204,7 @@ export class TodayAgendaComponent implements OnInit {
       const entry = this.lastEntry(report)
       const message = report.reachedToday && !item.done
         ? `Défi « ${item.title} » atteint pour aujourd’hui`
-        : `+${challengeAmount(data.unit, quantity)} au défi « ${item.title} »`
+        : `+${challengeAmount(unit, quantity)} au défi « ${item.title} »`
       this.offerUndo(item, message, entry ? () => this.api.delete(`/sport/challenges/${enc(item.id)}/entries/${enc(entry.id)}`) : null, null)
     } catch (error) {
       this.snack.open(apiErrorMessage(error), undefined, { duration: 6000 })

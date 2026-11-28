@@ -55,7 +55,7 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
             <div class="lo-section-head"><h2 [id]="'s-' + section.id" [class.is-late]="section.late">{{ section.title }}</h2>
               @if (section.items.length) { <span class="lo-muted">{{ section.items.length }}</span> }</div>
             @if (section.items.length) {
-              <div class="cards">
+              <div class="lo-list">
                 @for (item of section.items; track item.key) {
                   <ng-container *ngTemplateOutlet="cardOf; context: { $implicit: item, today: p.today }" />
                 }
@@ -72,7 +72,7 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
               <span class="lo-muted">{{ view().undated.length }}</span>
             </button>
             @if (showUndated()) {
-              <div class="cards">
+              <div class="lo-list">
                 @for (item of view().undated; track item.key) {
                   <ng-container *ngTemplateOutlet="cardOf; context: { $implicit: item, today: p.today }" />
                 }
@@ -95,13 +95,11 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
     </div>
   `,
   styles: [`
-    .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 8px; }
     h2.is-late { color: var(--mat-sys-error); }
     .fold { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0; border: 0; background: transparent;
       color: var(--mat-sys-on-surface); font: var(--mat-sys-title-medium); font-weight: 600; cursor: pointer; }
     .fold mat-icon { transition: transform 150ms; }
     .fold mat-icon.is-open { transform: rotate(90deg); }
-    @media (max-width: 400px) { .cards { grid-template-columns: 1fr; } }
   `],
 })
 export class TasksTodayPageComponent implements OnInit {

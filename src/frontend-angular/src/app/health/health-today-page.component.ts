@@ -38,7 +38,7 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
             <a mat-button routerLink="/health/supplements"><mat-icon svgIcon="tune" />Gérer</a></div>
           @for (group of groups(); track group.moment) {
             <h3 class="moment">{{ group.label }}</h3>
-            <div class="cards">
+            <div class="lo-list">
               @for (s of group.items; track s.id) {
                 <app-supplement-card [supplement]="s" [tick]="true" [busy]="pending() === s.id" (taken)="toggle($event)" />
               }

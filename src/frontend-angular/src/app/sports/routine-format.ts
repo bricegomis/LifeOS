@@ -69,6 +69,14 @@ export function passesLine(report: RoutineReportDto): string {
   if (!finished.length) return 'Aucun passage terminé aujourd’hui'
   return `${finished.length} passage${finished.length > 1 ? 's' : ''} : ${finished.map(session => clockTime(session.startedAt)).join(', ')}`
 }
+/** Details of a routine's row on the sport home (ADR 0023): its state today, then its streak. */
+export function routineRowLine(report: RoutineReportDto): string {
+  const pass = openPass(report)
+  const streak = report.streak > 0 ? `série ${report.streak} j` : ''
+  const state = pass ? `En cours · ${pass.exercisesDone} / ${pass.exercisesTotal} exercices`
+    : report.completedToday ? passesLine(report) : `${report.routine.lines.length} exercice${report.routine.lines.length > 1 ? 's' : ''}`
+  return [state, streak].filter(Boolean).join(' · ')
+}
 export function routineChip(report: RoutineReportDto): string {
   return report.completedToday ? 'Faite' : openPass(report) ? 'En cours' : 'À faire'
 }

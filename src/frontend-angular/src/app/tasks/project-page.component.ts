@@ -111,7 +111,7 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
             </form>
           }
           @if (open().length) {
-            <div class="cards">
+            <div class="lo-list">
               @for (todo of open(); track todo.id) {
                 <app-todo-card [todo]="todo" [today]="today()" [showDue]="true" [showProject]="false" [busy]="pending() === todo.id" (tick)="toggle($event)" />
               }
@@ -128,7 +128,7 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
               <span class="lo-muted">{{ closed().length }}</span>
             </button>
             @if (showClosed()) {
-              <div class="cards">
+              <div class="lo-list">
                 @for (todo of closed(); track todo.id) {
                   <app-todo-card [todo]="todo" [today]="today()" [showProject]="false" [busy]="pending() === todo.id" (tick)="toggle($event)" />
                 }

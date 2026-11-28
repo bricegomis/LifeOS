@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import {
-  applyTemplate, calendarWeeks, celebration, challengeAmount, dayLevel, duration, emptySessionDraft, goalProgressText, pace,
+  applyTemplate, calendarWeeks, celebration, challengeAmount, challengeRowLine, quickSetQuantity, dayLevel, duration, emptySessionDraft, goalProgressText, pace,
   addMinutes, parisTime, quickSteps, sessionRequest, shortDay, spanMinutes, streakLine, timeRange, zoneRows,
 } from './sport-format.ts'
 import type { ChallengeReportDto, GoalProgressDto, SportTemplateDto } from './sports.models.ts'
@@ -84,5 +84,12 @@ describe('sport formatting', () => {
     assert.equal(timeRange({ startedAt: '2026-11-22T15:24:48Z', endedAt: '2026-11-22T16:07:00Z' }), '16 h 24 – 17 h 07')
     assert.deepEqual(zoneRows([600, 1800, 600, 0, 0]).map(zone => zone.percent), [20, 60, 20, 0, 0])
     assert.deepEqual(zoneRows(null), [])
+  })
+
+  it('sums up a challenge on one row and offers the day’s last set again', () => {
+    assert.equal(challengeRowLine(report({})), '10 / 30 rép. · série 9 j')
+    assert.equal(challengeRowLine(report({ todayTotal: 30, reachedToday: true, streak: 0 })), '30 / 30 rép. · atteint')
+    assert.equal(quickSetQuantity(report({})), 5)
+    assert.equal(quickSetQuantity(report({ todayEntries: [{ id: 'a', quantity: 8, loggedAt: '2026-11-13T07:00:00Z' }, { id: 'b', quantity: 6, loggedAt: '2026-11-13T09:00:00Z' }] })), 6)
   })
 })

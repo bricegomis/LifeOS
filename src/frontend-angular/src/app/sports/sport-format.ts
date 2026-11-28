@@ -118,6 +118,18 @@ export function quickSteps(unit: ChallengeUnit, target: number): number[] {
   if (target >= 20) return [5, 10]
   return [1, 5]
 }
+/** Details of a challenge's compact row (ADR 0023): today's total, then the streak. */
+export function challengeRowLine(report: ChallengeReportDto): string {
+  const unit = report.challenge.unit === 'minutes' ? 'min' : 'rép.'
+  const streak = report.streak > 0 ? `série ${report.streak} j` : ''
+  return [`${integer(report.todayTotal)} / ${integer(report.todayTarget)} ${unit}`, report.reachedToday ? 'atteint' : '', streak].filter(Boolean).join(' · ')
+}
+/** Amount of the « +n » button: the day's last set again, else the middle proposed amount. */
+export function quickSetQuantity(report: ChallengeReportDto): number {
+  const last = report.todayEntries.reduce<{ quantity: number, loggedAt: string } | null>((a, e) => !a || e.loggedAt >= a.loggedAt ? e : a, null)
+  const steps = quickSteps(report.challenge.unit, report.todayTarget)
+  return last?.quantity ?? steps[Math.floor((steps.length - 1) / 2)] ?? 1
+}
 export function challengePercent(report: ChallengeReportDto): number {
   return Math.min(100, Math.round(report.todayTotal * 100 / Math.max(1, report.todayTarget)))
 }
