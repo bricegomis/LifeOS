@@ -5,9 +5,9 @@
 - Structure: `src/app/core` (api client, auth, native/Capacitor bridge), `shared`
   (dialog, household reviews, build version, picture reduction before upload, and
   `shared/ui`: Material building blocks of ADR 0016 — icon registry, list page,
-  editor window frame and `openEditor`, breakpoints, loading placeholder `app-skeleton`), `shell` (Material side menu with one
-  foldable group per domain, only the current page's group open; on the phone a panel opened from the top bar, which shows
-  the page title and a back arrow on detail pages, no tab bar), `login`, and one folder per module: `food` (recipes, foods, products and prices,
+  editor window frame and `openEditor`, breakpoints, loading placeholder `app-skeleton`), `shell` (computer: Material side menu with one
+  foldable group per domain, only the current page's group open; phone, ADR 0023: bottom tab bar `PHONE_TABS`, « Plus » bottom sheet
+  `more-sheet.component.ts`, page chips `phoneChips`, top bar with the page title and a back arrow on detail pages), `login`, and one folder per module: `food` (recipes, foods, products and prices,
   stores, tickets), `sports` (today, history, progress, one page per element —
   routines, exercises, challenges, goals, templates — with their windows, and the
   routine page `sports/routine/:id` with its passes and its guided run `sports/routine/:id/run`, the chrono of an exercise done alone `sports/exercise/:id/run`; rules in `sports/routine-format.ts` and `sports/routine-run.ts`),

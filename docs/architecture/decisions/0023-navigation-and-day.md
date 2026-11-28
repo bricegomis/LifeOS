@@ -1,7 +1,8 @@
 # ADR 0023 — Navigation et journée
 
-Statut : proposé, 2026-11-28. Plan 2 de la revue UX du 2026-11-28 ; cadrage fait le même jour,
-maquette cliquable « Maquette navigation et journée » en attente de validation. Modifie
+Statut : accepté, 2026-11-28. Plan 2 de la revue UX du 2026-11-28 ; cadrage fait le même jour,
+maquette cliquable « Maquette navigation et journée » validée le même jour, avec les trois points
+ouverts. Livré par étapes : barre d'onglets, feuille « Plus » et puces (2026-11-28). Modifie
 l'[ADR 0015](0015-sport-pages-and-routine-sessions.md) (plus de barre d'onglets sur téléphone),
 l'[ADR 0016](0016-angular-material-ui-kit.md) (conventions d'écran), l'[ADR 0017](0017-tasks-module.md)
 (saisie rapide) et l'[ADR 0021](0021-today-home.md) (accueil rangé par moment).
@@ -62,12 +63,15 @@ coche immédiate, chargement, tutoiement) est livré ; ce plan traite la navigat
   budget ; la liste reste en place. Les recettes, aliments et livres gardent leur page.
 - Raccourcis : ↑ ↓ change de ligne, Espace coche, Entrée ouvre la page complète, Échap ferme.
 
-## Points ouverts (à valider avec la maquette)
+## Points tranchés (2026-11-28)
 
 1. Moment facultatif (Matin, Midi, Soir) sur les routines du foyer et les routines sportives, avec
-   deux petites migrations ; sans moment, « Dans la journée ».
-2. Nombre de puces visibles avant « Plus… » (proposé : 5).
-3. Liste des éléments ouverts en panneau sur ordinateur.
+   une migration par module ; sans moment, « Dans la journée ».
+2. Cinq puces visibles, puis « Plus… » (Sport : Aujourd'hui, Séances, Routines, Défis, Progression ;
+   Santé : Aujourd'hui, Compléments, Symptômes, Analyses, Sommeil). Un domaine de six pages ou moins
+   les montre toutes ; la page affichée est toujours parmi les puces.
+3. Panneau de détail sur ordinateur pour les todos, routines du foyer, compléments et opérations du
+   budget.
 
 ## Livraison
 
