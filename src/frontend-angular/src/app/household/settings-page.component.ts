@@ -18,11 +18,12 @@ import { NativeSyncService } from '@/app/core/native/native-sync.service'
 import { DeepLinkService } from '@/app/core/native/deep-link.service'
 import { nativeBridgeStatus } from '@/app/core/native/native-bridge'
 import { ConfirmService } from '@/app/shared/ui/confirm'
+import { RemindersSettingsComponent } from './reminders-settings.component'
 
 @Component({
   selector: 'app-settings-page',
   standalone: true,
-  imports: [BuildVersionComponent, FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule],
+  imports: [BuildVersionComponent, FormsModule, RemindersSettingsComponent, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule],
   template: `
     <div class="lo-page is-narrow">
       <header class="lo-page-head"><h1 class="lo-bar-title">Paramètres</h1></header>
@@ -70,6 +71,8 @@ import { ConfirmService } from '@/app/shared/ui/confirm'
           </div>
         </form>
       </section>
+
+      <app-reminders-settings />
 
       <section class="lo-panel" aria-labelledby="assistants-title">
         <div class="lo-page-title">

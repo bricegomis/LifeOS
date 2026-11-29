@@ -11,6 +11,7 @@ using LifeOS.Api.Food.Stores;
 using LifeOS.Api.Households;
 using LifeOS.Api.Sports;
 using LifeOS.Api.Budget;
+using LifeOS.Api.Reminders;
 using LifeOS.Api.Health;
 using LifeOS.Api.Reading;
 using LifeOS.Api.Tasks;
@@ -32,6 +33,7 @@ builder.Services.AddTaskLibraries();
 builder.Services.AddHealthLibraries();
 builder.Services.AddReadingLibraries();
 builder.Services.AddBudgetLibraries();
+builder.Services.AddReminders(builder.Configuration);
 
 builder.AddLifeOSAuthentication();
 builder.AddLifeOSAssistant();
@@ -134,6 +136,8 @@ app.MapReadingEndpoints();
 
 // Budget module (ADR 0020)
 app.MapBudgetEndpoints();
+// Reminders through Web Push (ADR 0024)
+app.MapReminderEndpoints();
 
 app.Run();
 

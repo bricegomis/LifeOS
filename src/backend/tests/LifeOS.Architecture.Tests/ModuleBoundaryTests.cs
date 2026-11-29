@@ -17,7 +17,7 @@ public sealed class ModuleBoundaryTests
     private static readonly string[] DomainModules = ["Food", "Sports", "Tasks", "Health", "Reading"];
     private const string Planning = "Planning";
     /// <summary>Synthesis modules (ADR 0020) read the published contracts of domain modules; no module reads them.</summary>
-    private static readonly string[] SynthesisModules = ["Budget"];
+    private static readonly string[] SynthesisModules = ["Budget", "Reminders"];
     private static readonly string[] Layers = ["Domain", "Application", "Infrastructure", "Api"];
 
     private static readonly Assembly[] Assemblies =

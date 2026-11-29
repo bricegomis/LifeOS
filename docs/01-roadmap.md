@@ -80,8 +80,8 @@ proposé (chaque point commence par un cadrage, puis une maquette validée) :
    et l'énergie. Il deviendra l'accueil du semainier.
 2. **Usage réel.** Une à deux semaines d'usage de Sport, Tâches et Santé, avec la
    liste de ce qui gêne, traitée en une passe.
-3. **iPhone, première partie** (étape 6 sans le semainier) : notifications
-   (compléments, routines, échéances des todos), widget « à faire aujourd'hui »,
+3. **iPhone, première partie** (étape 6 sans le semainier) : les notifications sont
+   livrées par la web app (ADR 0024) ; restent le widget « à faire aujourd'hui »,
    retrait du code Swift du widget « prochain événement » et de la Live Activity de
    cuisine. Demande macOS et Xcode.
 4. **Budget** (étape 7) et **Lecture** (étape 8), livrés, puis **Films et séries** (étape 9).

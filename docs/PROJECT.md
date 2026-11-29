@@ -39,7 +39,7 @@ lecture) ; reste l'usage réel. Étape 9 (Films et séries) prévue, pas commenc
 | --- | --- |
 | Compte | Connexion Google gérée par l'API, réservée aux adresses autorisées ; l'API émet ses propres jetons (accès 1 h, rafraîchissement par rotation) |
 | Assistant Claude | Endpoint MCP `/mcp` pour claude.ai et Claude Code, avec consentement à la première connexion ; outils pour lire et remplir les modules Alimentation, Sport, Tâches, Santé, Budget et Lecture (la santé du seul compte connecté ; Claude lit les documents, l'API jamais) (aliments avec image par URL et classement, recettes avec nutrition et coût, magasins, produits, prix, avis, tickets) ; accès révocables dans Réglages |
-| Foyer | Foyer créé à la première connexion, membres, profils avec coefficient de portion ; page Paramètres (profils, versions de l'interface et de l'API) |
+| Foyer | Foyer créé à la première connexion, membres, profils avec coefficient de portion ; page Paramètres (profils, notifications, versions de l'interface et de l'API) |
 | Aliments | Fiches génériques avec photo, famille obligatoire, rôles dans l'assiette, conservation, mois de saison et étiquettes du foyer (classement modifiable sur ordinateur, lu sur téléphone) ; nutrition manuelle (base 100 g / 100 ml / 1 pièce, calories, protéines, glucides, lipides, fibres, FODMAP, NOVA), état « À compléter », prix relevés en lecture seule, archivage ; liste filtrable par famille, rôle, conservation, saison du mois et étiquette |
 | Recettes | Photo, ingrédients sur aliments en g, ml ou pièce (chaque ingrédient ouvre la fiche de l'aliment et affiche sa saison du mois, avec un message pour les ingrédients hors saison ; choix d'un ingrédient dans une liste filtrable, de saison d'abord), rendement, étapes, durée, catégories, nutrition par portion marquée partielle si une valeur manque ; coût minimum–maximum tous magasins confondus, calculé à la lecture, avec le détail du produit, du magasin et du prix retenus |
 | Avis | Note 0..10 et commentaire, par aliment ou recette, par profil |
@@ -101,7 +101,11 @@ Le site s'installe sur l'écran d'accueil comme une web app (manifeste, icônes,
 date de moins de 12 h, sinon sur « Aujourd'hui ». Hors ligne ([ADR 0024](architecture/decisions/0024-iphone-web-app.md)) : la web app
 s'ouvre sans réseau (service worker), l'accueil montre la dernière copie de la journée gardée sur l'appareil avec un bandeau
 « Hors ligne », et ses coches (todo, routine du foyer, complément) attendent le réseau puis partent avec leur jour ; la
-déconnexion efface ces copies. L'app Capacitor n'a pas de service worker.
+déconnexion efface ces copies. L'app Capacitor n'a pas de service worker. Notifications (même ADR) : Paramètres ›
+Notifications règle les heures du matin, du midi et du soir (sans heure, pas de rappel), quatre rappels (compléments du
+moment, routines sportives, tâches du jour le matin, bilan du soir) et abonne l'appareil en Web Push (iPhone : iOS 16.4 et la
+web app ajoutée à l'écran d'accueil) ; l'API envoie chaque rappel une fois par jour, seulement s'il reste quelque chose,
+en lisant les contrats de Tâches, Sport et Santé. Sans clés VAPID sur le serveur, les notifications sont indisponibles.
 API ASP.NET Core / EF Core / PostgreSQL (`src/backend`). L'API connecte avec Google
 et émet ses propres jetons ([ADR 0011](architecture/decisions/0011-conversational-assistant-mcp.md),
 [guide](google-oauth.md)). Schéma d'ensemble : [architecture/overview.md](architecture/overview.md).

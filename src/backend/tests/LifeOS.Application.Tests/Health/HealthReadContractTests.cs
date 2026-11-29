@@ -24,6 +24,11 @@ public sealed class HealthReadContractTests
 
         public Task<IReadOnlyList<Supplement>> ActiveSupplementsAsync(Guid householdId, Guid ownerUserId, CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<Supplement>>(Supplements.Where(s => s.HouseholdId == householdId && s.OwnerUserId == ownerUserId && !s.IsStopped).ToList());
+
+        public HashSet<(Guid Owner, DateOnly Day)> Checkins { get; } = [];
+
+        public Task<bool> CheckinDoneAsync(Guid householdId, Guid ownerUserId, DateOnly day, CancellationToken ct) =>
+            Task.FromResult(Checkins.Contains((ownerUserId, day)));
     }
 
     private static DailyWellness Day(Guid owner, DateOnly date, int sleepSeconds, int bodyBattery)
@@ -61,5 +66,24 @@ public sealed class HealthReadContractTests
         data.Supplements.AddRange([Make(Me, 29.9m), Make(Me, null), Make(Partner, 100), stopped]);
 
         Assert.Equal(9.97m, await new HealthReadContract(data, FixedClock.Default).SupplementsMonthlyCostAsync(Household, Me, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task The_reminders_read_the_supplements_left_per_moment_and_the_day_s_check_in_of_the_account_only()
+    {
+        var data = new FakeData();
+        var now = FixedClock.Default.GetUtcNow();
+        Supplement Make(Guid owner, string moment) => Supplement.Create(Household, owner, Profile, "Zinc", null, 1, "gelule", moment, 60, null, null, null,
+            SupplementPeriod.AllYear(Monday.AddDays(-30)), now);
+        var taken = Make(Me, "matin");
+        taken.SetTaken(FixedClock.Today, true, FixedClock.Today, now);
+        data.Supplements.AddRange([Make(Me, "matin"), taken, Make(Me, "soir"), Make(Me, "soir"), Make(Partner, "midi")]);
+        var contract = new HealthReadContract(data, FixedClock.Default);
+
+        var day = await contract.TodayAsync(Household, Me, CancellationToken.None);
+        Assert.Equal(new Dictionary<string, int> { ["matin"] = 1, ["soir"] = 2 }, day.SupplementsLeft);
+        Assert.False(day.CheckinDone);
+        data.Checkins.Add((Me, FixedClock.Today));
+        Assert.True((await contract.TodayAsync(Household, Me, CancellationToken.None)).CheckinDone);
     }
 }
