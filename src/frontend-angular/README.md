@@ -75,7 +75,12 @@ manual provider setup and is not covered by these tests.
 
 `Dockerfile` builds an unconfigured Angular image and serves
 `dist/browser` from nginx. The nginx entrypoint writes `config.js` at container
-startup from `LIFEOS_API_URL`, so the same image can target different APIs:
+startup from `LIFEOS_API_URL`, so the same image can target different APIs.
+nginx serves `index.html` and `config.js` with `Cache-Control: no-cache` and the
+hashed files (`chunk-*`, `main-*`, `styles-*`) as immutable; a missing hashed file is
+a 404, never `index.html`. When a page of a previous build cannot be loaded after a
+deploy (a home screen app kept the old `index.html`), the router reloads the app on
+the page asked for, at most once a minute (`core/navigation/stale-build.ts`):
 
 ```sh
 docker build -t lifeos-web .

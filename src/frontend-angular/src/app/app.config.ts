@@ -1,15 +1,28 @@
 import { ApplicationConfig, provideZonelessChangeDetection } from '@angular/core'
-import { provideRouter, withComponentInputBinding, withHashLocation } from '@angular/router'
+import { NavigationError, provideRouter, withComponentInputBinding, withHashLocation, withNavigationErrorHandler } from '@angular/router'
 import { provideHttpClient, withInterceptors } from '@angular/common/http'
 import { routes } from '@/app/app.routes'
 import { bearerInterceptor } from '@/app/core/api/auth.interceptor'
 import { provideLifeosIcons } from '@/app/shared/ui/icons'
+import { isStaleBuildError, mayReloadForStaleBuild, STALE_RELOAD_KEY } from '@/app/core/navigation/stale-build'
+
+/** A page of a previous build could not be loaded (after a deploy): reload on the page asked for, to get the new build. */
+function reloadOnStaleBuild(event: NavigationError): void {
+  if (!isStaleBuildError(event.error)) return
+  try {
+    const now = Date.now()
+    if (!mayReloadForStaleBuild(sessionStorage.getItem(STALE_RELOAD_KEY), now)) return
+    sessionStorage.setItem(STALE_RELOAD_KEY, String(now))
+  } catch { /* storage blocked: still reload, the browser keeps the target in the address */ }
+  window.location.hash = event.url
+  window.location.reload()
+}
 
 export const appConfig: ApplicationConfig = {
   providers: [
     // No zone.js: change detection follows signals, template events and async results set in signals.
     provideZonelessChangeDetection(),
-    provideRouter(routes, withHashLocation(), withComponentInputBinding()),
+    provideRouter(routes, withHashLocation(), withComponentInputBinding(), withNavigationErrorHandler(reloadOnStaleBuild)),
     provideHttpClient(withInterceptors([bearerInterceptor])),
     provideLifeosIcons(),
   ],
