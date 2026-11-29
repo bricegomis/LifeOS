@@ -43,7 +43,7 @@ cas de panne, les séances peuvent être saisies à la main.
   envoient Garmin vers InfluxDB ou Grafana, pas vers une API).
 - L'API n'appelle jamais Garmin. Le service lit Garmin et écrit dans LifeOS par des
   endpoints d'import dédiés, comme l'agent externe (ADR 0009).
-- **Configuration par variables d'environnement** de la pile LifeOS (Coolify) :
+- **Configuration par variables d'environnement** de la pile LifeOS (Portainer) :
 
   | Variable | Rôle |
   | --- | --- |
@@ -52,7 +52,7 @@ cas de panne, les séances peuvent être saisies à la main.
   | `LIFEOS_IMPORT_TOKEN` | Jeton d'import créé dans les Réglages de LifeOS : révocable, lié à un profil, limité aux endpoints d'import Garmin |
 
   Le mot de passe Garmin est donc en clair dans la configuration de la pile, visible de
-  qui administre Coolify : choix accepté par l'utilisateur. Il n'est jamais dans la base
+  qui administre Portainer : choix accepté par l'utilisateur. Il n'est jamais dans la base
   LifeOS.
 - Les jetons Garmin obtenus à la connexion sont gardés dans un volume
   `lifeos_garmin_tokens`, pour ne pas se reconnecter à chaque synchro.
