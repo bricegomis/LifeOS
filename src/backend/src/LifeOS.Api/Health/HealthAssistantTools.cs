@@ -269,7 +269,9 @@ public sealed class HealthAssistantTools
         await library.ListAsync(await AssistantRequest.HouseholdAsync(accessor), type, query, ct);
 
     [McpServerTool(Name = "get_health_document_file", ReadOnly = true, Title = "Lire un fichier de document")]
-    [Description("Renvoie un fichier d'un document de santé (photo ou PDF) pour le lire. Pour un résultat d'analyse : proposez les " +
+    [Description("Renvoie un fichier d'un document de santé pour le lire : photo, PDF, ou texte (TXT, CSV, TSV, JSON, renvoyé tel quel, " +
+        "tronqué au-delà de 200 000 caractères). Les fichiers Word, Excel, OpenDocument et ZIP ne sont pas lisibles par cet outil. " +
+        "Pour un résultat d'analyse : proposez les " +
         "marqueurs et valeurs lus (list_markers pour réutiliser les existants), faites confirmer l'utilisateur, puis create_analysis " +
         "avec documentId.")]
     public static async Task<CallToolResult> GetHealthDocumentFile(IHttpContextAccessor accessor, HealthDocumentLibrary library,
@@ -280,14 +282,30 @@ public sealed class HealthAssistantTools
         var file = (await library.FileAsync(household, documentId, fileId, ct)).OrNotFound("Fichier");
         var context = $"Document {document.Id} : {document.Title} ({document.Type}) du {document.Day:yyyy-MM-dd}" +
             $"{(document.Who is null ? "" : $", {document.Who}")} ; fichier {fileId}.";
-        ContentBlock content = file.ContentType == "application/pdf"
-            ? new EmbeddedResourceBlock { Resource = BlobResourceContents.FromBytes(file.Bytes, $"lifeos://health/documents/{documentId}/files/{fileId}", file.ContentType) }
-            : ImageContentBlock.FromBytes(file.Bytes, file.ContentType);
+        ContentBlock content = file.ContentType switch
+        {
+            "application/pdf" => new EmbeddedResourceBlock
+            {
+                Resource = BlobResourceContents.FromBytes(file.Bytes, $"lifeos://health/documents/{documentId}/files/{fileId}", file.ContentType),
+            },
+            "image/jpeg" or "image/png" or "image/webp" => ImageContentBlock.FromBytes(file.Bytes, file.ContentType),
+            "text/plain" or "text/csv" or "text/tab-separated-values" or "application/json" => new TextContentBlock { Text = TextOf(file.Bytes) },
+            _ => new TextContentBlock { Text = $"Fichier {file.ContentType} : format non lisible par cet outil ; l'utilisateur l'ouvre dans l'application." },
+        };
         return new CallToolResult { Content = [new TextContentBlock { Text = context }, content] };
     }
 
+    private const int MaxTextChars = 200_000;
+
+    private static string TextOf(byte[] bytes)
+    {
+        var text = System.Text.Encoding.UTF8.GetString(bytes);
+        return text.Length <= MaxTextChars ? text
+            : $"{text[..MaxTextChars]}\n[… tronqué : {text.Length - MaxTextChars} caractères de plus sur {text.Length}]";
+    }
+
     [McpServerTool(Name = "create_health_document", Title = "Créer un document de santé")]
-    [Description("Crée la fiche d'un document de santé (sans fichier : les photos et PDF s'ajoutent dans l'application). " + DocumentTypeHelp)]
+    [Description("Crée la fiche d'un document de santé (sans fichier : les fichiers s'ajoutent dans l'application). " + DocumentTypeHelp)]
     public static async Task<HealthDocumentDto> CreateHealthDocument(IHttpContextAccessor accessor, HealthDocumentLibrary library,
         [Description(DocumentTypeHelp)] string type, string title,
         [Description("Date du document (aaaa-mm-jj) ; aujourd'hui par défaut.")] DateOnly? day = null,

@@ -62,6 +62,55 @@ public sealed class HealthDocumentsTests(PostgresContainerFixture postgres)
         Assert.Null((await Read<AnalysisDto>(await client.GetAsync($"/api/health/analyses/{analysis.Id}"))).DocumentId);
     }
 
+    private static void AddFile(MultipartFormDataContent form, byte[] bytes, string contentType, string name)
+    {
+        var file = new ByteArrayContent(bytes);
+        file.Headers.ContentType = new MediaTypeHeaderValue(contentType);
+        form.Add(file, "files", name);
+    }
+
+    private static MultipartFormDataContent NewDocumentForm(string title)
+    {
+        var form = new MultipartFormDataContent();
+        form.Add(new StringContent("bilan"), "type");
+        form.Add(new StringContent(title), "title");
+        form.Add(new StringContent("2026-11-01"), "day");
+        form.Add(new StringContent("SelfDecode"), "who");
+        return form;
+    }
+
+    [Fact]
+    public async Task A_document_is_created_with_its_files_or_not_at_all()
+    {
+        await using var factory = new LifeOSApiFactory(postgres.ConnectionString);
+        using var client = factory.CreateClient().AsUser(Guid.NewGuid());
+        var storage = factory.Services.GetRequiredService<IOptions<HealthFileStorageOptions>>().Value.StoragePath;
+        var before = Directory.Exists(storage) ? Directory.GetFiles(storage).Length : 0;
+        var genome = "# rsid\tchromosome\tposition\tgenotype\nrs429358\t19\t44908684\tTT\n"u8.ToArray();
+
+        // A raw genotype file, declared by the browser as a generic binary: its type comes from its extension.
+        var form = NewDocumentForm("Génotype SelfDecode");
+        AddFile(form, genome, "application/octet-stream", "genome.txt");
+        AddFile(form, "PK\u0003\u0004rest"u8.ToArray(), "application/vnd.ms-excel", "rapport.xlsx");
+        var doc = await Read<HealthDocumentDto>(await client.PostAsync("/api/health/documents/with-files", form));
+        Assert.Equal(("Génotype SelfDecode", new DateOnly(2026, 11, 1), "SelfDecode"), (doc.Title, doc.Day, doc.Who));
+        Assert.Equal(["text/plain", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"], doc.Files.Select(f => f.ContentType));
+        Assert.Equal(genome, await client.GetByteArrayAsync($"/api/health/documents/{doc.Id}/files/{doc.Files[0].Id}"));
+        Assert.Equal(before + 2, Directory.GetFiles(storage).Length);
+
+        // No file, an unknown format, or a content that does not match: nothing is created, no file is kept.
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsync("/api/health/documents/with-files", NewDocumentForm("Sans fichier"))).StatusCode);
+        var page = NewDocumentForm("Page web");
+        AddFile(page, "<script>alert(1)</script>"u8.ToArray(), "text/html", "page.html");
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsync("/api/health/documents/with-files", page)).StatusCode);
+        var mixed = NewDocumentForm("Mélange");
+        AddFile(mixed, Pdf, "application/pdf", "bilan.pdf");
+        AddFile(mixed, "pas un pdf"u8.ToArray(), "application/pdf", "faux.pdf");
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsync("/api/health/documents/with-files", mixed)).StatusCode);
+        Assert.Single(await Read<List<HealthDocumentDto>>(await client.GetAsync("/api/health/documents")));
+        Assert.Equal(before + 2, Directory.GetFiles(storage).Length);
+    }
+
     [Fact]
     public async Task Appointments_split_upcoming_and_past_and_link_their_report()
     {

@@ -56,6 +56,7 @@ import CheckCircleIcon from '@material-symbols/svg-400/rounded/check_circle.svg'
 import PhotoLibraryIcon from '@material-symbols/svg-400/rounded/photo_library.svg'
 import RotateRightIcon from '@material-symbols/svg-400/rounded/rotate_right.svg'
 import OpenInNewIcon from '@material-symbols/svg-400/rounded/open_in_new.svg'
+import DownloadIcon from '@material-symbols/svg-400/rounded/download.svg'
 import ContentCopyIcon from '@material-symbols/svg-400/rounded/content_copy.svg'
 import AddAPhotoIcon from '@material-symbols/svg-400/rounded/add_a_photo.svg'
 import PersonIcon from '@material-symbols/svg-400/rounded/person.svg'
@@ -184,6 +185,7 @@ export const ICONS: Record<string, string> = {
   photo_library: PhotoLibraryIcon,
   rotate_right: RotateRightIcon,
   open_in_new: OpenInNewIcon,
+  download: DownloadIcon,
   content_copy: ContentCopyIcon,
   add_a_photo: AddAPhotoIcon,
   person: PersonIcon,

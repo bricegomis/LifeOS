@@ -115,7 +115,11 @@ l'emporte. Les jours Garmin ne sont pas recopiés et ne se suppriment pas depuis
 
 Un **document** : un type (ordonnance, compte rendu, résultat d'analyse, bilan — HPI par
 exemple —, autre), une date, un médecin ou une spécialité en texte libre, des notes, et
-un ou plusieurs fichiers (photos ou PDF, plusieurs pages). Liste filtrable par type, année
+un ou plusieurs fichiers : photos, PDF, texte (TXT, CSV, TSV, JSON — un fichier brut de génotypage par exemple),
+Word, Excel, OpenDocument ou ZIP ; jamais HTML ni SVG. Le type vient de l'extension et le contenu doit
+correspondre. Dans l'application, un document se crée avec au moins un fichier, en une seule requête :
+si un fichier est refusé, rien n'est créé ; il garde ensuite au moins un fichier. Seul l'assistant crée
+une fiche sans fichier (il ne peut pas en envoyer), complétée ensuite dans l'application. Liste filtrable par type, année
 et texte. Un document de résultat peut être relié à une analyse.
 
 Un **rendez-vous** : une date et une heure, un médecin ou une spécialité, un motif, un

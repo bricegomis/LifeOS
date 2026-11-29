@@ -9,7 +9,7 @@ import { apiErrorMessage } from '@/app/core/api/lifeos-api.service'
 import { openEditor } from '@/app/shared/ui/editor-dialog'
 import { AnalysisDialogComponent, type AnalysisDialogData } from './analysis-dialog.component'
 import { DocumentDialogComponent, type DocumentDialogData } from './document-dialog.component'
-import { documentTypeLabel, fileLabel } from './document-rules'
+import { documentTypeLabel, fileIcon, fileKind, fileLabel } from './document-rules'
 import { HealthApiService } from './health-api.service'
 import type { AnalysisDto, HealthDocumentDto, HealthDocumentFileDto } from './health.models'
 import { dateLabel } from './marker-rules'
@@ -40,8 +40,9 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
           @if (d.files.length) {
             <div class="files">
               @for (f of d.files; track f.id; let i = $index) {
-                @if (f.contentType === 'application/pdf') {
-                  <button mat-stroked-button type="button" class="pdf" (click)="open(d, f)"><mat-icon svgIcon="picture_as_pdf" />{{ label(f, i) }}<mat-icon svgIcon="open_in_new" /></button>
+                @if (kind(f.contentType) !== 'image') {
+                  <button mat-stroked-button type="button" class="pdf" (click)="open(d, f)"><mat-icon [svgIcon]="icon(f.contentType)" />{{ label(f, i) }}
+                    <mat-icon [svgIcon]="kind(f.contentType) === 'other' ? 'download' : 'open_in_new'" /></button>
                 } @else {
                   <button type="button" class="photo" (click)="open(d, f)" [attr.aria-label]="'Ouvrir ' + label(f, i)">
                     @if (previews()[f.id]; as src) { <img [src]="src" [alt]="label(f, i)" /> } @else { <span class="lo-muted">Chargement…</span> }
@@ -49,7 +50,7 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
                 }
               }
             </div>
-          } @else { <p class="lo-muted">Pas de fichier. Ajoute une photo ou un PDF depuis « Modifier ».</p> }
+          } @else { <p class="lo-muted">Pas de fichier. Ajoute-en un depuis « Modifier ».</p> }
         </section>
 
         @if (d.type === 'resultat' || d.type === 'bilan' || analyses().length) {
@@ -95,12 +96,15 @@ export class DocumentPageComponent implements OnInit, OnDestroy {
   readonly error = signal('')
   readonly typeLabel = documentTypeLabel
   readonly label = fileLabel
+  readonly kind = fileKind
+  readonly icon = fileIcon
   readonly date = dateLabel
 
   async ngOnInit(): Promise<void> { await this.load() }
   ngOnDestroy(): void { this.clearPreviews() }
 
   async open(d: HealthDocumentDto, f: HealthDocumentFileDto): Promise<void> {
+    if (this.kind(f.contentType) === 'other') { await this.download(d, f); return }
     // Opened before the download so that Safari keeps it as a user action.
     const tab = globalThis.open('', '_blank')
     try {
@@ -108,6 +112,16 @@ export class DocumentPageComponent implements OnInit, OnDestroy {
       if (tab) tab.location.href = url; else globalThis.location.assign(url)
       setTimeout(() => URL.revokeObjectURL(url), 60_000)
     } catch (error) { tab?.close(); this.snack.open(apiErrorMessage(error), undefined, { duration: 6000 }) }
+  }
+
+  /** Word, Excel, OpenDocument and ZIP files are saved with their name: a browser tab cannot show them. */
+  private async download(d: HealthDocumentDto, f: HealthDocumentFileDto): Promise<void> {
+    try {
+      const url = URL.createObjectURL(await firstValueFrom(this.api.documentFile(d.id, f.id)))
+      const link = Object.assign(document.createElement('a'), { href: url, download: f.originalName ?? 'document' })
+      link.click()
+      setTimeout(() => URL.revokeObjectURL(url), 60_000)
+    } catch (error) { this.snack.open(apiErrorMessage(error), undefined, { duration: 6000 }) }
   }
 
   async edit(d: HealthDocumentDto): Promise<void> {
@@ -135,7 +149,7 @@ export class DocumentPageComponent implements OnInit, OnDestroy {
       this.analyses.set(await Promise.all(d.analysisIds.map(a => firstValueFrom(this.api.analysis(a)))))
       this.clearPreviews()
       const previews: Record<string, string> = {}
-      for (const f of d.files.filter(f => f.contentType !== 'application/pdf'))
+      for (const f of d.files.filter(f => this.kind(f.contentType) === 'image'))
         previews[f.id] = URL.createObjectURL(await firstValueFrom(this.api.documentFile(d.id, f.id)))
       this.previews.set(previews)
     } catch (error) { this.error.set(apiErrorMessage(error)) }

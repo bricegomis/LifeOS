@@ -5,6 +5,7 @@ using LifeOS.Api.Validation;
 using LifeOS.Application.Health;
 using LifeOS.Application.Health.Contracts;
 using LifeOS.Domain.Health;
+using LifeOS.Infrastructure.Files;
 using LifeOS.Infrastructure.Health;
 using LifeOS.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -154,7 +155,7 @@ public sealed class SupplementLibrary(LifeOSDbContext db, HealthOwners owners, H
     {
         var supplement = await FindAsync(household, id, ct);
         if (supplement is null) return null;
-        var stored = await files.SaveAsync(content, length, contentType, allowPdf: false, ct);
+        var stored = await files.SaveAsync(content, length, contentType, EncryptedFileStorage.ImageTypes, "JPEG, PNG et WebP", ct);
         var old = supplement.ImagePath;
         try
         {
