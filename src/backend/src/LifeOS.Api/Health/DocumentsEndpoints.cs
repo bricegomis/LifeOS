@@ -3,6 +3,7 @@ using System.Text;
 using System.ComponentModel.DataAnnotations;
 using LifeOS.Api.Households;
 using LifeOS.Api.Validation;
+using LifeOS.Application.Common.Files;
 using LifeOS.Application.Health;
 using LifeOS.Application.Health.Contracts;
 using LifeOS.Domain.Health;
@@ -38,6 +39,19 @@ public static class DocumentsEndpoints
             .Produces<HealthDocumentDto>().ProducesProblem(StatusCodes.Status404NotFound);
         docs.MapPost("/", async (HealthDocumentRequest request, HouseholdContext household, HealthDocumentLibrary library, CancellationToken ct) =>
             Results.Ok(await library.CreateAsync(household, request, ct))).Produces<HealthDocumentDto>().ProducesValidationProblem();
+        // The app creates a document with its files in one request: no document is left without its files.
+        docs.MapPost("/with-files", async (HttpRequest request, HouseholdContext household, HealthDocumentLibrary library, CancellationToken ct) =>
+        {
+            var form = await request.ReadFormAsync(ct);
+            var fields = new HealthDocumentRequest(form["type"].ToString(), form["title"].ToString(),
+                DateOnly.TryParseExact(form["day"].ToString(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) ? day : null,
+                NullIfBlank(form["who"].ToString()), NullIfBlank(form["notes"].ToString()));
+            var uploads = form.Files.GetFiles("files").Select(f => new HealthUpload(f.OpenReadStream(), f.Length, f.ContentType, f.FileName)).ToList();
+            try { return Results.Ok(await library.CreateWithFilesAsync(household, fields, uploads, ct)); }
+            finally { foreach (var upload in uploads) await upload.Content.DisposeAsync(); }
+        }).WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(MaxUploadBytes * 3),
+            new Microsoft.AspNetCore.Mvc.RequestFormLimitsAttribute { MultipartBodyLengthLimit = MaxUploadBytes * 3 })
+            .Produces<HealthDocumentDto>().ProducesProblem(StatusCodes.Status400BadRequest);
         docs.MapPut("/{id:guid}", async (Guid id, HealthDocumentRequest request, HouseholdContext household, HealthDocumentLibrary library, CancellationToken ct) =>
             await library.UpdateAsync(household, id, request, ct) is { } doc ? Results.Ok(doc) : Results.NotFound())
             .Produces<HealthDocumentDto>().ProducesValidationProblem().ProducesProblem(StatusCodes.Status404NotFound);
@@ -47,7 +61,7 @@ public static class DocumentsEndpoints
         docs.MapPost("/{id:guid}/files", async (Guid id, HttpRequest request, HouseholdContext household, HealthDocumentLibrary library, CancellationToken ct) =>
         {
             var form = await request.ReadFormAsync(ct);
-            var file = form.Files.GetFile("file") ?? throw new ArgumentException("Sélectionnez une photo ou un PDF.");
+            var file = form.Files.GetFile("file") ?? throw new ArgumentException("Sélectionnez un fichier.");
             await using var content = file.OpenReadStream();
             return await library.AddFileAsync(household, id, content, file.Length, file.ContentType, file.FileName, ct) is { } doc ? Results.Ok(doc) : Results.NotFound();
         }).WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(MaxUploadBytes),
@@ -72,7 +86,12 @@ public static class DocumentsEndpoints
             .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status404NotFound);
         return app;
     }
+
+    private static string? NullIfBlank(string value) => string.IsNullOrWhiteSpace(value) ? null : value;
 }
+
+/// <summary>A file sent with a new document; its type is resolved from its name (<see cref="HealthDocumentFile.ContentTypeFor"/>).</summary>
+public sealed record HealthUpload(Stream Content, long Length, string? ContentType, string? FileName);
 
 /// <summary>
 /// The caller's health documents (ADR 0018), shared by the endpoints and the assistant tools. Files
@@ -106,6 +125,37 @@ public sealed class HealthDocumentLibrary(LifeOSDbContext db, HealthOwners owner
         return HealthDocumentDto.From(document, []);
     }
 
+    /// <summary>
+    /// Creates a document with at least one file, all checked and stored before the document is saved;
+    /// on any refusal nothing is kept (files already stored are deleted).
+    /// </summary>
+    public async Task<HealthDocumentDto> CreateWithFilesAsync(HouseholdContext household, HealthDocumentRequest r, IReadOnlyList<HealthUpload> uploads,
+        CancellationToken ct)
+    {
+        if (uploads.Count == 0) throw new ArgumentException("Ajoute au moins un fichier au document.");
+        if (uploads.Count > HealthDocument.MaxFiles) throw new ArgumentException($"Un document compte au plus {HealthDocument.MaxFiles} fichiers.");
+        var owner = await owners.ResolveAsync(household, ct);
+        var document = HealthDocument.Create(owner.HouseholdId, owner.UserId, owner.ProfileId, r.Type, r.Title, r.Day ?? Today, r.Who, r.Notes, Today, clock.GetUtcNow());
+        var stored = new List<string>();
+        try
+        {
+            foreach (var upload in uploads)
+            {
+                var file = await SaveAsync(upload, ct);
+                stored.Add(file.FileName);
+                document.AddFile(file.FileName, file.ContentType, upload.Length, upload.FileName);
+            }
+            db.HealthDocuments.Add(document);
+            await db.SaveChangesAsync(ct);
+        }
+        catch
+        {
+            foreach (var name in stored) files.DeleteQuietly(name, e => logger.LogError(e, "Unable to remove a refused health file"));
+            throw;
+        }
+        return HealthDocumentDto.From(document, []);
+    }
+
     public async Task<HealthDocumentDto?> UpdateAsync(HouseholdContext household, Guid id, HealthDocumentRequest r, CancellationToken ct)
     {
         var document = await Mine(household).SingleOrDefaultAsync(d => d.Id == id, ct);
@@ -133,7 +183,7 @@ public sealed class HealthDocumentLibrary(LifeOSDbContext db, HealthOwners owner
         var document = await Mine(household).SingleOrDefaultAsync(d => d.Id == id, ct);
         if (document is null) return null;
         if (document.Files.Count >= HealthDocument.MaxFiles) throw new ArgumentException($"Un document compte au plus {HealthDocument.MaxFiles} fichiers.");
-        var stored = await files.SaveAsync(content, length, contentType, allowPdf: true, ct);
+        var stored = await SaveAsync(new HealthUpload(content, length, contentType, name), ct);
         try
         {
             document.AddFile(stored.FileName, stored.ContentType, length, name);
@@ -145,6 +195,13 @@ public sealed class HealthDocumentLibrary(LifeOSDbContext db, HealthOwners owner
             throw;
         }
         return await DtoAsync(household, document, ct);
+    }
+
+    private Task<StoredFile> SaveAsync(HealthUpload upload, CancellationToken ct)
+    {
+        var type = HealthDocumentFile.ContentTypeFor(upload.FileName, upload.ContentType)
+            ?? throw new ArgumentException($"« {Path.GetFileName(upload.FileName)} » : formats acceptés : {HealthDocumentFile.FormatsLabel}.");
+        return files.SaveAsync(upload.Content, upload.Length, type, HealthDocumentFile.ContentTypes, HealthDocumentFile.FormatsLabel, ct);
     }
 
     public async Task<HealthFile?> FileAsync(HouseholdContext household, Guid id, Guid fileId, CancellationToken ct)

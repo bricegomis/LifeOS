@@ -3280,8 +3280,8 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
 
                             b1.Property<string>("ContentType")
                                 .IsRequired()
-                                .HasMaxLength(50)
-                                .HasColumnType("character varying(50)");
+                                .HasMaxLength(100)
+                                .HasColumnType("character varying(100)");
 
                             b1.Property<Guid>("DocumentId")
                                 .HasColumnType("uuid");

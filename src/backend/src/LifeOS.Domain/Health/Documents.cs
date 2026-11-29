@@ -4,8 +4,9 @@ namespace LifeOS.Domain.Health;
 
 /// <summary>
 /// A health document of the owner (ADR 0018): a prescription, a report, a test result, an assessment
-/// (HPI…) or another paper, with a day, a doctor or laboratory, notes and its files (photos or PDF,
-/// stored encrypted). Nothing is read from the files by the API.
+/// (HPI…) or another paper, with a day, a doctor or laboratory, notes and its files (photos, PDF, text,
+/// spreadsheets, office documents or archives, stored encrypted; see <see cref="HealthDocumentFile.Formats"/>).
+/// Nothing is read from the files by the API.
 /// </summary>
 public sealed class HealthDocument : Entity
 {
@@ -76,9 +77,42 @@ public sealed class HealthDocument : Entity
     }
 }
 
-/// <summary>One file of a document: a photo or a PDF, stored encrypted under a server-generated name.</summary>
+/// <summary>One file of a document, in one of <see cref="Formats"/>, stored encrypted under a server-generated name.</summary>
 public sealed class HealthDocumentFile
 {
+    /// <summary>
+    /// Accepted formats by file extension. HTML, SVG and other formats a browser could run are never
+    /// accepted: a file is served back with this type.
+    /// </summary>
+    public static readonly IReadOnlyDictionary<string, string> Formats = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        [".jpg"] = "image/jpeg", [".jpeg"] = "image/jpeg", [".png"] = "image/png", [".webp"] = "image/webp",
+        [".pdf"] = "application/pdf",
+        [".txt"] = "text/plain", [".csv"] = "text/csv", [".tsv"] = "text/tab-separated-values", [".json"] = "application/json",
+        [".zip"] = "application/zip",
+        [".docx"] = "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        [".xlsx"] = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        [".odt"] = "application/vnd.oasis.opendocument.text",
+        [".ods"] = "application/vnd.oasis.opendocument.spreadsheet",
+        [".doc"] = "application/msword", [".xls"] = "application/vnd.ms-excel",
+    };
+
+    public static readonly IReadOnlySet<string> ContentTypes = Formats.Values.ToHashSet();
+
+    public const string FormatsLabel = "photos (JPEG, PNG, WebP), PDF, texte (TXT, CSV, TSV, JSON), Word, Excel, OpenDocument et ZIP";
+
+    /// <summary>
+    /// The stored type: from the file extension when it is a known one (browsers declare CSV or TXT
+    /// inconsistently), else the declared type when accepted (a photo taken without a name); null otherwise.
+    /// </summary>
+    public static string? ContentTypeFor(string? fileName, string? declaredContentType)
+    {
+        var extension = Path.GetExtension(fileName ?? "");
+        if (extension.Length > 0 && Formats.TryGetValue(extension, out var byExtension)) return byExtension;
+        var declared = (declaredContentType ?? "").Split(';')[0].Trim().ToLowerInvariant();
+        return ContentTypes.Contains(declared) ? declared : null;
+    }
+
     public Guid Id { get; private set; }
     public int Position { get; private set; }
     public string StoredName { get; private set; } = "";
@@ -90,7 +124,7 @@ public sealed class HealthDocumentFile
 
     internal HealthDocumentFile(Guid id, int position, string storedName, string contentType, long size, string? originalName)
     {
-        if (contentType is not ("image/jpeg" or "image/png" or "image/webp" or "application/pdf")) throw new ArgumentException("Format de fichier invalide.");
+        if (!ContentTypes.Contains(contentType)) throw new ArgumentException("Format de fichier invalide.");
         Id = id;
         Position = position;
         StoredName = storedName;

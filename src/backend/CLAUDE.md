@@ -92,7 +92,7 @@
   per marker; status, trend and next due day are computed on read. `MeasureType` (defaults on
   first read; an optional `Source` such as `garmin_resting_heart_rate` merges the owner's `DailyWellness` days on read,
   a hand-typed `Measurement` of the same day winning) and `Measurement`. A `HealthDocument` (type, title, day, doctor, notes) owns its
-  encrypted files (photos or PDF, 20 at most); an analysis may point to it (set null on delete). An
+  encrypted files (20 at most; photos, PDF, text, Word/Excel/OpenDocument, ZIP — `HealthDocumentFile.Formats`, type from the extension, signature checked; the app creates a document with its files in one request, `POST /api/health/documents/with-files`); an analysis may point to it (set null on delete). An
   `Appointment` has a day, optional time, booking link (https; LifeOS never calls the site) and an
   optional report document. Management code: `SupplementLibrary`, `SymptomLibrary`,
   `AnalysisLibrary`, `HealthDocumentLibrary`, `AppointmentLibrary` (registered in `Api/Health/HealthModule.cs`).
