@@ -37,7 +37,7 @@ coche immédiate, chargement, tutoiement) est livré ; ce plan traite la navigat
   détail, action à droite (« Démarrer », « +20 »). Il sert à l'accueil et aux pages du jour de
   Tâches, Sport et Santé.
 - Sans photo, plus de pastille d'initiale : le point de couleur suffit.
-- Sur téléphone, **glisser une ligne vers la droite** la coche (ou décoche une ligne faite) ; la case
+- Sur téléphone, **glisser une ligne vers la gauche** la coche (comme sur iOS) (ou décoche une ligne faite) ; la case
   reste pour l'accessibilité et pour la souris.
 - **Défi compact** : « +n » refait la dernière série ; « ⋯ » ouvre les autres valeurs et le retrait.
   La carte complète reste sur la page du défi.
