@@ -20,8 +20,8 @@ FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 # No VOLUME instruction: it would hide a missing mount behind an anonymous volume, lost on
 # recreate. docker-compose.yaml mounts a named volume on each folder and the API refuses to
 # start when one is missing (StorageVolumes).
-RUN mkdir -p /data/receipts /data/foods /data/sports /data/tasks /data/books /data/screen /data/health \
-    && chown -R app:app /data/receipts /data/foods /data/sports /data/tasks /data/books /data/screen /data/health
+RUN mkdir -p /data/receipts /data/foods /data/sports /data/tasks /data/books /data/screen /data/health /data/dataprotection \
+    && chown -R app:app /data/receipts /data/foods /data/sports /data/tasks /data/books /data/screen /data/health /data/dataprotection
 ARG LIFEOS_BUILD_ID=local
 ARG LIFEOS_BUILD_NUMBER
 ARG LIFEOS_RUN_ID
