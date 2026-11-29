@@ -13,7 +13,7 @@ export type CheckRowTone = 'tasks' | 'home' | 'sport' | 'health' | 'food'
  * The one row for what gets ticked (ADR 0023): the check on the left, a dot of the module's colour (or
  * the item's photo, projected with `rowLead` and `hasLead`), title and details that open the item, then an optional
  * action on the right (`rowAction`: « Démarrer », « +20 », « Sauter »). On the phone, swiping a checkable row to the
- * right ticks it (or unticks a done one). Put rows in a `lo-list`.
+ * left ticks it (or unticks a done one). Put rows in a `lo-list`.
  */
 @Component({
   selector: 'app-check-row',
@@ -46,12 +46,12 @@ export type CheckRowTone = 'tasks' | 'home' | 'sport' | 'health' | 'food'
   `,
   styles: [`
     :host { position: relative; min-height: 56px; gap: 0; padding-right: 8px; overflow: hidden; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-    /* Swipe right to tick (ADR 0023): the row slides over a band that says what will happen. */
-    :host > * { transform: translateX(var(--swipe, 0px)); }
+    /* Swipe left to tick (ADR 0023): the row slides over a band that says what will happen. */
+    :host > * { transform: translateX(calc(-1 * var(--swipe, 0px))); }
     :host(.is-swiping) { background: var(--mat-sys-primary); }
     :host(.is-swiping) > * { background: var(--mat-sys-surface); }
     :host(.is-swiping)::before {
-      content: attr(data-swipe-label); position: absolute; top: 50%; left: 16px; transform: translateY(-50%);
+      content: attr(data-swipe-label); position: absolute; top: 50%; right: 16px; transform: translateY(-50%);
       color: var(--mat-sys-on-primary); font: var(--mat-sys-label-large);
     }
     @media (prefers-reduced-motion: no-preference) { :host(:not(.is-swiping)) > * { transition: transform 150ms ease; } }
@@ -104,7 +104,7 @@ export class CheckRowComponent {
   private readonly router = inject(Router)
   private readonly breakpoints = inject(BreakpointObserver)
 
-  /** How far the row is pulled to the right by a finger, in px. */
+  /** How far the row is pulled to the left by a finger, in px. */
   readonly swipe = signal(0)
   private gesture: { x: number, y: number, mode: SwipeMode } | null = null
   private swiped = false
