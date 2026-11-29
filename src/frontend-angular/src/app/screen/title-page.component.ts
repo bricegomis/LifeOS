@@ -9,11 +9,12 @@ import { ActivatedRoute, Router } from '@angular/router'
 import { firstValueFrom, type Observable } from 'rxjs'
 import { apiErrorMessage } from '@/app/core/api/lifeos-api.service'
 import { openEditor } from '@/app/shared/ui/editor-dialog'
+import { RatingStarsComponent } from '@/app/shared/ui/rating-stars.component'
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
 import { ScreenApiService } from './screen-api.service'
 import type { ScreenEpisodeDto, ScreenSeasonDto, ScreenTitleDto, ScreenViewingDto } from './screen.models'
 import {
-  canTick, episodeCode, infoLine, KINDS, localToday, PRODUCTIONS, seasonRatingsLabel, seasonsLabel, shortDate, stateDetail, STATES,
+  canTick, episodeCode, infoLine, KINDS, lastSeenViewing, localToday, PRODUCTIONS, seasonRatingsLabel, seasonsLabel, shortDate, stateDetail, STATES,
   upToCount, viewingDates, viewingTitle, withTick,
 } from './screen-rules'
 import { TitleDialogComponent, type TitleDialogData, type TitleDialogResult } from './title-dialog.component'
@@ -25,12 +26,12 @@ interface Action { label: string, icon: string, main: boolean, run: () => void }
 /**
  * One film or series (ADR 0025): poster, type, year, duration or production status, genres; its state with the actions
  * it allows; for a series, foldable seasons with their episodes to tick (« Vu jusqu'ici » ticks the ones before) and
- * their rating; the viewings, most recent first, with rating, review and season ratings; notes. Changes go through windows.
+ * their rating; the viewings, most recent first, with rating, review and season ratings, the last one's rating under the state; remarks. Changes go through windows.
  */
 @Component({
   selector: 'app-title-page',
   standalone: true,
-  imports: [MatButtonModule, MatIconModule, SkeletonComponent, TitlePosterComponent],
+  imports: [MatButtonModule, MatIconModule, RatingStarsComponent, SkeletonComponent, TitlePosterComponent],
   template: `
     <div class="lo-page title-page">
       @if (error()) { <p class="lo-empty" role="alert">{{ error() }}</p> }
@@ -69,6 +70,12 @@ interface Action { label: string, icon: string, main: boolean, run: () => void }
                 <span [class]="'lo-tag ' + state().tag"><mat-icon [svgIcon]="state().icon" />{{ state().label }}</span>
                 <span class="lo-muted">{{ detail() }}</span>
               </div>
+              @if (lastWatched(); as v) {
+                <div class="my-rating">
+                  <span class="lo-muted">Ma note</span>
+                  <app-rating-stars [value]="v.rating" [disabled]="busy()" (rate)="rateLast(v, $event)" />
+                </div>
+              }
               @if (t.suggestionReason) {
                 <p class="reason"><mat-icon svgIcon="smart_toy" />
                   <span><strong>{{ t.state === 'suggested' ? 'Pourquoi Claude le propose' : 'Proposé par Claude' }} :</strong> {{ t.suggestionReason }}</span></p>
@@ -182,8 +189,8 @@ interface Action { label: string, icon: string, main: boolean, run: () => void }
             </section>
 
             <section class="lo-section" aria-labelledby="title-notes">
-              <div class="lo-section-head"><h2 id="title-notes">Notes</h2></div>
-              <p class="notes" [class.lo-muted]="!t.notes">{{ t.notes || 'Aucune note.' }}</p>
+              <div class="lo-section-head"><h2 id="title-notes">Remarques</h2></div>
+              <p class="notes" [class.lo-muted]="!t.notes">{{ t.notes || 'Aucune remarque.' }}</p>
             </section>
           </div>
         </div>
@@ -209,6 +216,7 @@ interface Action { label: string, icon: string, main: boolean, run: () => void }
     .production .lo-muted { font: var(--mat-sys-body-small); }
     .lo-tag mat-icon { width: 16px; height: 16px; margin-right: 4px; }
     .state { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .my-rating { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
     .reason { display: flex; gap: 8px; margin: 0; padding: 12px; border-radius: 12px; background: var(--mat-sys-surface); }
     .reason mat-icon { flex: 0 0 auto; width: 20px; height: 20px; color: var(--mat-sys-primary); }
     .reason strong { font-weight: 600; }
@@ -284,6 +292,8 @@ export class TitlePageComponent implements OnInit {
   readonly production = computed(() => { const p = this.title()?.production; return p ? PRODUCTIONS[p] : null })
   readonly current = computed(() => this.title()?.viewings.find(v => v.outcome === 'watching') ?? null)
   readonly tickable = computed(() => { const t = this.title(); return !!t && canTick(t) })
+  /** The last viewing when it was seen to the end: its rating shows (and is changed) right under the state. */
+  readonly lastWatched = computed(() => { const t = this.title(); return t ? lastSeenViewing(t) : null })
   readonly canRate = computed(() => (this.title()?.viewings.length ?? 0) > 0)
   readonly progress = computed(() => {
     const t = this.title()
@@ -404,6 +414,25 @@ export class TitlePageComponent implements OnInit {
       this.snack.open(apiErrorMessage(error), undefined, { duration: 6000 })
     } finally {
       this.pending.set(null)
+    }
+  }
+
+  /** Rates the last viewing in one click (optimistic): the stars change at once, a failure puts them back. */
+  async rateLast(viewing: ScreenViewingDto, rating: number | null): Promise<void> {
+    const t = this.title()
+    if (!t || this.busy()) return
+    this.busy.set(true)
+    this.title.set({ ...t, viewings: t.viewings.map(v => v.id === viewing.id ? { ...v, rating } : v) })
+    try {
+      this.title.set(await firstValueFrom(this.api.updateViewing(t.id, viewing.id, {
+        startedOn: viewing.startedOn, finishedOn: viewing.finishedOn, rating, review: viewing.review, reason: null,
+      })))
+      this.snack.open(rating === null ? 'Note retirée' : `Noté ${rating}/10`, undefined, { duration: 3000 })
+    } catch (error) {
+      this.title.set(t)
+      this.snack.open(apiErrorMessage(error), undefined, { duration: 6000 })
+    } finally {
+      this.busy.set(false)
     }
   }
 

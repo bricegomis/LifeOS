@@ -16,6 +16,7 @@ import { ReadingApiService } from './reading-api.service'
 import { ReadingDialogComponent, type ReadingDialogData, type ReadingDialogMode, type ReadingDialogResult } from './reading-dialog.component'
 import type { BookDto, BookQuoteDto, BookReadingDto } from './reading.models'
 import { formatInfo, localToday, readingDates, readingTitle, seriesLabel, stateDetail, STATES } from './reading-rules'
+import { RatingStarsComponent } from '@/app/shared/ui/rating-stars.component'
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
 
 interface Action { label: string, icon: string, main: boolean, run: () => void }
@@ -23,12 +24,12 @@ interface Action { label: string, icon: string, main: boolean, run: () => void }
 /**
  * One book (ADR 0022): cover, authors, format, series, genres; its state with the actions it allows (Commencer,
  * Terminé, Arrêter, Relire, Reprendre, Pas envie); its readings, most recent first, each with its rating and
- * review; quotes; notes. Everything is changed through windows.
+ * review, the last one's rating under the state; quotes; remarks. Everything is changed through windows.
  */
 @Component({
   selector: 'app-book-page',
   standalone: true,
-  imports: [SkeletonComponent, BookCoverComponent, MatButtonModule, MatIconModule, RouterLink],
+  imports: [SkeletonComponent, BookCoverComponent, MatButtonModule, MatIconModule, RatingStarsComponent, RouterLink],
   template: `
     <div class="lo-page book-page">
       @if (error()) { <p class="lo-empty" role="alert">{{ error() }}</p> }
@@ -62,6 +63,12 @@ interface Action { label: string, icon: string, main: boolean, run: () => void }
                 <span class="lo-tag" [class]="'lo-tag ' + state().tag"><mat-icon [svgIcon]="state().icon" />{{ state().label }}</span>
                 <span class="lo-muted">{{ detail() }}</span>
               </div>
+              @if (lastRead(); as r) {
+                <div class="my-rating">
+                  <span class="lo-muted">Ma note</span>
+                  <app-rating-stars [value]="r.rating" [disabled]="busy()" (rate)="rateLast(r, $event)" />
+                </div>
+              }
               <div class="actions">
                 @for (a of actions(); track a.label) {
                   @if (a.main) {
@@ -117,8 +124,8 @@ interface Action { label: string, icon: string, main: boolean, run: () => void }
             </section>
 
             <section class="lo-section" aria-labelledby="book-notes">
-              <div class="lo-section-head"><h2 id="book-notes">Notes</h2></div>
-              <p class="notes" [class.lo-muted]="!b.notes">{{ b.notes || 'Aucune note.' }}</p>
+              <div class="lo-section-head"><h2 id="book-notes">Remarques</h2></div>
+              <p class="notes" [class.lo-muted]="!b.notes">{{ b.notes || 'Aucune remarque.' }}</p>
             </section>
           </div>
         </div>
@@ -142,6 +149,7 @@ interface Action { label: string, icon: string, main: boolean, run: () => void }
     .facts a { color: var(--mat-sys-primary); font: var(--mat-sys-title-small); }
     .state { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .state .lo-tag mat-icon { width: 16px; height: 16px; margin-right: 4px; vertical-align: -3px; }
+    .my-rating { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
     .actions { display: flex; flex-wrap: wrap; gap: 8px; }
     .head-add { margin-left: auto; }
     .reading { width: 100%; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
@@ -179,6 +187,8 @@ export class BookPageComponent implements OnInit {
   readonly detail = computed(() => { const b = this.book(); return b ? stateDetail(b) : '' })
   readonly series = computed(() => { const b = this.book(); return b ? seriesLabel(b) : '' })
   /** Most recent first. */
+  /** The last reading when it was finished: its rating shows (and is changed) right under the state. */
+  readonly lastRead = computed(() => { const last = this.book()?.readings.at(-1); return last?.outcome === 'read' ? last : null })
   readonly readings = computed(() => {
     const list = this.book()?.readings ?? []
     return list.map((reading, index) => ({
@@ -249,6 +259,25 @@ export class BookPageComponent implements OnInit {
     if (!result) return
     this.book.set(result.book)
     this.snack.open(result.message, undefined, { duration: 4000 })
+  }
+
+  /** Rates the last reading in one click (optimistic): the stars change at once, a failure puts them back. */
+  async rateLast(reading: BookReadingDto, rating: number | null): Promise<void> {
+    const b = this.book()
+    if (!b || this.busy()) return
+    this.busy.set(true)
+    this.book.set({ ...b, readings: b.readings.map(r => r.id === reading.id ? { ...r, rating } : r) })
+    try {
+      this.book.set(await firstValueFrom(this.api.updateReading(b.id, reading.id, {
+        startedOn: reading.startedOn, finishedOn: reading.finishedOn, rating, review: reading.review, reason: null,
+      })))
+      this.snack.open(rating === null ? 'Note retirée' : `Noté ${rating}/10`, undefined, { duration: 3000 })
+    } catch (error) {
+      this.book.set(b)
+      this.snack.open(apiErrorMessage(error), undefined, { duration: 6000 })
+    } finally {
+      this.busy.set(false)
+    }
   }
 
   private async run(request: Observable<BookDto>, message: string): Promise<void> {

@@ -112,7 +112,7 @@ export interface TitleDialogResult { title: ScreenTitleDto | null, message: stri
           <mat-hint>Séparés par des virgules.{{ knownGenres().length ? ' Déjà utilisés : ' + knownGenres().join(', ') + '.' : '' }}</mat-hint>
         </mat-form-field>
         <mat-form-field appearance="outline">
-          <mat-label>Notes</mat-label>
+          <mat-label>Remarques</mat-label>
           <textarea matInput name="notes" rows="3" maxlength="4000" [(ngModel)]="draft.notes"></textarea>
         </mat-form-field>
       </form>
