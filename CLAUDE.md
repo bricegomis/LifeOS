@@ -84,7 +84,10 @@ code, identifiers and code comments are English.
 - `src/garmin-sync` — Python service copying Garmin Connect into LifeOS through the import
   endpoints (ADR 0019); its own image `lifeos-garmin-sync`. Tests: `python -m unittest discover -s tests`.
 - `docs/` — product docs (French) and `docs/architecture/decisions/` ADRs.
-- `docker-compose.yaml` — production compose (VPS/Coolify, images from GHCR, watchtower).
+- `docker-compose.yaml` — production compose (VPS, images from GHCR). On the VPS the stack runs in
+  **Portainer** and **watchtower** redeploys a container as soon as its image changes on GHCR (no Coolify
+  for now). The stack's compose lives in Portainer: a change to `docker-compose.yaml` (new volume,
+  variable, service) is not applied by watchtower, the user copies it into the Portainer stack.
 
 ## Domain invariants that are easy to break
 - Every persisted business row is filtered by `household_id` at the application layer
@@ -122,6 +125,13 @@ code, identifiers and code comments are English.
   classify them, the API guesses nothing else.
 - Health data is owned by a profile, not shared with the household, never sent to the agent,
   except sleep and recovery imported from Garmin (ADR 0019).
+- Stored files always go to a named volume. A new file storage (images, documents, any upload)
+  is added at once to `Infrastructure/Files/StorageVolumes.cs`, to the Dockerfile `mkdir`/`chown`,
+  and to `docker-compose.yaml` (`<Section>__StoragePath`, the mount on the api service and a
+  `name: lifeos_<...>` volume), and to the backup list below. Never a `VOLUME` in the Dockerfile:
+  it hides a missing mount behind an anonymous volume, lost on recreate. The architecture tests
+  check the three agree, and in a container the API refuses to start while a storage folder is
+  not mounted (`Storage__AllowUnmountedPaths=true` bypasses it, for a one-off only).
 - Out of scope, don't reintroduce: stock, shopping list, planning computed inside the
   API, OFF/external enrichment or name-based matching inside the API, Vue. The UI kit is
   Angular Material (ADR 0016); don't add another UI library.
@@ -152,7 +162,9 @@ code, identifiers and code comments are English.
   touch the VPS (a merged migration is applied by the API at startup). Once the app holds
   critical data, the user backs up PostgreSQL **and** the `lifeos_receipts`,
   `lifeos_food_images`, `lifeos_sport_images`, `lifeos_task_images`, `lifeos_book_images`, `lifeos_screen_images`, `lifeos_health_files` and `lifeos_garmin_tokens` volumes, plus the
-  `HEALTH_FILES_KEY` encryption key kept apart, then refreshes the containers themselves.
+  `HEALTH_FILES_KEY` encryption key kept apart, then refreshes the containers themselves. A merge that needs a change to the
+  compose (a new volume, variable or service) is announced to the user with the exact lines to add to the
+  Portainer stack, since watchtower only swaps images.
 - When behaviour changes, update the directly affected docs (ADR status/extension,
   `docs/PROJECT.md`, `docs/02-core-model.md`, the relevant README). Replace stale
   text instead of stacking "superseded" notes; don't keep history in the docs.

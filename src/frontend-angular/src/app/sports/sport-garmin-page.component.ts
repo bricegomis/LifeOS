@@ -62,7 +62,7 @@ import type { GarminStatusDto, ImportTokenDto } from './sports.models'
       <section class="lo-panel" aria-labelledby="garmin-token">
         <h2 id="garmin-token">Jeton d’import</h2>
         <p class="lo-help">Le service garmin-sync écrit dans LifeOS avec ce jeton, et seulement par l’import. Copie-le dans la variable
-          LIFEOS_IMPORT_TOKEN de la pile LifeOS (Coolify), avec GARMIN_EMAIL et GARMIN_PASSWORD. Le mot de passe Garmin n’est jamais dans LifeOS.</p>
+          LIFEOS_IMPORT_TOKEN de la pile LifeOS (Portainer), avec GARMIN_EMAIL et GARMIN_PASSWORD. Le mot de passe Garmin n’est jamais dans LifeOS.</p>
         @if (secret()) {
           <div class="lo-notice secret">
             <span>Nouveau jeton, affiché une seule fois :</span>

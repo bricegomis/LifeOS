@@ -17,6 +17,7 @@ using LifeOS.Api.Reading;
 using LifeOS.Api.Screen;
 using LifeOS.Api.Tasks;
 using LifeOS.Infrastructure;
+using LifeOS.Infrastructure.Files;
 using LifeOS.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
@@ -62,6 +63,23 @@ var app = builder.Build();
 if (string.IsNullOrWhiteSpace(builder.Configuration["HealthFiles:EncryptionKey"]))
 {
     app.Logger.LogWarning("HealthFiles:EncryptionKey is not set: health documents and supplement photos will be refused.");
+}
+
+// In a container, every file storage must be a mounted volume (named in docker-compose.yaml):
+// otherwise uploads land in the container layer or an anonymous volume and vanish when the
+// container is recreated. Refuse to start rather than lose files silently.
+if (Environment.GetEnvironmentVariable("DOTNET_RUNNING_IN_CONTAINER") == "true"
+    && !app.Environment.IsDevelopment()
+    && !builder.Configuration.GetValue<bool>("Storage:AllowUnmountedPaths"))
+{
+    var unmounted = StorageVolumes.FindUnmounted(builder.Configuration, StorageVolumes.ReadMountPoints());
+    if (unmounted.Count > 0)
+    {
+        var message = "File storage folders are not mounted volumes: " + string.Join(", ", unmounted)
+            + ". Mount the named volumes listed in docker-compose.yaml (Storage__AllowUnmountedPaths=true bypasses this check).";
+        app.Logger.LogCritical("{Message}", message);
+        throw new InvalidOperationException(message);
+    }
 }
 
 // Applies pending EF Core migrations at startup so the schema is always up to date with the

@@ -44,8 +44,10 @@ Images are only served by the authenticated, household-checked
 `GET /api/receipts/{id}/photo`.
 
 Configure `Receipts:StoragePath` (`Receipts__StoragePath` in the container) to a durable
-directory. The Docker image creates `/data/receipts` and declares it as a volume;
-`docker-compose.yaml` mounts the named volume `lifeos_receipts` there. Back up this
+directory. The Docker image creates `/data/receipts` (no `VOLUME` instruction, so a missing
+mount never becomes an anonymous volume); `docker-compose.yaml` mounts the named volume
+`lifeos_receipts` there, and in a container the API refuses to start while a storage folder
+listed in `StorageVolumes` is not mounted. Back up this
 volume alongside PostgreSQL: database backups contain file names and metadata, not
 image bytes.
 

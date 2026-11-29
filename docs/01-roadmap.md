@@ -82,7 +82,7 @@ proposé (chaque point commence par un cadrage, puis une maquette validée) :
    liste de ce qui gêne, traitée en une passe.
    **Mettre en service les notifications** (livrées le 2026-11-29, [ADR 0024](architecture/decisions/0024-iphone-web-app.md),
    à faire par l'utilisateur plus tard) : générer les clés VAPID (`npx web-push generate-vapid-keys`), les donner au
-   conteneur API dans Coolify (`WEBPUSH_PUBLIC_KEY`, `WEBPUSH_PRIVATE_KEY`, `WEBPUSH_SUBJECT`), redémarrer l'API, puis
+   conteneur API dans la pile Portainer (`WEBPUSH_PUBLIC_KEY`, `WEBPUSH_PRIVATE_KEY`, `WEBPUSH_SUBJECT`), redémarrer l'API, puis
    sur l'iPhone (web app de l'écran d'accueil, iOS 16.4+) régler les heures dans Paramètres › Notifications, activer
    l'appareil et envoyer un essai. Ajuster ensuite le contenu des rappels à l'usage.
 3. **iPhone, première partie** (étape 6 sans le semainier) : les notifications sont

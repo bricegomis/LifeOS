@@ -17,6 +17,9 @@ RUN dotnet publish src/LifeOS.Api/LifeOS.Api.csproj \
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 # Every storage folder belongs to the app user: a new named volume copies this ownership.
+# No VOLUME instruction: it would hide a missing mount behind an anonymous volume, lost on
+# recreate. docker-compose.yaml mounts a named volume on each folder and the API refuses to
+# start when one is missing (StorageVolumes).
 RUN mkdir -p /data/receipts /data/foods /data/sports /data/tasks /data/books /data/screen /data/health \
     && chown -R app:app /data/receipts /data/foods /data/sports /data/tasks /data/books /data/screen /data/health
 ARG LIFEOS_BUILD_ID=local
@@ -40,6 +43,4 @@ ENV LifeOS__Repository=${LIFEOS_BUILD_REPOSITORY}
 ENV LifeOS__ServerUrl=${LIFEOS_BUILD_SERVER_URL}
 ENV LifeOS__Workflow=${LIFEOS_BUILD_WORKFLOW}
 EXPOSE 8080
-VOLUME ["/data/receipts", "/data/foods", "/data/sports", "/data/tasks", "/data/books", "/data/screen", "/data/health"]
-
 ENTRYPOINT ["dotnet", "LifeOS.Api.dll"]
