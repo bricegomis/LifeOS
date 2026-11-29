@@ -259,3 +259,33 @@ export function localToday(now = new Date()): string {
   const pad = (n: number) => String(n).padStart(2, '0')
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
 }
+
+/** The library's quick « Vu » tick is on when the last viewing went to the end. */
+export function isSeen(title: ScreenTitleDto): boolean {
+  return title.state === 'watched'
+}
+
+/**
+ * What the quick « Vu » tick does: a film gets a viewing of today and a series in progress closes its viewing
+ * (`finish`); any other series gets a viewing already over with every episode ticked (`past`).
+ */
+export function seenAction(title: ScreenTitleDto): 'finish' | 'past' {
+  return title.kind === 'film' || title.state === 'watching' || title.state === 'uptodate' ? 'finish' : 'past'
+}
+
+/** The viewing the quick tick removes when unticked: the last one, seen to the end. */
+export function lastSeenViewing(title: ScreenTitleDto): ScreenViewingDto | null {
+  const last = title.viewings.at(-1)
+  return last?.outcome === 'watched' ? last : null
+}
+
+/** Unticking asks first when it would lose more than the tick: a rating, a review, or a series followed episode by episode. */
+export function untickLoses(title: ScreenTitleDto, viewing: ScreenViewingDto): string | null {
+  const lost = [
+    viewing.rating !== null ? `la note ${viewing.rating}/10` : '',
+    viewing.review ? 'l’avis' : '',
+    title.kind === 'series' && viewing.startedOn ? 'les épisodes cochés' : '',
+  ].filter(Boolean)
+  if (!lost.length) return null
+  return lost.length === 1 ? lost[0]! : `${lost.slice(0, -1).join(', ')} et ${lost.at(-1)}`
+}

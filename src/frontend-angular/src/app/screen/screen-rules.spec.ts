@@ -1,9 +1,9 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import type { ScreenEpisodeDto, ScreenTitleDto } from './screen.models.ts'
+import type { ScreenEpisodeDto, ScreenTitleDto, ScreenViewingDto } from './screen.models.ts'
 import {
-  canTick, cardMeta, continuing, durationLabel, episodeCode, filterTitles, genresOf, infoLine, listMeta, parseWhole, seasonsLabel, shortDate, stateDetail,
-  tabCounts, upToCount, viewingDates, viewingTitle, withTick,
+  canTick, cardMeta, continuing, durationLabel, episodeCode, filterTitles, genresOf, infoLine, isSeen, lastSeenViewing, listMeta, parseWhole, seasonsLabel, shortDate, stateDetail,
+  seenAction, tabCounts, untickLoses, upToCount, viewingDates, viewingTitle, withTick,
 } from './screen-rules.ts'
 
 function episode(season: number, number: number, seen = false): ScreenEpisodeDto {
@@ -114,5 +114,36 @@ describe('episode ticks', () => {
     assert.equal(parseWhole('2.5'), null)
     assert.equal(parseWhole(''), null)
     assert.equal(parseWhole('0'), null)
+  })
+})
+
+describe('quick « Vu » tick', () => {
+  const viewing = (over: Partial<ScreenViewingDto> = {}): ScreenViewingDto => ({
+    id: 'v', outcome: 'watched', startedOn: null, finishedOn: '2026-11-29', rating: null, review: null, abandonReason: null,
+    episodesSeen: 0, seasonRatings: [], ...over,
+  })
+
+  it('is on for a title seen to the end only', () => {
+    assert.equal(isSeen(title({ state: 'watched' })), true)
+    assert.equal(isSeen(title()), false)
+    assert.equal(isSeen(series()), false)
+  })
+
+  it('finishes a film or a series in progress, adds a full past viewing to any other series', () => {
+    assert.equal(seenAction(title()), 'finish')
+    assert.equal(seenAction(title({ state: 'abandoned' })), 'finish')
+    assert.equal(seenAction(series()), 'finish')
+    assert.equal(seenAction(series({ state: 'uptodate' })), 'finish')
+    assert.equal(seenAction(series({ state: 'towatch' })), 'past')
+    assert.equal(seenAction(series({ state: 'abandoned' })), 'past')
+  })
+
+  it('unticks the last viewing seen to the end, saying what would be lost', () => {
+    assert.equal(lastSeenViewing(title({ viewings: [viewing(), viewing({ id: 'w', outcome: 'abandoned' })] })), null)
+    assert.equal(lastSeenViewing(title({ viewings: [viewing({ id: 'a', outcome: 'abandoned' }), viewing()] }))?.id, 'v')
+    assert.equal(untickLoses(title(), viewing()), null)
+    assert.equal(untickLoses(title(), viewing({ rating: 0 })), 'la note 0/10')
+    assert.equal(untickLoses(series(), viewing({ rating: 8, review: 'Top', startedOn: '2026-11-01' })), 'la note 8/10, l’avis et les épisodes cochés')
+    assert.equal(untickLoses(series(), viewing()), null)
   })
 })
