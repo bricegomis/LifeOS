@@ -8,7 +8,7 @@
 - Modules (ADR 0009): `Households` (core: households, members, profiles), `Food`
   (foods, recipes, reviews, stores, products and prices, receipts), `Sports` (session
   templates, logged sessions, weekly goals, daily challenges; ADR 0013; exercises and
-  daily routines and their passes; ADR 0014, ADR 0015), `Tasks` (todos with checklist, household routines, projects; ADR 0017), `Health` (supplements, symptoms, analyses, body measures, documents, appointments; ADR 0018), `Reading` (books, readings, quotes, series; ADR 0022), and the synthesis modules `Budget` (ADR 0020) and `Reminders` (ADR 0024). Each has a folder in every project: `Domain/Food/Recipes` (entities and
+  daily routines and their passes; ADR 0014, ADR 0015), `Tasks` (todos with checklist, household routines, projects; ADR 0017), `Health` (supplements, symptoms, analyses, body measures, documents, appointments; ADR 0018), `Reading` (books, readings, quotes, series; ADR 0022), `Screen` (films and series; ADR 0025), and the synthesis modules `Budget` (ADR 0020) and `Reminders` (ADR 0024). Each has a folder in every project: `Domain/Food/Recipes` (entities and
   rules), `Infrastructure/Food/Recipes` (EF mapping), `Api/Food/Recipes` (endpoints and
   DTOs). Plain management endpoints use the DbContext directly on their own module's
   tables; actions with real rules, or called by another module, are use cases in
@@ -24,12 +24,12 @@
   Domain/Application reference EF or HTTP. Add a new module's name to its list when
   you create the folder.
 - Files (receipt photos `/data/receipts`, food and recipe images `/data/foods`, exercise
-  images `/data/sports`, todo images `/data/tasks`, book covers `/data/books`, health files `/data/health`, encrypted at rest with `HealthFiles:EncryptionKey`
+  images `/data/sports`, todo images `/data/tasks`, book covers `/data/books`, film and series posters `/data/screen`, health files `/data/health`, encrypted at rest with `HealthFiles:EncryptionKey`
   through `EncryptedFileStorage`) live on durable volumes, only served through authenticated,
   household-checked routes. The storage code is shared, outside the modules
   (`Infrastructure/Files`, `Api/Files`); each module declares its own storage class
   (`FoodImageStorage`, `ReceiptPhotoStorage`, `SportImageStorage`, `TaskImageStorage`, `BookImageStorage`,
-  `HealthFileStorage`).
+  `ScreenImageStorage`, `HealthFileStorage`).
 - A receipt is only a stored photo (ADR 0010): no OCR, no lines, no purchases.
 - Sport (ADR 0013): every row carries a household profile (`SportProfiles` resolves the
   main one, the household's first profile, when none is given). Reports are computed on
@@ -105,6 +105,17 @@
   and accents. Management code: `BookLibrary`, `BookSeriesLibrary` (`Api/Reading`, endpoints `/api/reading/*`, tools in
   `ReadingAssistantTools`); read contract `Application/Reading/Contracts/ReadingReadContract` (books in progress, readings
   ended per day and profile). The API calls no book database.
+- Films and series (ADR 0025, module `Screen`): a `ScreenTitle` (kind `film` or `series`, fixed) belongs to a household profile
+  (`ScreenProfiles`, main profile by default), with year, free genres, notes, a film's duration or a series' production status
+  (`running`, `ended`, `cancelled`). A series owns `ScreenEpisode`s (season, number, optional title and air day; `AddSeason`
+  numbers N episodes, `UpsertEpisodes` fills a season by number). Owned `ScreenViewing`s (`watching`, `watched`, `abandoned`; one
+  in progress, filtered unique index) each own their `EpisodeTick`s (episode id, day; an id key, not a composite one, so EF
+  inserts new ticks) and `SeasonRating`s. The state is never stored: the last viewing decides (`uptodate` = in progress, every
+  known episode ticked, production `running`), else `suggested` (`SuggestedOn`), `notwanted` or `towatch`. Ticking starts a viewing;
+  a watched title is watched again with `StartViewing` (ticks from zero), an abandoned one is resumed with `Resume` (ticks kept);
+  a film has no viewing in progress. Management code: `ScreenLibrary` (`Api/Screen`, endpoints `/api/screen/titles/*`, tools in
+  `ScreenAssistantTools`); read contract `Application/Screen/Contracts/ScreenReadContract` (series in progress with their next
+  episode, films to watch, viewings ended and episodes seen per day and profile). The API calls no film database.
 - Budget (ADR 0020): a synthesis module, private to an account like Health (rows carry `HouseholdId`, `OwnerUserId`,
   `MemberProfileId`; every query filters on household and account). It reads domain modules only through their published
   contracts (`HealthReadContract.SupplementsMonthlyCostAsync`); the architecture test allows `Application/<Module>/Contracts`
@@ -126,7 +137,7 @@
 ## Migrations
 - In `src/LifeOS.Infrastructure/Persistence/Migrations`, applied at API startup unless
   `SkipDatabaseMigration=true`. Each module owns a PostgreSQL schema (`households`,
-  `food`, `sports`, `tasks`, `health`, `reading`, `budget`, `reminders`; OpenIddict uses `auth`); `public` only holds `__EFMigrationsHistory`.
+  `food`, `sports`, `tasks`, `health`, `reading`, `screen`, `budget`, `reminders`; OpenIddict uses `auth`); `public` only holds `__EFMigrationsHistory`.
 - `FoodModuleReset` (roadmap step 1, ADR 0010) replaced the whole previous history:
   it drops every table of `public` with its data. Never edit it; add a new migration:
   `dotnet ef migrations add <Name> --project src/LifeOS.Infrastructure --startup-project src/LifeOS.Api --output-dir Persistence/Migrations`

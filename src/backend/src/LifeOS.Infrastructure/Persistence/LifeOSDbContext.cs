@@ -10,6 +10,7 @@ using LifeOS.Domain.Households;
 using LifeOS.Domain.Sports;
 using LifeOS.Domain.Health;
 using LifeOS.Domain.Reading;
+using LifeOS.Domain.Screen;
 using LifeOS.Domain.Tasks;
 using Microsoft.EntityFrameworkCore;
 
@@ -74,6 +75,9 @@ public sealed class LifeOSDbContext(DbContextOptions<LifeOSDbContext> options) :
     // Reading module (ADR 0022)
     public DbSet<Book> Books => Set<Book>();
     public DbSet<BookSeries> Series => Set<BookSeries>();
+
+    // Films and series module (ADR 0025)
+    public DbSet<ScreenTitle> ScreenTitles => Set<ScreenTitle>();
 
     // Reminders module (ADR 0024): per account, reads published contracts only
     public DbSet<ReminderSettings> ReminderSettings => Set<ReminderSettings>();

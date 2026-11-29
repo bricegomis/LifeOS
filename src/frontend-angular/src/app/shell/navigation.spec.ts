@@ -39,6 +39,8 @@ describe('navigation', () => {
     assert.equal(pageTitle('/reading'), 'Lecture')
     assert.equal(currentEntry('/reading/book/3')?.block.id, 'leisure')
     assert.equal(pageTitle('/reading/series/2'), 'Séries de livres')
+    assert.equal(pageTitle('/screen'), 'Films et séries')
+    assert.equal(currentEntry('/screen/title/3')?.block.id, 'leisure')
   })
 
   it('names the module homes by their module, not « Aujourd’hui »', () => {
@@ -56,6 +58,7 @@ describe('navigation', () => {
     assert.equal(isDetailPage('/settings'), false)
     assert.equal(fallbackBackPath('/tasks/todo/7'), '/tasks')
     assert.equal(fallbackBackPath('/reading/book/3'), '/reading')
+    assert.equal(fallbackBackPath('/screen/title/3'), '/screen')
     assert.equal(fallbackBackPath('/elsewhere'), '/today')
   })
 
@@ -76,6 +79,7 @@ describe('navigation', () => {
     assert.equal(phoneTabOf('/health/supplements'), 'more')
     assert.equal(phoneTabOf('/budget/line/2'), 'more')
     assert.equal(phoneTabOf('/reading'), 'more')
+    assert.equal(phoneTabOf('/screen/title/3'), 'more')
     assert.equal(phoneTabOf('/settings'), 'more')
     // Every domain has its tab.
     for (const block of NAVIGATION_BLOCKS) assert.ok(PHONE_TABS.some(tab => tab.blocks.includes(block.id)), block.id)

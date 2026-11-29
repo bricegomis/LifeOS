@@ -26,6 +26,10 @@
   `reading` (ADR 0022, menu « Loisirs »: library `/reading` with state tabs, search, format and genre chips, grid or list;
   one page per book `reading/book/:id` and per series `reading/series/:id`, series list `reading/series`; covers through
   `reading/book-cover.component.ts`; rules in `reading/reading-rules.ts`),
+  `screen` (films and series, ADR 0025, menu « Loisirs »: library `/screen` with the series in progress and their « Vu » button,
+  state tabs (« Suggérés » with accept and refuse), search, type, cancelled and genre chips, grid or list; one page per title
+  `screen/title/:id` with foldable seasons and episodes to tick; posters through `screen/title-poster.component.ts`; rules in
+  `screen/screen-rules.ts`),
   `household` (settings: profiles, notifications `reminders-settings.component.ts` with `SwPush`, ADR 0024, rules in
   `reminder-rules.ts`, versions, account), and `today` (the day at a glance, `/today`, the home page, ADR 0021:
   what is left to tick today, then the night and energy; it reads and ticks through the Tasks, Sport and Health endpoints

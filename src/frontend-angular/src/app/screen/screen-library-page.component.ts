@@ -1,0 +1,364 @@
+import { Component, computed, inject, OnInit, signal } from '@angular/core'
+import { MatButtonModule } from '@angular/material/button'
+import { MatButtonToggleModule } from '@angular/material/button-toggle'
+import { MatDialog } from '@angular/material/dialog'
+import { MatIconModule } from '@angular/material/icon'
+import { MatSnackBar } from '@angular/material/snack-bar'
+import { Router, RouterLink } from '@angular/router'
+import { firstValueFrom, type Observable } from 'rxjs'
+import { apiErrorMessage } from '@/app/core/api/lifeos-api.service'
+import { openEditor } from '@/app/shared/ui/editor-dialog'
+import { ListPageComponent } from '@/app/shared/ui/list-page.component'
+import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
+import { ScreenApiService } from './screen-api.service'
+import type { ScreenKind, ScreenState, ScreenTitleDto } from './screen.models'
+import {
+  cardMeta, continuing, episodeCode, filterTitles, genresOf, KINDS, listMeta, localToday, STATES, TABS, tabCounts,
+  type ScreenTab,
+} from './screen-rules'
+import { TitleDialogComponent, type TitleDialogData, type TitleDialogResult } from './title-dialog.component'
+import { TitlePosterComponent } from './title-poster.component'
+import { ViewingDialogComponent, type ViewingDialogData, type ViewingDialogResult } from './viewing-dialog.component'
+
+const VIEW_KEY = 'lifeos.screen.view'
+
+/**
+ * The films and series library (ADR 0025): series in progress on top with their next episode and a « Vu » button;
+ * tabs by state (« Suggérés » holds Claude's suggestions, to accept or refuse); a search on title and genres, chips by
+ * type, cancelled series and genre; posters in a grid or a list. Filled by hand or by Claude.
+ */
+@Component({
+  selector: 'app-screen-library-page',
+  standalone: true,
+  imports: [ListPageComponent, MatButtonModule, MatButtonToggleModule, MatIconModule, RouterLink, SkeletonComponent, TitlePosterComponent],
+  template: `
+    <app-list-page heading="Films et séries" intro="Ce que tu as vu, ce que tu regardes, ce qui t’attend." addLabel="Ajouter un titre"
+      [(query)]="query" (add)="add()">
+
+      @if (strip().length && tab() !== 'suggested' && !query()) {
+        <section class="strip-section" aria-labelledby="screen-continue">
+          <h2 id="screen-continue" class="strip-title">Séries en cours</h2>
+          <div class="strip">
+            @for (t of strip(); track t.id) {
+              <div class="next-card">
+                <a class="next-main" [routerLink]="['/screen/title', t.id]">
+                  <app-title-poster width="44px" [showTitle]="false" [titleId]="t.id" [hasImage]="t.hasImage" [title]="t.title" [version]="t.updatedAt" />
+                  <span class="next-text">
+                    <span class="next-name">{{ t.title }}</span>
+                    <span class="next-ep">{{ nextLabel(t) }}</span>
+                    <span class="next-sub">{{ t.episodesSeen }} vus sur {{ t.episodesTotal }}</span>
+                  </span>
+                </a>
+                <button mat-flat-button type="button" class="next-tick" [disabled]="ticking() === t.id" (click)="tickNext(t)"
+                  [attr.aria-label]="code(t) + ' de ' + t.title + ' vu'"><mat-icon svgIcon="check" />Vu</button>
+              </div>
+            }
+          </div>
+        </section>
+      }
+
+      <div class="tabs" role="group" aria-label="État">
+        @for (t of tabs; track t.value) {
+          <button type="button" class="tab" [class.is-on]="tab() === t.value" [attr.aria-pressed]="tab() === t.value" (click)="tab.set(t.value)">
+            {{ t.label }}
+            @if (t.value === 'suggested' && counts().suggested) { <span class="badge-count">{{ counts().suggested }}</span> }
+            @else { <span class="tab-count">{{ counts()[t.value] }}</span> }
+          </button>
+        }
+      </div>
+
+      @if (tab() !== 'suggested') {
+        <div class="chips">
+          <div class="chip-scroll">
+          <div class="lo-chips" role="group" aria-label="Type">
+            @for (k of kinds; track k.value) {
+              <button type="button" class="lo-filter-chip" [class.is-on]="kind() === k.value" [attr.aria-pressed]="kind() === k.value"
+                (click)="kind.set(kind() === k.value ? null : k.value)"><mat-icon [svgIcon]="k.icon" />{{ k.plural }}</button>
+            }
+            <button type="button" class="lo-filter-chip" [class.is-on]="cancelled()" [attr.aria-pressed]="cancelled()"
+              (click)="cancelled.set(!cancelled())"><mat-icon svgIcon="cancel" />Séries annulées</button>
+          </div>
+          @if (genres().length) {
+            <div class="lo-chips" role="group" aria-label="Genre">
+              @for (g of genres(); track g) {
+                <button type="button" class="lo-filter-chip" [class.is-on]="genre() === g" [attr.aria-pressed]="genre() === g"
+                  (click)="genre.set(genre() === g ? null : g)">{{ g }}</button>
+              }
+            </div>
+          }
+          </div>
+          <mat-button-toggle-group class="view" [value]="view()" (change)="setView($event.value)" aria-label="Affichage" hideSingleSelectionIndicator>
+            <mat-button-toggle value="grid" aria-label="Grille d’affiches" title="Grille d’affiches"><mat-icon svgIcon="grid_view" /></mat-button-toggle>
+            <mat-button-toggle value="list" aria-label="Liste" title="Liste"><mat-icon svgIcon="view_list" /></mat-button-toggle>
+          </mat-button-toggle-group>
+        </div>
+      }
+
+      @if (error()) { <p class="lo-empty" role="alert">{{ error() }}</p> }
+      @if (loaded() && !error()) {
+        @if (tab() === 'suggested') {
+          <p class="lo-help sugg-intro">Claude propose ces titres à partir de tes notes, de tes avis et de ce que tu as écarté. « Accepter » range le titre
+            dans « À voir » ; « Pas pour moi » l’écarte et Claude ne le reproposera pas.</p>
+          @if (!shown().length) {
+            <p class="lo-empty">Aucune suggestion en attente. Demande à Claude quoi regarder : ses idées arriveront ici.</p>
+          }
+          <div class="suggestions">
+            @for (t of shown(); track t.id) {
+              <article class="sugg">
+                <a class="sugg-poster" [routerLink]="['/screen/title', t.id]" [attr.aria-label]="'Ouvrir ' + t.title">
+                  <app-title-poster [titleId]="t.id" [hasImage]="t.hasImage" [title]="t.title" [version]="t.updatedAt" />
+                </a>
+                <div class="sugg-body">
+                  <div class="sugg-head">
+                    <a class="sugg-name" [routerLink]="['/screen/title', t.id]">{{ t.title }}</a>
+                    <span class="lo-muted sugg-meta">{{ listSub(t) }}</span>
+                  </div>
+                  @if (t.suggestionReason) {
+                    <p class="sugg-reason"><mat-icon svgIcon="smart_toy" /><span>{{ t.suggestionReason }}</span></p>
+                  }
+                </div>
+                <div class="sugg-actions">
+                  <button mat-flat-button type="button" [disabled]="busy() === t.id" (click)="accept(t)"><mat-icon svgIcon="bookmark_add" />Accepter</button>
+                  <button mat-stroked-button type="button" [disabled]="busy() === t.id" (click)="refuse(t)"><mat-icon svgIcon="do_not_disturb_on" />Pas pour moi</button>
+                </div>
+              </article>
+            }
+          </div>
+        } @else if (!shown().length) {
+          <p class="lo-empty">{{ titles().length ? 'Aucun titre ici. Change de filtre.' : 'Aucun film ni série. Ajoutes-en un, ou demande à Claude d’importer ta liste.' }}</p>
+        } @else if (view() === 'grid') {
+          <div class="grid">
+            @for (t of shown(); track t.id) {
+              <a class="tile" [routerLink]="['/screen/title', t.id]" [attr.aria-label]="t.title + ', ' + kindLabel(t.kind) + ', ' + state(t.state).label">
+                <span class="tile-poster">
+                  <app-title-poster [titleId]="t.id" [hasImage]="t.hasImage" [title]="t.title" [version]="t.updatedAt" />
+                  @if (t.state !== 'towatch') { <span [class]="'lo-tag badge ' + state(t.state).tag">{{ state(t.state).label }}</span> }
+                </span>
+                <span class="tile-title">{{ t.title }}</span>
+                <span class="tile-sub"><mat-icon [svgIcon]="kindIcon(t.kind)" aria-hidden="true" /><span class="tile-meta">{{ meta(t) }}</span></span>
+              </a>
+            }
+          </div>
+        } @else {
+          <div class="lo-list">
+            @for (t of shown(); track t.id) {
+              <a class="lo-row row" [routerLink]="['/screen/title', t.id]">
+                <span class="lo-row-main">
+                  <app-title-poster width="40px" [showTitle]="false" [titleId]="t.id" [hasImage]="t.hasImage" [title]="t.title" [version]="t.updatedAt" />
+                  <span class="lo-row-text">
+                    <span class="lo-row-title">{{ t.title }}</span>
+                    <span class="lo-row-sub">{{ listSub(t) }}</span>
+                  </span>
+                </span>
+                <span class="row-side">
+                  <span [class]="'lo-tag ' + state(t.state).tag">{{ state(t.state).label }}</span>
+                  @if (side(t); as s) { <span class="lo-muted">{{ s }}</span> }
+                </span>
+              </a>
+            }
+          </div>
+        }
+      } @else if (!error()) {
+        <app-skeleton />
+      }
+      <p class="lo-help">Pour remplir la bibliothèque, colle une liste ou une capture (Letterboxd, SensCritique, TV Time…) dans une discussion avec Claude :
+        il crée les titres, les saisons et les épisodes, et trouve les affiches.</p>
+    </app-list-page>
+  `,
+  styles: [`
+    .strip-section { display: flex; flex-direction: column; gap: 8px; }
+    .strip-title { margin: 0; font: var(--mat-sys-title-medium); font-weight: 600; }
+    .strip { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 4px; scroll-snap-type: x proximity; }
+    .next-card {
+      display: flex; flex: 0 0 300px; box-sizing: border-box; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 16px;
+      background: var(--mat-sys-surface-container); scroll-snap-align: start;
+    }
+    .next-main { display: flex; min-width: 0; flex: 1 1 auto; align-items: center; gap: 12px; color: inherit; text-decoration: none; border-radius: 8px; }
+    .next-main:focus-visible { outline: 3px solid var(--mat-sys-primary); outline-offset: 2px; }
+    .next-text { display: flex; min-width: 0; flex-direction: column; }
+    .next-name { overflow: hidden; font: var(--mat-sys-title-small); text-overflow: ellipsis; white-space: nowrap; }
+    .next-ep { overflow: hidden; color: var(--mat-sys-on-surface); font: var(--mat-sys-body-medium); text-overflow: ellipsis; white-space: nowrap; }
+    .next-sub { color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-body-small); white-space: nowrap; }
+    .next-tick { flex: 0 0 auto; }
+    .tabs { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--mat-sys-outline-variant); scrollbar-width: none; }
+    .tab {
+      display: inline-flex; flex: 0 0 auto; align-items: center; gap: 6px; min-height: 48px; padding: 0 14px; border: 0;
+      border-bottom: 3px solid transparent; background: transparent; color: var(--mat-sys-on-surface); font: var(--mat-sys-title-small);
+      cursor: pointer; white-space: nowrap;
+    }
+    .tab.is-on { border-bottom-color: var(--mat-sys-primary); color: var(--mat-sys-primary); }
+    .tab:focus-visible { outline: 3px solid var(--mat-sys-primary); outline-offset: -3px; }
+    .tab-count { color: var(--mat-sys-on-surface-variant); font-weight: 400; }
+    .badge-count {
+      display: inline-flex; min-width: 20px; height: 20px; box-sizing: border-box; align-items: center; justify-content: center; padding: 0 6px;
+      border-radius: 10px; background: var(--mat-sys-primary); color: var(--mat-sys-on-primary); font: var(--mat-sys-label-small); font-weight: 700;
+    }
+    .chips { display: flex; align-items: flex-start; gap: 12px 16px; }
+    .chip-scroll { display: flex; min-width: 0; flex: 1 1 auto; flex-wrap: wrap; gap: 8px 16px; }
+    .lo-filter-chip { white-space: nowrap; cursor: pointer; }
+    .view { flex: 0 0 auto; margin-left: auto; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 20px 16px; }
+    .tile { display: flex; min-width: 0; flex-direction: column; gap: 4px; color: inherit; text-decoration: none; border-radius: 8px; }
+    .tile:focus-visible { outline: 3px solid var(--mat-sys-primary); outline-offset: 3px; }
+    .tile:hover .tile-title { text-decoration: underline; }
+    .tile-poster { position: relative; display: block; }
+    .badge { position: absolute; top: 6px; left: 6px; max-width: calc(100% - 12px); overflow: hidden; text-overflow: ellipsis; }
+    .tile-title { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font: var(--mat-sys-title-small); }
+    .tile-sub {
+      display: flex; min-width: 0; align-items: center; gap: 4px; overflow: hidden; color: var(--mat-sys-on-surface-variant);
+      font: var(--mat-sys-body-small); white-space: nowrap;
+    }
+    .tile-sub mat-icon { flex: 0 0 auto; width: 16px; height: 16px; }
+    .tile-meta { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .row { color: inherit; text-decoration: none; }
+    .row .lo-row-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .row-side { display: flex; flex: 0 0 auto; flex-direction: column; align-items: flex-end; gap: 4px; padding-right: 16px; }
+    .sugg-intro { margin: 0; }
+    .suggestions { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 12px; }
+    .sugg {
+      display: grid; grid-template-columns: 88px minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 8px 14px; padding: 14px; border-radius: 16px;
+      background: var(--mat-sys-surface-container);
+    }
+    .sugg-poster { grid-row: 1 / span 2; align-self: start; border-radius: 8px; }
+    .sugg-poster:focus-visible { outline: 3px solid var(--mat-sys-primary); outline-offset: 2px; }
+    .sugg-body { display: flex; min-width: 0; flex-direction: column; gap: 8px; }
+    .sugg-head { display: flex; flex-direction: column; }
+    .sugg-name { color: var(--mat-sys-on-surface); font: var(--mat-sys-title-medium); text-decoration: none; }
+    .sugg-name:hover { text-decoration: underline; }
+    .sugg-meta { font: var(--mat-sys-body-small); }
+    .sugg-reason { display: flex; gap: 8px; margin: 0; font: var(--mat-sys-body-medium); }
+    .sugg-reason mat-icon { flex: 0 0 auto; width: 20px; height: 20px; color: var(--mat-sys-primary); }
+    .sugg-actions { display: flex; flex-wrap: wrap; align-self: end; gap: 8px; }
+    .sugg-actions button { white-space: nowrap; }
+    @media (max-width: 600px) {
+      .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 10px; }
+      .chips { align-items: center; }
+      .chip-scroll { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-left: -16px; padding-left: 16px; }
+      .chip-scroll .lo-chips { flex-wrap: nowrap; }
+      .next-card { flex-basis: min(320px, 100%); }
+      .suggestions { grid-template-columns: minmax(0, 1fr); }
+      .sugg { grid-template-columns: 72px minmax(0, 1fr); grid-template-rows: auto auto; }
+      .sugg-poster { grid-row: 1; }
+      .sugg-actions { grid-column: 1 / -1; flex-wrap: nowrap; }
+      .sugg-actions button { flex: 1 1 0; min-width: 0; }
+    }
+  `],
+})
+export class ScreenLibraryPageComponent implements OnInit {
+  private readonly api = inject(ScreenApiService)
+  private readonly dialog = inject(MatDialog)
+  private readonly snack = inject(MatSnackBar)
+  private readonly router = inject(Router)
+  readonly tabs = TABS
+  readonly kinds = (Object.keys(KINDS) as ScreenKind[]).map(value => ({ value, ...KINDS[value] }))
+  readonly query = signal('')
+  readonly tab = signal<ScreenTab>('all')
+  readonly kind = signal<ScreenKind | null>(null)
+  readonly cancelled = signal(false)
+  readonly genre = signal<string | null>(null)
+  readonly view = signal<'grid' | 'list'>(readView())
+  readonly titles = signal<ScreenTitleDto[]>([])
+  readonly loaded = signal(false)
+  readonly error = signal('')
+  readonly busy = signal<string | null>(null)
+  readonly ticking = signal<string | null>(null)
+  readonly genres = computed(() => genresOf(this.titles()))
+  private readonly filter = computed(() => ({ query: this.query(), kind: this.kind(), cancelled: this.cancelled(), genre: this.genre() }))
+  readonly counts = computed(() => tabCounts(this.titles(), this.filter()))
+  readonly shown = computed(() => {
+    const tab = this.tab()
+    const filter = tab === 'suggested' ? { query: this.query(), kind: null, cancelled: false, genre: null } : this.filter()
+    return filterTitles(this.titles(), { ...filter, tab })
+  })
+  readonly strip = computed(() => this.kind() === 'film' ? [] : continuing(this.titles()))
+
+  async ngOnInit(): Promise<void> {
+    try { this.titles.set(await firstValueFrom(this.api.titles())); this.error.set('') }
+    catch (error) { this.error.set(apiErrorMessage(error)) }
+    finally { this.loaded.set(true) }
+  }
+
+  state(state: ScreenState) { return STATES[state] }
+  kindLabel(kind: ScreenKind): string { return KINDS[kind].label }
+  kindIcon(kind: ScreenKind): string { return KINDS[kind].icon }
+  meta(title: ScreenTitleDto): string { return cardMeta(title) }
+  listSub(title: ScreenTitleDto): string { return listMeta(title) }
+  side(title: ScreenTitleDto): string {
+    if (title.state === 'watching' && title.nextEpisode) return episodeCode(title.nextEpisode)
+    return title.lastRating !== null ? `${title.lastRating}/10` : ''
+  }
+  code(title: ScreenTitleDto): string { return title.nextEpisode ? episodeCode(title.nextEpisode) : '' }
+  /** "Prochain : S2 É7", with the episode's title when it has one. */
+  nextLabel(title: ScreenTitleDto): string {
+    const next = title.nextEpisode
+    if (!next) return ''
+    return next.title ? `${episodeCode(next)} · ${next.title}` : `Prochain : ${episodeCode(next)}`
+  }
+
+  setView(view: 'grid' | 'list'): void {
+    this.view.set(view)
+    try { globalThis.localStorage?.setItem(VIEW_KEY, view) } catch { /* private mode: the grid comes back */ }
+  }
+
+  async tickNext(title: ScreenTitleDto): Promise<void> {
+    const next = title.nextEpisode
+    if (!next || this.ticking()) return
+    this.ticking.set(title.id)
+    try {
+      const updated = await firstValueFrom(this.api.tick(title.id, next.id))
+      this.replace(updated)
+      const message = updated.nextEpisode ? `${episodeCode(next)} vu · prochain ${episodeCode(updated.nextEpisode)}` : `${episodeCode(next)} vu`
+      this.snack.open(message, undefined, { duration: 4000 })
+      if (!updated.nextEpisode && updated.production !== 'running' && updated.state === 'watching') await this.finishAfterLast(updated)
+    } catch (error) {
+      this.snack.open(apiErrorMessage(error), undefined, { duration: 6000 })
+    } finally {
+      this.ticking.set(null)
+    }
+  }
+
+  accept(title: ScreenTitleDto): Promise<void> {
+    return this.run(title, this.api.accept(title.id), `« ${title.title} » rangé dans « À voir »`)
+  }
+
+  async refuse(title: ScreenTitleDto): Promise<void> {
+    const result = await firstValueFrom(openEditor<ViewingDialogComponent, ViewingDialogData, ViewingDialogResult>(this.dialog, ViewingDialogComponent,
+      { mode: 'refuse', title, today: localToday() }).afterClosed())
+    if (!result) return
+    this.replace(result.title)
+    this.snack.open(result.message, undefined, { duration: 4000 })
+  }
+
+  async add(): Promise<void> {
+    const result = await firstValueFrom(openEditor<TitleDialogComponent, TitleDialogData, TitleDialogResult>(this.dialog, TitleDialogComponent, { title: null }).afterClosed())
+    if (result?.title) await this.router.navigate(['/screen/title', result.title.id])
+  }
+
+  private async finishAfterLast(title: ScreenTitleDto): Promise<void> {
+    const result = await firstValueFrom(openEditor<ViewingDialogComponent, ViewingDialogData, ViewingDialogResult>(this.dialog, ViewingDialogComponent,
+      { mode: 'finish', title, afterLastEpisode: true, today: localToday() }).afterClosed())
+    if (!result) return
+    this.replace(result.title)
+    this.snack.open(result.message, undefined, { duration: 4000 })
+  }
+
+  private async run(title: ScreenTitleDto, request: Observable<ScreenTitleDto>, message: string): Promise<void> {
+    this.busy.set(title.id)
+    try {
+      this.replace(await firstValueFrom(request))
+      this.snack.open(message, undefined, { duration: 4000 })
+    } catch (error) {
+      this.snack.open(apiErrorMessage(error), undefined, { duration: 6000 })
+    } finally {
+      this.busy.set(null)
+    }
+  }
+
+  private replace(title: ScreenTitleDto): void {
+    this.titles.update(list => list.map(t => t.id === title.id ? title : t))
+  }
+}
+
+function readView(): 'grid' | 'list' {
+  try { return globalThis.localStorage?.getItem(VIEW_KEY) === 'list' ? 'list' : 'grid' } catch { return 'grid' }
+}

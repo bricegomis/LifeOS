@@ -17,7 +17,7 @@ Vision : [00-vision.md](00-vision.md).
 | 6 | iPhone natif | Hors ligne, widgets, notifications |
 | 7 | Budget | Budget mensuel, alimenté par les relevés et les compléments (livré) |
 | 8 | Lecture | Livres lus, en cours, à lire ou écartés ; temps de lecture plus tard (livré) |
-| 9 | Films et séries | Ce qui est vu, à voir ou écarté, épisode par épisode ; suggestions par l'assistant (cadré) |
+| 9 | Films et séries | Ce qui est vu, à voir ou écarté, épisode par épisode ; suggestions par l'assistant (livré) |
 
 ## Règles communes à toutes les étapes
 
@@ -89,7 +89,7 @@ proposé (chaque point commence par un cadrage, puis une maquette validée) :
    livrées par la web app (ADR 0024) ; restent le widget « à faire aujourd'hui »,
    retrait du code Swift du widget « prochain événement » et de la Live Activity de
    cuisine. Demande macOS et Xcode.
-4. **Budget** (étape 7) et **Lecture** (étape 8), livrés, puis **Films et séries** (étape 9).
+4. **Budget** (étape 7), **Lecture** (étape 8) et **Films et séries** (étape 9), livrés.
    Les étapes 7 à 9 sont des domaines indépendants du semainier ; elles peuvent
    passer avant ou après lui.
 
@@ -422,11 +422,11 @@ chaque série, et laisser Claude proposer la prochaine chose à regarder.
 **Déroulé.**
 
 1. **Cadrage fonctionnel.** Fait.
-2. **Maquette cliquable** : bibliothèque, suggérés, fiche film, fiche série (ordinateur et smartphone).
-3. **Titres, saisons, épisodes et visionnages.**
-4. **Suggestions et affiches.**
-5. **Outils de l'assistant** pour tout le module.
-6. **Contrat de lecture** pour le semainier.
+2. **Maquette cliquable** : bibliothèque, suggérés, fiche film, fiche série (ordinateur et smartphone). Validée le 2026-11-29.
+3. **Titres, saisons, épisodes et visionnages.** Fait.
+4. **Suggestions et affiches.** Fait.
+5. **Outils de l'assistant** pour tout le module. Fait.
+6. **Contrat de lecture** pour le semainier. Fait.
 
 **Terminé quand.** La bibliothèque est remplie (avec l'aide de Claude) et tenue à jour au fil des
 épisodes, et Claude remplit « Suggérés » à partir des notes et des titres écartés.

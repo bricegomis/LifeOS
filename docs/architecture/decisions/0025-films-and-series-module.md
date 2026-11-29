@@ -1,7 +1,7 @@
 # ADR 0025 — Films et séries : une bibliothèque suivie épisode par épisode, avec les suggestions de Claude
 
-Statut : proposé, cadrage du 2026-11-29 ; maquette à valider (canevas des maquettes, « Films et séries —
-ordinateur » et « Films et séries — smartphone »). Étape 9 de la [roadmap](../../01-roadmap.md).
+Statut : accepté, 2026-11-29. Maquette validée le 2026-11-29 (canevas des maquettes, « Films et séries — ordinateur » et
+« Films et séries — smartphone ») ; livré en code le même jour. Étape 9 de la [roadmap](../../01-roadmap.md).
 Applique l'[ADR 0009](0009-modular-monolith-and-planning-core.md) (module à part, contrat publié),
 l'[ADR 0011](0011-conversational-assistant-mcp.md) (outils de l'assistant, l'API n'appelle aucun
 service externe) et l'[ADR 0016](0016-angular-material-ui-kit.md) (UI kit). Reprend la forme de la
@@ -133,8 +133,8 @@ Pas de bilan en V1.
 
 ## Conséquences
 
-- Nouveau module Films et séries (tables et schéma propres, contrat publié, isolation par foyer testée,
-  test d'architecture). Nouveau volume d'images d'affiches, à ajouter aux sauvegardes.
+- Nouveau module Films et séries (`Screen` dans le code : schéma `screen`, contrat publié, isolation par foyer testée,
+  test d'architecture). Nouveau volume d'affiches `lifeos_screen_images`, à ajouter aux sauvegardes.
 - Contrat de lecture publié pour le futur semainier : séries en cours avec leur épisode suivant, films
   « À voir » avec leur durée, visionnages terminés et épisodes vus par jour et par profil.
 - Le menu « Loisirs » gagne une deuxième entrée, après « Lecture ».
