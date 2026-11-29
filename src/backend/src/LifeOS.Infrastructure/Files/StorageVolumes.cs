@@ -24,7 +24,6 @@ public static class StorageVolumes
         new("BookImages", "/data/books", "lifeos_book_images"),
         new("ScreenImages", "/data/screen", "lifeos_screen_images"),
         new("HealthFiles", "/data/health", "lifeos_health_files"),
-        new("DataProtection", "/data/dataprotection", "lifeos_dataprotection_keys"),
     ];
 
     public static string PathOf(StorageVolume volume, IConfiguration configuration) =>
