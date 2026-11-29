@@ -22,6 +22,10 @@ L'expérience iPhone passe par **la web app**, pas par Capacitor (décision de l
 - Un **service worker** (celui d'Angular) garde la coquille de l'application : elle s'ouvre sans
   réseau. `config.js`, réécrit au démarrage du conteneur, n'est pas figé : il est lu sur le réseau
   d'abord, sa dernière copie sert hors ligne. Pas de service worker dans l'app Capacitor.
+- **Mise à jour sans réinstaller** : à l'ouverture et à chaque retour à l'écran, l'app cherche une
+  nouvelle version. Prête dans les 15 s qui suivent, sans fenêtre ouverte, elle recharge d'elle-même ;
+  sinon un message « Nouvelle version de LifeOS disponible » propose « Recharger ». Une version en cache
+  cassée recharge l'app. L'icône de l'écran d'accueil n'est jamais à supprimer et remettre.
 - Les **lectures de la journée** (tâches du jour, routines et défis, compléments, nuit, séances et
   semaine, état de Garmin) sont gardées sur l'appareil à chaque réponse ; sans réseau, la dernière
   copie est affichée, avec un bandeau « Hors ligne ».

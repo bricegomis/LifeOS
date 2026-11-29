@@ -101,7 +101,8 @@ Le site s'installe sur l'écran d'accueil comme une web app (manifeste, icônes,
 date de moins de 12 h, sinon sur « Aujourd'hui ». Hors ligne ([ADR 0024](architecture/decisions/0024-iphone-web-app.md)) : la web app
 s'ouvre sans réseau (service worker), l'accueil montre la dernière copie de la journée gardée sur l'appareil avec un bandeau
 « Hors ligne », et ses coches (todo, routine du foyer, complément) attendent le réseau puis partent avec leur jour ; la
-déconnexion efface ces copies. L'app Capacitor n'a pas de service worker. Notifications (même ADR) : Paramètres ›
+déconnexion efface ces copies. Une nouvelle version est prise à l'ouverture ou au retour sur l'app (rechargement
+automatique, ou « Recharger » si l'app est en cours d'usage). L'app Capacitor n'a pas de service worker. Notifications (même ADR) : Paramètres ›
 Notifications règle les heures du matin, du midi et du soir (sans heure, pas de rappel), quatre rappels (compléments du
 moment, routines sportives, tâches du jour le matin, bilan du soir) et abonne l'appareil en Web Push (iPhone : iOS 16.4 et la
 web app ajoutée à l'écran d'accueil) ; l'API envoie chaque rappel une fois par jour, seulement s'il reste quelque chose,
