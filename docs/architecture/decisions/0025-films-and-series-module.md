@@ -1,6 +1,7 @@
 # ADR 0025 — Films et séries : une bibliothèque suivie épisode par épisode, avec les suggestions de Claude
 
-Statut : proposé, cadrage du 2026-11-29 ; maquette à valider. Étape 9 de la [roadmap](../../01-roadmap.md).
+Statut : proposé, cadrage du 2026-11-29 ; maquette à valider (canevas des maquettes, « Films et séries —
+ordinateur » et « Films et séries — smartphone »). Étape 9 de la [roadmap](../../01-roadmap.md).
 Applique l'[ADR 0009](0009-modular-monolith-and-planning-core.md) (module à part, contrat publié),
 l'[ADR 0011](0011-conversational-assistant-mcp.md) (outils de l'assistant, l'API n'appelle aucun
 service externe) et l'[ADR 0016](0016-angular-material-ui-kit.md) (UI kit). Reprend la forme de la
@@ -63,6 +64,9 @@ facultative de 0 à 10 et un **avis** facultatif. 0 est une note, pas « non not
 - **Revoir** un titre vu ajoute un nouveau visionnage daté ; pour une série, les coches et les notes de
   saison repartent de zéro, et les visionnages précédents restent dans l'historique avec les leurs.
   Un seul visionnage en cours à la fois par titre.
+- **Reprendre** une série arrêtée rouvre son dernier visionnage, coches et notes de saison gardées. Un film
+  arrêté se marque plus tard « Vu en entier » (nouveau visionnage terminé).
+- Les coches d'un visionnage terminé ou arrêté ne se changent plus : on revoit ou on reprend.
 - Un visionnage se corrige (dates, note, avis, raison) ou se retire.
 
 ### États
