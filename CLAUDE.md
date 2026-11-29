@@ -58,6 +58,11 @@ code, identifiers and code comments are English.
 - iPhone web app (accepted 2026-11-29, plan 3 of the UX review): ADR 0024 (no Capacitor: Angular service worker,
   home reads kept on the device and home ticks queued offline, Web Push reminders at times the user sets, phone tab
   « Maintenant »).
+- Films and series (step 9, scoped 2026-11-29, mockup pending): ADR 0025 (a library of films and series with
+  year, poster, genres; series tracked per episode with one dated tick each and « Vu jusqu'ici »; states suggested /
+  to watch / watching / up to date / watched / stopped / not for me; dated viewings with a 0-10 rating and review,
+  plus an optional rating per season; Claude fills « Suggérés » with a reason, accept → to watch, refuse → not for
+  me; no platform, no « watched with », nothing on the home page; menu domain « Loisirs »).
 - Step 1 bis target: ADR 0011 (conversational assistant through an MCP endpoint in the
   API; Supabase removed, the API signs users in with Google and becomes the OAuth
   server; the assistant acts with the account's rights, writes libraries directly
