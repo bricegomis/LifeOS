@@ -305,10 +305,10 @@ semainier, qui viendra quand le reste aura servi.
 
 **ADR à écrire (notées le 2026-11-27, à cadrer avant tout code).**
 
-- **Génotype** : cadrage en cours, [ADR 0026](architecture/decisions/0026-health-genotype.md)
-  (proposé) : variants suivis par profil (rsID, gène, génotype, allèle à surveiller, textes,
-  marqueurs liés), lus à la demande dans l'export brut SelfDecode, ApoE calculé ; points à
-  trancher avant la maquette.
+- **Génotype** : cadrage fait le 2026-11-29, [ADR 0026](architecture/decisions/0026-health-genotype.md) :
+  variants suivis par profil (rsID, gène, génotype, allèle à surveiller, textes, marqueurs liés), lus
+  par l'API dans l'unique fichier brut SelfDecode du profil, ApoE calculé, onglet Génotype dans
+  Analyses, liste de base ajoutée par l'assistant. Prochaine étape : la maquette.
 - **Marqueurs calculés et âge biologique** : ratios et indices tirés d'autres marqueurs
   (TyG, TG/HDL, neutrophiles / lymphocytes, testostérone libre et biodisponible,
   testostérone / estradiol, LH / FSH, IMC) et âge biologique (PhenoAge, UK Biobank).
