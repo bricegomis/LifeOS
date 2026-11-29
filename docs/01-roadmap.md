@@ -411,9 +411,9 @@ chaque série, et laisser Claude proposer la prochaine chose à regarder.
 [ADR 0025](architecture/decisions/0025-films-and-series-module.md).
 
 - Bibliothèque de films et de séries : titre, année, affiche, genres, notes ; durée pour un film,
-  « terminée » pour une série.
+  statut de production pour une série (en production, terminée, annulée sans vraie fin).
 - Séries suivies épisode par épisode (saisons, épisodes, une coche datée par épisode, « Vu jusqu'ici »).
-- États Suggéré, À voir, En cours, À jour, Vu, Arrêté, Pas pour moi ; revoir ajoute un visionnage daté,
+- États Suggéré, À voir, En cours, À jour, Vu, Abandonné, Pas pour moi ; revoir ajoute un visionnage daté,
   avec sa note sur 10 et son avis, et une note facultative par saison.
 - Liste « Suggérés » remplie par Claude avec sa raison : accepter passe à « À voir », refuser à
   « Pas pour moi ».
