@@ -30,6 +30,11 @@
   (`Infrastructure/Files`, `Api/Files`); each module declares its own storage class
   (`FoodImageStorage`, `ReceiptPhotoStorage`, `SportImageStorage`, `TaskImageStorage`, `BookImageStorage`,
   `ScreenImageStorage`, `HealthFileStorage`).
+  Every storage is listed in `Infrastructure/Files/StorageVolumes` (section, folder, named volume). A new
+  one goes there, in the Dockerfile `mkdir`/`chown` and in `docker-compose.yaml` (environment, mount, `name:`
+  volume) in the same change; `StorageVolumeTests` checks it, and the Dockerfile has no `VOLUME` (an unmounted
+  folder would become an anonymous volume). In a container outside Development, the API refuses to start while
+  a storage folder is not a mount point (`/proc/self/mountinfo`; `Storage:AllowUnmountedPaths` bypasses it).
 - A receipt is only a stored photo (ADR 0010): no OCR, no lines, no purchases.
 - Sport (ADR 0013): every row carries a household profile (`SportProfiles` resolves the
   main one, the household's first profile, when none is given). Reports are computed on

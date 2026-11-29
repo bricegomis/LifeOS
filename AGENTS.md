@@ -43,6 +43,10 @@
 - Never infer catalogue links by name or invent unit conversions.
 - Angular checks: `npm test`, `npm run type-check`, `npm run lint`, `npm run build`.
 - Backend checks: `dotnet test` from `src/backend`; integration tests require Docker.
+- Every stored file goes to a named Docker volume: a new storage is declared in
+  `src/backend/src/LifeOS.Infrastructure/Files/StorageVolumes.cs`, the Dockerfile folders and
+  `docker-compose.yaml` (path, mount, `name: lifeos_*` volume); no `VOLUME` in the Dockerfile.
+  Tests check it and the API refuses to start in a container when a storage is not mounted.
 - Update directly affected docs for significant changes; do not rewrite historical migrations.
 - While the project is in test (2026-11-28), a PR is merged as soon as its CI is green, migrations included,
   without asking nor waiting for a backup; this changes once the app holds critical data.

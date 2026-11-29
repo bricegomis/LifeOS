@@ -122,6 +122,13 @@ code, identifiers and code comments are English.
   classify them, the API guesses nothing else.
 - Health data is owned by a profile, not shared with the household, never sent to the agent,
   except sleep and recovery imported from Garmin (ADR 0019).
+- Stored files always go to a named volume. A new file storage (images, documents, any upload)
+  is added at once to `Infrastructure/Files/StorageVolumes.cs`, to the Dockerfile `mkdir`/`chown`,
+  and to `docker-compose.yaml` (`<Section>__StoragePath`, the mount on the api service and a
+  `name: lifeos_<...>` volume), and to the backup list below. Never a `VOLUME` in the Dockerfile:
+  it hides a missing mount behind an anonymous volume, lost on recreate. The architecture tests
+  check the three agree, and in a container the API refuses to start while a storage folder is
+  not mounted (`Storage__AllowUnmountedPaths=true` bypasses it, for a one-off only).
 - Out of scope, don't reintroduce: stock, shopping list, planning computed inside the
   API, OFF/external enrichment or name-based matching inside the API, Vue. The UI kit is
   Angular Material (ADR 0016); don't add another UI library.

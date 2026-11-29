@@ -117,3 +117,6 @@ et émet ses propres jetons ([ADR 0011](architecture/decisions/0011-conversation
 Une fusion dans `main` publie les images Docker, que le serveur récupère seul :
 c'est un déploiement. Les migrations s'appliquent au démarrage de l'API ;
 l'utilisateur sauvegarde PostgreSQL et les volumes de fichiers avant (dont `lifeos_garmin_tokens`).
+Chaque dossier de fichiers de l'API est un volume Docker nommé (`docker-compose.yaml`) ; l'image ne
+déclare aucun volume anonyme et, dans un container, l'API refuse de démarrer tant qu'un de ces dossiers
+n'est pas monté (`StorageVolumes`, vérifié par les tests d'architecture).
