@@ -68,7 +68,7 @@ un todo, une routine, une recette, un aliment, un livre ou un complément, ou cr
 contenu de la page défile. Tout ce qui se coche (accueil, pages du jour de Tâches, Sport et Santé, listes de
 todos, routines et compléments) a la même ligne : case, point de couleur du module ou photo, détails, action ; sur téléphone, glisser la ligne vers la
 gauche la coche et un appui long reporte un todo ou saute une routine du foyer ; sur ordinateur, ↑ ↓ et Espace ; un défi se remplit
-par « +n » (dernière série du jour) ou « ⋯ ». Une coche s'affiche aussitôt, les chargements montrent des emplacements gris, et l'interface tutoie. Tous les écrans (Alimentation, Sport, Tâches, Santé, Paramètres, connexion) utilisent
+par « +n » (dernière série du jour) ou « ⋯ ». Une coche s'affiche aussitôt, les chargements montrent des emplacements gris, une fine barre en haut de l'écran signale toute requête à l'API de plus de 300 ms, et l'interface tutoie. Tous les écrans (Alimentation, Sport, Tâches, Santé, Paramètres, connexion) utilisent
 Angular Material 3 avec le thème LifeOS et les icônes Material Symbols
 ([ADR 0016](architecture/decisions/0016-angular-material-ui-kit.md)) : chaque liste commence
 par une zone de recherche et de filtres, chaque création ou modification s'ouvre dans une
