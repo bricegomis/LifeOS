@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, OnInit, signal, untracked } from '@angular/core'
+import { Component, computed, effect, inject, input, OnInit, signal, untracked } from '@angular/core'
 import { MatButtonModule } from '@angular/material/button'
 import { MatDialog } from '@angular/material/dialog'
 import { MatIconModule } from '@angular/material/icon'
@@ -8,7 +8,7 @@ import { firstValueFrom, type Observable } from 'rxjs'
 import { apiErrorMessage, LifeosApiService } from '@/app/core/api/lifeos-api.service'
 import {
   challengeAmount, challengeItems, daySummary, quickSetAmount, doneItems, openSections, sportRoutineItems, supplementItems, taskItems, withMarks,
-  type TodayChallenge, type TodayItem, type TodaySportRoutine, type TodaySupplement, type TodayTasks,
+  type TodayChallenge, type TodaySectionKey, type TodayItem, type TodaySportRoutine, type TodaySupplement, type TodayTasks,
 } from './today-items'
 import { CheckRowComponent, type CheckRowTone } from '@/app/shared/ui/check-row.component'
 import { PostponeChoiceComponent, type PostponeChoiceData, type PostponeChoiceResult } from './postpone-choice.component'
@@ -16,6 +16,8 @@ import { postponedTodo } from './quick-capture'
 import { SetDialogComponent, type SetDialogData, type SetDialogResult } from '@/app/shared/ui/set-dialog.component'
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
 import { PanelEvents } from '@/app/shared/ui/panel-events'
+import { offlineTick } from '@/app/core/offline/offline-rules'
+import { isOffline, OfflineService } from '@/app/core/offline/offline.service'
 
 interface RoutinePasses { passes: { id: string, kind: 'done' | 'skipped', day: string }[] }
 const enc = encodeURIComponent
@@ -108,6 +110,9 @@ const enc = encodeURIComponent
 export class TodayAgendaComponent implements OnInit {
   /** Reloads when the computer's side panel closes after changing an item (ADR 0023). */
   private readonly panelEvents = inject(PanelEvents)
+  private readonly offline = inject(OfflineService)
+  /** Reloads once the ticks made offline have been sent. */
+  private readonly reloadAfterReplay = effect(() => { if (this.offline.replayed()) untracked(() => void this.load()) })
   private readonly reloadAfterPanel = effect(() => { if (this.panelEvents.changed()) untracked(() => void this.load()) })
   private readonly api = inject(LifeosApiService)
   private readonly dialog = inject(MatDialog)
@@ -129,8 +134,10 @@ export class TodayAgendaComponent implements OnInit {
     ...sportRoutineItems(this.sportRoutines()),
     ...challengeItems(this.challenges()),
     ...supplementItems(this.supplements()),
-  ], this.marks()))
-  readonly sections = computed(() => openSections(this.items()))
+  ], new Map([...this.offline.marks(), ...this.marks()])))
+  /** « Maintenant » (ADR 0024) shows only some moments; all of them by default. */
+  readonly only = input<TodaySectionKey[] | null>(null)
+  readonly sections = computed(() => openSections(this.items()).filter(section => !this.only() || this.only()!.includes(section.key)))
   readonly done = computed(() => doneItems(this.items()))
   readonly summary = computed(() => daySummary(this.items()))
   readonly dateLabel = signal(this.formatDate(new Date()))
@@ -266,6 +273,13 @@ export class TodayAgendaComponent implements OnInit {
       if (undoable) this.offerUndo(item, `« ${item.title} » fait`, undo, mark === null ? null : !mark)
       return true
     } catch (error) {
+      // Without network, a tick of a todo, a household routine or a supplement waits on the device (ADR 0024).
+      const queued = mark !== null && isOffline(error) ? offlineTick(item.kind, item.id, mark, this.tasks()?.today ?? localDay()) : null
+      if (queued) {
+        this.offline.enqueue({ ...queued, itemKey: item.key, done: mark!, label: item.title })
+        this.snack.open(`Hors ligne : « ${item.title} » partira au retour du réseau`, undefined, { duration: 4000 })
+        return true
+      }
       this.snack.open(apiErrorMessage(error), undefined, { duration: 6000 })
       return false
     } finally {
@@ -323,4 +337,9 @@ export class TodayAgendaComponent implements OnInit {
     const text = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long' }).format(date)
     return text.charAt(0).toUpperCase() + text.slice(1)
   }
+}
+
+/** Today in Paris, when the tasks' day is not known yet. */
+function localDay(): string {
+  return new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' }).format(new Date())
 }

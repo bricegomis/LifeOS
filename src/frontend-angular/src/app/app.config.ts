@@ -1,4 +1,6 @@
-import { ApplicationConfig, provideZonelessChangeDetection } from '@angular/core'
+import { ApplicationConfig, isDevMode, provideZonelessChangeDetection } from '@angular/core'
+import { provideServiceWorker } from '@angular/service-worker'
+import { Capacitor } from '@capacitor/core'
 import { NavigationError, provideRouter, withComponentInputBinding, withHashLocation, withNavigationErrorHandler } from '@angular/router'
 import { provideHttpClient, withInterceptors } from '@angular/common/http'
 import { routes } from '@/app/app.routes'
@@ -25,5 +27,10 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes, withHashLocation(), withComponentInputBinding(), withNavigationErrorHandler(reloadOnStaleBuild)),
     provideHttpClient(withInterceptors([bearerInterceptor])),
     provideLifeosIcons(),
+    // The web app opens without network and receives notifications (ADR 0024); not in the Capacitor app.
+    provideServiceWorker('ngsw-worker.js', {
+      enabled: !isDevMode() && !Capacitor.isNativePlatform(),
+      registrationStrategy: 'registerWhenStable:30000',
+    }),
   ],
 }

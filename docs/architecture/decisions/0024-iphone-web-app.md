@@ -1,0 +1,62 @@
+# ADR 0024 — iPhone : la web app « Faire »
+
+Statut : accepté, 2026-11-29 ; hors ligne et onglet « Maintenant » livrés le même jour. Plan 3 de la revue UX du 2026-11-28. Avance une partie de l'étape 6
+de la [roadmap](../../01-roadmap.md) sans Capacitor. Complète l'[ADR 0023](0023-navigation-and-day.md).
+
+## Contexte
+
+L'app iPhone actuelle est le site dans une WebView Capacitor, installée depuis Xcode avec un compte
+Apple gratuit : elle embarque sa propre copie du site, doit être réinstallée chaque semaine et ne peut
+pas recevoir de notifications push (APNs demande l'abonnement développeur). Le site ajouté à l'écran
+d'accueil (web app) se met à jour à chaque déploiement, peut fonctionner hors ligne avec un service
+worker et reçoit des notifications push depuis iOS 16.4. La vision demande de « cocher ce qui est
+fait, y compris sans réseau ».
+
+## Décision
+
+L'expérience iPhone passe par **la web app**, pas par Capacitor (décision de l'utilisateur,
+2026-11-29). Le code Capacitor reste en l'état jusqu'à l'étape 6.
+
+### Hors ligne
+
+- Un **service worker** (celui d'Angular) garde la coquille de l'application : elle s'ouvre sans
+  réseau. `config.js`, réécrit au démarrage du conteneur, n'est pas figé : il est lu sur le réseau
+  d'abord, sa dernière copie sert hors ligne. Pas de service worker dans l'app Capacitor.
+- Les **lectures de la journée** (tâches du jour, routines et défis, compléments, nuit, séances et
+  semaine, état de Garmin) sont gardées sur l'appareil à chaque réponse ; sans réseau, la dernière
+  copie est affichée, avec un bandeau « Hors ligne ».
+- Les **coches de l'accueil** (todo fait, routine du foyer faite, complément pris ou décoché) faites
+  sans réseau sont mises en file sur l'appareil, restent affichées cochées, et partent dans l'ordre
+  au retour du réseau, avec le jour où elles ont été faites. Une coche refusée par l'API au retour
+  est retirée de la file et signalée. Les autres écrans demandent le réseau.
+- Les données gardées restent dans le navigateur de l'appareil (stockage local), santé comprise :
+  c'est l'appareil de l'utilisateur ; la déconnexion les efface.
+
+### Notifications
+
+- Les notifications passent par le **Web Push** standard : l'API signe avec des clés VAPID
+  (configuration `WebPush:PublicKey`, `WebPush:PrivateKey`, `WebPush:Subject`) ; sans clés, les
+  notifications sont simplement indisponibles. Elles demandent iOS 16.4 ou plus et la web app
+  ajoutée à l'écran d'accueil.
+- Quatre rappels (choix de l'utilisateur), chacun activable : compléments par moment (matin, midi,
+  soir, s'il reste des prises de ce moment), routines sportives prévues et pas faites, tâches du jour
+  (todos et routines du foyer du jour et en retard), bilan du soir (ce qui reste à cocher et le bilan
+  santé).
+- **Les heures sont choisies par l'utilisateur** dans Paramètres (matin, midi, soir) ; sans heure,
+  pas de rappel. Chaque appareil s'abonne de son côté ; un rappel n'est envoyé qu'une fois par jour.
+- Les rappels sont calculés par l'API à l'heure dite, en lisant les contrats publiés des modules
+  (Tâches, Sport, Santé) : un module de synthèse « Rappels », comme le Budget, qu'aucun module ne lit.
+  Le contenu reste court et ne cite pas la santé au-delà du nombre de prises.
+
+### Onglet « Maintenant »
+
+- Sur téléphone, un premier onglet **Maintenant** (choix de l'utilisateur) montre le moment présent
+  en grandes tuiles : la routine sportive à démarrer, les prises du moment, le défi du jour, la nuit,
+  puis les deux ou trois choses suivantes. L'onglet Aujourd'hui garde la journée complète.
+
+## Conséquences
+
+- Nouvelle dépendance `@angular/service-worker` (officielle Angular). Côté API, une bibliothèque Web
+  Push et deux tables du cœur Foyer (abonnements par appareil, réglages des rappels par compte).
+- nginx ne met pas en cache `ngsw-worker.js`, `ngsw.json`, `index.html` ni `config.js`.
+- L'app Capacitor installée ne reçoit rien de tout cela ; elle reste pour l'étape 6.

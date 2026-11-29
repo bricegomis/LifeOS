@@ -1,7 +1,9 @@
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http'
 import { inject, Injectable } from '@angular/core'
-import { Observable, of, switchMap, throwError } from 'rxjs'
+import { catchError, Observable, of, switchMap, tap, throwError } from 'rxjs'
 import { apiBaseUrl } from '@/environments/environment'
+import { isCachedRead, readKey } from '@/app/core/offline/offline-rules'
+import { isOffline, OfflineService } from '@/app/core/offline/offline.service'
 
 export type ApiMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 export type ApiQuery = Record<string, string | number | boolean | null | undefined>
@@ -9,9 +11,20 @@ export type ApiQuery = Record<string, string | number | boolean | null | undefin
 @Injectable({ providedIn: 'root' })
 export class LifeosApiService {
   private readonly http = inject(HttpClient)
+  private readonly offline = inject(OfflineService)
 
+  /** The home page's reads are kept on the device; without network their last copy is returned (ADR 0024). */
   get<T>(path: string, query?: ApiQuery): Observable<T> {
-    return this.request<T>('GET', path, undefined, query)
+    const request = this.request<T>('GET', path, undefined, query)
+    if (!isCachedRead(path)) return request
+    const key = readKey(path, query)
+    return request.pipe(
+      tap(body => this.offline.saveRead(key, body)),
+      catchError(error => {
+        const saved = isOffline(error) ? this.offline.savedRead<T>(key) : undefined
+        return saved === undefined ? throwError(() => error) : of(saved)
+      }),
+    )
   }
 
   /** Authenticated file download (images, receipt photos). */

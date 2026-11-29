@@ -56,7 +56,10 @@ lecture) ; reste l'usage réel. Étape 9 (Films et séries) prévue, pas commenc
 
 Navigation ([ADR 0023](architecture/decisions/0023-navigation-and-day.md)) : sur ordinateur, un menu à gauche avec Aujourd'hui (lien direct) puis un groupe par domaine
 (Alimentation, Sport, Tâches, Santé, Budget, Loisirs) qui s'ouvre sur ses pages, Paramètres et compte en bas ; seul le groupe de la page
-courante est ouvert. Sur téléphone, une barre d'onglets en bas (Aujourd'hui, Tâches, Sport, Alimentation, Plus) ; « Plus » ouvre une
+courante est ouvert. Sur téléphone, une barre d'onglets en bas (Maintenant, Tâches, Sport, Alimentation, Plus) ; le téléphone s'ouvre sur
+« Maintenant » ([ADR 0024](architecture/decisions/0024-iphone-web-app.md)) : le moment présent en grandes tuiles (routine à démarrer,
+défi avec « +n », prises du moment, nuit), puis ce qui est en retard et ce qui reste à partir de maintenant, et un lien vers
+toute la journée ; « Plus » ouvre une
 feuille avec Santé, Budget, Lecture, Paramètres et la déconnexion ; les pages d'un domaine sont des puces sous la barre du haut, qui
 donne le titre de la page et, sur une page détail, une flèche de retour. Chaque onglet rouvre la page qui y était laissée.
 Sur ordinateur, un todo, une routine du foyer ou un complément s'ouvre dans un panneau à droite de sa liste (« Page
@@ -79,8 +82,8 @@ côté backend et Angular.
 ## Ce qui n'existe pas
 
 Semainier (retiré, [ADR 0008](architecture/decisions/0008-remove-week-planner.md)),
-import Strava ou Apple Santé, import manuel de fichiers FIT, courbes détaillées d'une séance (GPS, tours), propositions, agent IA, agenda externe, mode hors
-ligne. Stock, liste de courses et enrichissement externe sont hors périmètre.
+import Strava ou Apple Santé, import manuel de fichiers FIT, courbes détaillées d'une séance (GPS, tours), propositions, agent IA, agenda externe, hors ligne
+au-delà de l'accueil. Stock, liste de courses et enrichissement externe sont hors périmètre.
 
 ## Écarts connus avec la cible
 
@@ -95,7 +98,10 @@ ligne. Stock, liste de courses et enrichissement externe sont hors périmètre.
 Angular 22 (`src/frontend-angular`), aussi empaqueté pour iPhone avec Capacitor 7.
 Le site s'installe sur l'écran d'accueil comme une web app (manifeste, icônes, plein
 écran) ; installé, ou dans l'app iPhone, il rouvre sur la dernière page visitée si elle
-date de moins de 12 h, sinon sur « Aujourd'hui ». Pas de mode hors ligne.
+date de moins de 12 h, sinon sur « Aujourd'hui ». Hors ligne ([ADR 0024](architecture/decisions/0024-iphone-web-app.md)) : la web app
+s'ouvre sans réseau (service worker), l'accueil montre la dernière copie de la journée gardée sur l'appareil avec un bandeau
+« Hors ligne », et ses coches (todo, routine du foyer, complément) attendent le réseau puis partent avec leur jour ; la
+déconnexion efface ces copies. L'app Capacitor n'a pas de service worker.
 API ASP.NET Core / EF Core / PostgreSQL (`src/backend`). L'API connecte avec Google
 et émet ses propres jetons ([ADR 0011](architecture/decisions/0011-conversational-assistant-mcp.md),
 [guide](google-oauth.md)). Schéma d'ensemble : [architecture/overview.md](architecture/overview.md).

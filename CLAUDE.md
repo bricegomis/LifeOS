@@ -55,6 +55,9 @@ code, identifiers and code comments are English.
 - Navigation and day (accepted 2026-11-28, delivered by steps): ADR 0023 (phone tab bar Aujourd'hui · Tâches ·
   Sport · Alimentation · Plus with a « Plus » sheet and page chips; one shared check row; home grouped by moment
   with an optional moment on routines; quick capture of a todo or a symptom; computer Ctrl K palette and side detail panel).
+- iPhone web app (accepted 2026-11-29, plan 3 of the UX review): ADR 0024 (no Capacitor: Angular service worker,
+  home reads kept on the device and home ticks queued offline, Web Push reminders at times the user sets, phone tab
+  « Maintenant »).
 - Step 1 bis target: ADR 0011 (conversational assistant through an MCP endpoint in the
   API; Supabase removed, the API signs users in with Google and becomes the OAuth
   server; the assistant acts with the account's rights, writes libraries directly

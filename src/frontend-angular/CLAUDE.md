@@ -2,7 +2,9 @@
 
 - Angular 22 standalone components, signals (`input()`, `output()`, `signal`,
   `inject()`), new control flow (`@if`, `@for`). Templates are mostly inline.
-- Structure: `src/app/core` (api client, auth, native/Capacitor bridge), `shared`
+- Structure: `src/app/core` (api client, auth, native/Capacitor bridge, `offline/`: ADR 0024, the home page's reads kept on the
+  device and returned without network by `LifeosApiService.get`, the queue of home ticks made offline, replayed when the
+  network comes back; the Angular service worker `ngsw-config.json`, off in the Capacitor app, `config.js` read network first), `shared`
   (dialog, household reviews, build version, picture reduction before upload, and
   `shared/ui`: Material building blocks of ADR 0016 — icon registry, list page,
   editor window frame and `openEditor`, breakpoints, loading placeholder `app-skeleton`, the one row of what gets ticked `app-check-row` and the challenge set window `app-set-dialog`, ADR 0023), `shell` (computer: Material side menu with one
@@ -26,7 +28,8 @@
   `reading/book-cover.component.ts`; rules in `reading/reading-rules.ts`),
   `household` (settings: profiles, versions, account), and `today` (the day at a glance, `/today`, the home page, ADR 0021:
   what is left to tick today, then the night and energy; it reads and ticks through the Tasks, Sport and Health endpoints
-  with the API client, without importing their modules; rules in `today/today-items.ts`; quick capture of a todo or a symptom
+  with the API client, without importing their modules; rules in `today/today-items.ts`; « Maintenant » `/now`, the phone's first tab and start page,
+  ADR 0024, tiles from `today/now-rules.ts` over the agenda filtered with `only`; quick capture of a todo or a symptom
   `today/quick-capture*.ts`, ADR 0023, whose « Détails… » opens `/tasks?new=<title>&due=<day>`). Garmin (ADR 0019):
   `sports/session/:id`, `sports/vo2max`, `sports/garmin` (connection, MFA code, import token) and `health/sleep`;
   charts through `shared/ui/line-chart.component.ts` (geometry in `shared/ui/chart-geometry.ts`).

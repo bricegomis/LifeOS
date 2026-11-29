@@ -65,9 +65,11 @@ describe('navigation', () => {
     assert.deepEqual([...openBlocksAfterNavigation('/settings')], [])
   })
 
-  it('puts the phone tab bar on Aujourd’hui, Tâches, Sport, Alimentation and Plus', () => {
-    assert.deepEqual(PHONE_TABS.map(tab => tab.label), ['Aujourd’hui', 'Tâches', 'Sport', 'Alimentation', 'Plus'])
-    assert.equal(phoneTabOf('/today'), 'today')
+  it('puts the phone tab bar on Maintenant, Tâches, Sport, Alimentation and Plus', () => {
+    assert.deepEqual(PHONE_TABS.map(tab => tab.label), ['Maintenant', 'Tâches', 'Sport', 'Alimentation', 'Plus'])
+    assert.equal(phoneTabOf('/today'), 'now')
+    assert.equal(phoneTabOf('/now'), 'now')
+    assert.equal(pageTitle('/now'), 'Maintenant')
     assert.equal(phoneTabOf('/tasks/todo/3'), 'tasks')
     assert.equal(phoneTabOf('/sports/routine/4/run'), 'sport')
     assert.equal(phoneTabOf('/foods/12'), 'food')

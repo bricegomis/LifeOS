@@ -34,6 +34,7 @@
   ADR 0021 (home page « Aujourd'hui »: what is left to tick today),
   ADR 0022 (step 8 reading: book library, readings, quotes, series),
   ADR 0023 (navigation and day: phone tab bar, check row, home by moment, quick capture, palette),
+  ADR 0024 (iPhone web app: offline home, queued ticks, Web Push reminders, « Maintenant » tab),
   ADR 0009 (target architecture and module boundary rules).
 - Prefer simple implementations; no unnecessary dependencies or speculative features.
 - Preserve household isolation and historical snapshots, IDs, aliases, sources and prices.

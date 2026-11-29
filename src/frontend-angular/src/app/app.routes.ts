@@ -4,6 +4,7 @@ import { AuthService } from '@/app/core/auth/auth.service'
 import { LastRouteService } from '@/app/core/navigation/last-route.service'
 import { LoginPageComponent } from '@/app/login/login-page.component'
 import { AppLayoutComponent } from '@/app/shell/app-layout.component'
+import { HANDSET_QUERY } from '@/app/shared/ui/breakpoints'
 
 const requireAuthentication: CanActivateFn = async (_route, state) => {
   const auth = inject(AuthService)
@@ -27,7 +28,9 @@ export const routes: Routes = [
     component: AppLayoutComponent,
     canActivate: [requireAuthentication],
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'today' },
+      // The phone opens on « Maintenant » (ADR 0024), the computer on the whole day.
+      { path: '', pathMatch: 'full', redirectTo: () => globalThis.matchMedia?.(HANDSET_QUERY).matches ? 'now' : 'today' },
+      { path: 'now', loadComponent: () => import('@/app/today/now-page.component').then(module => module.NowPageComponent) },
       // The day at a glance, read from the Sport and Health endpoints (ADR 0019); the planner's future home.
       { path: 'today', loadComponent: () => import('@/app/today/today-page.component').then(module => module.TodayPageComponent) },
       // Food module: recipes, foods, products and prices, stores, tickets.

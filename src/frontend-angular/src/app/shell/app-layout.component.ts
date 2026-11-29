@@ -17,6 +17,8 @@ import { NativeSyncService } from '@/app/core/native/native-sync.service'
 import { HANDSET_QUERY } from '@/app/shared/ui/breakpoints'
 import { MatDialog } from '@angular/material/dialog'
 import { PanelEvents } from '@/app/shared/ui/panel-events'
+import { OfflineService } from '@/app/core/offline/offline.service'
+import { MatSnackBar } from '@angular/material/snack-bar'
 import { CommandPaletteComponent } from './command-palette.component'
 import { MoreSheetComponent, type MoreSheetData, type MoreSheetResult } from './more-sheet.component'
 import {
@@ -58,6 +60,18 @@ export class AppLayoutComponent implements OnInit {
   readonly fullPage = computed(() => panelFullPage(this.panel() ?? ''))
   private readonly dialog = inject(MatDialog)
   private readonly panelEvents = inject(PanelEvents)
+  readonly offline = inject(OfflineService)
+  private readonly snack = inject(MatSnackBar)
+  /** « Hors ligne · données de 7 h 40 · 2 coches en attente » (ADR 0024). */
+  readonly offlineText = computed(() => {
+    const since = this.offline.staleSince()
+    const waiting = this.offline.queue().length
+    return [
+      this.offline.online() ? 'Envoi des coches' : 'Hors ligne',
+      since ? `données de ${new Intl.DateTimeFormat('fr-FR', { hour: 'numeric', minute: '2-digit' }).format(new Date(since)).replace(':', ' h ')}` : '',
+      waiting ? `${waiting} coche${waiting > 1 ? 's' : ''} en attente` : '',
+    ].filter(Boolean).join(' · ')
+  })
   /** Phone: the pages of the current domain as chips; none on a detail page. */
   readonly chips = computed(() => this.handset() ? phoneChips(this.url()) : null)
   /** Last page opened in each tab, so a tab reopens where it was left. */
@@ -94,12 +108,18 @@ export class AppLayoutComponent implements OnInit {
     inject(DestroyRef).onDestroy(() => { subscription.unsubscribe(); starts.unsubscribe() })
     // The floating + and the snack bars rise above the tab bar.
     effect(() => document.body.classList.toggle('lo-has-tabbar', this.handset()))
+    // Ticks the API refused when they were sent again (ADR 0024).
+    effect(() => {
+      const refused = this.offline.refused()
+      if (refused.length) this.snack.open(`Non enregistré : ${refused.join(', ')}`, undefined, { duration: 8000 })
+    })
   }
 
   ngOnInit(): void {
     void this.nativeSync.initListeners()
     void this.nativeSync.syncNativeState()
     void this.refreshPendingReceipts()
+    void this.offline.replay()
   }
 
   isOpen(blockId: string): boolean { return this.openBlocks().has(blockId) }
@@ -188,6 +208,7 @@ export class AppLayoutComponent implements OnInit {
     let purgeError: unknown
     try {
       try { await this.nativeSync.purgeAll() } catch (error) { purgeError = error }
+      this.offline.clear()
       await this.auth.signOut()
       await this.router.navigateByUrl('/login')
       if (purgeError) throw purgeError
