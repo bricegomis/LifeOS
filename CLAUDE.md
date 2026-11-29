@@ -161,7 +161,7 @@ code, identifiers and code comments are English.
 - Never run migrations against a shared/production database by hand, reset user data, or
   touch the VPS (a merged migration is applied by the API at startup). Once the app holds
   critical data, the user backs up PostgreSQL **and** the `lifeos_receipts`,
-  `lifeos_food_images`, `lifeos_sport_images`, `lifeos_task_images`, `lifeos_book_images`, `lifeos_screen_images`, `lifeos_health_files` and `lifeos_garmin_tokens` volumes, plus the
+  `lifeos_food_images`, `lifeos_sport_images`, `lifeos_task_images`, `lifeos_book_images`, `lifeos_screen_images`, `lifeos_health_files`, `lifeos_dataprotection_keys` and `lifeos_garmin_tokens` volumes, plus the
   `HEALTH_FILES_KEY` encryption key kept apart, then refreshes the containers themselves. A merge that needs a change to the
   compose (a new volume, variable or service) is announced to the user with the exact lines to add to the
   Portainer stack, since watchtower only swaps images.
