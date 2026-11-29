@@ -108,7 +108,11 @@ voir »), et commencer un visionnage d'un titre écarté le retire aussi.
 - **Bibliothèque** : en tête, les séries en cours avec leur épisode suivant et une coche ; onglets par
   état (Tous, Suggérés avec leur nombre, En cours, À voir, Vus, Abandonnés, Pas pour moi ; « Tous » ne montre
   ni les suggérés ni les « Pas pour moi »), recherche texte sans accents ni majuscules (titre, genres),
-  filtres par type, séries annulées et genre ; grille d'affiches ou liste ; bouton d'ajout.
+  filtres par type, séries annulées et genre ; grille d'affiches ou liste ; bouton d'ajout. Chaque titre,
+  en grille comme en liste, a une coche « Vu » allumée quand le dernier visionnage est terminé. La cocher
+  termine un film (visionnage du jour) ou la série en cours, et donne à une autre série un visionnage terminé
+  du jour avec tous ses épisodes cochés ; « Annuler » dans le message la défait. La décocher retire ce dernier
+  visionnage, après confirmation s'il porte une note, un avis ou des épisodes cochés au fil du temps.
 - **Suggérés** : une carte par suggestion (affiche, titre, année, type, genres, raison de Claude) avec
   « Accepter » et « Pas pour moi ».
 - **Fiche titre** : affiche, état et actions selon l'état (épisode suivant vu, Vu, Terminer, Abandonner, Reprendre, Revoir,

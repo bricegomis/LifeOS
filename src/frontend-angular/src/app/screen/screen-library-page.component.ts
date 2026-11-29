@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common'
 import { Component, computed, inject, OnInit, signal } from '@angular/core'
 import { MatButtonModule } from '@angular/material/button'
 import { MatButtonToggleModule } from '@angular/material/button-toggle'
@@ -7,13 +8,15 @@ import { MatSnackBar } from '@angular/material/snack-bar'
 import { Router, RouterLink } from '@angular/router'
 import { firstValueFrom, type Observable } from 'rxjs'
 import { apiErrorMessage } from '@/app/core/api/lifeos-api.service'
+import { ConfirmService } from '@/app/shared/ui/confirm'
 import { openEditor } from '@/app/shared/ui/editor-dialog'
 import { ListPageComponent } from '@/app/shared/ui/list-page.component'
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
 import { ScreenApiService } from './screen-api.service'
 import type { ScreenKind, ScreenState, ScreenTitleDto } from './screen.models'
 import {
-  cardMeta, continuing, episodeCode, filterTitles, genresOf, KINDS, listMeta, localToday, STATES, TABS, tabCounts,
+  cardMeta, continuing, episodeCode, filterTitles, genresOf, isSeen, KINDS, lastSeenViewing, listMeta, localToday, seenAction, STATES, TABS,
+  tabCounts, untickLoses,
   type ScreenTab,
 } from './screen-rules'
 import { TitleDialogComponent, type TitleDialogData, type TitleDialogResult } from './title-dialog.component'
@@ -25,12 +28,12 @@ const VIEW_KEY = 'lifeos.screen.view'
 /**
  * The films and series library (ADR 0025): series in progress on top with their next episode and a « Vu » button;
  * tabs by state (« Suggérés » holds Claude's suggestions, to accept or refuse); a search on title and genres, chips by
- * type, cancelled series and genre; posters in a grid or a list. Filled by hand or by Claude.
+ * type, cancelled series and genre; posters in a grid or a list, each with a quick « Vu » tick. Filled by hand or by Claude.
  */
 @Component({
   selector: 'app-screen-library-page',
   standalone: true,
-  imports: [ListPageComponent, MatButtonModule, MatButtonToggleModule, MatIconModule, RouterLink, SkeletonComponent, TitlePosterComponent],
+  imports: [ListPageComponent, NgTemplateOutlet, MatButtonModule, MatButtonToggleModule, MatIconModule, RouterLink, SkeletonComponent, TitlePosterComponent],
   template: `
     <app-list-page heading="Films et séries" intro="Ce que tu as vu, ce que tu regardes, ce qui t’attend." addLabel="Ajouter un titre"
       [(query)]="query" (add)="add()">
@@ -129,38 +132,49 @@ const VIEW_KEY = 'lifeos.screen.view'
         } @else if (view() === 'grid') {
           <div class="grid">
             @for (t of shown(); track t.id) {
-              <a class="tile" [routerLink]="['/screen/title', t.id]" [attr.aria-label]="t.title + ', ' + kindLabel(t.kind) + ', ' + state(t.state).label">
-                <span class="tile-poster">
-                  <app-title-poster [titleId]="t.id" [hasImage]="t.hasImage" [title]="t.title" [version]="t.updatedAt" />
-                  @if (t.state !== 'towatch') { <span [class]="'lo-tag badge ' + state(t.state).tag">{{ state(t.state).label }}</span> }
-                </span>
-                <span class="tile-title">{{ t.title }}</span>
-                <span class="tile-sub"><mat-icon [svgIcon]="kindIcon(t.kind)" aria-hidden="true" /><span class="tile-meta">{{ meta(t) }}</span></span>
-              </a>
+              <div class="tile">
+                <a class="tile-link" [routerLink]="['/screen/title', t.id]" [attr.aria-label]="t.title + ', ' + kindLabel(t.kind) + ', ' + state(t.state).label">
+                  <span class="tile-poster">
+                    <app-title-poster [titleId]="t.id" [hasImage]="t.hasImage" [title]="t.title" [version]="t.updatedAt" />
+                    @if (t.state !== 'towatch' && t.state !== 'watched') { <span [class]="'lo-tag badge ' + state(t.state).tag">{{ state(t.state).label }}</span> }
+                  </span>
+                  <span class="tile-title">{{ t.title }}</span>
+                  <span class="tile-sub"><mat-icon [svgIcon]="kindIcon(t.kind)" aria-hidden="true" /><span class="tile-meta">{{ meta(t) }}</span></span>
+                </a>
+                <ng-container *ngTemplateOutlet="seenTick; context: { $implicit: t, onPoster: true }" />
+              </div>
             }
           </div>
         } @else {
           <div class="lo-list">
             @for (t of shown(); track t.id) {
-              <a class="lo-row row" [routerLink]="['/screen/title', t.id]">
-                <span class="lo-row-main">
+              <div class="lo-row row">
+                <ng-container *ngTemplateOutlet="seenTick; context: { $implicit: t, onPoster: false }" />
+                <a class="lo-row-main row-link" [routerLink]="['/screen/title', t.id]">
                   <app-title-poster width="40px" [showTitle]="false" [titleId]="t.id" [hasImage]="t.hasImage" [title]="t.title" [version]="t.updatedAt" />
                   <span class="lo-row-text">
                     <span class="lo-row-title">{{ t.title }}</span>
                     <span class="lo-row-sub">{{ listSub(t) }}</span>
                   </span>
-                </span>
-                <span class="row-side">
-                  <span [class]="'lo-tag ' + state(t.state).tag">{{ state(t.state).label }}</span>
-                  @if (side(t); as s) { <span class="lo-muted">{{ s }}</span> }
-                </span>
-              </a>
+                  <span class="row-side">
+                    <span [class]="'lo-tag ' + state(t.state).tag">{{ state(t.state).label }}</span>
+                    @if (side(t); as s) { <span class="lo-muted">{{ s }}</span> }
+                  </span>
+                </a>
+              </div>
             }
           </div>
         }
       } @else if (!error()) {
         <app-skeleton />
       }
+      <ng-template #seenTick let-t let-onPoster="onPoster">
+        <button mat-icon-button type="button" class="seen" [class.on-poster]="onPoster" [class.is-on]="seen(t)" [disabled]="busy() === t.id"
+          [attr.aria-pressed]="seen(t)" [attr.aria-label]="(seen(t) ? 'Décocher « Vu » pour « ' : 'Marquer « ') + t.title + (seen(t) ? ' »' : ' » comme vu')"
+          [attr.title]="seen(t) ? 'Vu · décocher' : 'Marquer comme vu'" (click)="toggleSeen(t)">
+          <mat-icon [svgIcon]="seen(t) ? 'check_circle' : 'radio_button_unchecked'" />
+        </button>
+      </ng-template>
       <p class="lo-help">Pour remplir la bibliothèque, colle une liste ou une capture (Letterboxd, SensCritique, TV Time…) dans une discussion avec Claude :
         il crée les titres, les saisons et les épisodes, et trouve les affiches.</p>
     </app-list-page>
@@ -198,9 +212,18 @@ const VIEW_KEY = 'lifeos.screen.view'
     .lo-filter-chip { white-space: nowrap; cursor: pointer; }
     .view { flex: 0 0 auto; margin-left: auto; }
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 20px 16px; }
-    .tile { display: flex; min-width: 0; flex-direction: column; gap: 4px; color: inherit; text-decoration: none; border-radius: 8px; }
-    .tile:focus-visible { outline: 3px solid var(--mat-sys-primary); outline-offset: 3px; }
-    .tile:hover .tile-title { text-decoration: underline; }
+    .tile { position: relative; min-width: 0; }
+    .tile-link { display: flex; min-width: 0; flex-direction: column; gap: 4px; color: inherit; text-decoration: none; border-radius: 8px; }
+    .tile-link:focus-visible { outline: 3px solid var(--mat-sys-primary); outline-offset: 3px; }
+    .tile-link:hover .tile-title { text-decoration: underline; }
+    .seen { flex: 0 0 auto; color: var(--mat-sys-on-surface-variant); }
+    .seen.is-on { color: var(--mat-sys-primary); }
+    .seen:not(.on-poster) { margin-left: 4px; }
+    .seen.on-poster {
+      position: absolute; top: 2px; right: 2px; background: color-mix(in srgb, var(--mat-sys-surface) 85%, transparent);
+      --mat-icon-button-state-layer-size: 40px; width: 40px; height: 40px; padding: 8px;
+    }
+    .seen.on-poster.is-on { background: var(--mat-sys-primary); color: var(--mat-sys-on-primary); }
     .tile-poster { position: relative; display: block; }
     .badge { position: absolute; top: 6px; left: 6px; max-width: calc(100% - 12px); overflow: hidden; text-overflow: ellipsis; }
     .tile-title { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font: var(--mat-sys-title-small); }
@@ -210,9 +233,10 @@ const VIEW_KEY = 'lifeos.screen.view'
     }
     .tile-sub mat-icon { flex: 0 0 auto; width: 16px; height: 16px; }
     .tile-meta { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-    .row { color: inherit; text-decoration: none; }
+    .row-link { color: inherit; text-decoration: none; padding-left: 4px; }
+    .row-link:focus-visible { outline: 3px solid var(--mat-sys-primary); outline-offset: -3px; border-radius: 8px; }
     .row .lo-row-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .row-side { display: flex; flex: 0 0 auto; flex-direction: column; align-items: flex-end; gap: 4px; padding-right: 16px; }
+    .row-side { display: flex; flex: 0 0 auto; flex-direction: column; align-items: flex-end; gap: 4px; margin-left: auto; }
     .sugg-intro { margin: 0; }
     .suggestions { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 12px; }
     .sugg {
@@ -249,6 +273,7 @@ export class ScreenLibraryPageComponent implements OnInit {
   private readonly dialog = inject(MatDialog)
   private readonly snack = inject(MatSnackBar)
   private readonly router = inject(Router)
+  private readonly confirm = inject(ConfirmService)
   readonly tabs = TABS
   readonly kinds = (Object.keys(KINDS) as ScreenKind[]).map(value => ({ value, ...KINDS[value] }))
   readonly query = signal('')
@@ -317,6 +342,53 @@ export class ScreenLibraryPageComponent implements OnInit {
     }
   }
 
+  seen(title: ScreenTitleDto): boolean { return isSeen(title) }
+
+  /** The quick « Vu » tick: marks the title seen today, or removes the viewing that made it seen. */
+  async toggleSeen(title: ScreenTitleDto): Promise<void> {
+    if (this.busy()) return
+    if (!isSeen(title)) {
+      const request = seenAction(title) === 'finish'
+        ? this.api.finish(title.id, { day: null, rating: null, review: null })
+        : this.api.addPastViewing(title.id, {
+          outcome: 'watched', startedOn: null, finishedOn: localToday(), rating: null, review: null, reason: null, allEpisodes: true,
+        })
+      const updated = await this.call(title, request)
+      if (!updated) return
+      this.snack.open(`« ${title.title} » vu`, 'Annuler', { duration: 5000 }).onAction().subscribe(() => {
+        const current = this.titles().find(t => t.id === updated.id)
+        const added = current && lastSeenViewing(current)
+        if (current && added) void this.removeSeen(current, added.id, `« ${title.title} » n’est plus marqué vu`)
+      })
+      return
+    }
+    const viewing = lastSeenViewing(title)
+    if (!viewing) return
+    const lost = untickLoses(title, viewing)
+    if (lost && !await this.confirm.ask({
+      message: `Retirer ce visionnage de « ${title.title} » ? Tu perdras ${lost}.`, confirmLabel: 'Retirer', danger: true,
+    })) return
+    await this.removeSeen(title, viewing.id, `« ${title.title} » n’est plus marqué vu`)
+  }
+
+  private async removeSeen(title: ScreenTitleDto, viewingId: string, message: string): Promise<void> {
+    if (await this.call(title, this.api.removeViewing(title.id, viewingId))) this.snack.open(message, undefined, { duration: 4000 })
+  }
+
+  private async call(title: ScreenTitleDto, request: Observable<ScreenTitleDto>): Promise<ScreenTitleDto | null> {
+    this.busy.set(title.id)
+    try {
+      const updated = await firstValueFrom(request)
+      this.replace(updated)
+      return updated
+    } catch (error) {
+      this.snack.open(apiErrorMessage(error), undefined, { duration: 6000 })
+      return null
+    } finally {
+      this.busy.set(null)
+    }
+  }
+
   accept(title: ScreenTitleDto): Promise<void> {
     return this.run(title, this.api.accept(title.id), `« ${title.title} » rangé dans « À voir »`)
   }
@@ -343,15 +415,7 @@ export class ScreenLibraryPageComponent implements OnInit {
   }
 
   private async run(title: ScreenTitleDto, request: Observable<ScreenTitleDto>, message: string): Promise<void> {
-    this.busy.set(title.id)
-    try {
-      this.replace(await firstValueFrom(request))
-      this.snack.open(message, undefined, { duration: 4000 })
-    } catch (error) {
-      this.snack.open(apiErrorMessage(error), undefined, { duration: 6000 })
-    } finally {
-      this.busy.set(null)
-    }
+    if (await this.call(title, request)) this.snack.open(message, undefined, { duration: 4000 })
   }
 
   private replace(title: ScreenTitleDto): void {
