@@ -34,9 +34,11 @@ public static class AuthenticationSetup
         var isTesting = environment.IsEnvironment("Testing");
         var useEphemeralKeys = environment.IsDevelopment() || isTesting;
 
+        builder.AddLifeOSDataProtection(options.EncryptionKey);
+
         services.AddSingleton(sp => new AccountAccessPolicy(sp.GetRequiredService<IOptions<AuthOptions>>().Value.AllowedEmails));
 
-        // Behind the Coolify proxy: keep the public scheme and host for issuer and Google redirect URIs.
+        // Behind the reverse proxy: keep the public scheme and host for issuer and Google redirect URIs.
         services.Configure<ForwardedHeadersOptions>(forwarded =>
         {
             forwarded.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto | ForwardedHeaders.XForwardedHost;
