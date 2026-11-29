@@ -1,12 +1,23 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { appointmentDraftOf, appointmentRequest, appointmentWhen, documentTypeLabel, fileLabel, inDays, sizeLabel } from './document-rules.ts'
+import { appointmentDraftOf, appointmentRequest, appointmentWhen, documentTypeLabel, fileIcon, fileKind, fileLabel, inDays, isAcceptedFile, sizeLabel } from './document-rules.ts'
 
 describe('documents and appointments', () => {
   it('labels documents and their files', () => {
     assert.equal(documentTypeLabel('compte_rendu'), 'Compte rendu')
     assert.equal(sizeLabel(2_400_000), '2,3 Mo')
     assert.equal(fileLabel({ id: 'f', contentType: 'application/pdf', size: 800, originalName: null }, 1), 'Document 2.pdf · 800 o')
+    assert.equal(fileLabel({ id: 'f', contentType: 'text/plain', size: 800, originalName: null }, 0), 'Texte 1 · 800 o')
+    assert.deepEqual(['text/csv', 'application/zip', 'image/png'].map(fileKind), ['text', 'other', 'image'])
+    assert.equal(fileIcon('application/json'), 'description')
+  })
+
+  it('accepts text, office and archive files, not web pages', () => {
+    assert.ok(isAcceptedFile('genome_SelfDecode.TXT', ''))
+    assert.ok(isAcceptedFile('rapport.xlsx', 'application/vnd.ms-excel'))
+    assert.ok(isAcceptedFile('image', 'image/jpeg'))
+    assert.ok(!isAcceptedFile('page.html', 'text/html'))
+    assert.ok(!isAcceptedFile('logo.svg', 'image/svg+xml'))
   })
 
   it('labels appointment days', () => {

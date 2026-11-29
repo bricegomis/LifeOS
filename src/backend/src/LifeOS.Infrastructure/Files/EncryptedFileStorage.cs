@@ -5,12 +5,15 @@ namespace LifeOS.Infrastructure.Files;
 
 /// <summary>
 /// Stores private files encrypted at rest (AES-GCM, 256-bit key from the configuration, never in the
-/// database): a random 12-byte nonce, the 16-byte tag, then the ciphertext. JPEG, PNG, WebP and, when
-/// allowed, PDF; the declared type must match the file signature. Without a key, nothing is stored or
+/// database): a random 12-byte nonce, the 16-byte tag, then the ciphertext. The caller gives the accepted
+/// types (images only, or the health document formats); the content must match its type's signature
+/// (text files: no NUL byte). Without a key, nothing is stored or
 /// served. A lost key makes every file unreadable: it is backed up apart, with the volume.
 /// </summary>
 public abstract class EncryptedFileStorage
 {
+    public static readonly IReadOnlySet<string> ImageTypes = new HashSet<string> { "image/jpeg", "image/png", "image/webp" };
+
     private const int NonceSize = 12;
     private const int TagSize = 16;
     private readonly string _root;
@@ -32,14 +35,16 @@ public abstract class EncryptedFileStorage
     public bool IsConfigured => _key is not null;
     public long MaxBytes => _maxBytes;
 
-    public async Task<StoredFile> SaveAsync(Stream content, long length, string? declaredContentType, bool allowPdf, CancellationToken ct)
+    /// <param name="accepted">Content types accepted by the caller.</param>
+    /// <param name="formatsLabel">Shown when the type is refused, e.g. "JPEG, PNG et WebP".</param>
+    public async Task<StoredFile> SaveAsync(Stream content, long length, string? declaredContentType, IReadOnlySet<string> accepted, string formatsLabel,
+        CancellationToken ct)
     {
         var key = _key ?? throw new ArgumentException("Le stockage chiffré des fichiers de santé n'est pas configuré (clé absente).");
         var limit = $"{_maxBytes / 1024 / 1024} Mo";
         if (length <= 0 || length > _maxBytes) throw new ArgumentException($"Le fichier doit peser entre 1 octet et {limit}.");
         var contentType = (declaredContentType ?? "").ToLowerInvariant();
-        if (contentType is not ("image/jpeg" or "image/png" or "image/webp") && !(allowPdf && contentType == "application/pdf"))
-            throw new ArgumentException(allowPdf ? "Formats acceptés : JPEG, PNG, WebP et PDF." : "Formats acceptés : JPEG, PNG et WebP.");
+        if (!accepted.Contains(contentType)) throw new ArgumentException($"Formats acceptés : {formatsLabel}.");
 
         using var buffer = new MemoryStream();
         var chunk = new byte[81920];
@@ -111,6 +116,15 @@ public abstract class EncryptedFileStorage
         "image/png" => bytes.Length >= 8 && bytes[..8].SequenceEqual(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }),
         "image/webp" => bytes.Length >= 12 && bytes[..4].SequenceEqual("RIFF"u8) && bytes[8..12].SequenceEqual("WEBP"u8),
         "application/pdf" => bytes.Length >= 5 && bytes[..5].SequenceEqual("%PDF-"u8),
+        "text/plain" or "text/csv" or "text/tab-separated-values" or "application/json" => bytes.IndexOf((byte)0) < 0,
+        // ZIP containers: archives, Word / Excel (OOXML) and OpenDocument files.
+        "application/zip" or "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            or "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" or "application/vnd.oasis.opendocument.text"
+            or "application/vnd.oasis.opendocument.spreadsheet" =>
+            bytes.Length >= 4 && bytes[0] == (byte)'P' && bytes[1] == (byte)'K' && (bytes[2], bytes[3]) is (3, 4) or (5, 6),
+        // Legacy Word / Excel (OLE compound file).
+        "application/msword" or "application/vnd.ms-excel" =>
+            bytes.Length >= 8 && bytes[..8].SequenceEqual(new byte[] { 0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1 }),
         _ => false,
     };
 }

@@ -1,6 +1,6 @@
 # ADR 0024 — iPhone : la web app « Faire »
 
-Statut : accepté, 2026-11-29 ; hors ligne et onglet « Maintenant » livrés le même jour. Plan 3 de la revue UX du 2026-11-28. Avance une partie de l'étape 6
+Statut : accepté, 2026-11-29 ; hors ligne, onglet « Maintenant » et notifications livrés le même jour. Plan 3 de la revue UX du 2026-11-28. Avance une partie de l'étape 6
 de la [roadmap](../../01-roadmap.md) sans Capacitor. Complète l'[ADR 0023](0023-navigation-and-day.md).
 
 ## Contexte
@@ -60,7 +60,10 @@ L'expérience iPhone passe par **la web app**, pas par Capacitor (décision de l
 
 ## Conséquences
 
-- Nouvelle dépendance `@angular/service-worker` (officielle Angular). Côté API, une bibliothèque Web
-  Push et deux tables du cœur Foyer (abonnements par appareil, réglages des rappels par compte).
+- Nouvelle dépendance `@angular/service-worker` (officielle Angular). Côté API, la bibliothèque Web
+  Push `Lib.Net.Http.WebPush` et un schéma `reminders` (réglages des rappels par compte, abonnements par appareil) ;
+  un service de fond regarde chaque minute les moments venus (rappel manqué de plus de 45 minutes : pas d'envoi en retard).
+  Les clés se créent avec `npx web-push generate-vapid-keys` et se donnent au conteneur (`WEBPUSH_PUBLIC_KEY`,
+  `WEBPUSH_PRIVATE_KEY`, `WEBPUSH_SUBJECT`), jamais dans le dépôt.
 - nginx ne met pas en cache `ngsw-worker.js`, `ngsw.json`, `index.html` ni `config.js`.
 - L'app Capacitor installée ne reçoit rien de tout cela ; elle reste pour l'étape 6.

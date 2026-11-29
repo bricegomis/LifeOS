@@ -25,7 +25,7 @@ internal sealed class HealthDocumentConfiguration : IEntityTypeConfiguration<Hea
             files.HasKey(f => f.Id);
             files.Property(f => f.Id).ValueGeneratedNever();
             files.Property(f => f.StoredName).HasMaxLength(100).IsRequired();
-            files.Property(f => f.ContentType).HasMaxLength(50).IsRequired();
+            files.Property(f => f.ContentType).HasMaxLength(100).IsRequired();
             files.Property(f => f.OriginalName).HasMaxLength(200);
         });
         builder.Navigation(d => d.Files).HasField("_files").UsePropertyAccessMode(PropertyAccessMode.Field);

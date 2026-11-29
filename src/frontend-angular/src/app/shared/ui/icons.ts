@@ -57,6 +57,7 @@ import CheckCircleIcon from '@material-symbols/svg-400/rounded/check_circle.svg'
 import PhotoLibraryIcon from '@material-symbols/svg-400/rounded/photo_library.svg'
 import RotateRightIcon from '@material-symbols/svg-400/rounded/rotate_right.svg'
 import OpenInNewIcon from '@material-symbols/svg-400/rounded/open_in_new.svg'
+import DownloadIcon from '@material-symbols/svg-400/rounded/download.svg'
 import ContentCopyIcon from '@material-symbols/svg-400/rounded/content_copy.svg'
 import AddAPhotoIcon from '@material-symbols/svg-400/rounded/add_a_photo.svg'
 import PersonIcon from '@material-symbols/svg-400/rounded/person.svg'
@@ -92,6 +93,9 @@ import TrendingUpIcon from '@material-symbols/svg-400/rounded/trending_up.svg'
 import AccountBalanceWalletIcon from '@material-symbols/svg-400/rounded/account_balance_wallet.svg'
 import SavingsIcon from '@material-symbols/svg-400/rounded/savings.svg'
 import BoltIcon from '@material-symbols/svg-400/rounded/bolt.svg'
+import NotificationsIcon from '@material-symbols/svg-400/rounded/notifications.svg'
+import NotificationsOffIcon from '@material-symbols/svg-400/rounded/notifications_off.svg'
+import SendIcon from '@material-symbols/svg-400/rounded/send.svg'
 import SwapHorizIcon from '@material-symbols/svg-400/rounded/swap_horiz.svg'
 import PaymentsIcon from '@material-symbols/svg-400/rounded/payments.svg'
 import TrendingDownIcon from '@material-symbols/svg-400/rounded/trending_down.svg'
@@ -186,6 +190,7 @@ export const ICONS: Record<string, string> = {
   photo_library: PhotoLibraryIcon,
   rotate_right: RotateRightIcon,
   open_in_new: OpenInNewIcon,
+  download: DownloadIcon,
   content_copy: ContentCopyIcon,
   add_a_photo: AddAPhotoIcon,
   person: PersonIcon,
@@ -231,6 +236,9 @@ export const ICONS: Record<string, string> = {
   account_balance_wallet: AccountBalanceWalletIcon,
   savings: SavingsIcon,
   bolt: BoltIcon,
+  notifications: NotificationsIcon,
+  notifications_off: NotificationsOffIcon,
+  send: SendIcon,
   swap_horiz: SwapHorizIcon,
   payments: PaymentsIcon,
   trending_down: TrendingDownIcon,

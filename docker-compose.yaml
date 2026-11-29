@@ -41,6 +41,10 @@ services:
       HealthFiles__StoragePath: /data/health
       HealthFiles__MaxFileBytes: 20971520
       HealthFiles__EncryptionKey: ${HEALTH_FILES_KEY:-}
+      # Web Push reminders (ADR 0024): VAPID keys from `npx web-push generate-vapid-keys`; without them, no notification.
+      WebPush__PublicKey: ${WEBPUSH_PUBLIC_KEY:-}
+      WebPush__PrivateKey: ${WEBPUSH_PRIVATE_KEY:-}
+      WebPush__Subject: ${WEBPUSH_SUBJECT:-mailto:admin@localhost}
       # Public frontend URL
       Cors__AllowedOrigins__0: ${FRONTEND_URL}
       Cors__AllowedOrigins__1: ${GITHUB_PAGES_URL:-}

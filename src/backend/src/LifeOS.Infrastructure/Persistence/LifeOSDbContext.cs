@@ -1,4 +1,5 @@
 using LifeOS.Domain.Budget;
+using LifeOS.Domain.Reminders;
 using LifeOS.Domain.Food.Foods;
 using LifeOS.Domain.Food.Products;
 using LifeOS.Domain.Food.Receipts;
@@ -73,6 +74,10 @@ public sealed class LifeOSDbContext(DbContextOptions<LifeOSDbContext> options) :
     // Reading module (ADR 0022)
     public DbSet<Book> Books => Set<Book>();
     public DbSet<BookSeries> Series => Set<BookSeries>();
+
+    // Reminders module (ADR 0024): per account, reads published contracts only
+    public DbSet<ReminderSettings> ReminderSettings => Set<ReminderSettings>();
+    public DbSet<PushDevice> PushDevices => Set<PushDevice>();
 
     // Budget module (ADR 0020): private per account, reads published contracts only
     public DbSet<BudgetLine> BudgetLines => Set<BudgetLine>();

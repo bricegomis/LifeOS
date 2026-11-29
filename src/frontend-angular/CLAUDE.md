@@ -26,7 +26,8 @@
   `reading` (ADR 0022, menu « Loisirs »: library `/reading` with state tabs, search, format and genre chips, grid or list;
   one page per book `reading/book/:id` and per series `reading/series/:id`, series list `reading/series`; covers through
   `reading/book-cover.component.ts`; rules in `reading/reading-rules.ts`),
-  `household` (settings: profiles, versions, account), and `today` (the day at a glance, `/today`, the home page, ADR 0021:
+  `household` (settings: profiles, notifications `reminders-settings.component.ts` with `SwPush`, ADR 0024, rules in
+  `reminder-rules.ts`, versions, account), and `today` (the day at a glance, `/today`, the home page, ADR 0021:
   what is left to tick today, then the night and energy; it reads and ticks through the Tasks, Sport and Health endpoints
   with the API client, without importing their modules; rules in `today/today-items.ts`; « Maintenant » `/now`, the phone's first tab and start page,
   ADR 0024, tiles from `today/now-rules.ts` over the agenda filtered with `only`; quick capture of a todo or a symptom

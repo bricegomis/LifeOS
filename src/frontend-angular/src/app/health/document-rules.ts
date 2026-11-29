@@ -14,8 +14,34 @@ export function sizeLabel(bytes: number): string {
   return `${(bytes / 1024 / 1024).toFixed(1).replace('.', ',')} Mo`
 }
 
+/** Extensions accepted for a document's files, as the API checks them (ADR 0018). */
+export const DOCUMENT_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp', '.pdf', '.txt', '.csv', '.tsv', '.json', '.zip', '.docx', '.xlsx', '.odt', '.ods', '.doc', '.xls']
+export const DOCUMENT_ACCEPT = ['image/jpeg', 'image/png', 'image/webp', ...DOCUMENT_EXTENSIONS].join(',')
+export const DOCUMENT_FORMATS = 'photo, PDF, texte (TXT, CSV, TSV, JSON), Word, Excel, OpenDocument ou ZIP'
+
+/** Whether a picked file can be sent: a known extension, or a photo without one. */
+export function isAcceptedFile(name: string, type: string): boolean {
+  const dot = name.lastIndexOf('.')
+  const extension = dot >= 0 ? name.slice(dot).toLowerCase() : ''
+  return DOCUMENT_EXTENSIONS.includes(extension) || (!extension && type.startsWith('image/'))
+}
+
+export type FileKind = 'image' | 'pdf' | 'text' | 'other'
+
+export function fileKind(contentType: string): FileKind {
+  if (contentType === 'application/pdf') return 'pdf'
+  if (contentType.startsWith('image/')) return 'image'
+  if (contentType.startsWith('text/') || contentType === 'application/json') return 'text'
+  return 'other'
+}
+
+export function fileIcon(contentType: string): string {
+  return { image: 'image', pdf: 'picture_as_pdf', text: 'description', other: 'attach_file' }[fileKind(contentType)]
+}
+
 export function fileLabel(f: HealthDocumentFileDto, index: number): string {
-  return `${f.originalName ?? (f.contentType === 'application/pdf' ? `Document ${index + 1}.pdf` : `Photo ${index + 1}`)} · ${sizeLabel(f.size)}`
+  const fallback = { pdf: `Document ${index + 1}.pdf`, image: `Photo ${index + 1}`, text: `Texte ${index + 1}`, other: `Fichier ${index + 1}` }[fileKind(f.contentType)]
+  return `${f.originalName ?? fallback} · ${sizeLabel(f.size)}`
 }
 
 /** "Lun. 24 nov. 2026 · 9 h 30", without the time when unknown. */

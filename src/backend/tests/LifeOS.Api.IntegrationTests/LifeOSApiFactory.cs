@@ -20,7 +20,8 @@ public sealed class LifeOSApiFactory(
     bool enableOpenApiUi = true,
     string buildId = "local",
     string? receiptStoragePath = null,
-    string? foodImageStoragePath = null)
+    string? foodImageStoragePath = null,
+    bool webPush = false)
     : WebApplicationFactory<Program>
 {
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -42,6 +43,13 @@ public sealed class LifeOSApiFactory(
                 ["HealthFiles:StoragePath"] = Path.Combine(Path.GetTempPath(), $"lifeos-health-files-{Guid.NewGuid():N}"),
                 ["HealthFiles:EncryptionKey"] = Convert.ToBase64String(new byte[32].Select((_, i) => (byte)(i + 1)).ToArray()),
             });
+            // Fake VAPID keys: devices can subscribe; nothing reaches a real push service in the tests.
+            if (webPush)
+                configBuilder.AddInMemoryCollection(new Dictionary<string, string?>
+                {
+                    ["WebPush:PublicKey"] = "BTestPublicKey",
+                    ["WebPush:PrivateKey"] = "TestPrivateKey",
+                });
         });
     }
 

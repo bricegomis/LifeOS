@@ -10,7 +10,13 @@ public interface IHealthReadData
 
     /// <summary>Supplements of one account that are not stopped.</summary>
     Task<IReadOnlyList<Supplement>> ActiveSupplementsAsync(Guid householdId, Guid ownerUserId, CancellationToken ct);
+
+    /// <summary>Whether the account noted a symptom or « rien à signaler » that day.</summary>
+    Task<bool> CheckinDoneAsync(Guid householdId, Guid ownerUserId, DateOnly day, CancellationToken ct);
 }
+
+/// <summary>For the reminders (ADR 0024): supplements still to take today per moment (matin, midi, soir, choix), and the day's check-in.</summary>
+public sealed record HealthTodayDto(IReadOnlyDictionary<string, int> SupplementsLeft, bool CheckinDone);
 
 /// <summary>Sleep and recovery of one night and day, as Garmin reported it; every value may be missing.</summary>
 /// <param name="HrvStatus">balanced, unbalanced, low or poor.</param>
@@ -38,6 +44,19 @@ public sealed class HealthReadContract(IHealthReadData data, TimeProvider clock)
             .Select(w => new SleepRecoveryDayDto(w.Date, w.MemberProfileId, w.SleepStart, w.SleepEnd, w.SleepSeconds, w.SleepScore,
                 w.SleepQuality, w.RestingHeartRate, w.HrvNightAverage, w.HrvStatus, w.BodyBatteryWake, w.StressAverage))
             .ToList();
+    }
+
+    /// <summary>
+    /// The account's day for its own reminders (ADR 0024): how many supplements are left per moment (active today, not
+    /// taken) and whether the health check-in is done. Counts only, never a supplement's name.
+    /// </summary>
+    public async Task<HealthTodayDto> TodayAsync(Guid householdId, Guid ownerUserId, CancellationToken ct)
+    {
+        var today = Today();
+        var left = (await data.ActiveSupplementsAsync(householdId, ownerUserId, ct))
+            .Where(s => s.Period.StatusOn(today).Active && !s.TakenOn(today))
+            .GroupBy(s => s.Moment).ToDictionary(g => g.Key, g => g.Count());
+        return new HealthTodayDto(left, await data.CheckinDoneAsync(householdId, ownerUserId, today, ct));
     }
 
     /// <summary>Monthly cost of the account's supplements that are not stopped (cures smoothed); those without a price count 0.</summary>
