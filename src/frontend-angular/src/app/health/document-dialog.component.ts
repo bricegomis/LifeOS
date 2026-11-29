@@ -26,6 +26,7 @@ export interface DocumentDialogData { document: HealthDocumentDto | null, today:
   imports: [EditorFrameComponent, FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule],
   template: `
     <app-editor-frame [heading]="data.document ? 'Modifier le document' : 'Nouveau document'" formId="document-form" [busy]="busy()" [dirty]="dirty()"
+      [busyLabel]="busyLabel()" [progress]="progress()"
       [error]="error()" [dangerLabel]="data.document ? 'Supprimer le document' : ''" dangerIcon="delete" (danger)="remove()">
       <form id="document-form" class="lo-form" (ngSubmit)="save()" (input)="dirty.set(true)">
         <div class="lo-field-group">
@@ -98,6 +99,8 @@ export class DocumentDialogComponent {
   readonly busy = signal(false)
   readonly error = signal('')
   readonly dirty = signal(false)
+  readonly busyLabel = signal('')
+  readonly progress = signal<number | null>(null)
   readonly kept = signal(this.data.document?.files ?? [])
   readonly added = signal<File[]>([])
   readonly label = fileLabel
@@ -127,23 +130,38 @@ export class DocumentDialogComponent {
     if (!this.title.trim()) { this.error.set('Le titre est obligatoire.'); return }
     if (!this.kept().length && !this.added().length) { this.error.set('Ajoute au moins un fichier au document.'); return }
     this.busy.set(true); this.error.set('')
+    const files = this.added()
+    const total = files.reduce((sum, f) => sum + f.size, 0)
+    this.busyLabel.set(files.length ? 'Préparation des fichiers…' : 'Enregistrement…')
+    this.progress.set(null)
     const request = { type: this.type, title: this.title.trim(), day: this.day || null, who: this.who.trim() || null, notes: this.notes.trim() || null }
     try {
       const existing = this.data.document
       if (!existing) {
-        const doc = await firstValueFrom(this.api.createDocumentWithFiles(request, this.added()))
+        const doc = await firstValueFrom(this.api.createDocumentWithFiles(request, files, (sent, size) => this.sending(sent, size)))
         this.ref.close(`created:${doc.id}`)
         return
       }
       const doc = await firstValueFrom(this.api.updateDocument(existing.id, request))
       // New files first, so that a refused one never leaves the document without any file.
-      for (const file of this.added()) {
-        await firstValueFrom(this.api.addDocumentFile(doc.id, file))
+      // Files go one by one: the bar follows the bytes sent over all of them (reduced photos weigh less than counted).
+      let done = 0
+      for (const file of files) {
+        await firstValueFrom(this.api.addDocumentFile(doc.id, file, (sent, size) => this.sending(done + sent * file.size / size, total)))
+        done += file.size
         this.added.update(list => list.slice(1))
       }
+      this.busyLabel.set('Enregistrement…'); this.progress.set(null)
       for (const f of doc.files.filter(f => !this.kept().some(k => k.id === f.id))) await firstValueFrom(this.api.removeDocumentFile(doc.id, f.id))
       this.ref.close('Document enregistré')
-    } catch (error) { this.error.set(apiErrorMessage(error)); this.busy.set(false) }
+    } catch (error) { this.error.set(apiErrorMessage(error)); this.busy.set(false); this.busyLabel.set('') }
+  }
+
+  /** Bar and label while bytes go out; once all are sent the server still encrypts and stores them. */
+  private sending(sent: number, total: number): void {
+    const percent = total ? Math.min(100, Math.round(sent * 100 / total)) : 100
+    this.progress.set(percent)
+    this.busyLabel.set(percent >= 100 ? 'Chiffrement et enregistrement sur le serveur…' : `Envoi des fichiers… ${percent} % (${sizeLabel(sent)} sur ${sizeLabel(total)})`)
   }
 
   async remove(): Promise<void> {

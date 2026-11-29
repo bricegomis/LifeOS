@@ -87,15 +87,15 @@ export class HealthApiService {
   }
   removeDocument(documentId: string): Observable<void> { return this.api.delete(`/health/documents/${id(documentId)}`) }
   /** Adds a file: a photo is reduced like a receipt photo, any other file is sent as is; the API stores it encrypted. */
-  addDocumentFile(documentId: string, file: File): Observable<HealthDocumentDto> {
+  addDocumentFile(documentId: string, file: File, onProgress: UploadProgress = () => {}): Observable<HealthDocumentDto> {
     return from(prepareDocumentFile(file)).pipe(switchMap(upload => {
       const form = new FormData()
       form.append('file', upload, upload.name)
-      return this.api.post<HealthDocumentDto>(`/health/documents/${id(documentId)}/files`, form)
+      return this.api.upload<HealthDocumentDto>(`/health/documents/${id(documentId)}/files`, form, onProgress)
     }))
   }
   /** Creates a document with its files in one request: the API keeps all of it or nothing. */
-  createDocumentWithFiles(request: HealthDocumentRequest, files: File[]): Observable<HealthDocumentDto> {
+  createDocumentWithFiles(request: HealthDocumentRequest, files: File[], onProgress: UploadProgress = () => {}): Observable<HealthDocumentDto> {
     return from(Promise.all(files.map(prepareDocumentFile))).pipe(switchMap(uploads => {
       const form = new FormData()
       form.append('type', request.type)
@@ -104,7 +104,7 @@ export class HealthApiService {
       if (request.who) form.append('who', request.who)
       if (request.notes) form.append('notes', request.notes)
       uploads.forEach(upload => form.append('files', upload, upload.name))
-      return this.api.post<HealthDocumentDto>('/health/documents/with-files', form)
+      return this.api.upload<HealthDocumentDto>('/health/documents/with-files', form, onProgress)
     }))
   }
   documentFilePath(documentId: string, fileId: string): string { return `/health/documents/${id(documentId)}/files/${id(fileId)}` }
@@ -120,6 +120,9 @@ export class HealthApiService {
   }
   removeAppointment(appointmentId: string): Observable<void> { return this.api.delete(`/health/appointments/${id(appointmentId)}`) }
 }
+
+/** Bytes sent out of the request's total, while a document's files are uploaded. */
+export type UploadProgress = (sent: number, total: number) => void
 
 /** Photos (JPEG, PNG, WebP or taken by the camera) are reduced; PDF, text, office and archive files are sent as is. */
 function prepareDocumentFile(file: File): Promise<File> {
