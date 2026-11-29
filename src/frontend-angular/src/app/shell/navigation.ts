@@ -114,7 +114,8 @@ export const NAVIGATION_BLOCKS: NavigationBlock[] = [
 export interface PhoneTab { id: string, label: string, icon: string, path: string | null, blocks: string[] }
 
 export const PHONE_TABS: PhoneTab[] = [
-  { id: 'today', label: 'Aujourd’hui', icon: 'home', path: '/today', blocks: ['home'] },
+  // « Maintenant » (ADR 0024): the present moment; Aujourd'hui is one tap away from it.
+  { id: 'now', label: 'Maintenant', icon: 'bolt', path: '/now', blocks: ['home'] },
   { id: 'tasks', label: 'Tâches', icon: 'task_alt', path: '/tasks', blocks: ['tasks'] },
   { id: 'sport', label: 'Sport', icon: 'fitness_center', path: '/sports', blocks: ['sport'] },
   { id: 'food', label: 'Alimentation', icon: 'restaurant', path: '/recipes', blocks: ['food'] },
@@ -124,7 +125,7 @@ export const PHONE_TABS: PhoneTab[] = [
 /** Tab of a URL: the one holding its domain; Paramètres and the domains of « Plus » light up « Plus ». */
 export function phoneTabOf(url: string): string {
   const block = pathOf(url).startsWith('/settings') ? 'settings' : currentEntry(url)?.block.id
-  return PHONE_TABS.find(tab => block && tab.blocks.includes(block))?.id ?? 'today'
+  return PHONE_TABS.find(tab => block && tab.blocks.includes(block))?.id ?? 'now'
 }
 
 /** Pages shown first as chips on the phone; the others go behind « Plus… ». */
@@ -171,6 +172,7 @@ export function currentEntry(url: string): { block: NavigationBlock, item: Navig
  */
 export function pageTitle(url: string): string {
   if (pathOf(url).startsWith('/settings')) return 'Paramètres'
+  if (pathOf(url) === '/now') return 'Maintenant'
   const entry = currentEntry(url)
   if (!entry) return 'LifeOS'
   return entry.item ? entry.item.title ?? entry.item.label : entry.block.title

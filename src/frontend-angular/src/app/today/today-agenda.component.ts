@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, OnInit, signal, untracked } from '@angular/core'
+import { Component, computed, effect, inject, input, OnInit, signal, untracked } from '@angular/core'
 import { MatButtonModule } from '@angular/material/button'
 import { MatDialog } from '@angular/material/dialog'
 import { MatIconModule } from '@angular/material/icon'
@@ -8,7 +8,7 @@ import { firstValueFrom, type Observable } from 'rxjs'
 import { apiErrorMessage, LifeosApiService } from '@/app/core/api/lifeos-api.service'
 import {
   challengeAmount, challengeItems, daySummary, quickSetAmount, doneItems, openSections, sportRoutineItems, supplementItems, taskItems, withMarks,
-  type TodayChallenge, type TodayItem, type TodaySportRoutine, type TodaySupplement, type TodayTasks,
+  type TodayChallenge, type TodaySectionKey, type TodayItem, type TodaySportRoutine, type TodaySupplement, type TodayTasks,
 } from './today-items'
 import { CheckRowComponent, type CheckRowTone } from '@/app/shared/ui/check-row.component'
 import { PostponeChoiceComponent, type PostponeChoiceData, type PostponeChoiceResult } from './postpone-choice.component'
@@ -135,7 +135,9 @@ export class TodayAgendaComponent implements OnInit {
     ...challengeItems(this.challenges()),
     ...supplementItems(this.supplements()),
   ], new Map([...this.offline.marks(), ...this.marks()])))
-  readonly sections = computed(() => openSections(this.items()))
+  /** « Maintenant » (ADR 0024) shows only some moments; all of them by default. */
+  readonly only = input<TodaySectionKey[] | null>(null)
+  readonly sections = computed(() => openSections(this.items()).filter(section => !this.only() || this.only()!.includes(section.key)))
   readonly done = computed(() => doneItems(this.items()))
   readonly summary = computed(() => daySummary(this.items()))
   readonly dateLabel = signal(this.formatDate(new Date()))

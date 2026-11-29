@@ -56,7 +56,10 @@ lecture) ; reste l'usage réel. Étape 9 (Films et séries) prévue, pas commenc
 
 Navigation ([ADR 0023](architecture/decisions/0023-navigation-and-day.md)) : sur ordinateur, un menu à gauche avec Aujourd'hui (lien direct) puis un groupe par domaine
 (Alimentation, Sport, Tâches, Santé, Budget, Loisirs) qui s'ouvre sur ses pages, Paramètres et compte en bas ; seul le groupe de la page
-courante est ouvert. Sur téléphone, une barre d'onglets en bas (Aujourd'hui, Tâches, Sport, Alimentation, Plus) ; « Plus » ouvre une
+courante est ouvert. Sur téléphone, une barre d'onglets en bas (Maintenant, Tâches, Sport, Alimentation, Plus) ; le téléphone s'ouvre sur
+« Maintenant » ([ADR 0024](architecture/decisions/0024-iphone-web-app.md)) : le moment présent en grandes tuiles (routine à démarrer,
+défi avec « +n », prises du moment, nuit), puis ce qui est en retard et ce qui reste à partir de maintenant, et un lien vers
+toute la journée ; « Plus » ouvre une
 feuille avec Santé, Budget, Lecture, Paramètres et la déconnexion ; les pages d'un domaine sont des puces sous la barre du haut, qui
 donne le titre de la page et, sur une page détail, une flèche de retour. Chaque onglet rouvre la page qui y était laissée.
 Sur ordinateur, un todo, une routine du foyer ou un complément s'ouvre dans un panneau à droite de sa liste (« Page

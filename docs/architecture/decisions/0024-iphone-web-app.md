@@ -1,6 +1,6 @@
 # ADR 0024 — iPhone : la web app « Faire »
 
-Statut : accepté, 2026-11-29. Plan 3 de la revue UX du 2026-11-28. Avance une partie de l'étape 6
+Statut : accepté, 2026-11-29 ; hors ligne et onglet « Maintenant » livrés le même jour. Plan 3 de la revue UX du 2026-11-28. Avance une partie de l'étape 6
 de la [roadmap](../../01-roadmap.md) sans Capacitor. Complète l'[ADR 0023](0023-navigation-and-day.md).
 
 ## Contexte
