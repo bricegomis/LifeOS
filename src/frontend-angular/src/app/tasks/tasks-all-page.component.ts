@@ -72,7 +72,7 @@ const ROUTINE_STATE: Record<TodoStateFilter, RoutineStateFilter | null> = { open
           <div class="lo-list">
             @for (item of items(); track item.key) {
               @if (item.kind === 'todo') {
-                <app-todo-card [todo]="item.todo" [today]="today()" [showDue]="true" [busy]="pending() === item.todo.id" (tick)="toggle($event)" />
+                <app-todo-card [todo]="item.todo" [today]="today()" [showDue]="true" [busy]="pending() === item.todo.id" (tick)="toggle($event)" (postpone)="postpone($event)" />
               } @else {
                 <app-routine-card [routine]="item.routine" [today]="today()" [showDue]="true" [busy]="pending() === item.routine.id"
                   (done)="close($event, 'done')" (skip)="close($event, 'skip')" />
@@ -121,6 +121,11 @@ export class TasksAllPageComponent {
     })
     inject(DestroyRef).onDestroy(() => clearTimeout(this.timer))
     void this.loadMeta()
+  }
+
+  /** A long press on a todo (ADR 0023): the postpone window, then the list again. */
+  async postpone(todo: TodoDto): Promise<void> {
+    if (await this.actions.postpone(todo, this.today())) await this.load()
   }
 
   async toggle(todo: TodoDto): Promise<void> {

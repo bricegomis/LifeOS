@@ -144,6 +144,6 @@ public sealed class ProductLibrary(LifeOSDbContext db)
     private async Task RequireActiveFood(Guid householdId, Guid id, CancellationToken ct)
     {
         if (!await db.FoodItems.AnyAsync(f => f.Id == id && f.HouseholdId == householdId && !f.IsArchived, ct))
-            throw new ArgumentException("Choisissez un aliment actif de votre foyer.");
+            throw new ArgumentException("Choisis un aliment actif de ton foyer.");
     }
 }

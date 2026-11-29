@@ -58,9 +58,9 @@ public static class GarminEndpoints
         {
             var profile = request.MemberProfileId ?? await db.MemberProfiles.Where(p => p.HouseholdId == household.HouseholdId)
                 .OrderBy(p => p.CreatedAt).ThenBy(p => p.Id).Select(p => (Guid?)p.Id).FirstOrDefaultAsync(ct)
-                ?? throw new ArgumentException("Aucun profil dans votre foyer.");
+                ?? throw new ArgumentException("Aucun profil dans ton foyer.");
             if (!await db.MemberProfiles.AnyAsync(p => p.Id == profile && p.HouseholdId == household.HouseholdId, ct))
-                throw new ArgumentException("Profil introuvable dans votre foyer.");
+                throw new ArgumentException("Profil introuvable dans ton foyer.");
             var (token, secret) = ImportToken.Create(household.HouseholdId, household.UserId, profile, request.Name, clock.GetUtcNow());
             db.ImportTokens.Add(token);
             await db.SaveChangesAsync(ct);

@@ -175,7 +175,7 @@ public sealed class ReviewLibrary(LifeOSDbContext db)
     private async Task RequireProfile(Guid householdId, Guid profileId, CancellationToken ct)
     {
         if (!await db.MemberProfiles.AnyAsync(p => p.Id == profileId && p.HouseholdId == householdId, ct))
-            throw new ArgumentException("Le profil doit appartenir à votre foyer.");
+            throw new ArgumentException("Le profil doit appartenir à ton foyer.");
     }
 
     private async Task<Dictionary<Guid, string>> ProfileNames(Guid householdId, CancellationToken ct) =>

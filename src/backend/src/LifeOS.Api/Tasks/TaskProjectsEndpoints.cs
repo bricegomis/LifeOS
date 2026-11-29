@@ -182,7 +182,7 @@ public sealed class TaskProjectLibrary(LifeOSDbContext db, TaskImageStorage imag
         if (id == current) return id;
         return await db.TaskProjects.AnyAsync(p => p.Id == id && p.HouseholdId == householdId && p.State == "active", ct)
             ? id
-            : throw new ArgumentException("Projet parent introuvable ou déjà clos dans votre foyer.");
+            : throw new ArgumentException("Projet parent introuvable ou déjà clos dans ton foyer.");
     }
 
     private static IEnumerable<TaskProject> Sorted(IEnumerable<TaskProject> projects) => projects

@@ -16,7 +16,7 @@ import type { TodoDto } from './tasks.models'
   template: `
     @let t = todo();
     <app-check-row [hasLead]="t.hasImage" [title]="t.title" [sub]="meta()" [late]="t.isLate && showDue()" [done]="t.state !== 'open'" [checkable]="t.state !== 'abandoned'"
-      [busy]="busy()" [link]="['/tasks/todo', t.id]" [panel]="'todo/' + t.id" tone="tasks" [uncheckLabel]="'Rouvrir « ' + t.title + ' »'" (check)="tick.emit(t)">
+      [busy]="busy()" [link]="['/tasks/todo', t.id]" [panel]="'todo/' + t.id" tone="tasks" [uncheckLabel]="'Rouvrir « ' + t.title + ' »'" [holdable]="t.state === 'open'" (hold)="postpone.emit(t)" (check)="tick.emit(t)">
       @if (t.hasImage) { <app-task-image rowLead [todoId]="t.id" [hasImage]="true" [title]="t.title" [version]="t.updatedAt" [size]="36" /> }
       @if (t.priority !== 'normal' || t.tags.length) {
         <span rowTags class="lo-tags">
@@ -40,5 +40,7 @@ export class TodoCardComponent {
   readonly showProject = input(true)
   readonly busy = input(false)
   readonly tick = output<TodoDto>()
+  /** A long press on the phone (ADR 0023). */
+  readonly postpone = output<TodoDto>()
   readonly meta = computed(() => todoMeta(this.todo(), this.today(), this.showDue(), this.showProject()))
 }

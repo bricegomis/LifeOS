@@ -95,7 +95,7 @@ public sealed class WeeklyGoalLibrary(LifeOSDbContext db, SportProfiles profiles
     {
         if (r.Kind == "template" && r.TemplateId is { } id
             && !await db.SportTemplates.AnyAsync(t => t.Id == id && t.HouseholdId == householdId && !t.IsArchived, ct))
-            throw new ArgumentException("Séance type introuvable dans votre foyer.");
+            throw new ArgumentException("Séance type introuvable dans ton foyer.");
     }
 
     private async Task<Dictionary<Guid, string>> TemplateNamesAsync(Guid householdId, CancellationToken ct) =>

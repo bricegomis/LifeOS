@@ -304,7 +304,7 @@ public sealed class BookLibrary(LifeOSDbContext db, BookImageStorage images, IRe
         if (seriesId is not { } id || id == Guid.Empty) return null;
         return await db.Series.AnyAsync(s => s.Id == id && s.HouseholdId == householdId, ct)
             ? id
-            : throw new ArgumentException("Série introuvable dans votre foyer.");
+            : throw new ArgumentException("Série introuvable dans ton foyer.");
     }
 
     private Task<Book?> FindAsync(Guid householdId, Guid id, CancellationToken ct) =>

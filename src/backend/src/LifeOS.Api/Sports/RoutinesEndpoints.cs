@@ -215,7 +215,7 @@ public sealed class RoutineLibrary(LifeOSDbContext db, SportProfiles profiles, S
     {
         var routine = await FindAsync(householdId, id, ct);
         if (routine is null) return null;
-        if (r.Exercises is not { Count: > 0 }) throw new ArgumentException("Indiquez au moins un exercice du passage.");
+        if (r.Exercises is not { Count: > 0 }) throw new ArgumentException("Indique au moins un exercice du passage.");
         if (r.Exercises.Select(e => e.ExerciseId).Distinct().Count() != r.Exercises.Count) throw new ArgumentException("Un exercice ne figure qu'une fois dans un passage.");
         var today = SportClock.Today(clock);
         var day = r.Date ?? today;
@@ -319,7 +319,7 @@ public sealed class RoutineLibrary(LifeOSDbContext db, SportProfiles profiles, S
         var exercises = await db.Exercises.Where(e => e.HouseholdId == householdId && ids.Contains(e.Id)).ToDictionaryAsync(e => e.Id, ct);
         return (lines ?? []).Select(line =>
         {
-            if (!exercises.TryGetValue(line.ExerciseId, out var exercise)) throw new ArgumentException("Exercice introuvable dans votre foyer.");
+            if (!exercises.TryGetValue(line.ExerciseId, out var exercise)) throw new ArgumentException("Exercice introuvable dans ton foyer.");
             if (exercise.IsArchived) throw new ArgumentException($"L'exercice « {exercise.Name} » est archivé.");
             return new RoutineLineInput(exercise, line.Sets, line.Target, line.LoadKg);
         }).ToList();

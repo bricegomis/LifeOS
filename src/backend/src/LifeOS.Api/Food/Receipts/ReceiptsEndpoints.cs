@@ -44,7 +44,7 @@ public static class ReceiptsEndpoints
             ParseStore(form["storeId"]), ParseDate(form["purchaseDate"]), ct);
         return result.Receipt is { } receipt
             ? Results.Created($"/api/receipts/{receipt.Id}", ReceiptDto.From(receipt))
-            : Results.Problem("Cette photo est déjà enregistrée dans votre foyer.", statusCode: StatusCodes.Status409Conflict);
+            : Results.Problem("Cette photo est déjà enregistrée dans ton foyer.", statusCode: StatusCodes.Status409Conflict);
     }
 
     private static async Task<IResult> GetPhoto(Guid id, HouseholdContext household, HttpContext context,

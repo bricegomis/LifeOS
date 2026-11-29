@@ -68,6 +68,6 @@ public sealed class ReceiptUseCases(IReceiptData data, IReceiptPhotoFiles files,
     private async Task RequireStore(Guid householdId, Guid? storeId, CancellationToken ct)
     {
         if (storeId is { } id && !await data.StoreBelongsToHouseholdAsync(householdId, id, ct))
-            throw new ArgumentException("Magasin indisponible dans votre foyer.");
+            throw new ArgumentException("Magasin indisponible dans ton foyer.");
     }
 }

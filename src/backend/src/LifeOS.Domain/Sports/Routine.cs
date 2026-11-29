@@ -114,7 +114,7 @@ public sealed class RoutineVersion
 
     internal static RoutineVersion Create(Guid householdId, DateOnly validFrom, int days, int jokersPerWeek, IReadOnlyList<RoutineLineInput> lines)
     {
-        if (days is < 1 or > Routine.EveryDay) throw new ArgumentException("Choisissez au moins un jour de la semaine.");
+        if (days is < 1 or > Routine.EveryDay) throw new ArgumentException("Choisis au moins un jour de la semaine.");
         if (jokersPerWeek is < 0 or > Routine.MaxJokersPerWeek) throw new ArgumentException("Jokers par semaine : 0 à 2.");
         if (lines.Count is < 1 or > Routine.MaxLines) throw new ArgumentException("Une routine a 1 à 30 exercices.");
         if (lines.Select(line => line.Exercise.Id).Distinct().Count() != lines.Count)
@@ -165,7 +165,7 @@ public sealed class RoutineLine
 
     internal static RoutineLine Create(Guid householdId, RoutineLineInput input, int position)
     {
-        if (input.Exercise.HouseholdId != householdId) throw new ArgumentException("Exercice introuvable dans votre foyer.");
+        if (input.Exercise.HouseholdId != householdId) throw new ArgumentException("Exercice introuvable dans ton foyer.");
         if (input.Sets is < 1 or > 20) throw new ArgumentException("Séries : 1 à 20.");
         return new RoutineLine
         {

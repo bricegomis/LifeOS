@@ -85,7 +85,7 @@ import { PanelEvents } from '@/app/shared/ui/panel-events'
       }
       <ng-template #cardOf let-item let-today="today">
         @if (item.kind === 'todo') {
-          <app-todo-card [todo]="item.todo" [today]="today" [busy]="pending() === item.todo.id" (tick)="toggle($event)" />
+          <app-todo-card [todo]="item.todo" [today]="today" [busy]="pending() === item.todo.id" (tick)="toggle($event)" (postpone)="postpone($event)" />
         } @else {
           <app-routine-card [routine]="item.routine" [today]="today" [doneCopy]="item.key.startsWith('d-')" [busy]="pending() === item.routine.id"
             (done)="close($event, 'done')" (skip)="close($event, 'skip')" />
@@ -140,6 +140,11 @@ export class TasksTodayPageComponent implements OnInit {
       void this.router.navigate([], { queryParams: {}, replaceUrl: true })
       await this.add(params.get('new') ?? '', params.get('due'))
     }
+  }
+
+  /** A long press on a todo (ADR 0023): the postpone window, then the list again. */
+  async postpone(todo: TodoDto): Promise<void> {
+    if (await this.actions.postpone(todo, this.page()?.today ?? '')) await this.load()
   }
 
   async toggle(todo: TodoDto): Promise<void> {

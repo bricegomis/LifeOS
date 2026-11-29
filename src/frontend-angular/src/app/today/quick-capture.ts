@@ -41,3 +41,20 @@ export function parisTime(now: Date): string {
   const text = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(now)
   return `${text}:00`
 }
+
+/** Postponing a todo from the home page: tomorrow, next Monday, a week later, or no date. */
+export function postponeOptions(today: string): { label: string, date: string | null }[] {
+  const weekday = new Date(`${today}T12:00:00Z`).getUTCDay()
+  const toMonday = ((8 - weekday) % 7) || 7
+  return [
+    { label: 'Demain', date: addDays(today, 1) },
+    { label: 'Lundi prochain', date: addDays(today, toMonday) },
+    { label: 'Dans une semaine', date: addDays(today, 7) },
+    { label: 'Sans date', date: null },
+  ]
+}
+
+/** The update that postpones a todo, keeping every other field (the API replaces the whole todo). */
+export function postponedTodo(todo: { title: string, notes: string | null, durationMinutes: number | null, priority: string, tags: string[], projectId: string | null }, dueOn: string | null) {
+  return { title: todo.title, notes: todo.notes, dueOn, durationMinutes: todo.durationMinutes, priority: todo.priority, tags: todo.tags, projectId: todo.projectId }
+}

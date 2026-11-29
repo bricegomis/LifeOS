@@ -46,6 +46,6 @@ public sealed class ReviewAssistantTools
     {
         ({ } food, null) => ReviewTarget.Food(food),
         (null, { } recipe) => ReviewTarget.Recipe(recipe),
-        _ => throw new ArgumentException("Donnez soit foodId, soit recipeId."),
+        _ => throw new ArgumentException("Donne soit foodId, soit recipeId."),
     };
 }
