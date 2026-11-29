@@ -2,7 +2,9 @@
 
 - Angular 22 standalone components, signals (`input()`, `output()`, `signal`,
   `inject()`), new control flow (`@if`, `@for`). Templates are mostly inline.
-- Structure: `src/app/core` (api client, auth, native/Capacitor bridge), `shared`
+- Structure: `src/app/core` (api client, auth, native/Capacitor bridge, `offline/`: ADR 0024, the home page's reads kept on the
+  device and returned without network by `LifeosApiService.get`, the queue of home ticks made offline, replayed when the
+  network comes back; the Angular service worker `ngsw-config.json`, off in the Capacitor app, `config.js` read network first), `shared`
   (dialog, household reviews, build version, picture reduction before upload, and
   `shared/ui`: Material building blocks of ADR 0016 — icon registry, list page,
   editor window frame and `openEditor`, breakpoints, loading placeholder `app-skeleton`, the one row of what gets ticked `app-check-row` and the challenge set window `app-set-dialog`, ADR 0023), `shell` (computer: Material side menu with one

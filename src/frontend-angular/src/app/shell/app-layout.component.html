@@ -89,6 +89,9 @@
           }
         </nav>
       }
+      @if (!offline.online() || offline.queue().length) {
+        <p class="offline-banner" role="status"><mat-icon svgIcon="cloud_off" />{{ offlineText() }}</p>
+      }
       <main class="shell-main">
         <router-outlet />
       </main>

@@ -49,6 +49,10 @@
 .sign-out { margin: 0 16px; }
 
 /* Phone (ADR 0023): page chips under the top bar, a tab bar at the bottom instead of the side menu. */
+.offline-banner {
+  position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: 8px; margin: 0; padding: 8px 16px;
+  background: var(--mat-sys-tertiary-container); color: var(--mat-sys-on-tertiary-container); font: var(--mat-sys-label-large);
+}
 .chips-bar {
   position: sticky; top: 0; z-index: 3; display: flex; gap: 8px; overflow-x: auto; padding: 8px 16px;
   background: var(--mat-sys-surface); scrollbar-width: none;

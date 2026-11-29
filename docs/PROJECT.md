@@ -79,8 +79,8 @@ côté backend et Angular.
 ## Ce qui n'existe pas
 
 Semainier (retiré, [ADR 0008](architecture/decisions/0008-remove-week-planner.md)),
-import Strava ou Apple Santé, import manuel de fichiers FIT, courbes détaillées d'une séance (GPS, tours), propositions, agent IA, agenda externe, mode hors
-ligne. Stock, liste de courses et enrichissement externe sont hors périmètre.
+import Strava ou Apple Santé, import manuel de fichiers FIT, courbes détaillées d'une séance (GPS, tours), propositions, agent IA, agenda externe, hors ligne
+au-delà de l'accueil. Stock, liste de courses et enrichissement externe sont hors périmètre.
 
 ## Écarts connus avec la cible
 
@@ -95,7 +95,10 @@ ligne. Stock, liste de courses et enrichissement externe sont hors périmètre.
 Angular 22 (`src/frontend-angular`), aussi empaqueté pour iPhone avec Capacitor 7.
 Le site s'installe sur l'écran d'accueil comme une web app (manifeste, icônes, plein
 écran) ; installé, ou dans l'app iPhone, il rouvre sur la dernière page visitée si elle
-date de moins de 12 h, sinon sur « Aujourd'hui ». Pas de mode hors ligne.
+date de moins de 12 h, sinon sur « Aujourd'hui ». Hors ligne ([ADR 0024](architecture/decisions/0024-iphone-web-app.md)) : la web app
+s'ouvre sans réseau (service worker), l'accueil montre la dernière copie de la journée gardée sur l'appareil avec un bandeau
+« Hors ligne », et ses coches (todo, routine du foyer, complément) attendent le réseau puis partent avec leur jour ; la
+déconnexion efface ces copies. L'app Capacitor n'a pas de service worker.
 API ASP.NET Core / EF Core / PostgreSQL (`src/backend`). L'API connecte avec Google
 et émet ses propres jetons ([ADR 0011](architecture/decisions/0011-conversational-assistant-mcp.md),
 [guide](google-oauth.md)). Schéma d'ensemble : [architecture/overview.md](architecture/overview.md).

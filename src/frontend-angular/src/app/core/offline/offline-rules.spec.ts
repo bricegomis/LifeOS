@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict'
+import { describe, it } from 'node:test'
+import { isCachedRead, offlineTick, queuedMarks, readKey, replayOutcome, type QueuedTick } from './offline-rules.ts'
+
+describe('offline', () => {
+  it('keeps the reads of the home page only', () => {
+    assert.equal(isCachedRead('/tasks/today'), true)
+    assert.equal(isCachedRead('/health/supplements'), true)
+    assert.equal(isCachedRead('/recipes'), false)
+    assert.equal(readKey('/sport/routines', { calendarWeeks: 1, b: undefined, a: false }), '/sport/routines?a=false&calendarWeeks=1')
+    assert.equal(readKey('/tasks/today'), '/tasks/today')
+  })
+
+  it('queues the ticks of the home page with the day they were made', () => {
+    assert.deepEqual(offlineTick('todo', 't1', true, '2026-11-29'), { path: '/tasks/todos/t1/complete', body: { doneOn: '2026-11-29' } })
+    assert.deepEqual(offlineTick('supplement', 's', false, '2026-11-29'), { path: '/health/supplements/s/intakes', body: { day: '2026-11-29', taken: false } })
+    assert.deepEqual(offlineTick('task-routine', 'r', true, '2026-11-29'), { path: '/tasks/routines/r/done', body: { day: '2026-11-29', note: null } })
+    // Removing a routine's pass needs its id from the server.
+    assert.equal(offlineTick('task-routine', 'r', false, '2026-11-29'), null)
+    assert.equal(offlineTick('challenge', 'c', true, '2026-11-29'), null)
+  })
+
+  it('shows the last queued state of each item and decides what a replay does', () => {
+    const tick = (itemKey: string, done: boolean): QueuedTick => ({ id: itemKey + done, method: 'POST', path: '', body: {}, itemKey, done, label: '', createdAt: '' })
+    assert.deepEqual([...queuedMarks([tick('todo-1', true), tick('todo-1', false), tick('supplement-2', true)])], [['todo-1', false], ['supplement-2', true]])
+    assert.equal(replayOutcome(null), 'sent')
+    assert.equal(replayOutcome(0), 'retry')
+    assert.equal(replayOutcome(504), 'retry')
+    assert.equal(replayOutcome(400), 'dropped')
+  })
+})
