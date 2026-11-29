@@ -8,7 +8,7 @@
 - Modules (ADR 0009): `Households` (core: households, members, profiles), `Food`
   (foods, recipes, reviews, stores, products and prices, receipts), `Sports` (session
   templates, logged sessions, weekly goals, daily challenges; ADR 0013; exercises and
-  daily routines and their passes; ADR 0014, ADR 0015), `Tasks` (todos with checklist, household routines, projects; ADR 0017), `Health` (supplements, symptoms, analyses, body measures, documents, appointments; ADR 0018), `Reading` (books, readings, quotes, series; ADR 0022), and the synthesis module `Budget` (ADR 0020). Each has a folder in every project: `Domain/Food/Recipes` (entities and
+  daily routines and their passes; ADR 0014, ADR 0015), `Tasks` (todos with checklist, household routines, projects; ADR 0017), `Health` (supplements, symptoms, analyses, body measures, documents, appointments; ADR 0018), `Reading` (books, readings, quotes, series; ADR 0022), and the synthesis modules `Budget` (ADR 0020) and `Reminders` (ADR 0024). Each has a folder in every project: `Domain/Food/Recipes` (entities and
   rules), `Infrastructure/Food/Recipes` (EF mapping), `Api/Food/Recipes` (endpoints and
   DTOs). Plain management endpoints use the DbContext directly on their own module's
   tables; actions with real rules, or called by another module, are use cases in
@@ -115,11 +115,18 @@
   `BudgetRule`s (label contains, ignoring case and accents; direction; first in order wins) classify imports and the
   unclassified operations when a rule is saved. Months, trend and line history are computed on read by
   `Application/Budget/BudgetReports`; management code is `BudgetLibrary` (`Api/Budget`), shared with `BudgetAssistantTools`.
+- Reminders (ADR 0024): a synthesis module like Budget, private to an account. `ReminderSettings` (times of matin, midi,
+  soir chosen by the user, null = no reminder; four switches; the last day each moment was sent) and `PushDevice` (Web Push
+  endpoint and keys, unique endpoint). `Api/Reminders`: endpoints `/api/reminders/*`, `ReminderLibrary` reads what is left
+  today through `TaskReadContract`, `SportReadContract` (main profile) and `HealthReadContract.TodayAsync`, the text is
+  `Application/Reminders/ReminderComposer`; `ReminderSender` (hosted service, every minute, 45 min window) sends with
+  `Lib.Net.Http.WebPush` and VAPID keys `WebPush:PublicKey`/`PrivateKey`/`Subject`; without keys, nothing runs and devices
+  cannot subscribe. Devices answered 404/410 are deleted.
 
 ## Migrations
 - In `src/LifeOS.Infrastructure/Persistence/Migrations`, applied at API startup unless
   `SkipDatabaseMigration=true`. Each module owns a PostgreSQL schema (`households`,
-  `food`, `sports`, `tasks`, `health`, `reading`, `budget`; OpenIddict uses `auth`); `public` only holds `__EFMigrationsHistory`.
+  `food`, `sports`, `tasks`, `health`, `reading`, `budget`, `reminders`; OpenIddict uses `auth`); `public` only holds `__EFMigrationsHistory`.
 - `FoodModuleReset` (roadmap step 1, ADR 0010) replaced the whole previous history:
   it drops every table of `public` with its data. Never edit it; add a new migration:
   `dotnet ef migrations add <Name> --project src/LifeOS.Infrastructure --startup-project src/LifeOS.Api --output-dir Persistence/Migrations`

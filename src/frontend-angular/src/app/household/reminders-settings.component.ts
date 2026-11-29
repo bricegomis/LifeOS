@@ -1,0 +1,170 @@
+import { Component, inject, OnInit, signal } from '@angular/core'
+import { FormsModule } from '@angular/forms'
+import { MatButtonModule } from '@angular/material/button'
+import { MatFormFieldModule } from '@angular/material/form-field'
+import { MatIconModule } from '@angular/material/icon'
+import { MatInputModule } from '@angular/material/input'
+import { MatSlideToggleModule } from '@angular/material/slide-toggle'
+import { MatSnackBar } from '@angular/material/snack-bar'
+import { SwPush } from '@angular/service-worker'
+import { Capacitor } from '@capacitor/core'
+import { firstValueFrom } from 'rxjs'
+import { apiErrorMessage, LifeosApiService } from '@/app/core/api/lifeos-api.service'
+import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
+import { pushBlocker, timeField, timesInOrder, timeValue, type ReminderSettings } from './reminder-rules'
+
+/**
+ * Paramètres › Notifications (ADR 0024): the times of the three moments, chosen by the user (none, no reminder), the four
+ * reminders, and the subscription of this device through Web Push.
+ */
+@Component({
+  selector: 'app-reminders-settings',
+  standalone: true,
+  imports: [FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSlideToggleModule, SkeletonComponent],
+  template: `
+    <section class="lo-panel" aria-labelledby="reminders-title">
+      <div class="lo-page-title">
+        <h2 id="reminders-title">Notifications</h2>
+        <p class="lo-muted">Un rappel à chaque moment de la journée, à l’heure que tu choisis, seulement s’il reste quelque chose à cocher.
+          Sans heure, pas de rappel à ce moment.</p>
+      </div>
+      @if (!settings()) {
+        <app-skeleton [rows]="2" />
+      } @else if (!settings()!.available) {
+        <p class="lo-notice">Les notifications ne sont pas configurées sur le serveur (clés Web Push absentes).</p>
+      } @else {
+        <form class="reminders" (ngSubmit)="save()" aria-label="Réglages des rappels">
+          <div class="times">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>Matin</mat-label><input matInput type="time" name="morning" [(ngModel)]="morning" />
+            </mat-form-field>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>Midi</mat-label><input matInput type="time" name="noon" [(ngModel)]="noon" />
+            </mat-form-field>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>Soir</mat-label><input matInput type="time" name="evening" [(ngModel)]="evening" />
+            </mat-form-field>
+          </div>
+          <mat-slide-toggle name="supplements" [(ngModel)]="supplements">Compléments du moment</mat-slide-toggle>
+          <mat-slide-toggle name="sport" [(ngModel)]="sportRoutines">Routines sportives prévues</mat-slide-toggle>
+          <mat-slide-toggle name="tasks" [(ngModel)]="tasks">Tâches du jour (le matin)</mat-slide-toggle>
+          <mat-slide-toggle name="recap" [(ngModel)]="eveningRecap">Bilan du soir</mat-slide-toggle>
+          <div class="lo-actions">
+            <button mat-flat-button type="submit" [disabled]="busy()"><mat-icon svgIcon="check" />Enregistrer</button>
+          </div>
+        </form>
+
+        <div class="device">
+          <p class="lo-muted">
+            @if (subscribed()) { Cet appareil reçoit les notifications. }
+            @else if (blocker()) { {{ blocker() }} }
+            @else { Cet appareil ne reçoit pas encore les notifications. }
+            {{ settings()!.devices }} appareil{{ settings()!.devices > 1 ? 's' : '' }} abonné{{ settings()!.devices > 1 ? 's' : '' }}.
+          </p>
+          <div class="lo-actions">
+            @if (subscribed()) {
+              <button mat-stroked-button type="button" [disabled]="busy()" (click)="unsubscribe()"><mat-icon svgIcon="notifications_off" />Couper sur cet appareil</button>
+              <button mat-button type="button" [disabled]="busy()" (click)="test()"><mat-icon svgIcon="send" />Envoyer un essai</button>
+            } @else if (!blocker()) {
+              <button mat-flat-button type="button" [disabled]="busy()" (click)="subscribe()"><mat-icon svgIcon="notifications" />Activer sur cet appareil</button>
+            }
+          </div>
+        </div>
+      }
+    </section>
+  `,
+  styles: [`
+    .reminders { display: grid; gap: 12px; }
+    .times { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .device { display: grid; gap: 8px; margin-top: 16px; }
+  `],
+})
+export class RemindersSettingsComponent implements OnInit {
+  private readonly api = inject(LifeosApiService)
+  private readonly push = inject(SwPush)
+  private readonly snack = inject(MatSnackBar)
+  readonly settings = signal<ReminderSettings | null>(null)
+  readonly busy = signal(false)
+  readonly subscribed = signal(false)
+  readonly blocker = signal<string | null>(null)
+  morning = ''
+  noon = ''
+  evening = ''
+  supplements = true
+  sportRoutines = true
+  tasks = true
+  eveningRecap = true
+
+  async ngOnInit(): Promise<void> {
+    const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+    const standalone = matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true
+    this.blocker.set(pushBlocker({ serviceWorker: this.push.isEnabled, pushManager: 'PushManager' in window, standalone, ios,
+      native: Capacitor.isNativePlatform() }))
+    if (this.push.isEnabled) this.push.subscription.subscribe(subscription => this.subscribed.set(subscription !== null))
+    try { this.apply(await firstValueFrom(this.api.get<ReminderSettings>('/reminders/settings'))) }
+    catch (error) { this.snack.open(apiErrorMessage(error), 'OK', { duration: 5000 }) }
+  }
+
+  private apply(settings: ReminderSettings): void {
+    this.settings.set(settings)
+    this.morning = timeField(settings.morningAt)
+    this.noon = timeField(settings.noonAt)
+    this.evening = timeField(settings.eveningAt)
+    this.supplements = settings.supplements
+    this.sportRoutines = settings.sportRoutines
+    this.tasks = settings.tasks
+    this.eveningRecap = settings.eveningRecap
+  }
+
+  async save(): Promise<void> {
+    if (!timesInOrder(this.morning, this.noon, this.evening)) {
+      this.snack.open('Les heures vont dans l’ordre : matin, midi, soir.', 'OK', { duration: 5000 })
+      return
+    }
+    await this.run('Notifications enregistrées.', async () => this.apply(await firstValueFrom(this.api.put<ReminderSettings>('/reminders/settings', {
+      morningAt: timeValue(this.morning), noonAt: timeValue(this.noon), eveningAt: timeValue(this.evening), supplements: this.supplements,
+      sportRoutines: this.sportRoutines, tasks: this.tasks, eveningRecap: this.eveningRecap,
+    }))))
+  }
+
+  async subscribe(): Promise<void> {
+    const key = this.settings()?.publicKey
+    if (!key) return
+    await this.run('Notifications activées sur cet appareil.', async () => {
+      const subscription = await this.push.requestSubscription({ serverPublicKey: key })
+      await firstValueFrom(this.api.post('/reminders/devices', subscription.toJSON()))
+      await this.reload()
+    }, 'Notifications refusées : autorise-les dans les réglages de l’appareil.')
+  }
+
+  async unsubscribe(): Promise<void> {
+    await this.run('Notifications coupées sur cet appareil.', async () => {
+      const subscription = await firstValueFrom(this.push.subscription)
+      if (subscription) {
+        await firstValueFrom(this.api.post('/reminders/devices/remove', { endpoint: subscription.endpoint })).catch(() => undefined)
+        await this.push.unsubscribe()
+      }
+      await this.reload()
+    })
+  }
+
+  async test(): Promise<void> {
+    await this.run('Essai envoyé.', async () => { await firstValueFrom(this.api.post('/reminders/test')) })
+  }
+
+  private async reload(): Promise<void> {
+    this.apply(await firstValueFrom(this.api.get<ReminderSettings>('/reminders/settings')))
+  }
+
+  private async run(done: string, action: () => Promise<void>, fallback = 'Action impossible.'): Promise<void> {
+    this.busy.set(true)
+    try {
+      await action()
+      this.snack.open(done, undefined, { duration: 3000 })
+    } catch (error) {
+      this.snack.open(error instanceof DOMException ? fallback : apiErrorMessage(error), 'OK', { duration: 6000 })
+    } finally {
+      this.busy.set(false)
+    }
+  }
+}
