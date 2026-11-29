@@ -1,7 +1,6 @@
 # ADR 0026 — Santé : génotype et variants suivis
 
-Statut : proposé, 2026-11-29 ; cadrage en cours, points à trancher en fin de document. Maquette à
-valider avant tout code. Étend l'[ADR 0018](0018-health-module.md) (module Santé, privé au compte,
+Statut : accepté (cadrage), 2026-11-29 ; maquette à valider avant tout code. Étend l'[ADR 0018](0018-health-module.md) (module Santé, privé au compte,
 fichiers chiffrés) ; applique l'[ADR 0009](0009-modular-monolith-and-planning-core.md), l'[ADR
 0011](0011-conversational-assistant-mcp.md) (assistant) et l'[ADR 0016](0016-angular-material-ui-kit.md)
 (UI kit).
@@ -23,7 +22,7 @@ chromosome 19, en est hors de portée.
 
 Les résultats de l'utilisateur ne figurent jamais dans le dépôt : ils restent dans LifeOS.
 
-## Décision proposée
+## Décision
 
 ### 1. Des variants suivis, pas tout le génome
 
@@ -58,9 +57,10 @@ format texte structuré et déclaré, lu comme un relevé OFX dans le Budget (AD
 de l'OCR. L'API ne devine rien : pas de correspondance par nom de gène, pas d'interprétation, pas de
 changement de brin ; le texte qui explique vient de l'utilisateur ou de l'assistant.
 
-Formats reconnus : l'export brut SelfDecode, et les formats proches à quatre colonnes séparées par des
-tabulations, lignes `#` ignorées (23andMe, Ancestry, MyHeritage le sont aussi ; chacun ajouté quand
-un fichier réel existe, avec un test). Un fichier ZIP n'est pas lu en V1.
+Format reconnu en V1 : l'export brut SelfDecode en `.txt` (quatre colonnes séparées par des
+tabulations, lignes `#` ignorées). Un **seul fichier de génotype par profil** : le fichier d'un
+document de santé que l'utilisateur désigne comme tel ; en désigner un autre le remplace. Pas de ZIP
+ni d'autre format (23andMe, Ancestry…) en V1 : chacun s'ajoutera avec un fichier réel et un test.
 
 Le changement par rapport à l'ADR 0018 (« l'API ne lit rien elle-même ») est limité à ce cas : un
 fichier marqué comme **fichier de génotype** par l'utilisateur, et seulement pour les rsID de sa liste.
@@ -74,7 +74,7 @@ génotypes composés ne s'ajoutent qu'avec une table publiée et un test.
 
 ### 4. Écrans
 
-Dans « Santé », un onglet **Génotype** dans Analyses (à confirmer à la maquette) :
+Dans « Santé », un onglet **Génotype** dans Analyses, à côté de Marqueurs, Analyses et Bilans :
 
 - la liste des variants par groupe, avec génotype, lecture (aucune, une ou deux copies) et marqueurs
   liés ; ApoE en tête quand il est connu ;
@@ -92,17 +92,29 @@ encore suivis, pour proposer). L'assistant ne reçoit jamais le fichier entier.
 Comme toute la santé : privé au compte, jamais envoyé à l'agent de planification. Le fichier reste
 chiffré ; seuls les génotypes des variants suivis sont copiés en base.
 
-## Points à trancher
+### 7. Liste de départ
 
-1. **Lecture par l'API** (point 2) : d'accord pour que l'API lise les rsID demandés dans le fichier
-   brut ? L'autre voie est une saisie à la main ou par l'assistant à partir d'un petit fichier extrait
-   par l'utilisateur, sans rien changer à la règle de l'ADR 0018.
-2. **Où** : un onglet dans Analyses, ou une page « Génotype » à part dans le menu Santé ?
-3. **Liste de départ** : l'assistant propose-t-il une liste initiale (ApoE, MTHFR C677T et A1298C, et
-   les variants que cite la formation, avec leurs textes) à valider en une fois ?
-4. **Plusieurs fichiers** : un seul fichier de génotype par profil, ou plusieurs (deux tests,
-   comparaison) ? Proposé : un fichier source par variant, le plus récent par défaut.
-5. **Fichiers ZIP** : les lire (un export compressé tient sous la limite de 20 Mo) dès la V1 ?
+On ne recopie pas « tout ce qui est connu » : la valeur de SelfDecode est sa base d'interprétation
+de centaines de milliers de variants, propriétaire, que LifeOS n'a pas et que l'API n'irait pas
+chercher (pas d'enrichissement externe, ADR 0011). LifeOS suit une **liste de base** de variants
+bien étudiés, utiles à la prévention et souvent cités, que l'assistant ajoute après la livraison
+avec leurs textes et leur allèle à surveiller, et que l'utilisateur valide en une fois. Elle
+s'allonge ensuite à la demande. Le code de l'API n'embarque ni la liste ni les textes.
+
+| Groupe | Variants (gène, rsID) |
+|---|---|
+| Méthylation, vitamines B | MTHFR C677T rs1801133, MTHFR A1298C rs1801131, MTR rs1805087, MTRR rs1801394, BHMT rs3733890, PEMT rs7946, FUT2 rs601338, TCN2 rs1801198, COMT V158M rs4680 |
+| Cardio, lipides, coagulation | APOE rs429358 et rs7412, LPA rs10455872 et rs3798220, PCSK9 rs11591147, 9p21 (CDKN2B-AS1) rs10757278, facteur V Leiden rs6025, prothrombine rs1799963 |
+| Fer | HFE C282Y rs1800562, HFE H63D rs1799945 |
+| Glycémie, poids | TCF7L2 rs7903146, MTNR1B rs10830963, FTO rs9939609, MC4R rs17782313, PPARG rs1801282 |
+| Vitamine D, oméga-3 | GC rs2282679, CYP2R1 rs10741657, VDR rs1544410, FADS1 rs174537 |
+| Thyroïde | DIO2 Thr92Ala rs225014, DIO1 rs2235544 |
+| Digestion, alimentation | lactase (MCM6) rs4988235, HLA-DQ2.5 rs2187668, HLA-DQ8 rs7454108, CYP1A2 rs762551, ALDH2 rs671, ADH1B rs1229984 |
+| Inflammation, longévité, muscle | IL6 rs1800795, FOXO3 rs2802292, ACTN3 rs1815739 |
+
+L'allèle à surveiller de chacun est vérifié par l'assistant sur le brin « + » du GRCh38 avant d'être
+proposé ; un variant absent du fichier reste « non trouvé ». Les HLA ne disent qu'une prédisposition
+(cœliaquie possible, jamais un diagnostic).
 
 ## Conséquences
 
