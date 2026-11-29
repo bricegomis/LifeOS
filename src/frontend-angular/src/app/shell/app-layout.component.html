@@ -21,6 +21,14 @@
         <button type="button" class="menu-search" (click)="openPalette()"><mat-icon svgIcon="search" /><span>Rechercher…</span><kbd>Ctrl K</kbd></button>
         <mat-nav-list class="menu-list">
           @for (block of blocks; track block.id) {
+            @if (block.items.length === 1) {
+              <!-- A domain of one page (Aujourd'hui) is a plain link at the menu's root. -->
+              <a mat-list-item class="menu-root" [routerLink]="block.items[0]!.path" routerLinkActive #root="routerLinkActive"
+                [activated]="root.isActive" ariaCurrentWhenActive="page">
+                <mat-icon matListItemIcon [svgIcon]="block.icon" />
+                <span matListItemTitle class="menu-group-title">{{ block.title }}</span>
+              </a>
+            } @else {
             <button mat-list-item type="button" class="menu-group" [attr.aria-expanded]="isOpen(block.id)"
               (click)="toggleBlock(block.id)">
               <mat-icon matListItemIcon [svgIcon]="block.icon" />
@@ -37,6 +45,7 @@
                   }
                 </a>
               }
+            }
             }
           }
         </mat-nav-list>

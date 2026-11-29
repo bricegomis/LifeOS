@@ -20,13 +20,14 @@ export interface NavigationBlock {
 }
 
 /**
- * Left menu of the computer (ADR 0016): one block per domain that opens on its pages. The phone uses
+ * Left menu of the computer (ADR 0016): one block per domain that opens on its pages; a block of a single page
+ * (Aujourd'hui) is a plain link at the menu's root. The phone uses
  * the tab bar, the « Plus » sheet and the page chips built from the same blocks (ADR 0023).
  */
 export const NAVIGATION_BLOCKS: NavigationBlock[] = [
   {
     id: 'home',
-    title: 'Accueil',
+    title: 'Aujourd’hui',
     icon: 'home',
     items: [{ path: '/today', label: 'Aujourd’hui' }],
   },
