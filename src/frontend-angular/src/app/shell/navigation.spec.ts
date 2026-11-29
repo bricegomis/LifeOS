@@ -7,7 +7,7 @@ import {
 
 describe('navigation', () => {
   it('groups every page in one block per domain', () => {
-    assert.deepEqual(NAVIGATION_BLOCKS.map(block => block.title), ['Accueil', 'Alimentation', 'Sport', 'Tâches', 'Santé', 'Budget', 'Loisirs'])
+    assert.deepEqual(NAVIGATION_BLOCKS.map(block => block.title), ['Aujourd’hui', 'Alimentation', 'Sport', 'Tâches', 'Santé', 'Budget', 'Loisirs'])
     assert.deepEqual(NAVIGATION_BLOCKS[0]!.items.map(item => item.path), ['/today'])
     assert.deepEqual(NAVIGATION_BLOCKS[1]!.items.map(item => item.path), ['/recipes', '/foods', '/products', '/stores', '/tickets'])
     assert.deepEqual(NAVIGATION_BLOCKS[2]!.items.map(item => item.label),
