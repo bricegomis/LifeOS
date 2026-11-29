@@ -106,7 +106,7 @@ export interface BookDialogResult { book: BookDto | null, message: string }
           }
         </div>
         <mat-form-field appearance="outline">
-          <mat-label>Notes</mat-label>
+          <mat-label>Remarques</mat-label>
           <textarea matInput name="notes" rows="3" maxlength="4000" [(ngModel)]="draft.notes"></textarea>
         </mat-form-field>
       </form>

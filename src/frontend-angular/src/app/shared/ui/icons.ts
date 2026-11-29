@@ -137,6 +137,7 @@ import UpdateIcon from '@material-symbols/svg-400/rounded/update.svg'
 import AutorenewIcon from '@material-symbols/svg-400/rounded/autorenew.svg'
 import CancelIcon from '@material-symbols/svg-400/rounded/cancel.svg'
 import StarIcon from '@material-symbols/svg-400/rounded/star.svg'
+import StarFillIcon from '@material-symbols/svg-400/rounded/star-fill.svg'
 import PlayCircleIcon from '@material-symbols/svg-400/rounded/play_circle.svg'
 import KeyboardArrowUpIcon from '@material-symbols/svg-400/rounded/keyboard_arrow_up.svg'
 
@@ -281,6 +282,7 @@ export const ICONS: Record<string, string> = {
   autorenew: AutorenewIcon,
   cancel: CancelIcon,
   star: StarIcon,
+  star_fill: StarFillIcon,
   play_circle: PlayCircleIcon,
   keyboard_arrow_up: KeyboardArrowUpIcon,
 }
