@@ -1,9 +1,10 @@
 import { BreakpointObserver } from '@angular/cdk/layout'
-import { Component, DestroyRef, inject, input, output, signal } from '@angular/core'
+import { Component, DestroyRef, HostListener, inject, input, output, signal } from '@angular/core'
 import { toSignal } from '@angular/core/rxjs-interop'
 import { MatButtonModule } from '@angular/material/button'
 import { MatDialogModule, MatDialogRef } from '@angular/material/dialog'
 import { MatIconModule } from '@angular/material/icon'
+import { MatProgressBarModule } from '@angular/material/progress-bar'
 import { filter, map } from 'rxjs'
 import { dismissDecision } from '@/app/shared/dialog/dialog-guard'
 import { HANDSET_QUERY } from './breakpoints'
@@ -14,12 +15,13 @@ import { ConfirmService } from './confirm'
  * dangerous action bottom left and Annuler / Enregistrer bottom right. On the phone: full screen with
  * close top left and Enregistrer top right. The save button submits the form named `formId`; without
  * `formId` the window only has its close button (labelled `cancelLabel`, e.g. "Fermer"), for windows
- * whose rows save themselves.
+ * whose rows save themselves. While `busy`, the fields can't be touched and leaving the page asks first;
+ * with a `busyLabel` (a long upload), a progress bar and that label are shown, determinate when `progress` is given.
  */
 @Component({
   selector: 'app-editor-frame',
   standalone: true,
-  imports: [MatButtonModule, MatDialogModule, MatIconModule],
+  imports: [MatButtonModule, MatDialogModule, MatIconModule, MatProgressBarModule],
   template: `
     @if (handset()) {
       <div class="frame-bar">
@@ -30,8 +32,14 @@ import { ConfirmService } from './confirm'
     } @else {
       <h2 mat-dialog-title>{{ heading() }}</h2>
     }
+    @if (busy() && busyLabel()) {
+      <div class="frame-progress" role="status" aria-live="polite">
+        <mat-progress-bar [mode]="progress() === null ? 'indeterminate' : 'determinate'" [value]="progress() ?? 0" aria-label="Progression de l’envoi" />
+        <span>{{ busyLabel() }}</span>
+      </div>
+    }
     <mat-dialog-content class="frame-content">
-      <ng-content />
+      <div class="frame-body" [attr.inert]="busy() ? '' : null"><ng-content /></div>
       @if (error()) { <p class="frame-error" role="alert"><mat-icon svgIcon="error" /><span>{{ error() }}</span></p> }
       @if (handset() && dangerLabel()) { <div class="frame-danger-row"><button mat-button type="button" class="frame-danger" [class.is-confirming]="confirming()" [disabled]="busy()"
           (click)="dangerClick()"><mat-icon [svgIcon]="dangerIcon()" />{{ confirming() ? 'Confirmer : ' + dangerLabel().toLowerCase() : dangerLabel() }}</button></div> }
@@ -52,6 +60,8 @@ import { ConfirmService } from './confirm'
     .frame-bar-title.mat-mdc-dialog-title::before { display: none; }
     /* Doubled class: Material removes the top padding after a title, which clips the first field's label. */
     .frame-content.frame-content { display: flex; flex-direction: column; gap: 20px; padding-top: 12px; }
+    .frame-body { display: contents; }
+    .frame-progress { display: flex; flex-direction: column; gap: 8px; padding: 4px 24px 12px; color: var(--mat-sys-on-surface-variant); }
     .frame-error { display: flex; align-items: center; gap: 8px; margin: 0; padding: 12px 16px; border-radius: 12px;
       background: var(--mat-sys-error-container); color: var(--mat-sys-on-error-container); font-weight: 600; }
     .frame-actions { flex-wrap: wrap; gap: 8px; }
@@ -71,6 +81,10 @@ export class EditorFrameComponent {
   readonly busy = input(false)
   readonly dirty = input(false)
   readonly error = input('')
+  /** Shown with a progress bar while busy, e.g. "Envoi des fichiers… 42 %". */
+  readonly busyLabel = input('')
+  /** 0..100 for a determinate bar, null for an indeterminate one. */
+  readonly progress = input<number | null>(null)
   /** Archive or stop; asks a second click before acting. */
   readonly dangerLabel = input('')
   /** `archive` (default), `delete` for a removal. */
@@ -88,6 +102,10 @@ export class EditorFrameComponent {
     })
     inject(DestroyRef).onDestroy(() => { backdrop.unsubscribe(); escape.unsubscribe() })
   }
+
+  /** Closing or reloading the tab while saving would drop the request (a large upload): the browser asks first. */
+  @HostListener('window:beforeunload', ['$event'])
+  keepWhileBusy(event: BeforeUnloadEvent): void { if (this.busy()) event.preventDefault() }
 
   /** Closes, asking first when the draft was changed; ignored while saving. */
   async requestClose(): Promise<void> {

@@ -5,6 +5,7 @@ import { NavigationError, provideRouter, withComponentInputBinding, withHashLoca
 import { provideHttpClient, withInterceptors } from '@angular/common/http'
 import { routes } from '@/app/app.routes'
 import { bearerInterceptor } from '@/app/core/api/auth.interceptor'
+import { pendingInterceptor } from '@/app/core/api/pending-requests'
 import { provideLifeosIcons } from '@/app/shared/ui/icons'
 import { isStaleBuildError, mayReloadForStaleBuild, STALE_RELOAD_KEY } from '@/app/core/navigation/stale-build'
 
@@ -25,7 +26,7 @@ export const appConfig: ApplicationConfig = {
     // No zone.js: change detection follows signals, template events and async results set in signals.
     provideZonelessChangeDetection(),
     provideRouter(routes, withHashLocation(), withComponentInputBinding(), withNavigationErrorHandler(reloadOnStaleBuild)),
-    provideHttpClient(withInterceptors([bearerInterceptor])),
+    provideHttpClient(withInterceptors([pendingInterceptor, bearerInterceptor])),
     provideLifeosIcons(),
     // The web app opens without network and receives notifications (ADR 0024); not in the Capacitor app.
     provideServiceWorker('ngsw-worker.js', {
