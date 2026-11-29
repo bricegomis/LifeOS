@@ -1,12 +1,10 @@
 import { BreakpointObserver } from '@angular/cdk/layout'
-import { Component, inject, input, output, signal } from '@angular/core'
+import { Component, DestroyRef, ElementRef, inject, input, output, signal } from '@angular/core'
 import { MatButtonModule } from '@angular/material/button'
 import { MatIconModule } from '@angular/material/icon'
 import { Router, RouterLink } from '@angular/router'
 import { HANDSET_QUERY } from './breakpoints'
-
-/** Distance of a swipe that ticks the row, in px. */
-export const SWIPE_THRESHOLD = 80
+import { swipeStep, swipeTicks, type SwipeMode } from './swipe'
 
 /** Colour family of the dot that tells a row's module at a glance. */
 export type CheckRowTone = 'tasks' | 'home' | 'sport' | 'health' | 'food'
@@ -24,8 +22,6 @@ export type CheckRowTone = 'tasks' | 'home' | 'sport' | 'health' | 'food'
   host: {
     class: 'lo-row lo-check-row', '[class.is-done]': 'done()', '[class.is-swiping]': 'swipe() > 0',
     '[style.--swipe.px]': 'swipe()', '[attr.data-swipe-label]': 'done() ? "À refaire" : "Fait"',
-    '(pointerdown)': 'swipeStart($event)', '(pointermove)': 'swipeMove($event)',
-    '(pointerup)': 'swipeEnd()', '(pointercancel)': 'swipeCancel()',
   },
   template: `
     @if (checkable()) {
@@ -49,7 +45,7 @@ export type CheckRowTone = 'tasks' | 'home' | 'sport' | 'health' | 'food'
     <ng-content select="[rowAction]" />
   `,
   styles: [`
-    :host { position: relative; min-height: 56px; gap: 0; padding-right: 8px; overflow: hidden; touch-action: pan-y; }
+    :host { position: relative; min-height: 56px; gap: 0; padding-right: 8px; overflow: hidden; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
     /* Swipe right to tick (ADR 0023): the row slides over a band that says what will happen. */
     :host > * { transform: translateX(var(--swipe, 0px)); }
     :host(.is-swiping) { background: var(--mat-sys-primary); }
@@ -108,33 +104,48 @@ export class CheckRowComponent {
   private readonly router = inject(Router)
   private readonly breakpoints = inject(BreakpointObserver)
 
-  /** How far the row is pulled to the right by a finger (touch only), in px. */
+  /** How far the row is pulled to the right by a finger, in px. */
   readonly swipe = signal(0)
-  private start: { x: number, y: number, id: number } | null = null
+  private gesture: { x: number, y: number, mode: SwipeMode } | null = null
   private swiped = false
 
-  swipeStart(event: PointerEvent): void {
-    if (event.pointerType !== 'touch' || !this.checkable() || this.busy()) return
-    this.start = { x: event.clientX, y: event.clientY, id: event.pointerId }
+  /**
+   * Touch events rather than pointer events: Safari on the iPhone cancels pointer events on a link as soon as it
+   * thinks the finger drags it. The move listener is not passive, so a horizontal swipe can stop Safari's own handling.
+   */
+  constructor() {
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement
+    const start = (event: TouchEvent) => {
+      const touch = event.touches[0]
+      this.gesture = event.touches.length === 1 && touch && this.checkable() && !this.busy() ? { x: touch.clientX, y: touch.clientY, mode: 'pending' } : null
+    }
+    const move = (event: TouchEvent) => {
+      const touch = event.touches[0]
+      if (!this.gesture || !touch) return
+      const step = swipeStep(this.gesture.mode, touch.clientX - this.gesture.x, touch.clientY - this.gesture.y)
+      this.gesture.mode = step.mode
+      if (step.mode === 'scroll') { this.gesture = null; this.swipe.set(0); return }
+      if (step.mode === 'swipe') { if (event.cancelable) event.preventDefault(); this.swipe.set(step.offset) }
+    }
+    const end = () => {
+      const ticks = this.gesture !== null && swipeTicks(this.gesture.mode, this.swipe())
+      this.swiped = this.gesture?.mode === 'swipe'
+      this.gesture = null
+      this.swipe.set(0)
+      if (ticks) this.check.emit()
+    }
+    const cancel = () => { this.gesture = null; this.swipe.set(0) }
+    host.addEventListener('touchstart', start, { passive: true })
+    host.addEventListener('touchmove', move, { passive: false })
+    host.addEventListener('touchend', end)
+    host.addEventListener('touchcancel', cancel)
+    inject(DestroyRef).onDestroy(() => {
+      host.removeEventListener('touchstart', start)
+      host.removeEventListener('touchmove', move)
+      host.removeEventListener('touchend', end)
+      host.removeEventListener('touchcancel', cancel)
+    })
   }
-
-  swipeMove(event: PointerEvent): void {
-    if (!this.start || event.pointerId !== this.start.id) return
-    const dx = event.clientX - this.start.x, dy = Math.abs(event.clientY - this.start.y)
-    // A vertical move is the page scrolling: give up the swipe.
-    if (this.swipe() === 0 && dy > 10 && dy > dx) { this.start = null; return }
-    if (dx > 8) this.swipe.set(Math.min(dx, 160))
-  }
-
-  swipeEnd(): void {
-    const done = this.swipe() >= SWIPE_THRESHOLD
-    this.swiped = this.swipe() > 8
-    this.start = null
-    this.swipe.set(0)
-    if (done) this.check.emit()
-  }
-
-  swipeCancel(): void { this.start = null; this.swipe.set(0) }
 
   open(event: MouseEvent): void {
     // The click that ends a swipe does not open the item.
