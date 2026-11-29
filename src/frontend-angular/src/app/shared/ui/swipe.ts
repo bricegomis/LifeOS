@@ -2,6 +2,8 @@
 
 /** Distance of a swipe that ticks the row, in px. */
 export const SWIPE_THRESHOLD = 80
+/** A press held that long without moving is a long press (postpone, skip), in ms. */
+export const HOLD_MS = 550
 /** How far the row follows the finger, in px. */
 export const SWIPE_MAX = 160
 /** Movement before the gesture is read as horizontal (a swipe) or vertical (a scroll), in px. */

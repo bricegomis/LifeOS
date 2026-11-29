@@ -30,10 +30,10 @@ public sealed class TaskProfiles(LifeOSDbContext db)
         {
             return await db.MemberProfiles.AnyAsync(p => p.Id == id && p.HouseholdId == householdId, ct)
                 ? id
-                : throw new ArgumentException("Profil introuvable dans votre foyer.");
+                : throw new ArgumentException("Profil introuvable dans ton foyer.");
         }
         return await db.MemberProfiles.Where(p => p.HouseholdId == householdId)
             .OrderBy(p => p.CreatedAt).ThenBy(p => p.Id).Select(p => (Guid?)p.Id).FirstOrDefaultAsync(ct)
-            ?? throw new ArgumentException("Aucun profil dans votre foyer.");
+            ?? throw new ArgumentException("Aucun profil dans ton foyer.");
     }
 }

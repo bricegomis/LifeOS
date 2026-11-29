@@ -234,7 +234,7 @@ public sealed record Recurrence
                 if (day is < 1 or > 7) throw new ArgumentException("Les jours de la semaine vont de 1 (lundi) à 7 (dimanche).");
                 bits |= 1 << (day - 1);
             }
-            if (bits == 0) throw new ArgumentException("Choisissez au moins un jour de la semaine.");
+            if (bits == 0) throw new ArgumentException("Choisis au moins un jour de la semaine.");
         }
         if (unit == "month" && monthDay is < 1 or > 31) throw new ArgumentException("Jour du mois : de 1 à 31.");
         return new Recurrence { Kind = "fixed", Unit = unit, Every = every, Days = bits, MonthDay = unit == "month" ? monthDay : 1 };

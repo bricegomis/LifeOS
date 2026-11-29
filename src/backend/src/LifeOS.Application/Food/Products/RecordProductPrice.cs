@@ -26,7 +26,7 @@ public sealed class RecordProductPrice(IProductPriceData data, TimeProvider cloc
         var product = await data.FindProductAsync(householdId, productId, ct);
         if (product is null) return null;
         if (!await data.StoreBelongsToHouseholdAsync(householdId, storeId, ct))
-            throw new ArgumentException("Magasin indisponible dans votre foyer.");
+            throw new ArgumentException("Magasin indisponible dans ton foyer.");
         data.AddPrice(product.RecordPrice(storeId, price, observedOn, clock.GetUtcNow()));
         await data.SaveAsync(ct);
         return product;

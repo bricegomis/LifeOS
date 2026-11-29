@@ -26,7 +26,7 @@ public static class AssistantRequest
     }
 
     /// <summary>The error the assistant gets for an id that is not in the caller's household.</summary>
-    public static McpException NotFound(string what) => new($"{what} introuvable dans votre foyer.");
+    public static McpException NotFound(string what) => new($"{what} introuvable dans ton foyer.");
 
     /// <summary>Unwraps a library result: null means "not in the household".</summary>
     public static T OrNotFound<T>(this T? value, string what) where T : class => value ?? throw NotFound(what);

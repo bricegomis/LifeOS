@@ -11,6 +11,8 @@ import {
   type TodayChallenge, type TodayItem, type TodaySportRoutine, type TodaySupplement, type TodayTasks,
 } from './today-items'
 import { CheckRowComponent, type CheckRowTone } from '@/app/shared/ui/check-row.component'
+import { PostponeChoiceComponent, type PostponeChoiceData, type PostponeChoiceResult } from './postpone-choice.component'
+import { postponedTodo } from './quick-capture'
 import { SetDialogComponent, type SetDialogData, type SetDialogResult } from '@/app/shared/ui/set-dialog.component'
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
 import { PanelEvents } from '@/app/shared/ui/panel-events'
@@ -49,7 +51,7 @@ const enc = encodeURIComponent
               @for (item of group.items; track item.key) {
                 <app-check-row [title]="item.title" [sub]="item.sub" [late]="item.section === 'late'" [link]="item.link" [tone]="tone(item)" [panel]="panelOf(item)"
                   [checkable]="item.kind !== 'sport-routine' && item.kind !== 'challenge'" [busy]="pending().has(item.key)"
-                  [percent]="item.percent ?? null" (check)="check(item)">
+                  [percent]="item.percent ?? null" [holdable]="item.kind === 'todo' || item.kind === 'task-routine'" (hold)="hold(item)" (check)="check(item)">
                   @if (item.kind === 'sport-routine') {
                     <a rowAction mat-flat-button class="tonal" [routerLink]="item.link" [attr.aria-label]="(item.inProgress ? 'Continuer' : 'Démarrer') + ' la routine « ' + item.title + ' »'">
                       <mat-icon svgIcon="play_arrow" />{{ item.inProgress ? 'Continuer' : 'Démarrer' }}</a>
@@ -178,6 +180,31 @@ export class TodayAgendaComponent implements OnInit {
 
   tone(item: TodayItem): CheckRowTone {
     return item.kind === 'todo' ? 'tasks' : item.kind === 'task-routine' ? 'home' : item.kind === 'supplement' ? 'health' : 'sport'
+  }
+
+  /** A long press (ADR 0023): postpone a todo, skip a household routine this time. */
+  async hold(item: TodayItem): Promise<void> {
+    if (item.kind === 'todo') {
+      const today = this.tasks()?.today ?? ''
+      const ref = this.dialog.open<PostponeChoiceComponent, PostponeChoiceData, PostponeChoiceResult>(PostponeChoiceComponent, {
+        data: { title: item.title, today }, width: 'min(360px, calc(100vw - 32px))',
+      })
+      const choice = await firstValueFrom(ref.afterClosed())
+      if (!choice) return
+      await this.tick(item, null, async () => {
+        const todo = await this.call(this.api.get<Parameters<typeof postponedTodo>[0]>(`/tasks/todos/${enc(item.id)}`))
+        await this.call(this.api.put(`/tasks/todos/${enc(item.id)}`, postponedTodo(todo, choice.dueOn)))
+        return null
+      }, false)
+      this.snack.open(choice.dueOn ? `« ${item.title} » reporté` : `« ${item.title} » sans échéance`, undefined, { duration: 4000 })
+    } else if (item.kind === 'task-routine') {
+      await this.tick(item, null, async () => {
+        const detail = await this.call(this.api.post<RoutinePasses>(`/tasks/routines/${enc(item.id)}/skip`, {}))
+        const pass = detail.passes.find(p => p.kind === 'skipped')
+        this.offerUndo(item, `« ${item.title} » sauté, série remise à zéro`, pass ? () => this.api.delete(`/tasks/routines/${enc(item.id)}/passes/${enc(pass.id)}`) : null, null)
+        return null
+      }, false)
+    }
   }
 
   /** Todos, household routines and supplements open in the computer's side panel (ADR 0023). */

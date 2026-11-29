@@ -82,7 +82,7 @@ public sealed class SportSessionLibrary(LifeOSDbContext db, SportProfiles profil
         var profile = await profiles.ResolveAsync(householdId, r.MemberProfileId, ct);
         var today = SportClock.Today(clock);
         await CheckTemplateAsync(householdId, r.TemplateId, ct);
-        if (r.StartTime is null || r.EndTime is null) throw new ArgumentException("Indiquez l'heure de début et l'heure de fin.");
+        if (r.StartTime is null || r.EndTime is null) throw new ArgumentException("Indique l'heure de début et l'heure de fin.");
         var session = SportSession.Create(householdId, profile, Values(r, r.Date ?? today, r.StartTime.Value, r.EndTime.Value), today, clock.GetUtcNow());
         db.SportSessions.Add(session);
         await db.SaveChangesAsync(ct);
@@ -123,7 +123,7 @@ public sealed class SportSessionLibrary(LifeOSDbContext db, SportProfiles profil
     private async Task CheckTemplateAsync(Guid householdId, Guid? templateId, CancellationToken ct)
     {
         if (templateId is { } id && !await db.SportTemplates.AnyAsync(t => t.Id == id && t.HouseholdId == householdId, ct))
-            throw new ArgumentException("Séance type introuvable dans votre foyer.");
+            throw new ArgumentException("Séance type introuvable dans ton foyer.");
     }
 
     private async Task<Dictionary<Guid, string>> TemplateNamesAsync(Guid householdId, CancellationToken ct) =>

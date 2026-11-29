@@ -4,7 +4,7 @@ import { MatButtonModule } from '@angular/material/button'
 import { MatIconModule } from '@angular/material/icon'
 import { Router, RouterLink } from '@angular/router'
 import { HANDSET_QUERY } from './breakpoints'
-import { swipeStep, swipeTicks, type SwipeMode } from './swipe'
+import { HOLD_MS, swipeStep, swipeTicks, type SwipeMode } from './swipe'
 
 /** Colour family of the dot that tells a row's module at a glance. */
 export type CheckRowTone = 'tasks' | 'home' | 'sport' | 'health' | 'food'
@@ -22,6 +22,7 @@ export type CheckRowTone = 'tasks' | 'home' | 'sport' | 'health' | 'food'
   host: {
     class: 'lo-row lo-check-row', '[class.is-done]': 'done()', '[class.is-swiping]': 'swipe() > 0',
     '[style.--swipe.px]': 'swipe()', '[attr.data-swipe-label]': 'done() ? "À refaire" : "Fait"',
+    '(keydown)': 'key($event)',
   },
   template: `
     @if (checkable()) {
@@ -100,7 +101,11 @@ export class CheckRowComponent {
   readonly percent = input<number | null>(null)
   /** On the computer, opens the item in the side panel instead (`todo/<id>`, ADR 0023); its page stays a ctrl-click away. */
   readonly panel = input<string | null>(null)
+  /** Whether a long press means something here (the parent listens to `hold`). */
+  readonly holdable = input(false)
   readonly check = output<void>()
+  /** A long press on the phone (ADR 0023): postpone a todo, skip a routine. Only rows that listen to it react. */
+  readonly hold = output<void>()
   private readonly router = inject(Router)
   private readonly breakpoints = inject(BreakpointObserver)
 
@@ -115,12 +120,28 @@ export class CheckRowComponent {
    */
   constructor() {
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement
+    let holdTimer: ReturnType<typeof setTimeout> | undefined
+    let holdFrom = { x: 0, y: 0 }
+    const stopHold = () => { clearTimeout(holdTimer); holdTimer = undefined }
     const start = (event: TouchEvent) => {
       const touch = event.touches[0]
       this.gesture = event.touches.length === 1 && touch && this.checkable() && !this.busy() ? { x: touch.clientX, y: touch.clientY, mode: 'pending' } : null
+      stopHold()
+      if (event.touches.length === 1 && touch && this.holdable()) {
+        holdFrom = { x: touch.clientX, y: touch.clientY }
+        holdTimer = setTimeout(() => {
+          holdTimer = undefined
+          this.gesture = null
+          this.swipe.set(0)
+          this.swiped = true // the click that follows the press does not open the item
+          this.hold.emit()
+        }, HOLD_MS)
+      }
     }
     const move = (event: TouchEvent) => {
       const touch = event.touches[0]
+      // Any real move is a scroll or a swipe, not a long press.
+      if (touch && holdTimer && Math.hypot(touch.clientX - holdFrom.x, touch.clientY - holdFrom.y) > 8) stopHold()
       if (!this.gesture || !touch) return
       const step = swipeStep(this.gesture.mode, touch.clientX - this.gesture.x, touch.clientY - this.gesture.y)
       this.gesture.mode = step.mode
@@ -128,23 +149,39 @@ export class CheckRowComponent {
       if (step.mode === 'swipe') { if (event.cancelable) event.preventDefault(); this.swipe.set(step.offset) }
     }
     const end = () => {
+      stopHold()
       const ticks = this.gesture !== null && swipeTicks(this.gesture.mode, this.swipe())
       this.swiped = this.gesture?.mode === 'swipe'
       this.gesture = null
       this.swipe.set(0)
       if (ticks) this.check.emit()
     }
-    const cancel = () => { this.gesture = null; this.swipe.set(0) }
+    const cancel = () => { stopHold(); this.gesture = null; this.swipe.set(0) }
     host.addEventListener('touchstart', start, { passive: true })
     host.addEventListener('touchmove', move, { passive: false })
     host.addEventListener('touchend', end)
     host.addEventListener('touchcancel', cancel)
     inject(DestroyRef).onDestroy(() => {
+      stopHold()
       host.removeEventListener('touchstart', start)
       host.removeEventListener('touchmove', move)
       host.removeEventListener('touchend', end)
       host.removeEventListener('touchcancel', cancel)
     })
+  }
+
+  /** Keyboard (ADR 0023): ↑ ↓ move between the rows of the page, Espace ticks the focused row. */
+  key(event: KeyboardEvent): void {
+    const target = event.target as HTMLElement | null
+    if (!target?.classList.contains('main')) return
+    if (event.key === ' ' && this.checkable() && !this.busy()) {
+      event.preventDefault()
+      this.check.emit()
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      const rows = Array.from(document.querySelectorAll<HTMLElement>('app-check-row a.main'))
+      const next = rows[rows.indexOf(target) + (event.key === 'ArrowDown' ? 1 : -1)]
+      if (next) { event.preventDefault(); next.focus() }
+    }
   }
 
   open(event: MouseEvent): void {

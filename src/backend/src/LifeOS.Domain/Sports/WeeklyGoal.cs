@@ -92,7 +92,7 @@ public sealed class WeeklyGoal : Entity
         switch (kind)
         {
             case "template":
-                TemplateId = values.TemplateId ?? throw new ArgumentException("Choisissez la séance type de l'objectif.");
+                TemplateId = values.TemplateId ?? throw new ArgumentException("Choisis la séance type de l'objectif.");
                 break;
             case "sport":
                 Sport = SportCatalog.Require(values.Sport);

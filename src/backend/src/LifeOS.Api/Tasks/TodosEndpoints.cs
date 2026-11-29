@@ -255,7 +255,7 @@ public sealed class TodoLibrary(LifeOSDbContext db, TaskImageStorage images, IRe
         if (id == current) return id;
         return await db.TaskProjects.AnyAsync(p => p.Id == id && p.HouseholdId == householdId && p.State == "active", ct)
             ? id
-            : throw new ArgumentException("Projet introuvable ou déjà clos dans votre foyer.");
+            : throw new ArgumentException("Projet introuvable ou déjà clos dans ton foyer.");
     }
 
     private Task<Dictionary<Guid, string>> ProjectTitlesAsync(Guid householdId, CancellationToken ct) =>

@@ -36,7 +36,7 @@ public sealed class HealthOwners(LifeOSDbContext db)
     {
         var profile = await db.MemberProfiles.Where(p => p.HouseholdId == household.HouseholdId)
             .OrderBy(p => p.CreatedAt).ThenBy(p => p.Id).Select(p => (Guid?)p.Id).FirstOrDefaultAsync(ct)
-            ?? throw new ArgumentException("Aucun profil dans votre foyer.");
+            ?? throw new ArgumentException("Aucun profil dans ton foyer.");
         return new HealthOwner(household.HouseholdId, household.UserId, profile);
     }
 }

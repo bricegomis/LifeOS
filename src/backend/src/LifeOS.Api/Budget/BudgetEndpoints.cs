@@ -54,7 +54,7 @@ public static class BudgetModule
             .Produces(StatusCodes.Status204NoContent);
         g.MapPost("/imports", async (HttpRequest request, HouseholdContext household, BudgetLibrary budget, CancellationToken ct) =>
         {
-            var file = await request.ReadFileAsync("file", "Choisissez un relevé OFX.", ct);
+            var file = await request.ReadFileAsync("file", "Choisis un relevé OFX.", ct);
             if (file.Length > OfxStatement.MaxBytes) throw new ArgumentException("Relevé trop gros (5 Mo maximum).");
             using var memory = new MemoryStream();
             await file.CopyToAsync(memory, ct);

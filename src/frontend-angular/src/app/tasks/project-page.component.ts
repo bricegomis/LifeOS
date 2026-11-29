@@ -113,7 +113,7 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
           @if (open().length) {
             <div class="lo-list">
               @for (todo of open(); track todo.id) {
-                <app-todo-card [todo]="todo" [today]="today()" [showDue]="true" [showProject]="false" [busy]="pending() === todo.id" (tick)="toggle($event)" />
+                <app-todo-card [todo]="todo" [today]="today()" [showDue]="true" [showProject]="false" [busy]="pending() === todo.id" (tick)="toggle($event)" (postpone)="postpone($event)" />
               }
             </div>
           } @else {
@@ -130,7 +130,7 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
             @if (showClosed()) {
               <div class="lo-list">
                 @for (todo of closed(); track todo.id) {
-                  <app-todo-card [todo]="todo" [today]="today()" [showProject]="false" [busy]="pending() === todo.id" (tick)="toggle($event)" />
+                  <app-todo-card [todo]="todo" [today]="today()" [showProject]="false" [busy]="pending() === todo.id" (tick)="toggle($event)" (postpone)="postpone($event)" />
                 }
               </div>
             }
@@ -211,6 +211,11 @@ export class ProjectPageComponent implements OnInit {
   }
 
   day(iso: string): string { return dayLabel(iso, this.today()) }
+
+  /** A long press on a todo (ADR 0023): the postpone window, then the list again. */
+  async postpone(todo: TodoDto): Promise<void> {
+    if (await this.actions.postpone(todo, this.today())) await this.load()
+  }
 
   async toggle(todo: TodoDto): Promise<void> {
     this.pending.set(todo.id)

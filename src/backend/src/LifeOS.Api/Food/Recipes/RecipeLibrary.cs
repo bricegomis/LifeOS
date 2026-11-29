@@ -137,6 +137,6 @@ public sealed class RecipeLibrary(LifeOSDbContext db, FoodImageStorage images, I
     private async Task RequireActiveFood(Guid householdId, Guid foodId, CancellationToken ct)
     {
         if (!await db.FoodItems.AnyAsync(food => food.Id == foodId && food.HouseholdId == householdId && !food.IsArchived, ct))
-            throw new ArgumentException("L'ingrédient doit référencer un aliment actif de votre foyer.");
+            throw new ArgumentException("L'ingrédient doit référencer un aliment actif de ton foyer.");
     }
 }
