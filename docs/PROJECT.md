@@ -31,7 +31,8 @@ maquette validée et module livré en code le 2026-11-23 ; lignes et règles rep
 par Claude ; reste l'usage réel.
 Étape 8, « Lecture » ([ADR 0022](architecture/decisions/0022-reading-module.md)) : cadrage, maquette validée et
 module livré en code le 2026-11-28 (bibliothèque, lectures, citations, séries, outils de l'assistant, contrat de
-lecture) ; reste l'usage réel. Étape 9 (Films et séries) prévue, pas commencée.
+lecture) ; reste l'usage réel. Étape 9, « Films et séries » ([ADR 0025](architecture/decisions/0025-films-and-series-module.md)) : cadrage fait le
+2026-11-29, maquette à valider ; pas de code.
 
 ## Ce qui existe
 

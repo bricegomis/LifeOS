@@ -17,7 +17,7 @@ Vision : [00-vision.md](00-vision.md).
 | 6 | iPhone natif | Hors ligne, widgets, notifications |
 | 7 | Budget | Budget mensuel, alimenté par les relevés et les compléments (livré) |
 | 8 | Lecture | Livres lus, en cours, à lire ou écartés ; temps de lecture plus tard (livré) |
-| 9 | Films et séries | Ce qui est vu, à voir ou écarté, avec notes ; suggestions par l'assistant |
+| 9 | Films et séries | Ce qui est vu, à voir ou écarté, épisode par épisode ; suggestions par l'assistant (cadré) |
 
 ## Règles communes à toutes les étapes
 
@@ -404,21 +404,32 @@ Claude propose la prochaine lecture à partir des notes et des livres écartés.
 
 ## Étape 9 — Films et séries
 
-**But.** Garder la trace de ce qui est vu, à voir ou écarté, pour qu'un agent trouve
-la prochaine chose à regarder.
+**But.** Garder la trace de ce qui est vu, à voir ou écarté, savoir où l'on en est dans
+chaque série, et laisser Claude proposer la prochaine chose à regarder.
 
-**Contenu pressenti.**
+**Décisions prises.** Cadrage fait le 2026-11-29 :
+[ADR 0025](architecture/decisions/0025-films-and-series-module.md).
 
-- Bibliothèque de films et de séries : titre, année, affiche (trouvée par
-  l'assistant), genres ; état vu, en cours (saison et épisode pour une série), à voir,
-  ou « pas pour moi » (connu et écarté exprès).
-- Note sur 10 et avis par titre, par profil.
-- Suggestions : l'assistant (Claude par MCP) lit la bibliothèque, les notes et les
-  titres écartés et propose quoi voir ensuite ; il peut ajouter les titres proposés
-  à « à voir ». L'API n'appelle aucun fournisseur d'IA ni de base de films (ADR 0011).
+- Bibliothèque de films et de séries : titre, année, affiche, genres, notes ; durée pour un film,
+  « terminée » pour une série.
+- Séries suivies épisode par épisode (saisons, épisodes, une coche datée par épisode, « Vu jusqu'ici »).
+- États Suggéré, À voir, En cours, À jour, Vu, Arrêté, Pas pour moi ; revoir ajoute un visionnage daté,
+  avec sa note sur 10 et son avis, et une note facultative par saison.
+- Liste « Suggérés » remplie par Claude avec sa raison : accepter passe à « À voir », refuser à
+  « Pas pour moi ».
+- Pas de plateforme, pas de « vu avec », rien sur l'accueil ; menu « Loisirs ».
 
-**À cadrer.** Suivi par épisode ou par saison, plateforme de diffusion, visionnage
-à plusieurs profils, forme des suggestions.
+**Déroulé.**
+
+1. **Cadrage fonctionnel.** Fait.
+2. **Maquette cliquable** : bibliothèque, suggérés, fiche film, fiche série (ordinateur et smartphone).
+3. **Titres, saisons, épisodes et visionnages.**
+4. **Suggestions et affiches.**
+5. **Outils de l'assistant** pour tout le module.
+6. **Contrat de lecture** pour le semainier.
+
+**Terminé quand.** La bibliothèque est remplie (avec l'aide de Claude) et tenue à jour au fil des
+épisodes, et Claude remplit « Suggérés » à partir des notes et des titres écartés.
 
 ## Après la roadmap
 
