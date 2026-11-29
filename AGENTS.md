@@ -9,7 +9,8 @@
 - The API signs users in with Google and is its own OAuth server (ADR 0011); no Supabase.
 - Modules in place: Food (generic foods, recipes, products and prices, receipts kept as
   stored photos), Sport (sessions, goals, challenges, exercises, routines, Garmin import),
-  Tasks, Health (private to the account), Reading (books, readings, series) and the synthesis module Budget (private to the
+  Tasks, Health (private to the account), Reading (books, readings, series), Films and series (titles followed per
+  episode, viewings, suggestions) and the synthesis module Budget (private to the
   account). `src/garmin-sync` copies Garmin Connect through the import endpoints.
   The week planner was removed (ADR 0008) and will be rebuilt later.
 - Products are commercial price references subordinate to foods, not a competing library.

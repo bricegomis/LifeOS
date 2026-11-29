@@ -1,0 +1,280 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
+using LifeOS.Api.Screen;
+using LifeOS.Application.Screen.Contracts;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
+
+namespace LifeOS.Api.IntegrationTests;
+
+/// <summary>ADR 0025: the films and series library per household, followed episode by episode, its tools and its read contract.</summary>
+[Collection(PostgresCollection.Name)]
+public sealed class ScreenTests(PostgresContainerFixture postgres)
+{
+    private const string Titles = "/api/screen/titles";
+
+    private static async Task<T> Read<T>(HttpResponseMessage response)
+    {
+        Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
+        return (await response.Content.ReadFromJsonAsync<T>())!;
+    }
+
+    private static Task<HttpResponseMessage> Create(HttpClient client, string kind, string title, string? state = null,
+        string? production = null, List<string>? genres = null, int? duration = null) =>
+        client.PostAsJsonAsync(Titles, new ScreenTitleCreateRequest(kind, title, 2022, duration, production, genres, null, state));
+
+    private static Guid Episode(ScreenTitleDto title, int season, int number) =>
+        title.Seasons.Single(s => s.Number == season).Episodes!.Single(e => e.Number == number).Id;
+
+    [Fact]
+    public async Task A_series_is_followed_episode_by_episode_rated_per_season_and_watched_again_from_zero()
+    {
+        await using var factory = new LifeOSApiFactory(postgres.ConnectionString);
+        using var client = factory.CreateClient().AsUser(Guid.NewGuid());
+        var created = await Create(client, "series", "Severance", genres: ["SF"]);
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var show = await Read<ScreenTitleDto>(created);
+        Assert.Equal(("towatch", "running"), (show.State, show.Production));
+
+        show = await Read<ScreenTitleDto>(await client.PostAsJsonAsync($"{Titles}/{show.Id}/seasons", new ScreenSeasonCreateRequest(3)));
+        show = await Read<ScreenTitleDto>(await client.PutAsJsonAsync($"{Titles}/{show.Id}/seasons/2/episodes",
+            new ScreenEpisodesRequest([new(1, "Hello, Ms. Cobel", new DateOnly(2025, 1, 17)), new(2, null, null)])));
+        Assert.Equal([(1, 3), (2, 2)], show.Seasons.Select(s => (s.Number, s.EpisodeCount)));
+        Assert.Equal((1, 1), (show.NextEpisode!.Season, show.NextEpisode.Number));
+
+        show = await Read<ScreenTitleDto>(await client.PostAsJsonAsync($"{Titles}/{show.Id}/episodes/{Episode(show, 1, 3)}/tick",
+            new ScreenTickRequest(null, UpTo: true)));
+        Assert.Equal(("watching", 3, 2, 1), (show.State, show.EpisodesSeen, show.NextEpisode!.Season, show.NextEpisode.Number));
+        Assert.Equal("Hello, Ms. Cobel", show.NextEpisode.Title);
+        show = await Read<ScreenTitleDto>(await client.PutAsJsonAsync($"{Titles}/{show.Id}/seasons/1/rating", new ScreenSeasonRatingRequest(9)));
+        Assert.Equal(9, show.Seasons[0].Rating);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync($"{Titles}/{show.Id}/seasons/1/rating",
+            new ScreenSeasonRatingRequest(11))).StatusCode);
+
+        show = await Read<ScreenTitleDto>(await client.PostAsJsonAsync($"{Titles}/{show.Id}/episodes/{Episode(show, 2, 2)}/tick",
+            new ScreenTickRequest(null, UpTo: true)));
+        Assert.Equal(("uptodate", 5), (show.State, show.EpisodesSeen));
+        show = await Read<ScreenTitleDto>(await client.DeleteAsync($"{Titles}/{show.Id}/episodes/{Episode(show, 2, 2)}/tick"));
+        Assert.Equal("watching", show.State);
+
+        show = await Read<ScreenTitleDto>(await client.PutAsJsonAsync($"{Titles}/{show.Id}",
+            new ScreenTitleRequest("Severance", 2022, null, "cancelled", ["SF", "Thriller"], null)));
+        show = await Read<ScreenTitleDto>(await client.PostAsJsonAsync($"{Titles}/{show.Id}/episodes/{Episode(show, 2, 2)}/tick",
+            new ScreenTickRequest(null)));
+        Assert.Equal(("watching", (ScreenEpisodeDto?)null), (show.State, show.NextEpisode));
+        show = await Read<ScreenTitleDto>(await client.PostAsJsonAsync($"{Titles}/{show.Id}/finish", new ScreenFinishRequest(null, 8, "Frustrant")));
+        Assert.Equal(("watched", 8, 1), (show.State, show.LastRating!.Value, show.WatchCount));
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync($"{Titles}/{show.Id}/episodes/{Episode(show, 1, 1)}/tick",
+            new ScreenTickRequest(null))).StatusCode);
+
+        show = await Read<ScreenTitleDto>(await client.PostAsJsonAsync($"{Titles}/{show.Id}/rewatch", new ScreenDayRequest(null)));
+        Assert.Equal(("watching", 0, 2), (show.State, show.EpisodesSeen, show.Viewings.Count));
+        Assert.Equal((5, 9), (show.Viewings[0].EpisodesSeen, show.Viewings[0].SeasonRatings.Single().Rating));
+        show = await Read<ScreenTitleDto>(await client.PostAsJsonAsync($"{Titles}/{show.Id}/episodes/{Episode(show, 1, 1)}/tick",
+            new ScreenTickRequest(null)));
+        show = await Read<ScreenTitleDto>(await client.PostAsJsonAsync($"{Titles}/{show.Id}/abandon", new ScreenAbandonRequest(null, "Pas le moment")));
+        Assert.Equal(("abandoned", "Pas le moment"), (show.State, show.Viewings[^1].AbandonReason));
+        show = await Read<ScreenTitleDto>(await client.PostAsync($"{Titles}/{show.Id}/resume", null));
+        Assert.Equal(("watching", 1), (show.State, show.EpisodesSeen));
+
+        show = await Read<ScreenTitleDto>(await client.DeleteAsync($"{Titles}/{show.Id}/seasons/2"));
+        Assert.Single(show.Seasons);
+        show = await Read<ScreenTitleDto>(await client.DeleteAsync($"{Titles}/{show.Id}/viewings/{show.Viewings[^1].Id}"));
+        Assert.Equal("watched", show.State);
+    }
+
+    [Fact]
+    public async Task Films_suggestions_and_the_library_filters_by_state_kind_genre_production_and_text()
+    {
+        await using var factory = new LifeOSApiFactory(postgres.ConnectionString);
+        using var client = factory.CreateClient().AsUser(Guid.NewGuid());
+        var dune = await Read<ScreenTitleDto>(await Create(client, "film", "Dune : deuxième partie", genres: ["SF"], duration: 166));
+        dune = await Read<ScreenTitleDto>(await client.PostAsJsonAsync($"{Titles}/{dune.Id}/finish", new ScreenFinishRequest(null, 9, null)));
+        dune = await Read<ScreenTitleDto>(await client.PostAsJsonAsync($"{Titles}/{dune.Id}/finish", new ScreenFinishRequest(null, 0, null)));
+        Assert.Equal(("watched", 2, 0), (dune.State, dune.WatchCount, dune.LastRating!.Value));
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsync($"{Titles}/{dune.Id}/resume", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync($"{Titles}/{dune.Id}/seasons", new ScreenSeasonCreateRequest(3))).StatusCode);
+
+        var past = await Read<ScreenTitleDto>(await client.PostAsJsonAsync(Titles,
+            new ScreenTitleCreateRequest("film", "Anatomie d'une chute", 2023, 151, null, ["Drame"], null, "suggested", "Palme d'or 2023.")));
+        Assert.Equal(("suggested", "Palme d'or 2023."), (past.State, past.SuggestionReason));
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync(Titles,
+            new ScreenTitleCreateRequest("film", "Sans raison", State: "suggested"))).StatusCode);
+        var lives = await Read<ScreenTitleDto>(await client.PostAsJsonAsync(Titles,
+            new ScreenTitleCreateRequest("film", "Past Lives", 2023, 106, null, ["Drame"], null, "suggested", "Court.")));
+        past = await Read<ScreenTitleDto>(await client.PostAsync($"{Titles}/{past.Id}/accept", null));
+        Assert.Equal(("towatch", "Palme d'or 2023."), (past.State, past.SuggestionReason));
+        lives = await Read<ScreenTitleDto>(await client.PostAsJsonAsync($"{Titles}/{lives.Id}/not-wanted", new ScreenReasonRequest("Pas envie")));
+        Assert.Equal(("notwanted", (DateOnly?)null), (lives.State, lives.SuggestedOn));
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync($"{Titles}/{lives.Id}/suggestion",
+            new ScreenSuggestionRequest("Encore"))).StatusCode);
+
+        var lost = await Read<ScreenTitleDto>(await Create(client, "series", "Lost", production: "ended", genres: ["Aventure"]));
+        var cancelled = await Read<ScreenTitleDto>(await Create(client, "series", "1899", "watched", "cancelled", ["SF"]));
+        Assert.Equal(("watched", "cancelled"), (cancelled.State, cancelled.Production));
+        var babylon = await Read<ScreenTitleDto>(await Create(client, "film", "Babylon"));
+        babylon = await Read<ScreenTitleDto>(await client.PostAsJsonAsync($"{Titles}/{babylon.Id}/abandon", new ScreenAbandonRequest(null, "Trop bruyant")));
+        Assert.Equal("abandoned", babylon.State);
+
+        async Task<List<string>> Names(string query) =>
+            (await client.GetFromJsonAsync<List<ScreenTitleDto>>($"{Titles}{query}"))!.Select(t => t.Title).ToList();
+        Assert.Equal(["Anatomie d'une chute", "Lost", "1899", "Dune : deuxième partie", "Babylon"], await Names(""));
+        Assert.Equal(["Past Lives"], await Names("?state=notwanted"));
+        Assert.Equal(["Lost", "1899"], await Names("?kind=series"));
+        Assert.Equal(["1899"], await Names("?production=cancelled"));
+        Assert.Equal(["Dune : deuxième partie"], await Names("?q=DEUXIEME"));
+        Assert.Equal(["1899", "Dune : deuxième partie"], await Names("?genre=sf"));
+        Assert.Equal(6, (await Names("?state=any")).Count);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync($"{Titles}?state=stopped")).StatusCode);
+        Assert.Equal(["Aventure", "Drame", "SF"], (await client.GetFromJsonAsync<List<string>>($"{Titles}/genres"))!);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync($"{Titles}/{lost.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"{Titles}/{lost.Id}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Titles_and_posters_stay_in_their_household()
+    {
+        await using var factory = new LifeOSApiFactory(postgres.ConnectionString);
+        using var client = factory.CreateClient().AsUser(Guid.NewGuid());
+        using var other = factory.CreateClient().AsUser(Guid.NewGuid());
+        var show = await Read<ScreenTitleDto>(await Create(client, "series", "Dark", production: "ended"));
+        show = await Read<ScreenTitleDto>(await client.PostAsJsonAsync($"{Titles}/{show.Id}/seasons", new ScreenSeasonCreateRequest(2)));
+        var episode = Episode(show, 1, 1);
+
+        byte[] png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0];
+        var form = new MultipartFormDataContent();
+        var image = new ByteArrayContent(png);
+        image.Headers.ContentType = new MediaTypeHeaderValue("image/png");
+        form.Add(image, "image", "affiche.png");
+        Assert.True((await Read<ScreenTitleDto>(await client.PutAsync($"{Titles}/{show.Id}/image", form))).HasImage);
+        using (var read = await client.GetAsync($"{Titles}/{show.Id}/image"))
+            Assert.Equal(HttpStatusCode.OK, read.StatusCode);
+
+        Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync($"{Titles}/{show.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync($"{Titles}/{show.Id}/image")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.PostAsJsonAsync($"{Titles}/{show.Id}/episodes/{episode}/tick",
+            new ScreenTickRequest(null))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.PostAsJsonAsync($"{Titles}/{show.Id}/seasons", new ScreenSeasonCreateRequest(2))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.PutAsJsonAsync($"{Titles}/{show.Id}",
+            new ScreenTitleRequest("Piratage", null, null, null, null, null))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.PostAsJsonAsync($"{Titles}/{show.Id}/finish", new ScreenFinishRequest(null, null, null))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.DeleteAsync($"{Titles}/{show.Id}")).StatusCode);
+        Assert.Empty((await other.GetFromJsonAsync<List<ScreenTitleDto>>($"{Titles}?state=any"))!);
+        Assert.Empty((await other.GetFromJsonAsync<List<string>>($"{Titles}/genres"))!);
+
+        // A profile of another household is rejected.
+        Assert.Equal(HttpStatusCode.BadRequest, (await other.PostAsJsonAsync(Titles,
+            new ScreenTitleCreateRequest("film", "Ailleurs", MemberProfileId: show.MemberProfileId))).StatusCode);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync($"{Titles}/{show.Id}/image")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"{Titles}/{show.Id}/image")).StatusCode);
+    }
+
+    [Fact]
+    public async Task The_assistant_fills_episodes_ticks_and_suggests_in_its_household_only()
+    {
+        await using var factory = new LifeOSApiFactory(postgres.ConnectionString);
+        await using var mcp = await factory.CreateClient().AsUser(Guid.NewGuid()).ConnectMcpAsync();
+        await using var neighbour = await factory.CreateClient().AsUser(Guid.NewGuid()).ConnectMcpAsync();
+
+        var tools = (await mcp.ListToolsAsync()).Select(tool => tool.Name).ToList();
+        Assert.Contains("suggest_screen_title", tools);
+        Assert.Contains("set_screen_episodes", tools);
+
+        var bear = await Call(mcp, "create_screen_title", new() { ["kind"] = "series", ["title"] = "The Bear", ["genres"] = new[] { "Comédie" } });
+        var bearId = bear.GetProperty("id").GetString();
+        await Call(mcp, "set_screen_episodes", new()
+        {
+            ["titleId"] = bearId, ["season"] = 1,
+            ["episodes"] = Enumerable.Range(1, 8).Select(n => new { number = n, title = n == 1 ? "System" : null }).ToArray(),
+        });
+        var ticked = await Call(mcp, "tick_screen_episode", new() { ["titleId"] = bearId, ["season"] = 1, ["episode"] = 5, ["upTo"] = true });
+        Assert.Equal(("watching", 5), (ticked.GetProperty("state").GetString(), ticked.GetProperty("episodesSeen").GetInt32()));
+        Assert.Contains("S1E9", await Error(mcp, "tick_screen_episode", new() { ["titleId"] = bearId, ["season"] = 1, ["episode"] = 9 }));
+        var rated = await Call(mcp, "rate_screen_season", new() { ["titleId"] = bearId, ["season"] = 1, ["rating"] = 9 });
+        Assert.Equal(9, rated.GetProperty("seasons")[0].GetProperty("rating").GetInt32());
+
+        var dark = await Call(mcp, "create_screen_title", new()
+        {
+            ["kind"] = "film", ["title"] = "Oppenheimer", ["durationMinutes"] = 180, ["state"] = "watched",
+            ["finishedOn"] = "2023-07-22", ["rating"] = 8, ["review"] = "Dense",
+        });
+        Assert.Equal(("watched", 8), (dark.GetProperty("state").GetString(), dark.GetProperty("lastRating").GetInt32()));
+
+        var suggested = await Call(mcp, "suggest_screen_title", new()
+        {
+            ["kind"] = "film", ["title"] = "Anatomie d'une chute", ["reason"] = "Tu aimes les drames denses.", ["durationMinutes"] = 151,
+        });
+        var suggestedId = suggested.GetProperty("id").GetString();
+        Assert.Equal("suggested", suggested.GetProperty("state").GetString());
+        Assert.Contains("titleId", await Error(mcp, "suggest_screen_title", new() { ["reason"] = "Sans titre" }));
+        Assert.Equal("notwanted", (await Call(mcp, "set_screen_not_wanted", new() { ["titleId"] = suggestedId, ["reason"] = "Vu le pitch" }))
+            .GetProperty("state").GetString());
+        Assert.Contains("Pas pour moi", await Error(mcp, "suggest_screen_title", new() { ["titleId"] = suggestedId, ["reason"] = "Encore" }));
+        Assert.Single((await Call(mcp, "search_screen_titles", new() { ["state"] = "notwanted" })).EnumerateArray());
+        Assert.Single((await Call(mcp, "search_screen_titles", new() { ["state"] = "inprogress" })).EnumerateArray());
+
+        Assert.Contains("introuvable", await Error(neighbour, "get_screen_title", new() { ["titleId"] = bearId }));
+        Assert.Contains("introuvable", await Error(neighbour, "tick_screen_episode", new() { ["titleId"] = bearId, ["season"] = 1, ["episode"] = 6 }));
+        Assert.Empty((await Call(neighbour, "search_screen_titles", new() { ["state"] = "any" })).EnumerateArray());
+    }
+
+    [Fact]
+    public async Task The_read_contract_reads_series_in_progress_films_to_watch_and_what_was_seen_in_one_household()
+    {
+        await using var factory = new LifeOSApiFactory(postgres.ConnectionString);
+        using var clientA = factory.CreateClient().AsUser(Guid.NewGuid());
+        using var clientB = factory.CreateClient().AsUser(Guid.NewGuid());
+        var show = await Read<ScreenTitleDto>(await Create(clientA, "series", "Shōgun"));
+        show = await Read<ScreenTitleDto>(await clientA.PostAsJsonAsync($"{Titles}/{show.Id}/seasons", new ScreenSeasonCreateRequest(10)));
+        show = await Read<ScreenTitleDto>(await clientA.PostAsJsonAsync($"{Titles}/{show.Id}/episodes/{Episode(show, 1, 2)}/tick",
+            new ScreenTickRequest(null, UpTo: true)));
+        var film = await Read<ScreenTitleDto>(await Create(clientA, "film", "Perfect Days", duration: 124));
+        var seen = await Read<ScreenTitleDto>(await Create(clientA, "film", "Past Lives"));
+        await Read<ScreenTitleDto>(await clientA.PostAsJsonAsync($"{Titles}/{seen.Id}/finish", new ScreenFinishRequest(null, 7, null)));
+        await Read<ScreenTitleDto>(await Create(clientB, "film", "Autre foyer"));
+
+        Guid household;
+        await using (var db = factory.CreateDbContext())
+            household = await db.ScreenTitles.Where(t => t.Id == show.Id).Select(t => t.HouseholdId).SingleAsync();
+        using var scope = factory.Services.CreateScope();
+        var contract = scope.ServiceProvider.GetRequiredService<ScreenReadContract>();
+        var today = contract.Today();
+
+        var series = Assert.Single(await contract.SeriesInProgressAsync(household, CancellationToken.None));
+        Assert.Equal((show.Id, 1, 3, 2, 10), (series.TitleId, series.NextSeason!.Value, series.NextEpisode!.Value, series.EpisodesSeen, series.EpisodesTotal));
+        var toWatch = Assert.Single(await contract.FilmsToWatchAsync(household, CancellationToken.None));
+        Assert.Equal((film.Id, 124), (toWatch.TitleId, toWatch.DurationMinutes!.Value));
+        var day = await contract.SeenAsync(household, today, today, CancellationToken.None);
+        Assert.Equal(3, day.Count);
+        var viewing = day.Single(s => s.Kind == "viewing");
+        Assert.Equal((seen.Id, "watched", 7), (viewing.TitleId, viewing.Outcome, viewing.Rating!.Value));
+        Assert.Equal([1, 2], day.Where(s => s.Kind == "episode").Select(s => s.Episode!.Value));
+    }
+
+    private static async Task<JsonElement> Call(McpClient mcp, string tool, Dictionary<string, object?> arguments)
+    {
+        var result = await mcp.CallToolAsync(tool, Json(arguments));
+        var text = Text(result);
+        Assert.True(result.IsError != true, $"{tool} failed: {text}");
+        return JsonDocument.Parse(text).RootElement.Clone();
+    }
+
+    private static async Task<string> Error(McpClient mcp, string tool, Dictionary<string, object?> arguments)
+    {
+        var result = await mcp.CallToolAsync(tool, Json(arguments));
+        Assert.True(result.IsError, $"{tool} should have failed: {Text(result)}");
+        return Text(result);
+    }
+
+    private static Dictionary<string, object?> Json(Dictionary<string, object?> arguments) =>
+        arguments.ToDictionary(pair => pair.Key, pair => (object?)JsonSerializer.SerializeToElement(pair.Value));
+
+    private static string Text(CallToolResult result) =>
+        string.Join("", result.Content.OfType<TextContentBlock>().Select(block => block.Text));
+}

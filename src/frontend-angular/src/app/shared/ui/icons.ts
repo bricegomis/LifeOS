@@ -128,6 +128,17 @@ import ViewListIcon from '@material-symbols/svg-400/rounded/view_list.svg'
 import FormatQuoteIcon from '@material-symbols/svg-400/rounded/format_quote.svg'
 import TheaterComedyIcon from '@material-symbols/svg-400/rounded/theater_comedy.svg'
 import CollectionsBookmarkIcon from '@material-symbols/svg-400/rounded/collections_bookmark.svg'
+import MovieIcon from '@material-symbols/svg-400/rounded/movie.svg'
+import TvIcon from '@material-symbols/svg-400/rounded/tv.svg'
+import DoneAllIcon from '@material-symbols/svg-400/rounded/done_all.svg'
+import CheckBoxIcon from '@material-symbols/svg-400/rounded/check_box.svg'
+import CheckBoxOutlineBlankIcon from '@material-symbols/svg-400/rounded/check_box_outline_blank.svg'
+import UpdateIcon from '@material-symbols/svg-400/rounded/update.svg'
+import AutorenewIcon from '@material-symbols/svg-400/rounded/autorenew.svg'
+import CancelIcon from '@material-symbols/svg-400/rounded/cancel.svg'
+import StarIcon from '@material-symbols/svg-400/rounded/star.svg'
+import PlayCircleIcon from '@material-symbols/svg-400/rounded/play_circle.svg'
+import KeyboardArrowUpIcon from '@material-symbols/svg-400/rounded/keyboard_arrow_up.svg'
 
 /**
  * Material Symbols used by the app (ADR 0016), bundled as SVG so only these icons ship and nothing is
@@ -261,6 +272,17 @@ export const ICONS: Record<string, string> = {
   format_quote: FormatQuoteIcon,
   theater_comedy: TheaterComedyIcon,
   collections_bookmark: CollectionsBookmarkIcon,
+  movie: MovieIcon,
+  tv: TvIcon,
+  done_all: DoneAllIcon,
+  check_box: CheckBoxIcon,
+  check_box_outline_blank: CheckBoxOutlineBlankIcon,
+  update: UpdateIcon,
+  autorenew: AutorenewIcon,
+  cancel: CancelIcon,
+  star: StarIcon,
+  play_circle: PlayCircleIcon,
+  keyboard_arrow_up: KeyboardArrowUpIcon,
 }
 
 export function provideLifeosIcons() {

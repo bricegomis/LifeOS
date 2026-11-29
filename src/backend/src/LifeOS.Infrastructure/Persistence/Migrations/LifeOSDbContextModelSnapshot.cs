@@ -1895,6 +1895,94 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                     b.ToTable("settings", "reminders");
                 });
 
+            modelBuilder.Entity("LifeOS.Domain.Screen.ScreenTitle", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("DurationMinutes")
+                        .HasColumnType("integer");
+
+                    b.PrimitiveCollection<List<string>>("Genres")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("genres");
+
+                    b.Property<Guid>("HouseholdId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ImageContentType")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("ImagePath")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<Guid>("MemberProfileId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("NotWanted")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("NotWantedReason")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.Property<string>("Production")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<DateOnly?>("SuggestedOn")
+                        .HasColumnType("date");
+
+                    b.Property<string>("SuggestionReason")
+                        .HasMaxLength(600)
+                        .HasColumnType("character varying(600)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("Year")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("Id", "HouseholdId");
+
+                    b.HasIndex("HouseholdId", "Title");
+
+                    b.HasIndex("MemberProfileId", "HouseholdId");
+
+                    b.ToTable("titles", "screen", t =>
+                        {
+                            t.HasCheckConstraint("ck_screen_title_duration", "\"DurationMinutes\" IS NULL OR (\"Kind\" = 'film' AND \"DurationMinutes\" > 0)");
+
+                            t.HasCheckConstraint("ck_screen_title_image", "(\"ImagePath\" IS NULL) = (\"ImageContentType\" IS NULL)");
+
+                            t.HasCheckConstraint("ck_screen_title_kind", "\"Kind\" IN ('film', 'series')");
+
+                            t.HasCheckConstraint("ck_screen_title_production", "(\"Kind\" = 'film' AND \"Production\" IS NULL) OR (\"Kind\" = 'series' AND \"Production\" IN ('running', 'ended', 'cancelled'))");
+                        });
+                });
+
             modelBuilder.Entity("LifeOS.Domain.Sports.ChallengeEntry", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3815,6 +3903,174 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                         .HasForeignKey("OwnerUserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("LifeOS.Domain.Screen.ScreenTitle", b =>
+                {
+                    b.HasOne("LifeOS.Domain.Households.Household", null)
+                        .WithMany()
+                        .HasForeignKey("HouseholdId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("LifeOS.Domain.Households.MemberProfile", null)
+                        .WithMany()
+                        .HasForeignKey("MemberProfileId", "HouseholdId")
+                        .HasPrincipalKey("Id", "HouseholdId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.OwnsMany("LifeOS.Domain.Screen.ScreenEpisode", "Episodes", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("uuid");
+
+                            b1.Property<DateOnly?>("AiredOn")
+                                .HasColumnType("date");
+
+                            b1.Property<int>("Number")
+                                .HasColumnType("integer");
+
+                            b1.Property<int>("Season")
+                                .HasColumnType("integer");
+
+                            b1.Property<string>("Title")
+                                .HasMaxLength(200)
+                                .HasColumnType("character varying(200)");
+
+                            b1.Property<Guid>("TitleId")
+                                .HasColumnType("uuid");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("TitleId", "Season", "Number")
+                                .IsUnique();
+
+                            b1.ToTable("episodes", "screen", t =>
+                                {
+                                    t.HasCheckConstraint("ck_screen_episode_numbers", "\"Season\" >= 1 AND \"Number\" >= 1");
+                                });
+
+                            b1.WithOwner()
+                                .HasForeignKey("TitleId");
+                        });
+
+                    b.OwnsMany("LifeOS.Domain.Screen.ScreenViewing", "Viewings", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("uuid");
+
+                            b1.Property<string>("AbandonReason")
+                                .HasMaxLength(300)
+                                .HasColumnType("character varying(300)");
+
+                            b1.Property<DateOnly?>("FinishedOn")
+                                .HasColumnType("date");
+
+                            b1.Property<string>("Outcome")
+                                .IsRequired()
+                                .HasMaxLength(10)
+                                .HasColumnType("character varying(10)");
+
+                            b1.Property<int>("Position")
+                                .HasColumnType("integer");
+
+                            b1.Property<int?>("Rating")
+                                .HasColumnType("integer");
+
+                            b1.Property<string>("Review")
+                                .HasMaxLength(4000)
+                                .HasColumnType("character varying(4000)");
+
+                            b1.Property<DateOnly?>("StartedOn")
+                                .HasColumnType("date");
+
+                            b1.Property<Guid>("TitleId")
+                                .HasColumnType("uuid");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("TitleId")
+                                .IsUnique()
+                                .HasDatabaseName("ix_screen_viewings_one_in_progress")
+                                .HasFilter("\"Outcome\" = 'watching'");
+
+                            b1.HasIndex("TitleId", "Position")
+                                .IsUnique();
+
+                            b1.ToTable("viewings", "screen", t =>
+                                {
+                                    t.HasCheckConstraint("ck_screen_viewing_dates", "\"StartedOn\" IS NULL OR \"FinishedOn\" IS NULL OR \"FinishedOn\" >= \"StartedOn\"");
+
+                                    t.HasCheckConstraint("ck_screen_viewing_outcome", "\"Outcome\" IN ('watching', 'watched', 'abandoned')");
+
+                                    t.HasCheckConstraint("ck_screen_viewing_rating", "\"Rating\" IS NULL OR (\"Rating\" >= 0 AND \"Rating\" <= 10)");
+                                });
+
+                            b1.WithOwner()
+                                .HasForeignKey("TitleId");
+
+                            b1.OwnsMany("LifeOS.Domain.Screen.EpisodeTick", "Ticks", b2 =>
+                                {
+                                    b2.Property<Guid>("Id")
+                                        .HasColumnType("uuid");
+
+                                    b2.Property<Guid>("EpisodeId")
+                                        .HasColumnType("uuid");
+
+                                    b2.Property<Guid>("ViewingId")
+                                        .HasColumnType("uuid");
+
+                                    b2.Property<DateOnly?>("WatchedOn")
+                                        .HasColumnType("date");
+
+                                    b2.HasKey("Id");
+
+                                    b2.HasIndex("ViewingId", "EpisodeId")
+                                        .IsUnique();
+
+                                    b2.ToTable("episode_ticks", "screen");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("ViewingId");
+                                });
+
+                            b1.OwnsMany("LifeOS.Domain.Screen.SeasonRating", "SeasonRatings", b2 =>
+                                {
+                                    b2.Property<Guid>("Id")
+                                        .HasColumnType("uuid");
+
+                                    b2.Property<int>("Rating")
+                                        .HasColumnType("integer");
+
+                                    b2.Property<int>("Season")
+                                        .HasColumnType("integer");
+
+                                    b2.Property<Guid>("ViewingId")
+                                        .HasColumnType("uuid");
+
+                                    b2.HasKey("Id");
+
+                                    b2.HasIndex("ViewingId", "Season")
+                                        .IsUnique();
+
+                                    b2.ToTable("season_ratings", "screen", t =>
+                                        {
+                                            t.HasCheckConstraint("ck_screen_season_rating", "\"Rating\" >= 0 AND \"Rating\" <= 10");
+                                        });
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("ViewingId");
+                                });
+
+                            b1.Navigation("SeasonRatings");
+
+                            b1.Navigation("Ticks");
+                        });
+
+                    b.Navigation("Episodes");
+
+                    b.Navigation("Viewings");
                 });
 
             modelBuilder.Entity("LifeOS.Domain.Sports.ChallengeEntry", b =>

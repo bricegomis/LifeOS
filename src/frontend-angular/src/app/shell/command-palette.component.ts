@@ -14,6 +14,7 @@ const SOURCES: { kind: string, label: string, icon: string, path: string, query?
   { kind: 'recipe', label: 'Recette', icon: 'restaurant', path: '/recipes', link: id => `/recipes/${id}` },
   { kind: 'food', label: 'Aliment', icon: 'nutrition', path: '/foods', link: id => `/foods/${id}` },
   { kind: 'book', label: 'Livre', icon: 'menu_book', path: '/reading/books', link: id => `/reading/book/${id}` },
+  { kind: 'screen', label: 'Film ou série', icon: 'movie', path: '/screen/titles', link: id => `/screen/title/${id}` },
   {
     kind: 'supplement', label: 'Complément', icon: 'medication', path: '/health/supplements', query: { includeStopped: false },
     pick: body => (body as { supplements: Named[] }).supplements, link: id => `/health/supplement/${id}`,

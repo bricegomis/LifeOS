@@ -58,7 +58,7 @@ code, identifiers and code comments are English.
 - iPhone web app (accepted 2026-11-29, plan 3 of the UX review): ADR 0024 (no Capacitor: Angular service worker,
   home reads kept on the device and home ticks queued offline, Web Push reminders at times the user sets, phone tab
   « Maintenant »).
-- Films and series (step 9, scoped 2026-11-29, mockup pending): ADR 0025 (a library of films and series with
+- Films and series (step 9, delivered 2026-11-29): ADR 0025 (a library of films and series with
   year, poster, genres; series tracked per episode with one dated tick each and « Vu jusqu'ici »; production status in production /
   ended / cancelled (no real ending); states suggested / to watch / watching / up to date / watched / abandoned /
   not for me; dated viewings with a 0-10 rating and review,
@@ -151,7 +151,7 @@ code, identifiers and code comments are English.
 - Never run migrations against a shared/production database by hand, reset user data, or
   touch the VPS (a merged migration is applied by the API at startup). Once the app holds
   critical data, the user backs up PostgreSQL **and** the `lifeos_receipts`,
-  `lifeos_food_images`, `lifeos_sport_images`, `lifeos_task_images`, `lifeos_book_images`, `lifeos_health_files` and `lifeos_garmin_tokens` volumes, plus the
+  `lifeos_food_images`, `lifeos_sport_images`, `lifeos_task_images`, `lifeos_book_images`, `lifeos_screen_images`, `lifeos_health_files` and `lifeos_garmin_tokens` volumes, plus the
   `HEALTH_FILES_KEY` encryption key kept apart, then refreshes the containers themselves.
 - When behaviour changes, update the directly affected docs (ADR status/extension,
   `docs/PROJECT.md`, `docs/02-core-model.md`, the relevant README). Replace stale

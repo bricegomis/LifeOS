@@ -20,6 +20,8 @@ using LifeOS.Infrastructure.Health;
 using LifeOS.Infrastructure.Tasks;
 using LifeOS.Infrastructure.Reading;
 using LifeOS.Application.Reading.Contracts;
+using LifeOS.Application.Screen.Contracts;
+using LifeOS.Infrastructure.Screen;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -80,6 +82,10 @@ public static class DependencyInjection
         services.AddScoped<IReadingReadData, EfReadingReadData>();
         services.AddScoped<ReadingReadContract>();
 
+        // Films and series module: published read contract (ADR 0025)
+        services.AddScoped<IScreenReadData, EfScreenReadData>();
+        services.AddScoped<ScreenReadContract>();
+
         // Food module files
         services.Configure<FoodImageStorageOptions>(configuration.GetSection("FoodImages"));
         services.AddSingleton<FoodImageStorage>();
@@ -89,6 +95,8 @@ public static class DependencyInjection
         services.AddSingleton<TaskImageStorage>();
         services.Configure<BookImageStorageOptions>(configuration.GetSection("BookImages"));
         services.AddSingleton<BookImageStorage>();
+        services.Configure<ScreenImageStorageOptions>(configuration.GetSection("ScreenImages"));
+        services.AddSingleton<ScreenImageStorage>();
         services.Configure<HealthFileStorageOptions>(configuration.GetSection("HealthFiles"));
         services.AddSingleton<HealthFileStorage>();
         services.Configure<ReceiptPhotoStorageOptions>(configuration.GetSection("Receipts"));

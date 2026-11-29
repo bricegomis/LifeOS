@@ -105,7 +105,8 @@ export const NAVIGATION_BLOCKS: NavigationBlock[] = [
     icon: 'theater_comedy',
     items: [
       { path: '/reading', label: 'Lecture', exact: true },
-      { path: '/reading/series', label: 'Séries', title: 'Séries de livres' },
+      { path: '/reading/series', label: 'Séries de livres', short: 'Séries de livres' },
+      { path: '/screen', label: 'Films et séries', exact: true },
     ],
   },
 ]
@@ -184,9 +185,12 @@ export function isDetailPage(url: string): boolean {
   return entry !== null && entry.item === null
 }
 
-/** Where the top bar's back arrow goes when the app has no history of its own (opened on a detail page). */
+/** Where the top bar's back arrow goes without a history of its own (opened on a detail page): the closest menu page above it. */
 export function fallbackBackPath(url: string): string {
-  return currentEntry(url)?.block.items[0]?.path ?? '/today'
+  const path = pathOf(url)
+  const home = NAVIGATION_BLOCKS.flatMap(block => block.items).filter(item => path.startsWith(item.path + '/'))
+    .sort((a, b) => b.path.length - a.path.length)[0]
+  return home?.path ?? currentEntry(url)?.block.items[0]?.path ?? '/today'
 }
 
 /**
