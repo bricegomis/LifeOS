@@ -26,10 +26,10 @@ function offenders(pattern: RegExp, allowed: string[] = []): string[] {
 
 describe('UI kit (ADR 0016)', () => {
   it('uses Material form fields instead of native selects, inputs and text areas', () => {
-    // A file picker stays a hidden native input opened by a Material button; the library search bar is the
-    // one LifeOS search field (app-list-page).
+    // A file picker stays a hidden native input opened by a Material button; the library search bar
+    // (app-list-page) and the Ctrl K palette (ADR 0023) are the LifeOS search fields.
     const nativeFields = offenders(/<(select|textarea)\b(?![^>]*\bmatInput\b)[^>]*>|<input\b(?![^>]*\bmatInput\b)(?![^>]*type="file")[^>]*>/g,
-      ['app/shared/ui/list-page.component.ts'])
+      ['app/shared/ui/list-page.component.ts', 'app/shell/command-palette.component.ts'])
     assert.deepEqual(nativeFields, [])
   })
 

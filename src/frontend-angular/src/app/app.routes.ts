@@ -40,6 +40,12 @@ export const routes: Routes = [
       { path: 'health', loadChildren: () => import('@/app/health/health.routes').then(module => module.HEALTH_ROUTES) },
       // Budget module: private to its account, reads published contracts (ADR 0020).
       { path: 'budget', loadChildren: () => import('@/app/budget/budget.routes').then(module => module.BUDGET_ROUTES) },
+      // Reading module: books read, to read or set aside (ADR 0022).
+      { path: 'reading', loadChildren: () => import('@/app/reading/reading.routes').then(module => module.READING_ROUTES) },
+      // The computer's side panel (ADR 0023): a todo, a household routine or a supplement next to the list.
+      { path: 'todo/:id', outlet: 'panel', loadComponent: () => import('@/app/tasks/todo-page.component').then(module => module.TodoPageComponent) },
+      { path: 'routine/:id', outlet: 'panel', loadComponent: () => import('@/app/tasks/routine-page.component').then(module => module.RoutinePageComponent) },
+      { path: 'supplement/:id', outlet: 'panel', loadComponent: () => import('@/app/health/supplement-page.component').then(module => module.SupplementPageComponent) },
       { path: 'settings', loadComponent: () => import('@/app/household/settings-page.component').then(module => module.SettingsPageComponent) },
       // Old links keep working.
       { path: 'articles', pathMatch: 'full', redirectTo: 'products' },

@@ -1,4 +1,4 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core'
+import { Component, computed, effect, inject, OnInit, signal, untracked } from '@angular/core'
 import { MatDialog } from '@angular/material/dialog'
 import { MatSnackBar } from '@angular/material/snack-bar'
 import { firstValueFrom } from 'rxjs'
@@ -10,6 +10,7 @@ import type { SupplementDto, SupplementListDto } from './health.models'
 import { SupplementCardComponent } from './supplement-card.component'
 import { SupplementDialogComponent, type SupplementDialogData, type SupplementDialogResult } from './supplement-dialog.component'
 import { euro } from './supplement-rules'
+import { PanelEvents } from '@/app/shared/ui/panel-events'
 
 /** The supplements (ADR 0018) with their monthly cost; the stopped ones on demand. */
 @Component({
@@ -28,7 +29,7 @@ import { euro } from './supplement-rules'
         </div>
         <p class="lo-help">Coût par mois = prix × dose par jour × 30 ÷ contenu du conditionnement ; une cure qui se répète compte pour ses jours de cure.</p>
         @if (shown().length) {
-          <div class="cards">@for (s of shown(); track s.id) { <app-supplement-card [supplement]="s" /> }</div>
+          <div class="lo-list">@for (s of shown(); track s.id) { <app-supplement-card [supplement]="s" /> }</div>
         } @else {
           <p class="lo-empty">{{ l.supplements.length ? 'Aucun résultat.' : 'Aucun complément. Ajoute par exemple « Magnésium ».' }}</p>
         }
@@ -37,11 +38,12 @@ import { euro } from './supplement-rules'
   `,
   styles: [`
     .lo-stat { display: flex; flex-direction: column; }
-    .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 8px; }
-    @media (max-width: 400px) { .cards { grid-template-columns: 1fr; } }
   `],
 })
 export class SupplementsPageComponent implements OnInit {
+  /** Reloads when the computer's side panel closes after changing an item (ADR 0023). */
+  private readonly panelEvents = inject(PanelEvents)
+  private readonly reloadAfterPanel = effect(() => { if (this.panelEvents.changed()) untracked(() => void this.load()) })
   private readonly api = inject(HealthApiService)
   private readonly dialog = inject(MatDialog)
   private readonly snack = inject(MatSnackBar)

@@ -5,6 +5,10 @@ export interface NavigationItem {
   receiptsBadge?: boolean
   /** Active only on this exact path (a module home whose sub-pages have their own entries). */
   exact?: boolean
+  /** Title of the phone's top bar when the label alone is too vague (« Aujourd'hui » of a module). */
+  title?: string
+  /** Shorter label for the phone's page chips (« Sommeil » for « Sommeil et récupération »). */
+  short?: string
 }
 
 export interface NavigationBlock {
@@ -16,8 +20,8 @@ export interface NavigationBlock {
 }
 
 /**
- * Left menu, on the desktop and on the phone (ADR 0015): one block per domain that opens on its
- * pages. The phone has no tab bar any more; the same menu opens from the top bar.
+ * Left menu of the computer (ADR 0016): one block per domain that opens on its pages. The phone uses
+ * the tab bar, the « Plus » sheet and the page chips built from the same blocks (ADR 0023).
  */
 export const NAVIGATION_BLOCKS: NavigationBlock[] = [
   {
@@ -33,7 +37,7 @@ export const NAVIGATION_BLOCKS: NavigationBlock[] = [
     items: [
       { path: '/recipes', label: 'Recettes' },
       { path: '/foods', label: 'Aliments' },
-      { path: '/products', label: 'Produits et prix' },
+      { path: '/products', label: 'Produits et prix', short: 'Produits' },
       { path: '/stores', label: 'Magasins' },
       { path: '/tickets', label: 'Tickets', receiptsBadge: true },
     ],
@@ -43,7 +47,7 @@ export const NAVIGATION_BLOCKS: NavigationBlock[] = [
     title: 'Sport',
     icon: 'fitness_center',
     items: [
-      { path: '/sports', label: 'Aujourd’hui', exact: true },
+      { path: '/sports', label: 'Aujourd’hui', exact: true, title: 'Sport' },
       { path: '/sports/sessions', label: 'Séances' },
       { path: '/sports/progress', label: 'Progression' },
       { path: '/sports/vo2max', label: 'VO2max' },
@@ -60,8 +64,8 @@ export const NAVIGATION_BLOCKS: NavigationBlock[] = [
     title: 'Tâches',
     icon: 'task_alt',
     items: [
-      { path: '/tasks', label: 'Aujourd’hui', exact: true },
-      { path: '/tasks/all', label: 'Toutes les tâches' },
+      { path: '/tasks', label: 'Aujourd’hui', exact: true, title: 'Tâches' },
+      { path: '/tasks/all', label: 'Toutes les tâches', short: 'Toutes' },
       { path: '/tasks/routines', label: 'Routines' },
       { path: '/tasks/projects', label: 'Projets' },
     ],
@@ -71,8 +75,8 @@ export const NAVIGATION_BLOCKS: NavigationBlock[] = [
     title: 'Santé',
     icon: 'favorite',
     items: [
-      { path: '/health', label: 'Aujourd’hui', exact: true },
-      { path: '/health/sleep', label: 'Sommeil et récupération' },
+      { path: '/health', label: 'Aujourd’hui', exact: true, title: 'Santé' },
+      { path: '/health/sleep', label: 'Sommeil et récupération', short: 'Sommeil' },
       { path: '/health/supplements', label: 'Compléments' },
       { path: '/health/symptoms', label: 'Symptômes' },
       { path: '/health/markers', label: 'Marqueurs' },
@@ -87,18 +91,66 @@ export const NAVIGATION_BLOCKS: NavigationBlock[] = [
     title: 'Budget',
     icon: 'account_balance_wallet',
     items: [
-      { path: '/budget', label: 'Mois', exact: true },
+      { path: '/budget', label: 'Mois', exact: true, title: 'Budget' },
       { path: '/budget/operations', label: 'Opérations' },
-      { path: '/budget/lines', label: 'Lignes prévues' },
+      { path: '/budget/lines', label: 'Lignes prévues', short: 'Lignes' },
       { path: '/budget/rules', label: 'Règles' },
       { path: '/budget/trend', label: 'Évolution' },
     ],
   },
+  {
+    id: 'leisure',
+    title: 'Loisirs',
+    icon: 'theater_comedy',
+    items: [
+      { path: '/reading', label: 'Lecture', exact: true },
+      { path: '/reading/series', label: 'Séries', title: 'Séries de livres' },
+    ],
+  },
 ]
+
+/** A tab of the phone's bottom bar (ADR 0023); « Plus » opens a sheet instead of a page. */
+export interface PhoneTab { id: string, label: string, icon: string, path: string | null, blocks: string[] }
+
+export const PHONE_TABS: PhoneTab[] = [
+  { id: 'today', label: 'Aujourd’hui', icon: 'home', path: '/today', blocks: ['home'] },
+  { id: 'tasks', label: 'Tâches', icon: 'task_alt', path: '/tasks', blocks: ['tasks'] },
+  { id: 'sport', label: 'Sport', icon: 'fitness_center', path: '/sports', blocks: ['sport'] },
+  { id: 'food', label: 'Alimentation', icon: 'restaurant', path: '/recipes', blocks: ['food'] },
+  { id: 'more', label: 'Plus', icon: 'more_horiz', path: null, blocks: ['health', 'budget', 'leisure', 'settings'] },
+]
+
+/** Tab of a URL: the one holding its domain; Paramètres and the domains of « Plus » light up « Plus ». */
+export function phoneTabOf(url: string): string {
+  const block = pathOf(url).startsWith('/settings') ? 'settings' : currentEntry(url)?.block.id
+  return PHONE_TABS.find(tab => block && tab.blocks.includes(block))?.id ?? 'today'
+}
+
+/** Pages shown first as chips on the phone; the others go behind « Plus… ». */
+const CHIP_FIRST: Record<string, string[]> = {
+  sport: ['/sports', '/sports/sessions', '/sports/routines', '/sports/challenges', '/sports/progress'],
+  health: ['/health', '/health/supplements', '/health/symptoms', '/health/analyses', '/health/sleep'],
+}
+export const VISIBLE_CHIPS = 5
+
+/**
+ * Page chips of a domain on the phone (ADR 0023): five chips, then « Plus… » for the rest. The page
+ * shown is always among the chips; a domain of six pages or fewer shows them all.
+ */
+export function phoneChips(url: string): { visible: NavigationItem[], more: NavigationItem[] } | null {
+  const entry = currentEntry(url)
+  if (!entry || !entry.item || entry.block.items.length < 2) return null
+  const items = entry.block.items
+  if (items.length <= VISIBLE_CHIPS + 1) return { visible: items, more: [] }
+  const first = CHIP_FIRST[entry.block.id] ?? items.slice(0, VISIBLE_CHIPS).map(item => item.path)
+  const visible = first.map(path => items.find(item => item.path === path)!).filter(Boolean)
+  if (!visible.includes(entry.item)) visible[visible.length - 1] = entry.item
+  return { visible, more: items.filter(item => !visible.includes(item)) }
+}
 
 /** The menu entry of a URL: the longest matching path, so `/sports/routine/42` belongs to Sport. */
 export function currentEntry(url: string): { block: NavigationBlock, item: NavigationItem | null } | null {
-  const path = url.split(/[?#]/)[0] ?? ''
+  const path = pathOf(url)
   let best: { block: NavigationBlock, item: NavigationItem, length: number } | null = null
   for (const block of NAVIGATION_BLOCKS) {
     for (const item of block.items) {
@@ -112,12 +164,55 @@ export function currentEntry(url: string): { block: NavigationBlock, item: Navig
   return { block: best.block, item }
 }
 
-/** Title of the phone's top bar: "Sport · Routines", the domain alone on a sub-page, or Paramètres. */
+/**
+ * Title of the phone's top bar: the page alone (« Routines », « Sport » for the module home), the
+ * domain on a detail page, or Paramètres. The domain is already given by the menu.
+ */
 export function pageTitle(url: string): string {
-  if ((url.split(/[?#]/)[0] ?? '').startsWith('/settings')) return 'Paramètres'
+  if (pathOf(url).startsWith('/settings')) return 'Paramètres'
   const entry = currentEntry(url)
   if (!entry) return 'LifeOS'
-  return entry.item ? `${entry.block.title} · ${entry.item.label}` : entry.block.title
+  return entry.item ? entry.item.title ?? entry.item.label : entry.block.title
+}
+
+/** A page below a menu entry (a todo, a routine, a book): the phone's top bar offers a way back. */
+export function isDetailPage(url: string): boolean {
+  const entry = currentEntry(url)
+  return entry !== null && entry.item === null
+}
+
+/** Where the top bar's back arrow goes when the app has no history of its own (opened on a detail page). */
+export function fallbackBackPath(url: string): string {
+  return currentEntry(url)?.block.items[0]?.path ?? '/today'
+}
+
+/**
+ * Menu groups open after a navigation: only the domain of the new page, so the menu never grows
+ * with every domain visited. A group unfolded by hand stays open until the next page change.
+ */
+export function openBlocksAfterNavigation(url: string): Set<string> {
+  const block = currentEntry(url)?.block.id
+  return new Set(block ? [block] : [])
+}
+
+/** The page's path: without query, fragment, nor the side panel's outlet (`/tasks(panel:todo/7)`). */
+function pathOf(url: string): string {
+  return url.split(/[?#(]/)[0] ?? ''
+}
+
+/** Items opened in the computer's side panel (ADR 0023), with their full page. */
+const PANEL_PAGES: Record<string, string> = { todo: '/tasks/todo/', routine: '/tasks/routine/', supplement: '/health/supplement/' }
+
+/** The side panel's content in a URL (`todo/7`), or null. */
+export function panelOf(url: string): string | null {
+  const match = /\(panel:([^)]+)\)/.exec(url)
+  return match?.[1] ?? null
+}
+
+/** Full page of what the side panel shows: `todo/7` → `/tasks/todo/7`. */
+export function panelFullPage(panel: string): string {
+  const [kind = '', id = ''] = panel.split('/')
+  return PANEL_PAGES[kind] ? PANEL_PAGES[kind] + id : '/today'
 }
 
 const MENU_KEY = 'lifeos.menu-open'

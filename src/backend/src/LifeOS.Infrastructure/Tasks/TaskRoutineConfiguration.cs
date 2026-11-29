@@ -13,6 +13,7 @@ internal sealed class TaskRoutineConfiguration : IEntityTypeConfiguration<TaskRo
         {
             t.HasCheckConstraint("ck_task_routine_priority", "\"Priority\" IN ('high', 'normal', 'low')");
             t.HasCheckConstraint("ck_task_routine_state", "\"State\" IN ('active', 'paused', 'stopped')");
+            t.HasCheckConstraint("ck_task_routine_moment", "\"Moment\" IS NULL OR \"Moment\" IN ('matin', 'midi', 'soir')");
             t.HasCheckConstraint("ck_task_routine_duration", $"\"DurationMinutes\" IS NULL OR (\"DurationMinutes\" >= 1 AND \"DurationMinutes\" <= {Todo.MaxDurationMinutes})");
             t.HasCheckConstraint("ck_task_routine_image", "(\"ImagePath\" IS NULL) = (\"ImageContentType\" IS NULL)");
             t.HasCheckConstraint("ck_task_routine_kind", "\"RecurrenceKind\" IN ('fixed', 'delay')");
@@ -29,6 +30,7 @@ internal sealed class TaskRoutineConfiguration : IEntityTypeConfiguration<TaskRo
         builder.Property(r => r.Notes).HasMaxLength(Todo.MaxNotesLength);
         builder.Property(r => r.Priority).HasMaxLength(10).IsRequired();
         builder.Property(r => r.State).HasMaxLength(10).IsRequired();
+        builder.Property(r => r.Moment).HasMaxLength(10);
         builder.Property(r => r.Tags).HasColumnName("tags").IsRequired();
         builder.Property(r => r.ImagePath).HasMaxLength(500);
         builder.Property(r => r.ImageContentType).HasMaxLength(100);

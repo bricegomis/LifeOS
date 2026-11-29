@@ -1,11 +1,12 @@
 import { BreakpointObserver } from '@angular/cdk/layout'
 import { NgTemplateOutlet } from '@angular/common'
-import { Component, computed, inject, OnInit, signal } from '@angular/core'
+import { Component, computed, effect, inject, OnInit, signal, untracked } from '@angular/core'
 import { toSignal } from '@angular/core/rxjs-interop'
 import { MatButtonModule } from '@angular/material/button'
 import { MatDialog } from '@angular/material/dialog'
 import { MatIconModule } from '@angular/material/icon'
 import { MatSnackBar } from '@angular/material/snack-bar'
+import { ActivatedRoute, Router } from '@angular/router'
 import { firstValueFrom, map } from 'rxjs'
 import { apiErrorMessage } from '@/app/core/api/lifeos-api.service'
 import { HANDSET_QUERY } from '@/app/shared/ui/breakpoints'
@@ -17,6 +18,8 @@ import type { TaskRoutineDto, TaskTodayDto, TodoDto } from './tasks.models'
 import { TodoActionsService } from './todo-actions.service'
 import { TodoCardComponent } from './todo-card.component'
 import { TodoDialogComponent, type TodoDialogData, type TodoDialogResult } from './todo-dialog.component'
+import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
+import { PanelEvents } from '@/app/shared/ui/panel-events'
 
 /**
  * Home of the Tasks module (ADR 0017): late, today, then the next seven days, todos and routines
@@ -25,7 +28,7 @@ import { TodoDialogComponent, type TodoDialogData, type TodoDialogResult } from 
 @Component({
   selector: 'app-tasks-today-page',
   standalone: true,
-  imports: [MatButtonModule, MatIconModule, NgTemplateOutlet, RoutineCardComponent, TodoCardComponent],
+  imports: [SkeletonComponent, MatButtonModule, MatIconModule, NgTemplateOutlet, RoutineCardComponent, TodoCardComponent],
   template: `
     <div class="lo-page">
       <header class="lo-page-head" [class.is-phone]="handset()">
@@ -47,13 +50,14 @@ import { TodoDialogComponent, type TodoDialogData, type TodoDialogResult } from 
         </div>
       }
       @if (error()) { <p class="lo-empty" role="alert">{{ error() }}</p> }
+      @else if (!page()) { <app-skeleton [rows]="5" /> }
       @if (page(); as p) {
         @for (section of view().sections; track section.id) {
           <section class="lo-section" [attr.aria-labelledby]="'s-' + section.id">
             <div class="lo-section-head"><h2 [id]="'s-' + section.id" [class.is-late]="section.late">{{ section.title }}</h2>
               @if (section.items.length) { <span class="lo-muted">{{ section.items.length }}</span> }</div>
             @if (section.items.length) {
-              <div class="cards">
+              <div class="lo-list">
                 @for (item of section.items; track item.key) {
                   <ng-container *ngTemplateOutlet="cardOf; context: { $implicit: item, today: p.today }" />
                 }
@@ -70,7 +74,7 @@ import { TodoDialogComponent, type TodoDialogData, type TodoDialogResult } from 
               <span class="lo-muted">{{ view().undated.length }}</span>
             </button>
             @if (showUndated()) {
-              <div class="cards">
+              <div class="lo-list">
                 @for (item of view().undated; track item.key) {
                   <ng-container *ngTemplateOutlet="cardOf; context: { $implicit: item, today: p.today }" />
                 }
@@ -93,20 +97,23 @@ import { TodoDialogComponent, type TodoDialogData, type TodoDialogResult } from 
     </div>
   `,
   styles: [`
-    .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 8px; }
     h2.is-late { color: var(--mat-sys-error); }
     .fold { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0; border: 0; background: transparent;
       color: var(--mat-sys-on-surface); font: var(--mat-sys-title-medium); font-weight: 600; cursor: pointer; }
     .fold mat-icon { transition: transform 150ms; }
     .fold mat-icon.is-open { transform: rotate(90deg); }
-    @media (max-width: 400px) { .cards { grid-template-columns: 1fr; } }
   `],
 })
 export class TasksTodayPageComponent implements OnInit {
+  /** Reloads when the computer's side panel closes after changing an item (ADR 0023). */
+  private readonly panelEvents = inject(PanelEvents)
+  private readonly reloadAfterPanel = effect(() => { if (this.panelEvents.changed()) untracked(() => void this.load()) })
   private readonly api = inject(TasksApiService)
   private readonly actions = inject(TodoActionsService)
   private readonly dialog = inject(MatDialog)
   private readonly snack = inject(MatSnackBar)
+  private readonly route = inject(ActivatedRoute)
+  private readonly router = inject(Router)
   readonly handset = toSignal(inject(BreakpointObserver).observe(HANDSET_QUERY).pipe(map(state => state.matches)),
     { initialValue: globalThis.matchMedia?.(HANDSET_QUERY).matches ?? false })
   readonly page = signal<TaskTodayDto | null>(null)
@@ -125,7 +132,15 @@ export class TasksTodayPageComponent implements OnInit {
     return `${longDay(p.today)} · ${late} en retard · ${now} pour aujourd’hui`
   })
 
-  async ngOnInit(): Promise<void> { await this.load() }
+  async ngOnInit(): Promise<void> {
+    await this.load()
+    // « Détails… » of the home's quick capture (ADR 0023): the new todo window, with the title and day typed there.
+    const params = this.route.snapshot.queryParamMap
+    if (params.has('new')) {
+      void this.router.navigate([], { queryParams: {}, replaceUrl: true })
+      await this.add(params.get('new') ?? '', params.get('due'))
+    }
+  }
 
   async toggle(todo: TodoDto): Promise<void> {
     this.pending.set(todo.id)
@@ -141,8 +156,8 @@ export class TasksTodayPageComponent implements OnInit {
     await this.load()
   }
 
-  async add(): Promise<void> {
-    const data: TodoDialogData = { todo: null, dueOn: this.page()?.today, tags: await this.knownTags() }
+  async add(title = '', dueOn: string | null = null): Promise<void> {
+    const data: TodoDialogData = { todo: null, dueOn: dueOn === null ? this.page()?.today : dueOn || undefined, tags: await this.knownTags(), title }
     const result = await firstValueFrom(openEditor<TodoDialogComponent, TodoDialogData, TodoDialogResult>(this.dialog, TodoDialogComponent, data).afterClosed())
     if (!result) return
     this.snack.open(result.message, undefined, { duration: 4000 })

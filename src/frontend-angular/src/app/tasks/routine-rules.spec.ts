@@ -10,7 +10,7 @@ function routine(more: Partial<TaskRoutineDto> = {}): TaskRoutineDto {
   return {
     id: 'r', memberProfileId: 'p', title: 'Poubelles', notes: null, durationMinutes: 5, priority: 'normal', tags: [],
     recurrence: fixed({ days: [1, 4] }), startOn: today, state: 'active', nextDueOn: '2026-11-23', isLate: false, streak: 0, record: 0,
-    lastDoneOn: null, doneToday: false, hasImage: false, updatedAt: '', ...more,
+    lastDoneOn: null, doneToday: false, hasImage: false, updatedAt: '', moment: null, ...more,
   }
 }
 
@@ -37,9 +37,10 @@ describe('routine form', () => {
     assert.equal(routineRequest(draft), 'Le titre est obligatoire.')
     assert.deepEqual(routineRequest({ ...draft, title: ' Poubelles ', days: [4, 1] }), {
       title: 'Poubelles', notes: null, durationMinutes: null, priority: 'normal', tags: [], startOn: today,
-      recurrence: { kind: 'fixed', unit: 'week', every: 1, days: [1, 4], monthDay: null, delayDays: null },
+      recurrence: { kind: 'fixed', unit: 'week', every: 1, days: [1, 4], monthDay: null, delayDays: null }, moment: null,
     })
-    assert.equal(routineRequest({ ...draft, title: 'A', days: [] }), 'Choisissez au moins un jour de la semaine.')
+    assert.equal((routineRequest({ ...draft, title: 'A', moment: 'matin' }) as { moment: string }).moment, 'matin')
+    assert.equal(routineRequest({ ...draft, title: 'A', days: [] }), 'Choisis au moins un jour de la semaine.')
     assert.equal(routineRequest({ ...draft, title: 'A', unit: 'month', monthDay: 32 }), 'Jour du mois : de 1 à 31.')
     assert.deepEqual((routineRequest({ ...draft, title: 'A', kind: 'delay', delayDays: '10' }) as { recurrence: unknown }).recurrence,
       { kind: 'delay', unit: null, every: null, days: null, monthDay: null, delayDays: 10 })

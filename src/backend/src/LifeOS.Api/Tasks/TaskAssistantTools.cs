@@ -12,6 +12,7 @@ namespace LifeOS.Api.Tasks;
 [McpServerToolType]
 public sealed class TaskAssistantTools
 {
+    public const string MomentHelp = "Moment de la journée : matin, midi ou soir ; vide = dans la journée (accueil rangé par moment).";
     public const string PriorityHelp = "Priorité : high, normal (par défaut) ou low.";
     public const string TagsHelp = "Étiquettes libres du foyer (maison, administratif, voiture…), 20 au plus ; réutilisez l'orthographe " +
         "de get_task_tags.";
@@ -195,11 +196,12 @@ public sealed class TaskAssistantTools
         string title, RecurrenceRequest recurrence,
         [Description("Première échéance possible (aaaa-mm-jj) ; aujourd'hui par défaut. Les dates fixes sont comptées depuis ce jour.")] DateOnly? startOn = null,
         int? durationMinutes = null, [Description(PriorityHelp)] string? priority = null, [Description(TagsHelp)] List<string>? tags = null,
-        string? notes = null, [Description(ImageHelp)] string? imageUrl = null, CancellationToken ct = default)
+        string? notes = null, [Description(ImageHelp)] string? imageUrl = null, [Description(MomentHelp)] string? moment = null,
+        CancellationToken ct = default)
     {
         var household = await AssistantRequest.HouseholdAsync(accessor);
         var routine = await routines.CreateAsync(household.HouseholdId,
-            AssistantRequest.Validated(new TaskRoutineRequest(null, title, notes, durationMinutes, priority, tags, recurrence, startOn)), ct);
+            AssistantRequest.Validated(new TaskRoutineRequest(null, title, notes, durationMinutes, priority, tags, recurrence, startOn, moment)), ct);
         if (string.IsNullOrWhiteSpace(imageUrl)) return routine;
         return (await routines.ReplaceImageFromUrlAsync(household.HouseholdId, routine.Routine.Id, imageUrl, ct)).OrNotFound("Routine");
     }
@@ -211,10 +213,10 @@ public sealed class TaskAssistantTools
         Guid routineId, string title, RecurrenceRequest recurrence,
         [Description("Première échéance possible ; inchangée quand vide.")] DateOnly? startOn = null,
         int? durationMinutes = null, string? priority = null, [Description(TagsHelp)] List<string>? tags = null, string? notes = null,
-        CancellationToken ct = default)
+        [Description(MomentHelp)] string? moment = null, CancellationToken ct = default)
     {
         var household = await AssistantRequest.HouseholdAsync(accessor);
-        var request = AssistantRequest.Validated(new TaskRoutineRequest(null, title, notes, durationMinutes, priority, tags, recurrence, startOn));
+        var request = AssistantRequest.Validated(new TaskRoutineRequest(null, title, notes, durationMinutes, priority, tags, recurrence, startOn, moment));
         return (await routines.UpdateAsync(household.HouseholdId, routineId, request, ct)).OrNotFound("Routine");
     }
 

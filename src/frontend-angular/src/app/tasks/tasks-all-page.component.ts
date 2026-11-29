@@ -13,6 +13,7 @@ import type { RoutineStateFilter, TaskRoutineDto, TodoDto, TodoStateFilter } fro
 import { TodoActionsService } from './todo-actions.service'
 import { TodoCardComponent } from './todo-card.component'
 import { TodoDialogComponent, type TodoDialogData, type TodoDialogResult } from './todo-dialog.component'
+import { PanelEvents } from '@/app/shared/ui/panel-events'
 
 const STATES: { value: TodoStateFilter, label: string }[] = [
   { value: 'open', label: 'Ouvertes' },
@@ -68,7 +69,7 @@ const ROUTINE_STATE: Record<TodoStateFilter, RoutineStateFilter | null> = { open
       @if (loaded()) {
         <p class="lo-muted" role="status">{{ items().length }} résultat{{ items().length > 1 ? 's' : '' }}</p>
         @if (items().length) {
-          <div class="cards">
+          <div class="lo-list">
             @for (item of items(); track item.key) {
               @if (item.kind === 'todo') {
                 <app-todo-card [todo]="item.todo" [today]="today()" [showDue]="true" [busy]="pending() === item.todo.id" (tick)="toggle($event)" />
@@ -85,11 +86,12 @@ const ROUTINE_STATE: Record<TodoStateFilter, RoutineStateFilter | null> = { open
     </app-list-page>
   `,
   styles: [`
-    .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 8px; }
-    @media (max-width: 400px) { .cards { grid-template-columns: 1fr; } }
   `],
 })
 export class TasksAllPageComponent {
+  /** Reloads when the computer's side panel closes after changing an item (ADR 0023). */
+  private readonly panelEvents = inject(PanelEvents)
+  private readonly reloadAfterPanel = effect(() => { if (this.panelEvents.changed()) untracked(() => void this.load()) })
   private readonly api = inject(TasksApiService)
   private readonly actions = inject(TodoActionsService)
   private readonly dialog = inject(MatDialog)

@@ -1,4 +1,4 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core'
+import { Component, computed, effect, inject, OnInit, signal, untracked } from '@angular/core'
 import { MatDialog } from '@angular/material/dialog'
 import { MatSnackBar } from '@angular/material/snack-bar'
 import { MatButtonModule } from '@angular/material/button'
@@ -17,18 +17,21 @@ import { SupplementActionsService } from './supplement-actions.service'
 import { SupplementCardComponent } from './supplement-card.component'
 import { todayGroups } from './supplement-rules'
 import { appointmentWhen, inDays } from './document-rules'
+import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
+import { PanelEvents } from '@/app/shared/ui/panel-events'
 
 /** Home of the Health module (ADR 0018): today's supplements by moment, one tick each, and the daily check-in. */
 @Component({
   selector: 'app-health-today-page',
   standalone: true,
-  imports: [MarkerCardComponent, MatButtonModule, MatIconModule, RouterLink, SupplementCardComponent],
+  imports: [SkeletonComponent, MarkerCardComponent, MatButtonModule, MatIconModule, RouterLink, SupplementCardComponent],
   template: `
     <div class="lo-page">
       <header class="lo-page-head">
         <div class="lo-page-title"><h1 class="lo-bar-title">Aujourd’hui</h1><p class="lo-intro">Ta santé, visible par toi seul.</p></div>
       </header>
       @if (error()) { <p class="lo-empty" role="alert">{{ error() }}</p> }
+      @else if (!list()) { <app-skeleton [rows]="3" /> }
       @if (list(); as l) {
         <section class="lo-section" aria-labelledby="supps">
           <div class="lo-section-head"><h2 id="supps">Compléments du jour</h2>
@@ -36,7 +39,7 @@ import { appointmentWhen, inDays } from './document-rules'
             <a mat-button routerLink="/health/supplements"><mat-icon svgIcon="tune" />Gérer</a></div>
           @for (group of groups(); track group.moment) {
             <h3 class="moment">{{ group.label }}</h3>
-            <div class="cards">
+            <div class="lo-list">
               @for (s of group.items; track s.id) {
                 <app-supplement-card [supplement]="s" [tick]="true" [busy]="pending() === s.id" (taken)="toggle($event)" />
               }
@@ -87,6 +90,9 @@ import { appointmentWhen, inDays } from './document-rules'
   `],
 })
 export class HealthTodayPageComponent implements OnInit {
+  /** Reloads when the computer's side panel closes after changing an item (ADR 0023). */
+  private readonly panelEvents = inject(PanelEvents)
+  private readonly reloadAfterPanel = effect(() => { if (this.panelEvents.changed()) untracked(() => void this.load()) })
   private readonly api = inject(HealthApiService)
   private readonly actions = inject(SupplementActionsService)
   private readonly dialog = inject(MatDialog)

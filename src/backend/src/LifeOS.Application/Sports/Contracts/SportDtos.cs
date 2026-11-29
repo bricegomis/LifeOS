@@ -93,8 +93,9 @@ public sealed record RoutineLineDto(Guid ExerciseId, string ExerciseName, string
     bool HasImage, int Sets, int Target, decimal? LoadKg, bool PerSide);
 
 /// <param name="Days">Days of the week, 1 (Monday) to 7 (Sunday).</param>
+/// <param name="Moment">matin, midi or soir; null for « dans la journée ».</param>
 public sealed record RoutineDto(Guid Id, Guid MemberProfileId, string Name, IReadOnlyList<int> Days, int JokersPerWeek,
-    IReadOnlyList<RoutineLineDto> Lines, DateOnly StartedOn)
+    IReadOnlyList<RoutineLineDto> Lines, DateOnly StartedOn, string? Moment)
 {
     public static RoutineDto From(Routine r, DateOnly today, IReadOnlyDictionary<Guid, Exercise> exercises)
     {
@@ -106,7 +107,7 @@ public sealed record RoutineDto(Guid Id, Guid MemberProfileId, string Name, IRea
                 var e = exercises[line.ExerciseId];
                 return new RoutineLineDto(e.Id, e.Name, e.Instructions, e.Measure, e.HasImage, line.Sets, line.Target, line.LoadKg, e.PerSide);
             }).ToList(),
-            r.StartedOn);
+            r.StartedOn, r.Moment);
     }
 }
 

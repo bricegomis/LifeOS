@@ -34,11 +34,13 @@ internal sealed class RoutineConfiguration : IEntityTypeConfiguration<Routine>
 {
     public void Configure(EntityTypeBuilder<Routine> builder)
     {
-        builder.ToTable("routines", SportsSchema.Name);
+        builder.ToTable("routines", SportsSchema.Name, t =>
+            t.HasCheckConstraint("ck_routine_moment", "\"Moment\" IS NULL OR \"Moment\" IN ('matin', 'midi', 'soir')"));
         builder.HasKey(r => r.Id);
         builder.Property(r => r.Id).ValueGeneratedNever();
         builder.HasAlternateKey(r => new { r.Id, r.HouseholdId });
         builder.Property(r => r.Name).HasMaxLength(100).IsRequired();
+        builder.Property(r => r.Moment).HasMaxLength(10);
         builder.HasOne<Household>().WithMany().HasForeignKey(r => r.HouseholdId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne<MemberProfile>().WithMany().HasForeignKey(r => new { r.MemberProfileId, r.HouseholdId })
             .HasPrincipalKey(p => new { p.Id, p.HouseholdId }).OnDelete(DeleteBehavior.Restrict);

@@ -3,7 +3,7 @@ import { describe, it } from 'node:test'
 import {
   clockTime, completionText, daysLabel, doneText, emptyLogDraft, exerciseLogRequest, logValueLabel, draftFromRoutine, emptyRoutineDraft, exerciseCharts, exerciseRequest, exerciseSummary, moveLine,
   newLine, nextDayLabel, openPass, optionalLoad, passesLine, routineAction, routineCelebration, routineChip, routineDayLevel, routinePercent,
-  routineRequest, routineSummary, setButton, setsDone, targetText,
+  routineRequest, routineRowLine, routineSummary, setButton, setsDone, targetText,
 } from './routine-format.ts'
 import type { ExerciseCompletionDto, ExerciseDto, RoutineDto, RoutineLineDto, RoutineReportDto, RoutineSessionDto } from './sports.models.ts'
 
@@ -21,7 +21,7 @@ function pass(finished: boolean, startedAt: string, completions: ExerciseComplet
 }
 const routine: RoutineDto = {
   id: 'r', name: 'Tendons', days: [2, 4, 6], jokersPerWeek: 1, lines: [line(wallSit, 2, 45, 10), line(bridge, 1, 12, null)],
-  startedOn: '2026-11-01',
+  startedOn: '2026-11-01', moment: null,
 }
 function report(patch: Partial<RoutineReportDto>): RoutineReportDto {
   return {
@@ -67,6 +67,9 @@ describe('routine formatting', () => {
     assert.equal(clockTime('2026-11-17T08:12:00Z'), '9 h 12')
     assert.equal(passesLine(report({ todaySessions: [morning, pass(true, '2026-11-17T13:40:00Z'), open] })), '2 passages : 9 h 12, 14 h 40')
     assert.equal(passesLine(report({})), 'Aucun passage terminé aujourd’hui')
+    assert.equal(routineRowLine(report({})), '2 exercices · série 4 j')
+    assert.equal(routineRowLine(report({ todaySessions: [open] })), 'En cours · 1 / 2 exercices · série 4 j')
+    assert.equal(routineRowLine(done), '1 passage : 9 h 12 · série 5 j')
     assert.equal(routineCelebration(report({}), done), 'Tendons : routine faite. Série de 5 jours.')
     assert.equal(routineCelebration(done, report({ completedToday: true, passesToday: 2 })), 'Tendons : passage terminé, 2 aujourd’hui.')
     assert.equal(routineCelebration(done, done), '')
@@ -111,11 +114,12 @@ describe('routine formatting', () => {
     assert.deepEqual(draft.days, [false, true, false, true, false, true, false])
     assert.deepEqual(routineRequest(draft, [wallSit, bridge]), {
       name: 'Tendons', days: [2, 4, 6], jokersPerWeek: 1,
-      lines: [{ exerciseId: 'e1', sets: 2, target: 45, loadKg: 10 }, { exerciseId: 'e2', sets: 1, target: 12, loadKg: 0 }],
+      lines: [{ exerciseId: 'e1', sets: 2, target: 45, loadKg: 10 }, { exerciseId: 'e2', sets: 1, target: 12, loadKg: 0 }], moment: null,
     })
-    assert.equal(routineRequest(emptyRoutineDraft(), []), 'Donnez un nom à la routine.')
-    assert.equal(routineRequest({ ...draft, days: Array<boolean>(7).fill(false) }, [wallSit, bridge]), 'Choisissez au moins un jour.')
-    assert.equal(routineRequest({ ...draft, lines: [] }, [wallSit, bridge]), 'Ajoutez au moins un exercice.')
+    assert.equal((routineRequest({ ...draft, moment: 'soir' }, [wallSit, bridge]) as { moment: string }).moment, 'soir')
+    assert.equal(routineRequest(emptyRoutineDraft(), []), 'Donne un nom à la routine.')
+    assert.equal(routineRequest({ ...draft, days: Array<boolean>(7).fill(false) }, [wallSit, bridge]), 'Choisis au moins un jour.')
+    assert.equal(routineRequest({ ...draft, lines: [] }, [wallSit, bridge]), 'Ajoute au moins un exercice.')
     assert.equal(routineRequest({ ...draft, lines: [{ exerciseId: 'e1', sets: 2, target: 45, loadKg: 10.2 }] }, [wallSit]), 'Chaise contre le mur : charge de 0 à 500 kg, par pas de 0,5.')
     assert.equal(routineRequest({ ...draft, lines: [{ exerciseId: 'e2', sets: 0, target: 12, loadKg: null }] }, [bridge]), 'Pont fessier : 1 à 20 séries.')
   })
@@ -136,7 +140,7 @@ describe('routine formatting', () => {
     assert.deepEqual(exerciseRequest({ name: ' Gainage ', instructions: ' ', measure: 'hold', defaultLoadKg: 0, perSide: true }),
       { name: 'Gainage', instructions: null, measure: 'hold', defaultLoadKg: null, perSide: true })
     assert.equal(exerciseRequest({ name: 'Gainage', instructions: null, measure: 'hold', defaultLoadKg: 501, perSide: false }),
-      'Charge : 0 à 500 kg, par pas de 0,5 ; laissez vide au poids du corps.')
+      'Charge : 0 à 500 kg, par pas de 0,5 ; laisse vide au poids du corps.')
   })
 
   it('notes an exercise done alone, the load starting at its usual load and empty meaning bodyweight', () => {
@@ -145,9 +149,9 @@ describe('routine formatting', () => {
     assert.equal(exerciseLogRequest(draft, '2026-11-27'), 'Valeur par série : 1 à 10 000.')
     assert.deepEqual(exerciseLogRequest({ ...draft, setsDone: '2', value: '40' }, '2026-11-27'), { date: '2026-11-27', setsDone: 2, value: 40, loadKg: 10 })
     assert.deepEqual(exerciseLogRequest({ ...draft, value: 40, loadKg: null }, '2026-11-27'), { date: '2026-11-27', setsDone: 1, value: 40, loadKg: 0 })
-    assert.equal(exerciseLogRequest({ ...draft, value: 40, date: '2026-11-28' }, '2026-11-27'), 'Choisissez un jour, au plus tard aujourd’hui.')
+    assert.equal(exerciseLogRequest({ ...draft, value: 40, date: '2026-11-28' }, '2026-11-27'), 'Choisis un jour, au plus tard aujourd’hui.')
     assert.equal(exerciseLogRequest({ ...draft, value: 40, setsDone: 21 }, '2026-11-27'), 'Séries : 1 à 20.')
-    assert.equal(exerciseLogRequest({ ...draft, value: 40, loadKg: 12.3 }, '2026-11-27'), 'Charge : 0 à 500 kg, par pas de 0,5 ; laissez vide au poids du corps.')
+    assert.equal(exerciseLogRequest({ ...draft, value: 40, loadKg: 12.3 }, '2026-11-27'), 'Charge : 0 à 500 kg, par pas de 0,5 ; laisse vide au poids du corps.')
     assert.equal(logValueLabel(wallSit), 'Secondes par série')
     assert.equal(logValueLabel({ ...bridge, perSide: true }), 'Répétitions par série (par côté)')
     assert.equal(completionText('hold', tick('e1', 2, { value: 40, loadKg: 10 })), '2 séries × 40 s à 10 kg')

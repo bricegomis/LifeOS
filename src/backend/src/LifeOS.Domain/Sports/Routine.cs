@@ -20,6 +20,8 @@ public sealed class Routine : Entity
     public const int MaxLines = 30;
     /// <summary>Every day: bit 0 is Monday, bit 6 is Sunday.</summary>
     public const int EveryDay = 127;
+    /// <summary>Moments of the day a routine is usually done (ADR 0023); none means « dans la journée ».</summary>
+    public static readonly IReadOnlyList<string> Moments = ["matin", "midi", "soir"];
 
     private readonly List<RoutineVersion> _versions = [];
 
@@ -27,6 +29,8 @@ public sealed class Routine : Entity
     public Guid MemberProfileId { get; private set; }
     public string Name { get; private set; } = "";
     public DateOnly StartedOn { get; private set; }
+    /// <summary>matin, midi or soir; null when it has no moment of its own. Not versioned: it only orders the day.</summary>
+    public string? Moment { get; private set; }
     public IReadOnlyList<RoutineVersion> Versions => _versions;
 
     private Routine() { }
@@ -46,6 +50,14 @@ public sealed class Routine : Entity
         if (string.IsNullOrWhiteSpace(name) || name.Trim().Length > 100)
             throw new ArgumentException("Nom de la routine obligatoire (100 caractères maximum).");
         Name = name.Trim();
+    }
+
+    /// <summary>Sets the moment of the day it is usually done; empty clears it.</summary>
+    public void SetMoment(string? moment)
+    {
+        var code = string.IsNullOrWhiteSpace(moment) ? null : moment.Trim();
+        if (code is not null && !Moments.Contains(code)) throw new ArgumentException("Moment : matin, midi ou soir.");
+        Moment = code;
     }
 
     /// <summary>The version in force on a day (the first one before the start).</summary>

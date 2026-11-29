@@ -212,7 +212,11 @@ export interface RoutineRequest {
   days: number[]
   jokersPerWeek: number
   lines: RoutineLineRequest[]
+  /** Moment of the day it is usually done (ADR 0023); null for « dans la journée ». */
+  moment: RoutineMoment | null
 }
+
+export type RoutineMoment = 'matin' | 'midi' | 'soir'
 
 export interface RoutineLineDto extends RoutineLineRequest {
   exerciseName: string
@@ -230,6 +234,7 @@ export interface RoutineDto {
   jokersPerWeek: number
   lines: RoutineLineDto[]
   startedOn: string
+  moment: RoutineMoment | null
 }
 
 /** An exercise done alone, outside any routine; the usual load when loadKg is null, 0 = bodyweight. */

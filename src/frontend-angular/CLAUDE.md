@@ -5,9 +5,11 @@
 - Structure: `src/app/core` (api client, auth, native/Capacitor bridge), `shared`
   (dialog, household reviews, build version, picture reduction before upload, and
   `shared/ui`: Material building blocks of ADR 0016 — icon registry, list page,
-  editor window frame and `openEditor`, breakpoints), `shell` (Material side menu with one
-  foldable group per domain; on the phone a panel opened from the top bar, no tab
-  bar), `login`, and one folder per module: `food` (recipes, foods, products and prices,
+  editor window frame and `openEditor`, breakpoints, loading placeholder `app-skeleton`, the one row of what gets ticked `app-check-row` and the challenge set window `app-set-dialog`, ADR 0023), `shell` (computer: Material side menu with one
+  foldable group per domain, only the current page's group open; phone, ADR 0023: bottom tab bar `PHONE_TABS`, « Plus » bottom sheet
+  `more-sheet.component.ts`, page chips `phoneChips`, top bar with the page title and a back arrow on detail pages; computer side panel = named outlet
+  `panel` routed in `app.routes.ts` (`todo/:id`, `routine/:id`, `supplement/:id`, opened by `app-check-row`'s `panel` input, lists
+  reload through `shared/ui/panel-events.ts`); Ctrl K palette `command-palette.component.ts` with rules in `palette.ts`), `login`, and one folder per module: `food` (recipes, foods, products and prices,
   stores, tickets), `sports` (today, history, progress, one page per element —
   routines, exercises, challenges, goals, templates — with their windows, and the
   routine page `sports/routine/:id` with its passes and its guided run `sports/routine/:id/run`, the chrono of an exercise done alone `sports/exercise/:id/run`; rules in `sports/routine-format.ts` and `sports/routine-run.ts`),
@@ -19,9 +21,13 @@
   `health/symptom-rules.ts`, `health/marker-rules.ts`, `health/document-rules.ts`),
   `budget` (private budget, ADR 0020: month, operations with OFX import and classification, planned lines, one page per line
   `budget/line/:id`, rules, evolution; rules in `budget/budget-rules.ts`),
+  `reading` (ADR 0022, menu « Loisirs »: library `/reading` with state tabs, search, format and genre chips, grid or list;
+  one page per book `reading/book/:id` and per series `reading/series/:id`, series list `reading/series`; covers through
+  `reading/book-cover.component.ts`; rules in `reading/reading-rules.ts`),
   `household` (settings: profiles, versions, account), and `today` (the day at a glance, `/today`, the home page, ADR 0021:
   what is left to tick today, then the night and energy; it reads and ticks through the Tasks, Sport and Health endpoints
-  with the API client, without importing their modules; rules in `today/today-items.ts`). Garmin (ADR 0019):
+  with the API client, without importing their modules; rules in `today/today-items.ts`; quick capture of a todo or a symptom
+  `today/quick-capture*.ts`, ADR 0023, whose « Détails… » opens `/tasks?new=<title>&due=<day>`). Garmin (ADR 0019):
   `sports/session/:id`, `sports/vo2max`, `sports/garmin` (connection, MFA code, import token) and `health/sleep`;
   charts through `shared/ui/line-chart.component.ts` (geometry in `shared/ui/chart-geometry.ts`).
 - A module folder holds its models, its API service (all HTTP calls), pure rules in
@@ -47,6 +53,8 @@
     sections of a detail page, `lo-table` for grids, `lo-stat`, `lo-tag` (`is-ok`, `is-warn`,
     `is-off`, `is-done`), `lo-chip` / `lo-filter-chip`, `lo-notice`, `lo-error`, `lo-status`,
     `lo-desktop-only` / `lo-phone-only`, `lo-bar-title` on a page `h1` the phone top bar already shows. Library pages use `app-list-page`; on the phone, adding is always the floating `lo-fab`.
+  - Loading: `app-skeleton` (list rows or `variant="page"`), never a bare « Chargement… ». A tick shows at once
+    (optimistic), only the touched item waits. UI text uses « tu » (ADR 0016).
   - Colours only from theme variables (`var(--mat-sys-*)`): no hex value, no `--lifeos-*`
     token (they are gone). The theme follows the system light/dark setting (each variable is
     a `light-dark()` value), so a screen must read well in both schemes.

@@ -1,28 +1,28 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core'
-import { FormsModule } from '@angular/forms'
 import { MatButtonModule } from '@angular/material/button'
 import { MatDialog } from '@angular/material/dialog'
-import { MatFormFieldModule } from '@angular/material/form-field'
 import { MatIconModule } from '@angular/material/icon'
-import { MatInputModule } from '@angular/material/input'
 import { RouterLink } from '@angular/router'
 import { firstValueFrom } from 'rxjs'
 import { apiErrorMessage } from '@/app/core/api/lifeos-api.service'
 import { openEditor } from '@/app/shared/ui/editor-dialog'
+import { CheckRowComponent } from '@/app/shared/ui/check-row.component'
+import { SetDialogComponent, type SetDialogData, type SetDialogResult } from '@/app/shared/ui/set-dialog.component'
 import { RoutinesTodayComponent } from './routines-today.component'
 import { SessionEditorComponent, type SessionEditorData } from './session-editor.component'
 import {
-  celebration, challengePercent, entryTime, goalPercent, goalProgressText, integer, jokerLine, longDay, quickSteps,
+  celebration, challengePercent, challengeRowLine, quickSetQuantity, entryTime, goalPercent, goalProgressText, integer, jokerLine, longDay, quickSteps,
   sessionCalories, sessionDetails, sessionTitle, shortDay, streakLine, weekRange, decimal, duration,
 } from './sport-format'
 import { SportsApiService } from './sports-api.service'
 import type { ChallengeReportDto, SportOption, SportSessionDto, SportTemplateDto, WeekReportDto } from './sports.models'
+import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
 
 /** Sport home (validated mockups): today's routines and challenges first, then the current week. */
 @Component({
   selector: 'app-sport-today-page',
   standalone: true,
-  imports: [FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, RouterLink, RoutinesTodayComponent],
+  imports: [CheckRowComponent, SkeletonComponent, MatButtonModule, MatIconModule, RouterLink, RoutinesTodayComponent],
   template: `
     <div class="lo-page">
       <header class="lo-page-head">
@@ -36,51 +36,29 @@ import type { ChallengeReportDto, SportOption, SportSessionDto, SportTemplateDto
           <button mat-icon-button type="button" aria-label="Fermer le message" (click)="banner.set('')"><mat-icon svgIcon="close" /></button></div>
       }
       @if (error()) { <p class="lo-error" role="alert">{{ error() }}</p> }
-      @if (loading()) { <p class="lo-status" role="status">Chargement…</p> } @else {
+      @if (loading()) { <app-skeleton /> } @else {
         <app-routines-today />
         <section class="sport-section" aria-labelledby="sport-challenges">
           <div class="sport-section-head"><h2 id="sport-challenges">Défis du jour</h2>
             <a mat-button routerLink="/sports/challenges"><mat-icon svgIcon="tune" />Gérer</a></div>
           @if (!challenges().length) {
-            <p class="lo-empty">Aucun défi. Ajoutez par exemple « 100 pompes par jour » sur la page Défis.</p>
+            <p class="lo-empty">Aucun défi. Ajoute par exemple « 100 pompes par jour » sur la page Défis.</p>
           }
-          <div class="challenge-grid">
-            @for (report of challenges(); track report.challenge.id) {
-              <article class="lo-card challenge-card" [attr.aria-labelledby]="'challenge-' + report.challenge.id">
-                <div class="challenge-head">
-                  <div><strong [id]="'challenge-' + report.challenge.id">{{ report.challenge.name }}</strong>
-                    <span class="lo-muted lo-small">{{ streakLine(report) }}</span></div>
-                  <span class="lo-tag" [class.is-done]="report.reachedToday">{{ report.reachedToday ? 'Atteint' : challengePercent(report) + ' %' }}</span>
-                </div>
-                <div class="challenge-count"><strong>{{ integer(report.todayTotal) }}</strong>
-                  <span class="lo-muted">/ {{ integer(report.todayTarget) }} {{ unitNoun(report) }}</span></div>
-                <div class="progress" role="progressbar" [attr.aria-valuenow]="challengePercent(report)" aria-valuemin="0" aria-valuemax="100"
-                  [attr.aria-label]="'Avancement du défi ' + report.challenge.name">
-                  <span [style.width.%]="challengePercent(report)" [class.is-done]="report.reachedToday"></span></div>
-                <div class="quick-row">
-                  @for (step of quickSteps(report.challenge.unit, report.todayTarget); track step) {
-                    <button mat-stroked-button type="button" [disabled]="pending() === report.challenge.id" (click)="add(report, step)"
-                      [attr.aria-label]="'Ajouter ' + step + ' à ' + report.challenge.name">+{{ step }}</button>
-                  }
-                </div>
-                <form class="custom-row" (ngSubmit)="addCustom(report)">
-                  <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                    <mat-label>Autre nombre</mat-label>
-                    <input matInput type="number" inputmode="numeric" min="1" max="10000" [name]="'custom-' + report.challenge.id"
-                      [attr.aria-label]="'Nombre libre pour ' + report.challenge.name" [(ngModel)]="custom[report.challenge.id]" />
-                  </mat-form-field>
-                  <button mat-stroked-button type="submit" [disabled]="pending() === report.challenge.id">Ajouter</button>
-                </form>
-                @if (report.todayEntries.length) {
-                  <div class="entries-row lo-muted lo-small">
-                    <span>{{ entriesLine(report) }}</span>
-                    <button mat-button type="button" [disabled]="pending() === report.challenge.id" (click)="undo(report)"><mat-icon svgIcon="undo" />Retirer le dernier</button>
-                  </div>
-                }
-                <span class="lo-muted lo-small">{{ jokerLine(report) }}</span>
-              </article>
-            }
-          </div>
+          @if (challenges().length) {
+            <div class="lo-list">
+              @for (report of challenges(); track report.challenge.id) {
+                <app-check-row [title]="report.challenge.name" [sub]="challengeRowLine(report)" [link]="'/sports/challenges'" tone="sport"
+                  [checkable]="false" [indent]="false" [done]="report.reachedToday" [percent]="challengePercent(report)">
+                  <span rowAction class="set-actions">
+                    <button mat-flat-button type="button" class="tonal" [disabled]="pending() === report.challenge.id" (click)="add(report, quickSet(report))"
+                      [attr.aria-label]="'Ajouter ' + quickSet(report) + ' à ' + report.challenge.name">+{{ quickSet(report) }}</button>
+                    <button mat-icon-button type="button" [disabled]="pending() === report.challenge.id" (click)="more(report)"
+                      [attr.aria-label]="'Autre série pour « ' + report.challenge.name + ' »'" title="Autre valeur"><mat-icon svgIcon="more_horiz" /></button>
+                  </span>
+                </app-check-row>
+              }
+            </div>
+          }
         </section>
 
         @if (week(); as week) {
@@ -106,7 +84,7 @@ import type { ChallengeReportDto, SportOption, SportSessionDto, SportTemplateDto
                   }
                 </div>
               } @else {
-                <p class="lo-empty">Aucun objectif. Fixez par exemple « 2 footings » ou « 4 séances » par semaine sur la page Objectifs.</p>
+                <p class="lo-empty">Aucun objectif. Fixe par exemple « 2 footings » ou « 4 séances » par semaine sur la page Objectifs.</p>
               }
             </section>
             <section class="sport-section" aria-labelledby="sport-recent">
@@ -147,7 +125,6 @@ export class SportTodayPageComponent implements OnInit {
   readonly week = computed(() => this.weeks().at(-1) ?? null)
   readonly recent = computed(() => [...this.weeks()].reverse().flatMap(week => week.sessions).slice(0, 3))
   readonly pending = signal('')
-  custom: Record<string, number | null> = {}
 
   readonly integer = integer
   readonly decimal = decimal
@@ -155,10 +132,9 @@ export class SportTodayPageComponent implements OnInit {
   readonly longDay = longDay
   readonly shortDay = shortDay
   readonly weekRange = weekRange
-  readonly quickSteps = quickSteps
-  readonly streakLine = streakLine
-  readonly jokerLine = jokerLine
   readonly challengePercent = challengePercent
+  readonly challengeRowLine = challengeRowLine
+  readonly quickSet = quickSetQuantity
   readonly goalProgressText = goalProgressText
   readonly goalPercent = goalPercent
   readonly sessionTitle = sessionTitle
@@ -177,9 +153,6 @@ export class SportTodayPageComponent implements OnInit {
     finally { this.loading.set(false) }
   }
 
-  unitNoun(report: ChallengeReportDto): string {
-    return report.challenge.unit === 'minutes' ? 'min' : report.challenge.name.toLocaleLowerCase('fr')
-  }
   entriesLine(report: ChallengeReportDto): string {
     return report.todayEntries.map(entry => `${entryTime(entry.loggedAt)} +${entry.quantity}`).join(' · ')
   }
@@ -192,11 +165,21 @@ export class SportTodayPageComponent implements OnInit {
   add(report: ChallengeReportDto, quantity: number): Promise<void> {
     return this.update(report, () => this.api.addEntry(report.challenge.id, quantity))
   }
-  addCustom(report: ChallengeReportDto): Promise<void> {
-    const quantity = Math.round(Number(this.custom[report.challenge.id] ?? 0))
-    if (!quantity || quantity < 1) return Promise.resolve()
-    this.custom[report.challenge.id] = null
-    return this.add(report, quantity)
+  /** « ⋯ » of a challenge: another amount, or removing the day's last set. */
+  async more(report: ChallengeReportDto): Promise<void> {
+    const unit = report.challenge.unit
+    const data: SetDialogData = {
+      title: report.challenge.name,
+      lines: [streakLine(report), ...(report.todayEntries.length ? [this.entriesLine(report)] : []), jokerLine(report)],
+      fieldLabel: unit === 'minutes' ? 'Minutes' : 'Répétitions',
+      steps: quickSteps(unit, report.todayTarget).map(value => ({ value, label: `+${value}` })), canUndo: report.todayEntries.length > 0,
+    }
+    const result = await firstValueFrom(this.dialog.open<SetDialogComponent, SetDialogData, SetDialogResult>(SetDialogComponent, {
+      data, width: 'min(420px, calc(100vw - 32px))', autoFocus: 'first-tabbable',
+    }).afterClosed())
+    if (!result) return
+    if ('add' in result) await this.add(report, result.add)
+    else await this.undo(report)
   }
   undo(report: ChallengeReportDto): Promise<void> {
     const last = report.todayEntries.at(-1)

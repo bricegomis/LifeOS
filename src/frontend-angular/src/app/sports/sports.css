@@ -3,21 +3,12 @@
 .sport-section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
 .sport-section-head h2, .lo-panel > h2 { margin: 0; font: var(--mat-sys-title-medium); font-weight: 600; }
 
-.challenge-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 16px; }
-.challenge-card { display: flex; flex-direction: column; gap: 10px; padding: 16px; }
-.challenge-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
-.challenge-head strong { display: block; font: var(--mat-sys-title-medium); }
-.challenge-count { display: flex; align-items: baseline; gap: 6px; }
-.challenge-count strong { font: var(--mat-sys-display-small); font-size: 30px; line-height: 1; }
+.set-actions { display: flex; align-items: center; }
+.tonal { --mat-button-filled-container-color: var(--mat-sys-secondary-container); --mat-button-filled-label-text-color: var(--mat-sys-on-secondary-container); }
 .progress { height: 8px; overflow: hidden; border-radius: 4px; background: var(--mat-sys-secondary-container); }
 .progress-thin { height: 6px; }
 .progress > span { display: block; height: 100%; border-radius: 4px; background: color-mix(in srgb, var(--mat-sys-primary) 55%, transparent); }
 .progress > span.is-done { background: var(--mat-sys-primary); }
-.quick-row { display: flex; gap: 8px; }
-.quick-row > button { flex: 1 1 0; min-width: 0; }
-.custom-row { display: flex; align-items: center; gap: 8px; }
-.custom-row mat-form-field { min-width: 0; flex: 1 1 auto; }
-.entries-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 
 .celebration {
   display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 16px; border-radius: 12px;

@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { currentEntry, NAVIGATION_BLOCKS, pageTitle, readMenuOpen, writeMenuOpen } from './navigation.ts'
+import {
+  currentEntry, fallbackBackPath, isDetailPage, NAVIGATION_BLOCKS, openBlocksAfterNavigation, pageTitle, PHONE_TABS, phoneChips, phoneTabOf,
+  panelFullPage, panelOf, readMenuOpen, writeMenuOpen,
+} from './navigation.ts'
 
 describe('navigation', () => {
   it('groups every page in one block per domain', () => {
-    assert.deepEqual(NAVIGATION_BLOCKS.map(block => block.title), ['Accueil', 'Alimentation', 'Sport', 'Tâches', 'Santé', 'Budget'])
+    assert.deepEqual(NAVIGATION_BLOCKS.map(block => block.title), ['Accueil', 'Alimentation', 'Sport', 'Tâches', 'Santé', 'Budget', 'Loisirs'])
     assert.deepEqual(NAVIGATION_BLOCKS[0]!.items.map(item => item.path), ['/today'])
     assert.deepEqual(NAVIGATION_BLOCKS[1]!.items.map(item => item.path), ['/recipes', '/foods', '/products', '/stores', '/tickets'])
     assert.deepEqual(NAVIGATION_BLOCKS[2]!.items.map(item => item.label),
@@ -20,19 +23,81 @@ describe('navigation', () => {
     assert.equal(currentEntry('/sports/routine/42')?.item, null)
     assert.equal(currentEntry('/sports/routine/42')?.block.id, 'sport')
     assert.equal(currentEntry('/elsewhere'), null)
-    assert.equal(pageTitle('/sports/exercises'), 'Sport · Exercices')
+    assert.equal(pageTitle('/sports/exercises'), 'Exercices')
     assert.equal(pageTitle('/sports/routine/42'), 'Sport')
     assert.equal(pageTitle('/settings'), 'Paramètres')
-    assert.equal(pageTitle('/tasks/all'), 'Tâches · Toutes les tâches')
+    assert.equal(pageTitle('/tasks/all'), 'Toutes les tâches')
     assert.equal(currentEntry('/tasks/todo/7')?.block.id, 'tasks')
     assert.equal(pageTitle('/tasks/todo/7'), 'Tâches')
     assert.equal(currentEntry('/tasks/routine/3')?.block.id, 'tasks')
-    assert.equal(pageTitle('/health/supplements'), 'Santé · Compléments')
+    assert.equal(pageTitle('/health/supplements'), 'Compléments')
     assert.equal(currentEntry('/health/supplement/4')?.block.id, 'health')
     assert.equal(currentEntry('/budget/line/4')?.block.id, 'budget')
-    assert.equal(pageTitle('/budget/rules'), 'Budget · Règles')
+    assert.equal(pageTitle('/budget/rules'), 'Règles')
     assert.equal(currentEntry('/sports/session/9')?.block.id, 'sport')
-    assert.equal(pageTitle('/today'), 'Accueil · Aujourd’hui')
+    assert.equal(pageTitle('/today'), 'Aujourd’hui')
+    assert.equal(pageTitle('/reading'), 'Lecture')
+    assert.equal(currentEntry('/reading/book/3')?.block.id, 'leisure')
+    assert.equal(pageTitle('/reading/series/2'), 'Séries de livres')
+  })
+
+  it('names the module homes by their module, not « Aujourd’hui »', () => {
+    assert.equal(pageTitle('/sports'), 'Sport')
+    assert.equal(pageTitle('/tasks?tag=maison'), 'Tâches')
+    assert.equal(pageTitle('/health'), 'Santé')
+    assert.equal(pageTitle('/budget'), 'Budget')
+  })
+
+  it('offers a way back on detail pages only', () => {
+    assert.equal(isDetailPage('/tasks/todo/7'), true)
+    assert.equal(isDetailPage('/sports/routine/42/run'), true)
+    assert.equal(isDetailPage('/tasks/all'), false)
+    assert.equal(isDetailPage('/today'), false)
+    assert.equal(isDetailPage('/settings'), false)
+    assert.equal(fallbackBackPath('/tasks/todo/7'), '/tasks')
+    assert.equal(fallbackBackPath('/reading/book/3'), '/reading')
+    assert.equal(fallbackBackPath('/elsewhere'), '/today')
+  })
+
+  it('keeps only the domain of the current page open after a navigation', () => {
+    assert.deepEqual([...openBlocksAfterNavigation('/sports/routines')], ['sport'])
+    assert.deepEqual([...openBlocksAfterNavigation('/recipes/3')], ['food'])
+    assert.deepEqual([...openBlocksAfterNavigation('/settings')], [])
+  })
+
+  it('puts the phone tab bar on Aujourd’hui, Tâches, Sport, Alimentation and Plus', () => {
+    assert.deepEqual(PHONE_TABS.map(tab => tab.label), ['Aujourd’hui', 'Tâches', 'Sport', 'Alimentation', 'Plus'])
+    assert.equal(phoneTabOf('/today'), 'today')
+    assert.equal(phoneTabOf('/tasks/todo/3'), 'tasks')
+    assert.equal(phoneTabOf('/sports/routine/4/run'), 'sport')
+    assert.equal(phoneTabOf('/foods/12'), 'food')
+    assert.equal(phoneTabOf('/health/supplements'), 'more')
+    assert.equal(phoneTabOf('/budget/line/2'), 'more')
+    assert.equal(phoneTabOf('/reading'), 'more')
+    assert.equal(phoneTabOf('/settings'), 'more')
+    // Every domain has its tab.
+    for (const block of NAVIGATION_BLOCKS) assert.ok(PHONE_TABS.some(tab => tab.blocks.includes(block.id)), block.id)
+  })
+
+  it('shows five page chips, the current page always among them, the rest behind « Plus… »', () => {
+    const labels = (url: string) => { const c = phoneChips(url)!; return [c.visible.map(i => i.short ?? i.label), c.more.map(i => i.label)] }
+    assert.deepEqual(labels('/sports'), [['Aujourd’hui', 'Séances', 'Routines', 'Défis', 'Progression'], ['VO2max', 'Exercices', 'Objectifs', 'Séances types', 'Garmin']])
+    assert.deepEqual(labels('/sports/garmin')[0], ['Aujourd’hui', 'Séances', 'Routines', 'Défis', 'Garmin'])
+    assert.deepEqual(labels('/health/sleep')[0], ['Aujourd’hui', 'Compléments', 'Symptômes', 'Analyses', 'Sommeil'])
+    assert.deepEqual(labels('/tasks'), [['Aujourd’hui', 'Toutes', 'Routines', 'Projets'], []])
+    assert.deepEqual(labels('/recipes'), [['Recettes', 'Aliments', 'Produits', 'Magasins', 'Tickets'], []])
+    assert.equal(phoneChips('/today'), null)
+    assert.equal(phoneChips('/tasks/todo/7'), null)
+    assert.equal(phoneChips('/settings'), null)
+  })
+
+  it('reads the side panel out of the URL without losing the page', () => {
+    assert.equal(panelOf('/tasks(panel:todo/7)'), 'todo/7')
+    assert.equal(panelOf('/tasks'), null)
+    assert.equal(pageTitle('/tasks(panel:todo/7)'), 'Tâches')
+    assert.equal(currentEntry('/health/supplements(panel:supplement/2)')?.item?.label, 'Compléments')
+    assert.equal(panelFullPage('todo/7'), '/tasks/todo/7')
+    assert.equal(panelFullPage('supplement/2'), '/health/supplement/2')
   })
 
   it('remembers the menu state and survives an unavailable storage', () => {

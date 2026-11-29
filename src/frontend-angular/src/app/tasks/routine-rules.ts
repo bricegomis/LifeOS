@@ -1,5 +1,5 @@
 import { durationLabel, dayLabel } from './task-format.ts'
-import type { RecurrenceDto, RecurrenceKind, RecurrenceUnit, TaskRoutineDto, TaskRoutineRequest, TodoPriority } from './tasks.models.ts'
+import type { RecurrenceDto, RecurrenceKind, RecurrenceUnit, TaskMoment, TaskRoutineDto, TaskRoutineRequest, TodoPriority } from './tasks.models.ts'
 
 const WEEKDAYS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche']
 export const WEEKDAY_CHIPS = ['Lun.', 'Mar.', 'Mer.', 'Jeu.', 'Ven.', 'Sam.', 'Dim.']
@@ -47,17 +47,19 @@ export interface RoutineDraft {
   monthDay: number | string
   delayDays: number | string
   startOn: string
+  /** '' for « dans la journée ». */
+  moment: '' | TaskMoment
 }
 
 export function routineDraftOf(routine: TaskRoutineDto | null, today: string): RoutineDraft {
   if (!routine) {
-    return { title: '', notes: '', durationMinutes: null, priority: 'normal', tags: [], kind: 'fixed', unit: 'week', every: 1, days: [1], monthDay: 1, delayDays: 7, startOn: today }
+    return { title: '', notes: '', durationMinutes: null, priority: 'normal', tags: [], kind: 'fixed', unit: 'week', every: 1, days: [1], monthDay: 1, delayDays: 7, startOn: today, moment: '' }
   }
   const r = routine.recurrence
   return {
     title: routine.title, notes: routine.notes ?? '', durationMinutes: routine.durationMinutes, priority: routine.priority, tags: [...routine.tags],
     kind: r.kind, unit: r.unit, every: r.every, days: r.kind === 'fixed' && r.unit === 'week' ? [...r.days] : [1],
-    monthDay: r.monthDay, delayDays: r.delayDays, startOn: routine.startOn,
+    monthDay: r.monthDay, delayDays: r.delayDays, startOn: routine.startOn, moment: routine.moment ?? '',
   }
 }
 
@@ -73,7 +75,7 @@ export function routineRequest(draft: RoutineDraft): TaskRoutineRequest | string
   if (!title) return 'Le titre est obligatoire.'
   const duration = whole(draft.durationMinutes, 1, 1440)
   if (Number.isNaN(duration)) return 'Durée estimée : un nombre entier de minutes, de 1 à 1440.'
-  if (!draft.startOn) return 'Choisissez la date de départ.'
+  if (!draft.startOn) return 'Choisis la date de départ.'
   let recurrence: TaskRoutineRequest['recurrence']
   if (draft.kind === 'delay') {
     const delay = whole(draft.delayDays, 1, 365)
@@ -82,7 +84,7 @@ export function routineRequest(draft: RoutineDraft): TaskRoutineRequest | string
   } else {
     const every = whole(draft.every, 1, 365)
     if (every === null || Number.isNaN(every)) return 'Tous les … : de 1 à 365.'
-    if (draft.unit === 'week' && !draft.days.length) return 'Choisissez au moins un jour de la semaine.'
+    if (draft.unit === 'week' && !draft.days.length) return 'Choisis au moins un jour de la semaine.'
     const monthDay = whole(draft.monthDay, 1, 31)
     if (draft.unit === 'month' && (monthDay === null || Number.isNaN(monthDay))) return 'Jour du mois : de 1 à 31.'
     recurrence = {
@@ -93,6 +95,6 @@ export function routineRequest(draft: RoutineDraft): TaskRoutineRequest | string
   }
   return {
     title, notes: draft.notes.trim() || null, durationMinutes: duration, priority: draft.priority, tags: draft.tags,
-    recurrence, startOn: draft.startOn,
+    recurrence, startOn: draft.startOn, moment: draft.moment || null,
   }
 }

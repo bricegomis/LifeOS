@@ -32,3 +32,14 @@ export function hrvText(night: TodayNight | null): { value: string, sub: string 
 export function stepsText(steps: number | null): string {
   return steps === null ? '—' : String(steps).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')
 }
+
+/** The night in one line under the date (ADR 0023): « Nuit 7 h 12 · Body Battery 72 · HRV 48 ms »; empty without data. */
+export function nightLine(night: TodayNight | null): string {
+  if (!night) return ''
+  const parts = [
+    night.sleepSeconds !== null ? `Nuit ${sleepText(night).value}` : '',
+    night.bodyBatteryWake !== null ? `Body Battery ${night.bodyBatteryWake}` : '',
+    night.hrvNightAverage !== null ? `HRV ${night.hrvNightAverage} ms` : '',
+  ]
+  return parts.filter(Boolean).join(' · ')
+}

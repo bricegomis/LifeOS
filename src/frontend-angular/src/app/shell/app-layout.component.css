@@ -16,6 +16,18 @@
 .side-menu { width: 280px; border: 0; border-right: 1px solid var(--mat-sys-outline-variant); border-radius: 0; background: var(--mat-sys-surface-container-low); }
 .menu { display: flex; min-height: 100%; flex-direction: column; padding: 8px 12px calc(16px + env(safe-area-inset-bottom)); }
 /* A group header is a button inside the nav list: drop the native button look. */
+.menu-search {
+  display: flex; align-items: center; gap: 10px; margin: 4px 4px 8px; padding: 10px 12px; border: 0; border-radius: 12px;
+  background: var(--mat-sys-surface-container-high); color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-body-medium); text-align: left;
+}
+.menu-search span { flex: 1 1 auto; }
+.menu-search kbd, .top-search kbd { padding: 0 5px; border: 1px solid var(--mat-sys-outline-variant); border-radius: 4px; font: var(--mat-sys-label-small); }
+.top-title { flex: 1 1 auto; }
+/* Computer: a todo, routine or supplement opens next to its list (ADR 0023). */
+.detail-panel { width: min(440px, 40vw); border-left: 1px solid var(--mat-sys-outline-variant); border-radius: 0; background: var(--mat-sys-surface); }
+.panel-bar { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; padding: 8px; background: var(--mat-sys-surface); }
+.detail-panel ::ng-deep .lo-page { padding: 0 20px 32px; }
+.detail-panel ::ng-deep .lo-back, .detail-panel ::ng-deep .lo-back-link { display: none; }
 .menu-group { width: 100%; border: 0; background: transparent; text-align: left; }
 .menu-group-title { font-weight: 700; }
 .menu-chevron { transition: transform 150ms ease; }
@@ -36,7 +48,33 @@
 .account-email { overflow: hidden; color: var(--mat-sys-on-surface-variant); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
 .sign-out { margin: 0 16px; }
 
+/* Phone (ADR 0023): page chips under the top bar, a tab bar at the bottom instead of the side menu. */
+.chips-bar {
+  position: sticky; top: 0; z-index: 3; display: flex; gap: 8px; overflow-x: auto; padding: 8px 16px;
+  background: var(--mat-sys-surface); scrollbar-width: none;
+}
+.chips-bar::-webkit-scrollbar { display: none; }
+.chips-bar .lo-filter-chip { flex: 0 0 auto; text-decoration: none; white-space: nowrap; }
+.chip-badge {
+  min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--mat-sys-primary); color: var(--mat-sys-on-primary);
+  font-size: 11px; font-weight: 600; text-align: center;
+}
+.tab-bar {
+  flex: 0 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); padding: 6px 4px calc(8px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--mat-sys-outline-variant); background: var(--mat-sys-surface-container);
+}
+.tab {
+  display: flex; min-width: 0; flex-direction: column; align-items: center; gap: 4px; padding: 0; border: 0; background: transparent;
+  color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-label-medium); white-space: nowrap;
+}
+.tab-icon { display: grid; width: 56px; height: 30px; place-items: center; border-radius: 15px; transition: background-color 150ms ease; }
+.tab.is-on { color: var(--mat-sys-on-surface); font-weight: 700; }
+.tab.is-on .tab-icon { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
+
 @media (max-width: 760px) {
-  .side-menu { width: min(300px, 85vw); }
-  .shell-main { padding: 8px 16px 96px; padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+  /* Compact phone bar: 56 px and the page title alone. */
+  .top-bar { min-height: 56px; padding-left: 16px; }
+  .top-bar:has(button) { padding-left: 4px; }
+  .top-title { font: var(--mat-sys-title-large); font-weight: 600; }
+  .shell-main { padding: 8px 16px 96px; }
 }
