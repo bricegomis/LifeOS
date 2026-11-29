@@ -76,7 +76,8 @@
 - Hash-based routing; post-login redirects accept known internal routes only. The site is an
   installable web app (`public/manifest.webmanifest`, icons rendered from `favicon.svg`);
   `core/navigation/last-route*.ts` reopens the installed app (or the iPhone app) on the page left
-  last, under 12 hours old, when it starts on its start address.
+  last, under 12 hours old, when it starts on its start address; `core/navigation/stale-build.ts` reloads the app
+  when a page of a previous build is missing after a deploy (nginx: `index.html` no-cache, hashed files immutable).
 
 ## Tests
 - `npm test` runs `node --test "src/**/*.spec.ts"` (Node's runner with native TS
