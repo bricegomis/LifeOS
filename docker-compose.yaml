@@ -46,6 +46,9 @@ services:
       HealthFiles__EncryptionKey: ${HEALTH_FILES_KEY:-}
       # ASP.NET Data Protection keys (session cookie), encrypted with a key derived from AUTH_ENCRYPTION_KEY.
       DataProtection__StoragePath: /data/dataprotection
+      # Public ratings of films and series (ADR 0027): TMDB key (v3) or read token (v4), and OMDb key; empty = not looked up.
+      PublicRatings__TmdbApiKey: ${TMDB_API_KEY:-}
+      PublicRatings__OmdbApiKey: ${OMDB_API_KEY:-}
       # Web Push reminders (ADR 0024): VAPID keys from `npx web-push generate-vapid-keys`; without them, no notification.
       WebPush__PublicKey: ${WEBPUSH_PUBLIC_KEY:-}
       WebPush__PrivateKey: ${WEBPUSH_PRIVATE_KEY:-}
