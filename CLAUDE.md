@@ -64,6 +64,9 @@ code, identifiers and code comments are English.
   not for me; dated viewings with a 0-10 rating and review,
   plus an optional rating per season; Claude fills « Suggérés » with a reason, accept → to watch, refuse → not for
   me; no platform, no « watched with », nothing on the home page; menu domain « Loisirs »).
+- Genotype (delivered 2026-11-30): ADR 0026 (health: followed genetic variants with rsID, gene, watched allele, texts and
+  linked markers; the API reads their genotype in the account's one raw SelfDecode .txt and interprets nothing; ApoE
+  computed from rs429358 and rs7412; Génotype tab in Analyses; the base list is added by the assistant).
 - Step 1 bis target: ADR 0011 (conversational assistant through an MCP endpoint in the
   API; Supabase removed, the API signs users in with Google and becomes the OAuth
   server; the assistant acts with the account's rights, writes libraries directly

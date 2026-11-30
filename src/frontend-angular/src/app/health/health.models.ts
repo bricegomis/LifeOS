@@ -151,3 +151,19 @@ export interface WellnessDto {
   steps: number | null
   updatedAt: string
 }
+
+/** ADR 0026: a followed genetic variant; status unread, not_found, no_call or found. */
+export type VariantStatus = 'unread' | 'not_found' | 'no_call' | 'found'
+export interface GeneticVariantDto {
+  id: string, rsid: string, gene: string, name: string, group: string, watchAllele: string | null, genotype: string | null, status: VariantStatus,
+  copies: number | null, readAt: string | null, about: string | null, means: string | null, todo: string | null, markerIds: string[]
+}
+export interface GenotypeSourceDto { documentId: string, fileId: string, documentTitle: string, fileName: string | null, size: number, chosenAt: string }
+export interface GenotypeDto {
+  source: GenotypeSourceDto | null, variants: GeneticVariantDto[], groups: string[], apoE: { label: string | null, rs429358: string | null, rs7412: string | null }
+}
+export interface GeneticVariantRequest {
+  rsid: string, gene: string | null, name: string | null, group: string | null, watchAllele: string | null, markerIds: string[],
+  about: string | null, means: string | null, todo: string | null
+}
+export interface GenotypeLookupDto { rsid: string, genotype: string | null }

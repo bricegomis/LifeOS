@@ -102,8 +102,12 @@
   a hand-typed `Measurement` of the same day winning) and `Measurement`. A `HealthDocument` (type, title, day, doctor, notes) owns its
   encrypted files (20 at most; photos, PDF, text, Word/Excel/OpenDocument, ZIP — `HealthDocumentFile.Formats`, type from the extension, signature checked; the app creates a document with its files in one request, `POST /api/health/documents/with-files`); an analysis may point to it (set null on delete). An
   `Appointment` has a day, optional time, booking link (https; LifeOS never calls the site) and an
-  optional report document. Management code: `SupplementLibrary`, `SymptomLibrary`,
-  `AnalysisLibrary`, `HealthDocumentLibrary`, `AppointmentLibrary` (registered in `Api/Health/HealthModule.cs`).
+  optional report document. Genotype (ADR 0026): a `GeneticVariant` (rsID unique per account, gene, name, free group, watched
+  allele A/C/G/T on the "+" strand, genotype and read time, three texts, `MarkerIds` linked by hand) and one `GenotypeSource` per
+  account (a text file of a health document, cascade on the document); `GenotypeFile.Find` reads the asked rsIDs in the raw
+  SelfDecode export (tab-separated, `#` comments) and interprets nothing; copies and `ApoE.From` (rs429358 + rs7412, null when
+  ambiguous) are computed on read. Management code: `SupplementLibrary`, `SymptomLibrary`,
+  `AnalysisLibrary`, `HealthDocumentLibrary`, `AppointmentLibrary`, `GenotypeLibrary` (registered in `Api/Health/HealthModule.cs`; genotype tools in `GenotypeAssistantTools`).
 - Reading (ADR 0022): a `Book` belongs to a household profile (`ReadingProfiles`, main profile by default), with free
   genres, an optional `BookSeries` (composite FK in the household) and tome (decimal), notes, owned `BookReading`s and
   `BookQuote`s. Its state is never stored: the last reading decides (`reading`, `read`, `stopped`), else `notwanted` (only a

@@ -63,6 +63,8 @@ import AddAPhotoIcon from '@material-symbols/svg-400/rounded/add_a_photo.svg'
 import PersonIcon from '@material-symbols/svg-400/rounded/person.svg'
 import LinkOffIcon from '@material-symbols/svg-400/rounded/link_off.svg'
 import SyncIcon from '@material-symbols/svg-400/rounded/sync.svg'
+import RadioButtonCheckedIcon from '@material-symbols/svg-400/rounded/radio_button_checked.svg'
+import GeneticsIcon from '@material-symbols/svg-400/rounded/genetics.svg'
 import TaskAltIcon from '@material-symbols/svg-400/rounded/task_alt.svg'
 import RadioButtonUncheckedIcon from '@material-symbols/svg-400/rounded/radio_button_unchecked.svg'
 import TimerIcon from '@material-symbols/svg-400/rounded/timer.svg'
@@ -208,6 +210,8 @@ export const ICONS: Record<string, string> = {
   person: PersonIcon,
   link_off: LinkOffIcon,
   sync: SyncIcon,
+  radio_button_checked: RadioButtonCheckedIcon,
+  genetics: GeneticsIcon,
   task_alt: TaskAltIcon,
   radio_button_unchecked: RadioButtonUncheckedIcon,
   timer: TimerIcon,
