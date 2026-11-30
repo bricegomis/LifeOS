@@ -71,6 +71,8 @@ public sealed class LifeOSDbContext(DbContextOptions<LifeOSDbContext> options) :
     public DbSet<HealthDocument> HealthDocuments => Set<HealthDocument>();
     public DbSet<Appointment> Appointments => Set<Appointment>();
     public DbSet<DailyWellness> DailyWellness => Set<DailyWellness>();
+    public DbSet<GeneticVariant> GeneticVariants => Set<GeneticVariant>();
+    public DbSet<GenotypeSource> GenotypeSources => Set<GenotypeSource>();
 
     // Reading module (ADR 0022)
     public DbSet<Book> Books => Set<Book>();

@@ -1,6 +1,6 @@
 # ADR 0026 — Santé : génotype et variants suivis
 
-Statut : accepté (cadrage), 2026-11-29 ; maquette à valider avant tout code. Étend l'[ADR 0018](0018-health-module.md) (module Santé, privé au compte,
+Statut : accepté, 2026-11-29 ; maquette validée le 2026-11-30 (canevas des maquettes, « Santé — génotype ») ; livré en code le 2026-11-30. Étend l'[ADR 0018](0018-health-module.md) (module Santé, privé au compte,
 fichiers chiffrés) ; applique l'[ADR 0009](0009-modular-monolith-and-planning-core.md), l'[ADR
 0011](0011-conversational-assistant-mcp.md) (assistant) et l'[ADR 0016](0016-angular-material-ui-kit.md)
 (UI kit).

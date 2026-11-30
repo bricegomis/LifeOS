@@ -3,7 +3,7 @@ import { from, switchMap, type Observable } from 'rxjs'
 import { LifeosApiService } from '@/app/core/api/lifeos-api.service'
 import { LIBRARY_IMAGE, RECEIPT_PHOTO, reduceImage } from '@/app/shared/image-reduction'
 import type {
-  AnalysisDto, AnalysisRequest, AppointmentDto, AppointmentListDto, AppointmentRequest, HealthDocumentDto, HealthDocumentRequest, MarkerDto, MarkerListDto, MarkerRequest, MeasureTypeDto, MeasureTypeRequest,
+  AnalysisDto, AnalysisRequest, AppointmentDto, AppointmentListDto, AppointmentRequest, HealthDocumentDto, HealthDocumentRequest, MarkerDto, MarkerListDto, MarkerRequest, MeasureTypeDto, GeneticVariantDto, GeneticVariantRequest, GenotypeDto, GenotypeLookupDto, MeasureTypeRequest,
   CheckinRequest, WellnessDto, SupplementDto, SupplementListDto, SupplementRequest, SymptomDayDto, SymptomEntryDto, SymptomEntryRequest, SymptomJournalDto, SymptomKind, SymptomTypeDto,
 } from './health.models'
 
@@ -63,6 +63,18 @@ export class HealthApiService {
   createAnalysis(request: AnalysisRequest): Observable<AnalysisDto> { return this.api.post<AnalysisDto>('/health/analyses', request) }
   updateAnalysis(analysisId: string, request: AnalysisRequest): Observable<AnalysisDto> { return this.api.put<AnalysisDto>(`/health/analyses/${id(analysisId)}`, request) }
   removeAnalysis(analysisId: string): Observable<void> { return this.api.delete(`/health/analyses/${id(analysisId)}`) }
+  /** ADR 0026: the followed genetic variants, the genotype file and the ApoE genotype. */
+  genotype(): Observable<GenotypeDto> { return this.api.get<GenotypeDto>('/health/genotype') }
+  setGenotypeSource(documentId: string, fileId: string): Observable<GenotypeDto> {
+    return this.api.put<GenotypeDto>('/health/genotype/source', { documentId, fileId })
+  }
+  rereadGenotype(): Observable<GenotypeDto> { return this.api.post<GenotypeDto>('/health/genotype/reread', {}) }
+  lookupGenotypes(rsids: string[]): Observable<GenotypeLookupDto[]> { return this.api.post<GenotypeLookupDto[]>('/health/genotype/lookup', { rsids }) }
+  createVariant(request: GeneticVariantRequest): Observable<GeneticVariantDto> { return this.api.post<GeneticVariantDto>('/health/genotype/variants', request) }
+  updateVariant(variantId: string, request: GeneticVariantRequest): Observable<GeneticVariantDto> {
+    return this.api.put<GeneticVariantDto>(`/health/genotype/variants/${id(variantId)}`, request)
+  }
+  removeVariant(variantId: string): Observable<void> { return this.api.delete(`/health/genotype/variants/${id(variantId)}`) }
   /** The body measures with their values (created with a default list the first time). */
   measures(): Observable<MeasureTypeDto[]> { return this.api.get<MeasureTypeDto[]>('/health/measures') }
   createMeasureType(request: MeasureTypeRequest): Observable<MeasureTypeDto> { return this.api.post<MeasureTypeDto>('/health/measures/types', request) }

@@ -5,24 +5,25 @@ import { MatButtonModule } from '@angular/material/button'
 import { MatDialog } from '@angular/material/dialog'
 import { MatIconModule } from '@angular/material/icon'
 import { MatSnackBar } from '@angular/material/snack-bar'
-import { RouterLink } from '@angular/router'
+import { ActivatedRoute, RouterLink } from '@angular/router'
 import { firstValueFrom, map } from 'rxjs'
 import { apiErrorMessage } from '@/app/core/api/lifeos-api.service'
 import { HANDSET_QUERY } from '@/app/shared/ui/breakpoints'
 import { openEditor } from '@/app/shared/ui/editor-dialog'
 import { AnalysisDialogComponent, type AnalysisDialogData } from './analysis-dialog.component'
+import { GenotypeTabComponent } from './genotype-tab.component'
 import { HealthApiService } from './health-api.service'
 import type { AnalysisDto, MarkerListDto } from './health.models'
 import { MarkerCardComponent } from './marker-card.component'
 import { dateLabel, isOffTarget } from './marker-rules'
 
-type Tab = 'analyses' | 'panels'
+type Tab = 'analyses' | 'panels' | 'genotype'
 
-/** Analyses (ADR 0018): analyses by date and markers grouped in panels; every marker with its filters is on the Markers page. */
+/** Analyses (ADR 0018): analyses by date, markers grouped in panels and the genotype (ADR 0026); every marker with its filters is on the Markers page. */
 @Component({
   selector: 'app-analyses-page',
   standalone: true,
-  imports: [MarkerCardComponent, MatButtonModule, MatIconModule, RouterLink],
+  imports: [GenotypeTabComponent, MarkerCardComponent, MatButtonModule, MatIconModule, RouterLink],
   template: `
     <div class="lo-page">
       <header class="lo-page-head" [class.is-phone]="handset()">
@@ -57,6 +58,7 @@ type Tab = 'analyses' | 'panels'
                 <div class="cards">@for (m of inPanel(p); track m.id) { <app-marker-card [marker]="m" /> }</div></section>
             } @empty { <p class="lo-empty">Aucun bilan : ajoute-les dans la fenêtre d’un marqueur.</p> }
           }
+          @case ('genotype') { <app-genotype-tab /> }
         }
       }
       @if (handset()) {
@@ -83,8 +85,8 @@ export class AnalysesPageComponent implements OnInit {
   private readonly snack = inject(MatSnackBar)
   readonly handset = toSignal(inject(BreakpointObserver).observe(HANDSET_QUERY).pipe(map(state => state.matches)),
     { initialValue: globalThis.matchMedia?.(HANDSET_QUERY).matches ?? false })
-  readonly tabs: { value: Tab, label: string }[] = [{ value: 'analyses', label: 'Analyses' }, { value: 'panels', label: 'Bilans' }]
-  readonly tab = signal<Tab>('analyses')
+  readonly tabs: { value: Tab, label: string }[] = [{ value: 'analyses', label: 'Analyses' }, { value: 'panels', label: 'Bilans' }, { value: 'genotype', label: 'Génotype' }]
+  readonly tab = signal<Tab>(inject(ActivatedRoute).snapshot.queryParamMap.get('tab') === 'genotype' ? 'genotype' : 'analyses')
   readonly list = signal<MarkerListDto | null>(null)
   readonly analyses = signal<AnalysisDto[]>([])
   readonly error = signal('')

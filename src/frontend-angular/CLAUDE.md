@@ -18,9 +18,9 @@
   `tasks` (today, all tasks with search, routines, projects, one page per todo `tasks/todo/:id`, routine
   `tasks/routine/:id` and project `tasks/project/:id`, their windows; rules in `tasks/task-format.ts` and `tasks/routine-rules.ts`),
   `health` (private health: today, supplements, symptoms, analyses with markers and panels, a markers page `health/markers` with position and follow-up filters, body
-  measures, documents with encrypted files, appointments, one page per supplement, marker, analysis and document; images through
+  measures, documents with encrypted files, appointments, one page per supplement, marker, analysis, document and genetic variant `health/variant/:id` (genotype tab of Analyses, ADR 0026, `?tab=genotype`); images through
   `health/health-image.component.ts`; rules in `health/supplement-rules.ts`,
-  `health/symptom-rules.ts`, `health/marker-rules.ts`, `health/document-rules.ts`),
+  `health/symptom-rules.ts`, `health/marker-rules.ts`, `health/document-rules.ts`, `health/genotype-rules.ts`),
   `budget` (private budget, ADR 0020: month, operations with OFX import and classification, planned lines, one page per line
   `budget/line/:id`, rules, evolution; rules in `budget/budget-rules.ts`),
   `reading` (ADR 0022, menu « Loisirs »: library `/reading` with state tabs, search, format and genre chips, grid or list;
