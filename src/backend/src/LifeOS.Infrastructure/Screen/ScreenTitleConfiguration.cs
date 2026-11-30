@@ -16,6 +16,9 @@ internal sealed class ScreenTitleConfiguration : IEntityTypeConfiguration<Screen
                 "(\"Kind\" = 'film' AND \"Production\" IS NULL) OR (\"Kind\" = 'series' AND \"Production\" IN ('running', 'ended', 'cancelled'))");
             t.HasCheckConstraint("ck_screen_title_duration", "\"DurationMinutes\" IS NULL OR (\"Kind\" = 'film' AND \"DurationMinutes\" > 0)");
             t.HasCheckConstraint("ck_screen_title_image", "(\"ImagePath\" IS NULL) = (\"ImageContentType\" IS NULL)");
+            t.HasCheckConstraint("ck_screen_title_public_ratings",
+                "(\"TmdbRating\" IS NULL OR \"TmdbRating\" BETWEEN 0 AND 10) AND (\"ImdbRating\" IS NULL OR \"ImdbRating\" BETWEEN 0 AND 10) " +
+                "AND (\"RottenTomatoes\" IS NULL OR \"RottenTomatoes\" BETWEEN 0 AND 100) AND (\"Metacritic\" IS NULL OR \"Metacritic\" BETWEEN 0 AND 100)");
         });
         builder.HasKey(t => t.Id);
         builder.Property(t => t.Id).ValueGeneratedNever();
@@ -29,6 +32,9 @@ internal sealed class ScreenTitleConfiguration : IEntityTypeConfiguration<Screen
         builder.Property(t => t.SuggestionReason).HasMaxLength(ScreenTitle.MaxSuggestionLength);
         builder.Property(t => t.ImagePath).HasMaxLength(500);
         builder.Property(t => t.ImageContentType).HasMaxLength(100);
+        builder.Property(t => t.ImdbId).HasMaxLength(20);
+        builder.Property(t => t.TmdbRating).HasPrecision(3, 1);
+        builder.Property(t => t.ImdbRating).HasPrecision(3, 1);
         builder.Ignore(t => t.IsSeries);
         builder.Ignore(t => t.HasImage);
         builder.Ignore(t => t.State);
@@ -43,6 +49,7 @@ internal sealed class ScreenTitleConfiguration : IEntityTypeConfiguration<Screen
         builder.HasOne<MemberProfile>().WithMany().HasForeignKey(t => new { t.MemberProfileId, t.HouseholdId })
             .HasPrincipalKey(p => new { p.Id, p.HouseholdId }).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(t => new { t.HouseholdId, t.Title });
+        builder.HasIndex(t => t.RatingsCheckedAt);
 
         builder.OwnsMany(t => t.Episodes, episodes =>
         {

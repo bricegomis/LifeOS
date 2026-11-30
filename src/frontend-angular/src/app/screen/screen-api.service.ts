@@ -60,6 +60,11 @@ export class ScreenApiService {
   clearNotWanted(titleId: string): Observable<ScreenTitleDto> { return this.api.delete<ScreenTitleDto>(`${base}/${id(titleId)}/not-wanted`) }
   accept(titleId: string): Observable<ScreenTitleDto> { return this.api.post<ScreenTitleDto>(`${base}/${id(titleId)}/accept`, {}) }
 
+  /** Asks the rating sites again (ADR 0027), with the right TMDB id when the title was matched with another one. */
+  refreshRatings(titleId: string, tmdbId: number | null): Observable<ScreenTitleDto> {
+    return this.api.post<ScreenTitleDto>(`${base}/${id(titleId)}/ratings`, { tmdbId })
+  }
+
   /** Reduces the picture, then uploads it; returns the updated title. */
   uploadPoster(titleId: string, file: File): Observable<ScreenTitleDto> {
     return from(reduceImage(file, LIBRARY_IMAGE)).pipe(switchMap(image => {

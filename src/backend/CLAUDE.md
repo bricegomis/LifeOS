@@ -123,7 +123,14 @@
   a watched title is watched again with `StartViewing` (ticks from zero), an abandoned one is resumed with `Resume` (ticks kept);
   a film has no viewing in progress. Management code: `ScreenLibrary` (`Api/Screen`, endpoints `/api/screen/titles/*`, tools in
   `ScreenAssistantTools`); read contract `Application/Screen/Contracts/ScreenReadContract` (series in progress with their next
-  episode, films to watch, viewings ended and episodes seen per day and profile). The API calls no film database.
+  episode, films to watch, viewings ended and episodes seen per day and profile). Public ratings (ADR 0027): `ScreenTitle`
+  keeps `TmdbId`, `ImdbId`, TMDB/IMDb ratings and votes, Rotten Tomatoes, Metacritic and `RatingsCheckedAt`
+  (`ApplyTmdb`, `ApplyOmdb`, `MarkRatingsChecked`; a new title or year forgets the match, `MatchTmdb` fixes it by hand).
+  The port `Application/Screen/IPublicRatingsSource` is `Infrastructure/Screen/PublicRatingsClient` (TMDB in French, then
+  OMDb by IMDb id; a failing site never stops the other; keys `PublicRatings:TmdbApiKey`/`OmdbApiKey`, none = disabled).
+  `ScreenLibrary` looks up at creation and on a title/year change (never failing the action), stores TMDB's poster when
+  there is none, and `POST /api/screen/titles/{id}/ratings` (tool `refresh_screen_ratings`) asks again with an optional
+  TMDB id; `PublicRatingsRefresher` (hosted, hourly) retries titles not checked and refreshes those older than 30 days.
 - Budget (ADR 0020): a synthesis module, private to an account like Health (rows carry `HouseholdId`, `OwnerUserId`,
   `MemberProfileId`; every query filters on household and account). It reads domain modules only through their published
   contracts (`HealthReadContract.SupplementsMonthlyCostAsync`); the architecture test allows `Application/<Module>/Contracts`

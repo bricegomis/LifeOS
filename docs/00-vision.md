@@ -83,7 +83,8 @@ consulter la journée et à cocher ce qui est fait, y compris sans réseau.
 
 ## Hors périmètre
 
-Stock, liste de courses, enrichissement automatique depuis des bases externes.
+Stock, liste de courses. L'API n'appelle aucun fournisseur d'IA ; une source de données publique (notes de films, plus tard
+peut-être Open Food Facts) n'est appelée que si un ADR le décide.
 LifeOS ne remplace pas l'agenda personnel : il le lit.
 
 ## Mesure de succès

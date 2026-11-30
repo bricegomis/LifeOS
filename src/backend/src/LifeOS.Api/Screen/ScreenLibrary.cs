@@ -79,6 +79,14 @@ public sealed record ScreenViewingUpdateRequest(
 
 public sealed record ScreenReasonRequest([property: StringLength(ScreenTitle.MaxReasonLength)] string? Reason);
 
+/// <param name="TmdbId">The right TMDB id when the title was matched with another film or series; empty = look up again.</param>
+public sealed record ScreenRatingsRefreshRequest([property: Range(1, int.MaxValue)] int? TmdbId = null);
+
+/// <summary>What the public thinks (ADR 0027): TMDB and IMDb on 10, Rotten Tomatoes and Metacritic on 100; null = unknown.</summary>
+/// <param name="CheckedAt">When the rating sites last answered; null = not looked up yet.</param>
+public sealed record ScreenPublicRatingsDto(int? TmdbId, string? ImdbId, decimal? Tmdb, int? TmdbVotes, decimal? Imdb, int? ImdbVotes,
+    int? RottenTomatoes, int? Metacritic, DateTimeOffset? CheckedAt);
+
 public sealed record ScreenSuggestionRequest([property: Required, StringLength(ScreenTitle.MaxSuggestionLength)] string Reason);
 
 /// <param name="Seen">Ticked in the viewing shown (in progress, else the last one).</param>
@@ -121,6 +129,7 @@ public sealed record ScreenTitleDto(
     DateOnly? StartedOn,
     DateOnly? LastFinishedOn,
     bool HasImage,
+    ScreenPublicRatingsDto PublicRatings,
     List<ScreenSeasonDto> Seasons,
     List<ScreenViewingDto> Viewings,
     DateTimeOffset UpdatedAt)
@@ -145,7 +154,10 @@ public sealed record ScreenTitleDto(
             t.Id, t.MemberProfileId, t.Kind, t.Title, t.Year, t.DurationMinutes, t.Production, t.Genres.ToList(), t.Notes, t.State,
             t.NotWantedReason, t.SuggestedOn, t.SuggestionReason, t.LastRating, t.Viewings.Count(v => v.Outcome == "watched"),
             t.Episodes.Count, seasons.Sum(s => s.Seen), t.NextEpisode is { } next ? Episode(next) : null, t.CurrentViewing?.StartedOn,
-            t.Viewings.Where(v => v.Outcome == "watched").Max(v => v.FinishedOn), t.HasImage, seasons,
+            t.Viewings.Where(v => v.Outcome == "watched").Max(v => v.FinishedOn), t.HasImage,
+            new ScreenPublicRatingsDto(t.TmdbId, t.ImdbId, t.TmdbRating, t.TmdbVotes, t.ImdbRating, t.ImdbVotes, t.RottenTomatoes, t.Metacritic,
+                t.RatingsCheckedAt),
+            seasons,
             t.OrderedViewings.Select(v => new ScreenViewingDto(v.Id, v.Outcome, v.StartedOn, v.FinishedOn, v.Rating, v.Review, v.AbandonReason,
                 v.Ticks.Count(k => episodeIds.Contains(k.EpisodeId)),
                 v.SeasonRatings.OrderBy(r => r.Season).Select(r => new ScreenSeasonRatingDto(r.Season, r.Rating)).ToList())).ToList(),
@@ -158,7 +170,7 @@ public sealed record ScreenTitleDto(
 /// <see cref="ScreenTitle"/>. A null result means "not in this household".
 /// </summary>
 public sealed class ScreenLibrary(LifeOSDbContext db, ScreenImageStorage images, IRemoteImageSource remoteImages, ScreenProfiles profiles,
-    TimeProvider clock, ILogger<ScreenLibrary> logger)
+    IPublicRatingsSource publicRatings, TimeProvider clock, ILogger<ScreenLibrary> logger)
 {
     /// <summary>
     /// Titles filtered by state (all = every state but suggested and notwanted; inprogress = watching and uptodate;
@@ -216,11 +228,90 @@ public sealed class ScreenLibrary(LifeOSDbContext db, ScreenImageStorage images,
         }
         db.ScreenTitles.Add(title);
         await db.SaveChangesAsync(ct);
+        await TryLookUpRatingsAsync(title, ct);
         return ScreenTitleDto.From(title, true);
     }
 
-    public Task<ScreenTitleDto?> UpdateAsync(Guid householdId, Guid id, ScreenTitleRequest r, CancellationToken ct) =>
-        ChangeAsync(householdId, id, t => t.Update(r.Title, r.Year, r.DurationMinutes, r.Production, r.Genres, r.Notes, clock.GetUtcNow()), ct);
+    /// <summary>A new title or year is matched again on the rating sites.</summary>
+    public async Task<ScreenTitleDto?> UpdateAsync(Guid householdId, Guid id, ScreenTitleRequest r, CancellationToken ct)
+    {
+        var title = await FindAsync(householdId, id, ct);
+        if (title is null) return null;
+        title.Update(r.Title, r.Year, r.DurationMinutes, r.Production, r.Genres, r.Notes, clock.GetUtcNow());
+        await db.SaveChangesAsync(ct);
+        if (title.RatingsCheckedAt is null) await TryLookUpRatingsAsync(title, ct);
+        return ScreenTitleDto.From(title, true);
+    }
+
+    // Public ratings (ADR 0027)
+
+    /// <summary>Asks the rating sites again now, optionally with the right TMDB id when the title was matched with another one.</summary>
+    public async Task<ScreenTitleDto?> RefreshRatingsAsync(Guid householdId, Guid id, int? tmdbId, CancellationToken ct)
+    {
+        if (!publicRatings.Enabled)
+            throw new ArgumentException("Les notes du public ne sont pas configurées : ajoute une clé TMDB ou OMDb sur le serveur.");
+        var title = await FindAsync(householdId, id, ct);
+        if (title is null) return null;
+        if (tmdbId is { } tmdb) title.MatchTmdb(tmdb);
+        var result = await LookUpRatingsAsync(title, ct);
+        if (result.Tmdb is null && result.Omdb is null)
+            throw new ArgumentException("Les sites de notes n'ont pas répondu ; réessaie plus tard.");
+        return ScreenTitleDto.From(title, true);
+    }
+
+    /// <summary>
+    /// For the background refresh: titles of every household never looked up (or whose last lookup was incomplete) first,
+    /// then those checked more than <paramref name="staleAfter"/> ago, <paramref name="max"/> at most.
+    /// </summary>
+    public async Task<int> RefreshDueRatingsAsync(int max, TimeSpan staleAfter, CancellationToken ct)
+    {
+        if (!publicRatings.Enabled) return 0;
+        var stale = clock.GetUtcNow() - staleAfter;
+        var titles = await db.ScreenTitles.Where(t => t.RatingsCheckedAt == null || t.RatingsCheckedAt < stale)
+            .OrderBy(t => t.RatingsCheckedAt != null).ThenBy(t => t.RatingsCheckedAt).ThenBy(t => t.CreatedAt).Take(max).ToListAsync(ct);
+        foreach (var title in titles) await TryLookUpRatingsAsync(title, ct);
+        return titles.Count;
+    }
+
+    /// <summary>Never fails the action that triggered it: a lookup that goes wrong is logged and retried by the background refresh.</summary>
+    private async Task TryLookUpRatingsAsync(ScreenTitle title, CancellationToken ct)
+    {
+        if (!publicRatings.Enabled) return;
+        try { await LookUpRatingsAsync(title, ct); }
+        catch (Exception e) when (!ct.IsCancellationRequested)
+        {
+            logger.LogWarning(e, "Notes du public non récupérées pour le titre {TitleId}.", title.Id);
+        }
+    }
+
+    /// <summary>
+    /// Keeps what each site answered (a site that failed keeps its previous ratings), marks the title checked when every
+    /// configured site answered, and stores TMDB's poster when the title has none.
+    /// </summary>
+    private async Task<PublicRatingsResult> LookUpRatingsAsync(ScreenTitle title, CancellationToken ct)
+    {
+        var result = await publicRatings.LookupAsync(new PublicRatingsQuery(title.Kind, title.Title, title.Year, title.TmdbId, title.ImdbId), ct);
+        if (result.Tmdb is { } tmdb) title.ApplyTmdb(tmdb.TmdbId, tmdb.ImdbId, tmdb.Rating, tmdb.Votes);
+        if (result.Omdb is { } omdb) title.ApplyOmdb(omdb.ImdbId, omdb.Imdb, omdb.ImdbVotes, omdb.RottenTomatoes, omdb.Metacritic);
+        if (result.Complete) title.MarkRatingsChecked(clock.GetUtcNow());
+        await db.SaveChangesAsync(ct);
+        if (!title.HasImage && result.Tmdb?.PosterUrl is { } poster)
+        {
+            try
+            {
+                var image = await remoteImages.DownloadAsync(poster, ct);
+                using var content = new MemoryStream(image.Bytes);
+                await images.ReplaceImageAsync(content, image.Bytes.Length, image.ContentType, null,
+                    stored => title.SetImage(stored.FileName, stored.ContentType), () => db.SaveChangesAsync(ct), logger, ct);
+            }
+            catch (Exception e) when (e is ArgumentException or HttpRequestException or IOException
+                || (e is TaskCanceledException && !ct.IsCancellationRequested))
+            {
+                logger.LogWarning(e, "Affiche TMDB non récupérée pour le titre {TitleId}.", title.Id);
+            }
+        }
+        return result;
+    }
 
     public async Task<bool> DeleteAsync(Guid householdId, Guid id, CancellationToken ct)
     {

@@ -38,6 +38,20 @@ export interface ScreenViewingDto {
   seasonRatings: { season: number, rating: number }[]
 }
 
+/** What the public thinks (ADR 0027): TMDB and IMDb on 10, Rotten Tomatoes and Metacritic on 100; null = unknown. */
+export interface ScreenPublicRatingsDto {
+  tmdbId: number | null
+  imdbId: string | null
+  tmdb: number | null
+  tmdbVotes: number | null
+  imdb: number | null
+  imdbVotes: number | null
+  rottenTomatoes: number | null
+  metacritic: number | null
+  /** When the rating sites last answered; null = not looked up yet. */
+  checkedAt: string | null
+}
+
 export interface ScreenTitleDto {
   id: string
   memberProfileId: string
@@ -60,6 +74,7 @@ export interface ScreenTitleDto {
   startedOn: string | null
   lastFinishedOn: string | null
   hasImage: boolean
+  publicRatings: ScreenPublicRatingsDto
   seasons: ScreenSeasonDto[]
   /** Oldest first. */
   viewings: ScreenViewingDto[]

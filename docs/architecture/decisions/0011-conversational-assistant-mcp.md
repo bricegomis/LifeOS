@@ -63,10 +63,13 @@ le dossier santé.
   proposition, l'utilisateur l'accepte dans l'application. Le détail sera fixé à
   l'étape 4.
 
-### 4. Enrichissement par l'assistant, jamais par l'API
+### 4. Enrichissement par l'assistant
 
-L'API reste sans enrichissement externe et sans rapprochement par le nom. Ce travail
-est fait par l'assistant, sous le contrôle de l'utilisateur :
+L'API n'appelle aucun fournisseur d'IA. Elle peut appeler une API de données publiques
+(notes, affiches, plus tard par exemple Open Food Facts) quand un ADR le décide, en disant
+quelle source, pour quoi faire et ce qui se passe quand elle ne répond pas : c'est le cas
+des notes du public des films et séries ([ADR 0027](0027-public-ratings-from-rating-sites.md)).
+Sans un tel ADR, ce travail est fait par l'assistant, sous le contrôle de l'utilisateur :
 
 - **Nutrition** : l'assistant cherche les valeurs dans une source fiable (Ciqual en
   priorité pour la France), cite sa source dans la discussion et saisit les valeurs.

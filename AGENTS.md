@@ -17,7 +17,8 @@
 - Target (ADR 0009): modular monolith with Food, Sport, Tasks, Health and Planning
   modules, plus synthesis modules such as Budget (ADR 0020); the planner is the core, filled by proposals from an external AI agent
   that the user validates.
-- No stock, shopping list, automatic enrichment or Vue frontend.
+- No stock, shopping list or Vue frontend. The API never calls an AI provider; it calls a public data source only
+  when an ADR decides it (ADR 0027: film and series ratings from TMDB and OMDb).
 
 ## Working rules
 - Read relevant documentation: `docs/PROJECT.md` (current state), `docs/01-roadmap.md`
@@ -37,6 +38,7 @@
   ADR 0023 (navigation and day: phone tab bar, check row, home by moment, quick capture, palette),
   ADR 0024 (iPhone web app: offline home, queued ticks, Web Push reminders, « Maintenant » tab),
   ADR 0025 (step 9 films and series: per-episode tracking, viewings, season ratings, Claude's suggestions),
+  ADR 0027 (public ratings of films and series from TMDB then OMDb, fetched by the API),
   ADR 0009 (target architecture and module boundary rules).
 - Prefer simple implementations; no unnecessary dependencies or speculative features.
 - Preserve household isolation and historical snapshots, IDs, aliases, sources and prices.

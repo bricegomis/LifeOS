@@ -7,7 +7,7 @@ namespace LifeOS.Api.Screen;
 /// <summary>
 /// Films and series tools for the assistant (ADR 0011, ADR 0025): titles, seasons and episodes, ticks, viewings and
 /// suggestions, through the same library as the endpoints. Finding what to watch next is the assistant's job, from these
-/// reads; the API calls no film or series database.
+/// reads; the API only asks rating sites for the public ratings and a missing poster (ADR 0027).
 /// </summary>
 [McpServerToolType]
 public sealed class ScreenAssistantTools
@@ -305,6 +305,20 @@ public sealed class ScreenAssistantTools
     {
         var household = await AssistantRequest.HouseholdAsync(accessor);
         return (await library.ReplaceImageFromUrlAsync(household.HouseholdId, titleId, url, ct)).OrNotFound("Titre");
+    }
+
+    [McpServerTool(Name = "refresh_screen_ratings", Title = "Notes du public d'un film ou d'une série")]
+    [Description("Les notes du public (TMDB et IMDb sur 10, Rotten Tomatoes et Metacritic sur 100) sont récupérées par LifeOS à l'ajout " +
+        "d'un titre, puis rafraîchies tous les mois ; elles sont dans publicRatings. Cet outil les redemande tout de suite. Si le titre a " +
+        "été rapproché d'un autre film ou d'une autre série (tmdbId de publicRatings qui ne correspond pas), donnez le bon identifiant " +
+        "TMDB (le nombre dans l'adresse themoviedb.org/movie/<id> ou /tv/<id>).")]
+    public static async Task<ScreenTitleDto> RefreshScreenRatings(IHttpContextAccessor accessor, ScreenLibrary library, Guid titleId,
+        [Description("Le bon identifiant TMDB ; vide = rechercher à nouveau avec le titre, l'année et le type.")] int? tmdbId = null,
+        CancellationToken ct = default)
+    {
+        var household = await AssistantRequest.HouseholdAsync(accessor);
+        var request = AssistantRequest.Validated(new ScreenRatingsRefreshRequest(tmdbId));
+        return (await library.RefreshRatingsAsync(household.HouseholdId, titleId, request.TmdbId, ct)).OrNotFound("Titre");
     }
 
     [McpServerTool(Name = "remove_screen_poster", Destructive = true, Title = "Retirer une affiche")]
