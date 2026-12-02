@@ -228,6 +228,32 @@ export interface ExerciseDto extends ExerciseRequest {
   measureLocked: boolean
   /** Ordered; the first is the thumbnail. */
   photos: ExercisePhotoDto[]
+  /** The shared catalogue exercise it was copied from (ADR 0028). */
+  catalogId: string | null
+}
+
+/** One exercise of the shared catalogue (ADR 0028), with the household's copy when there is one. */
+export interface CatalogExerciseSummaryDto {
+  id: string
+  name: string
+  kind: ExerciseKind | null
+  contraction: ExerciseContraction | null
+  level: ExerciseLevel | null
+  atHome: boolean
+  atGym: boolean
+  equipment: string[]
+  primaryMuscles: string[]
+  secondaryMuscles: string[]
+  /** Number of photos (0 = start, 1 = end). */
+  photos: number
+  libraryExerciseId: string | null
+}
+
+export interface CatalogExerciseDto extends CatalogExerciseSummaryDto {
+  /** Steps, one per line. */
+  instructions: string
+  /** The measure a copy gets. */
+  measure: ExerciseMeasure
 }
 
 /** Sets done over the last 7 days for one exercise. */

@@ -64,7 +64,10 @@
   `Describe` (`ExerciseDescription`): codes of `ExerciseCatalog` (36 muscles in 16 zones, kinds, contractions, levels,
   equipment) in `text[]` columns, primary and secondary muscles disjoint, variants in the household (composite FKs),
   https video link; and up to six owned `ExercisePhoto`s (table `exercise_photos`, ordered, the first is the thumbnail
-  served by `/image`). A routine is never stopped, only deleted: its passes go,
+  served by `/image`). The shared catalogue (ADR 0028) is a file shipped with the API, not a table:
+  `Api/Sports/Catalog/exercises.json` (876 `CatalogExercise`s, free-exercise-db translated) and `photos/{id}_{n}.jpg`,
+  read once by the singleton `ExerciseCatalogData`; `ExerciseCatalogLibrary` copies one into a household
+  (`Exercise.CopyOf`, `CatalogId`, photos saved to the sport storage), endpoints `/api/sport/exercise-catalog/*`. A routine is never stopped, only deleted: its passes go,
   its completions stay as the exercises' history (routine and pass set to null first). A pass is finished, never stored, when every line of that
   day has all its sets; a finished pass is not reopened. A day is done once one pass is
   finished. Days that are not planned are skipped by the streak.

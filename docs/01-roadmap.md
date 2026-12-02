@@ -204,8 +204,8 @@ l'application ; un autre foyer ne voit rien de tout cela (testé).
    Garmin Connect. Cadrage et maquette du 2026-11-23 : [ADR 0019](architecture/decisions/0019-garmin-import.md). Fait.
 10. **Exercices par muscle** : fiche façon kiné (muscles, type, contraction, matériel, indications, précautions,
    variantes, photos, vidéo), silhouette par muscle, catalogue libre de 876 exercices, propositions de Claude.
-   Cadrage et maquette du 2026-12-02 : [ADR 0028](architecture/decisions/0028-exercises-by-muscle.md). Lot 1 (fiche
-   et silhouette) fait ; catalogue, propositions et vidéo envoyée à venir.
+   Cadrage et maquette du 2026-12-02 : [ADR 0028](architecture/decisions/0028-exercises-by-muscle.md). Lots 1 (fiche
+   et silhouette) et 2 (catalogue) faits ; propositions et vidéo envoyée à venir.
 
 **Terminé quand.** L'utilisateur enregistre ses séances pendant plusieurs semaines
 sans friction, tient ses défis du jour et lit son bilan hebdomadaire. Le module

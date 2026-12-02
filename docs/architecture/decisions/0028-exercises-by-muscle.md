@@ -1,6 +1,6 @@
 # ADR 0028 — Sport : exercices par muscle, catalogue libre et conseils façon kiné
 
-Statut : accepté, 2026-12-02 ; livré par lots (voir « Livraison »). Maquette validée le 2026-12-02
+Statut : accepté, 2026-12-02 ; lots 1 (fiche et silhouette) et 2 (catalogue) livrés le 2026-12-02, lots 3 et 4 à venir. Maquette validée le 2026-12-02
 (artefact « Exercices par muscle », v2). Étend l'[ADR 0014](0014-sport-daily-routines.md) et
 l'[ADR 0015](0015-sport-pages-and-routine-sessions.md) sans changer les routines, les passages ni la
 progression. Les écrans suivent le kit Angular Material ([ADR 0016](0016-angular-material-ui-kit.md)).
@@ -105,12 +105,16 @@ un exercice sans muscle principal apparaît seulement dans « Tous les exercices
 
 ### Catalogue
 
-- Les 876 exercices de free-exercise-db, **traduits une fois en français** et classés selon les
-  36 muscles, sont une **donnée de référence commune**, en lecture seule, comme la liste des sports :
-  ce sont les seules lignes du module sans foyer. L'API ne va jamais les chercher dehors : le
-  texte traduit et les photos (réduites) sont livrés avec l'API, à une version figée du dépôt.
-- **Ajouter à ma bibliothèque** copie l'exercice, ses photos et ses informations dans la
-  bibliothèque du foyer, qui devient modifiable ; la copie garde la référence au catalogue.
+- Les 876 exercices de free-exercise-db (commit figé), **traduits une fois en français** (nom et consigne
+  en étapes courtes) et classés selon les 36 muscles, sont une **donnée de référence commune**, en lecture
+  seule, comme la liste des sports : ils ne sont pas en base, mais dans un fichier livré avec l'API
+  (`Api/Sports/Catalog/exercises.json`) avec leurs photos réduites à 400 px (24 Mo). L'API ne va jamais
+  les chercher dehors.
+- La mesure d'une copie est la tenue pour une contraction isométrique ou un étirement statique, les
+  répétitions sinon ; indications, précautions, variantes et vidéo restent à compléter sur la copie.
+- **Ajouter à ma bibliothèque** copie l'exercice, ses photos (légendées « Départ » et « Arrivée ») et ses
+  informations dans la bibliothèque du foyer, qui devient modifiable ; la copie garde la référence au
+  catalogue (`CatalogId`) et une seconde copie renvoie la première tant qu'elle n'est pas archivée.
 - Claude **complète le catalogue du foyer** avec ce qui manque (isométrie, excentrique,
   rééducation : Spanish squat, Copenhague, Nordic…) en créant des exercices dans la bibliothèque,
   avec un lien vidéo à défaut de photo.
@@ -159,6 +163,6 @@ semaine par muscle, créer une proposition.
 
 - Les exercices gagnent des colonnes et une table de photos ; l'unique photo actuelle devient la
   première de la galerie, sans perte.
-- Le module Sport a pour la première fois des lignes communes à tous les foyers (le catalogue) ;
-  elles ne sont jamais modifiées par un foyer, la copie l'est.
+- Le module Sport a pour la première fois des données communes à tous les foyers (le catalogue, en
+  fichier) ; elles ne sont jamais modifiées par un foyer, la copie l'est.
 - La silhouette ajoute environ 15 Ko de tracés au frontend.
