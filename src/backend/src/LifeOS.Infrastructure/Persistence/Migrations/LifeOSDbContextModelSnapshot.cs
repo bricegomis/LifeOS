@@ -2038,6 +2038,17 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<string>("ImdbId")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<decimal?>("ImdbRating")
+                        .HasPrecision(3, 1)
+                        .HasColumnType("numeric(3,1)");
+
+                    b.Property<int?>("ImdbVotes")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Kind")
                         .IsRequired()
                         .HasMaxLength(10)
@@ -2045,6 +2056,9 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
 
                     b.Property<Guid>("MemberProfileId")
                         .HasColumnType("uuid");
+
+                    b.Property<int?>("Metacritic")
+                        .HasColumnType("integer");
 
                     b.Property<bool>("NotWanted")
                         .HasColumnType("boolean");
@@ -2061,6 +2075,12 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                         .HasMaxLength(10)
                         .HasColumnType("character varying(10)");
 
+                    b.Property<DateTimeOffset?>("RatingsCheckedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("RottenTomatoes")
+                        .HasColumnType("integer");
+
                     b.Property<DateOnly?>("SuggestedOn")
                         .HasColumnType("date");
 
@@ -2073,6 +2093,16 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<int?>("TmdbId")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal?>("TmdbRating")
+                        .HasPrecision(3, 1)
+                        .HasColumnType("numeric(3,1)");
+
+                    b.Property<int?>("TmdbVotes")
+                        .HasColumnType("integer");
+
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -2082,6 +2112,8 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasAlternateKey("Id", "HouseholdId");
+
+                    b.HasIndex("RatingsCheckedAt");
 
                     b.HasIndex("HouseholdId", "Title");
 
@@ -2096,6 +2128,8 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("ck_screen_title_kind", "\"Kind\" IN ('film', 'series')");
 
                             t.HasCheckConstraint("ck_screen_title_production", "(\"Kind\" = 'film' AND \"Production\" IS NULL) OR (\"Kind\" = 'series' AND \"Production\" IN ('running', 'ended', 'cancelled'))");
+
+                            t.HasCheckConstraint("ck_screen_title_public_ratings", "(\"TmdbRating\" IS NULL OR \"TmdbRating\" BETWEEN 0 AND 10) AND (\"ImdbRating\" IS NULL OR \"ImdbRating\" BETWEEN 0 AND 10) AND (\"RottenTomatoes\" IS NULL OR \"RottenTomatoes\" BETWEEN 0 AND 100) AND (\"Metacritic\" IS NULL OR \"Metacritic\" BETWEEN 0 AND 100)");
                         });
                 });
 

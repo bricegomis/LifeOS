@@ -30,9 +30,11 @@ Vision : [00-vision.md](00-vision.md).
 - **Un module par étape**, construit selon l'ADR 0009 : tables et schéma propres,
   contrat publié, isolation par foyer testée, test d'architecture vert.
 - **Web d'abord.** Le code Swift n'est pas touché avant l'étape 6.
-- **Hors périmètre** tout du long : stock, liste de courses, enrichissement externe
-  par l'API. L'assistant conversationnel peut chercher nutrition et images, sous le
-  contrôle de l'utilisateur ([ADR 0011](architecture/decisions/0011-conversational-assistant-mcp.md)).
+- **Hors périmètre** tout du long : stock, liste de courses, appel d'un fournisseur d'IA
+  par l'API. Une source de données publique n'est appelée par l'API que si un ADR le décide
+  (notes du public des films et séries, [ADR 0027](architecture/decisions/0027-public-ratings-from-rating-sites.md)) ;
+  sinon l'assistant conversationnel cherche nutrition et images, sous le contrôle de
+  l'utilisateur ([ADR 0011](architecture/decisions/0011-conversational-assistant-mcp.md)).
 - **Outils de l'assistant.** À partir de l'étape 2, chaque module livre aussi ses
   outils MCP (lecture et écriture), selon l'ADR 0011.
 

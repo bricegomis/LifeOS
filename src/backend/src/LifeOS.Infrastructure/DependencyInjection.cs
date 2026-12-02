@@ -20,6 +20,7 @@ using LifeOS.Infrastructure.Health;
 using LifeOS.Infrastructure.Tasks;
 using LifeOS.Infrastructure.Reading;
 using LifeOS.Application.Reading.Contracts;
+using LifeOS.Application.Screen;
 using LifeOS.Application.Screen.Contracts;
 using LifeOS.Infrastructure.Screen;
 using Microsoft.EntityFrameworkCore;
@@ -97,6 +98,13 @@ public static class DependencyInjection
         services.AddSingleton<BookImageStorage>();
         services.Configure<ScreenImageStorageOptions>(configuration.GetSection("ScreenImages"));
         services.AddSingleton<ScreenImageStorage>();
+        // Public ratings of films and series (ADR 0027): TMDB, then OMDb; nothing is asked without a key.
+        services.Configure<PublicRatingsOptions>(configuration.GetSection(PublicRatingsOptions.Section));
+        services.AddHttpClient<IPublicRatingsSource, PublicRatingsClient>(http =>
+        {
+            http.Timeout = TimeSpan.FromSeconds(8);
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("LifeOS/1.0 (+public ratings)");
+        });
         services.Configure<HealthFileStorageOptions>(configuration.GetSection("HealthFiles"));
         services.AddSingleton<HealthFileStorage>();
         services.Configure<ReceiptPhotoStorageOptions>(configuration.GetSection("Receipts"));

@@ -50,8 +50,8 @@ et retrouver les propositions de Claude dans l'appli plutôt que seulement dans 
   titre et une date de diffusion facultatifs.
 - À la main : « Ajouter une saison » avec son nombre d'épisodes crée les épisodes numérotés, sans titre.
   Une saison et un épisode se corrigent ou se retirent.
-- Claude remplit saisons, titres et dates par ses outils. L'API n'appelle aucune base de films ou
-  de séries.
+- Claude remplit saisons, titres et dates par ses outils. L'API ne demande à TMDB et OMDb que les
+  notes du public et une affiche manquante ([ADR 0027](0027-public-ratings-from-rating-sites.md)).
 
 ### Visionnages
 

@@ -75,7 +75,11 @@ code, identifiers and code comments are English.
 - Step 1 bis target: ADR 0011 (conversational assistant through an MCP endpoint in the
   API; Supabase removed, the API signs users in with Google and becomes the OAuth
   server; the assistant acts with the account's rights, writes libraries directly
-  and only proposes planner changes; enrichment is done by the assistant, never the API).
+  and only proposes planner changes; the API never calls an AI provider).
+- Public data sources (decided 2026-11-30): the API may call a public data API (ratings, posters, later maybe Open Food
+  Facts) when an ADR decides it; only AI providers are forbidden. ADR 0027: films and series get public ratings from TMDB
+  then OMDb (IMDb, Rotten Tomatoes, Metacritic) at creation, a missing poster from TMDB, a fix by TMDB address, an hourly
+  retry and a 30-day refresh; keys `PublicRatings__TmdbApiKey` / `PublicRatings__OmdbApiKey`, optional.
 - What exists today: `docs/PROJECT.md` (kept current at every delivery). ADR 0006
   (foods/products/receipts) and ADR 0007 (recipes, household reviews) as amended by
   ADR 0010, and ADR 0008 (first week planner removed).
@@ -141,7 +145,8 @@ code, identifiers and code comments are English.
   check the three agree, and in a container the API refuses to start while a storage folder is
   not mounted (`Storage__AllowUnmountedPaths=true` bypasses it, for a one-off only).
 - Out of scope, don't reintroduce: stock, shopping list, planning computed inside the
-  API, OFF/external enrichment or name-based matching inside the API, Vue. The UI kit is
+  API, an AI provider called by the API, an external data source without its ADR, name-based matching between
+  LifeOS's own data (foods, products, recipes), Vue. The UI kit is
   Angular Material (ADR 0016); don't add another UI library.
 
 ## Verification

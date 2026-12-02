@@ -14,9 +14,10 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
 import { ScreenApiService } from './screen-api.service'
 import type { ScreenEpisodeDto, ScreenSeasonDto, ScreenTitleDto, ScreenViewingDto } from './screen.models'
 import {
-  canTick, episodeCode, infoLine, KINDS, lastSeenViewing, localToday, PRODUCTIONS, seasonRatingsLabel, seasonsLabel, shortDate, stateDetail, STATES,
-  upToCount, viewingDates, viewingTitle, withTick,
+  canTick, episodeCode, infoLine, KINDS, lastSeenViewing, localToday, PRODUCTIONS, publicRatingBadges, publicRatingsStatus, seasonRatingsLabel,
+  seasonsLabel, shortDate, stateDetail, STATES, upToCount, viewingDates, viewingTitle, withTick,
 } from './screen-rules'
+import { RatingsDialogComponent, type RatingsDialogData, type RatingsDialogResult } from './ratings-dialog.component'
 import { TitleDialogComponent, type TitleDialogData, type TitleDialogResult } from './title-dialog.component'
 import { TitlePosterComponent } from './title-poster.component'
 import { ViewingDialogComponent, type ViewingDialogData, type ViewingDialogMode, type ViewingDialogResult } from './viewing-dialog.component'
@@ -61,6 +62,29 @@ interface Action { label: string, icon: string, main: boolean, run: () => void }
               @if (t.genres.length) {
                 <span class="lo-chips">@for (g of t.genres; track g) { <span class="lo-chip">{{ g }}</span> }</span>
               }
+              <div class="public" aria-label="Notes du public">
+                <span class="public-head">
+                  <span class="lo-muted">Notes du public</span>
+                  <button mat-icon-button type="button" class="public-edit" (click)="openRatings(t)"
+                    aria-label="Mettre à jour les notes du public ou corriger le titre trouvé" title="Mettre à jour ou corriger">
+                    <mat-icon svgIcon="sync" /></button>
+                </span>
+                @if (badges().length) {
+                  <span class="badges">
+                    @for (b of badges(); track b.site) {
+                      @if (b.url) {
+                        <a class="badge" [href]="b.url" target="_blank" rel="noopener" [attr.aria-label]="b.label + ' (ouvre le site)'" [title]="b.label">
+                          <span class="badge-site">{{ b.site }}</span><span class="badge-value">{{ b.value }}</span></a>
+                      } @else {
+                        <span class="badge" [attr.aria-label]="b.label" [title]="b.label">
+                          <span class="badge-site">{{ b.site }}</span><span class="badge-value">{{ b.value }}</span></span>
+                      }
+                    }
+                  </span>
+                } @else {
+                  <span class="lo-help">{{ ratingsStatus() }}</span>
+                }
+              </div>
             </div>
           </div>
 
@@ -259,6 +283,18 @@ interface Action { label: string, icon: string, main: boolean, run: () => void }
     .rating { flex: 0 0 auto; font: var(--mat-sys-title-large); font-weight: 700; }
     .rating .lo-muted { font: var(--mat-sys-label-medium); }
     .notes { margin: 0; white-space: pre-line; }
+    .public { display: flex; flex-direction: column; gap: 4px; }
+    .public-head { display: flex; align-items: center; justify-content: space-between; gap: 4px; font: var(--mat-sys-label-large); }
+    .public-edit { color: var(--mat-sys-on-surface-variant); }
+    .badges { display: flex; flex-wrap: wrap; gap: 6px; }
+    .badge {
+      display: inline-flex; flex-direction: column; min-width: 64px; padding: 6px 10px; border: 1px solid var(--mat-sys-outline-variant);
+      border-radius: 12px; background: var(--mat-sys-surface-container); color: var(--mat-sys-on-surface); text-decoration: none;
+    }
+    a.badge:hover { background: var(--mat-sys-surface-container-high); }
+    a.badge:focus-visible { outline: 3px solid var(--mat-sys-primary); outline-offset: 2px; }
+    .badge-site { color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-label-small); }
+    .badge-value { font: var(--mat-sys-title-medium); font-weight: 700; }
     @media (max-width: 600px) {
       .side { flex: 1 1 100%; flex-direction: row; }
       .poster { width: 112px; }
@@ -291,6 +327,8 @@ export class TitlePageComponent implements OnInit {
   readonly detail = computed(() => { const t = this.title(); return t ? stateDetail(t) : '' })
   readonly production = computed(() => { const p = this.title()?.production; return p ? PRODUCTIONS[p] : null })
   readonly current = computed(() => this.title()?.viewings.find(v => v.outcome === 'watching') ?? null)
+  readonly badges = computed(() => { const t = this.title(); return t ? publicRatingBadges(t.publicRatings, t.kind) : [] })
+  readonly ratingsStatus = computed(() => { const t = this.title(); return t ? publicRatingsStatus(t.publicRatings) : '' })
   readonly tickable = computed(() => { const t = this.title(); return !!t && canTick(t) })
   /** The last viewing when it was seen to the end: its rating shows (and is changed) right under the state. */
   readonly lastWatched = computed(() => { const t = this.title(); return t ? lastSeenViewing(t) : null })
@@ -446,6 +484,14 @@ export class TitlePageComponent implements OnInit {
     this.snack.open(result.message, undefined, { duration: 4000 })
     if (result.title) this.title.set(result.title)
     else await this.router.navigate(['/screen'])
+  }
+
+  async openRatings(title: ScreenTitleDto): Promise<void> {
+    const result = await firstValueFrom(openEditor<RatingsDialogComponent, RatingsDialogData, RatingsDialogResult>(this.dialog, RatingsDialogComponent,
+      { title }).afterClosed())
+    if (!result) return
+    this.title.set(result.title)
+    this.snack.open(result.message, undefined, { duration: 4000 })
   }
 
   async openViewing(mode: ViewingDialogMode, viewing?: ScreenViewingDto, afterLastEpisode = false, season?: number): Promise<void> {

@@ -31,7 +31,7 @@
   `screen` (films and series, ADR 0025, menu « Loisirs »: library `/screen` with the series in progress and their « Vu » button,
   state tabs (« Suggérés » with accept and refuse), search, type, cancelled and genre chips, grid or list; one page per title
   `screen/title/:id` with foldable seasons and episodes to tick; posters through `screen/title-poster.component.ts`; rules in
-  `screen/screen-rules.ts`),
+  `screen/screen-rules.ts`; public ratings badges and the « Notes du public » window `screen/ratings-dialog.component.ts`, ADR 0027),
   `household` (settings: profiles, notifications `reminders-settings.component.ts` with `SwPush`, ADR 0024, rules in
   `reminder-rules.ts`, versions, account), and `today` (the day at a glance, `/today`, the home page, ADR 0021:
   what is left to tick today, then the night and energy; it reads and ticks through the Tasks, Sport and Health endpoints

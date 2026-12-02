@@ -1,4 +1,4 @@
-import type { Production, ScreenEpisodeDto, ScreenKind, ScreenState, ScreenTitleDto, ScreenViewingDto } from './screen.models.ts'
+import type { Production, ScreenEpisodeDto, ScreenKind, ScreenPublicRatingsDto, ScreenState, ScreenTitleDto, ScreenViewingDto } from './screen.models.ts'
 
 const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.']
 
@@ -288,4 +288,42 @@ export function untickLoses(title: ScreenTitleDto, viewing: ScreenViewingDto): s
   ].filter(Boolean)
   if (!lost.length) return null
   return lost.length === 1 ? lost[0]! : `${lost.slice(0, -1).join(', ')} et ${lost.at(-1)}`
+}
+
+// Public ratings (ADR 0027)
+
+export interface PublicRatingBadge { site: string, value: string, votes: string, url: string | null, label: string }
+
+/** One badge per site that has a rating: TMDB and IMDb on 10 (« 7,8 »), Rotten Tomatoes and Metacritic on 100 (« 96 % », « 80 »). */
+export function publicRatingBadges(r: ScreenPublicRatingsDto, kind: ScreenKind): PublicRatingBadge[] {
+  const badges: PublicRatingBadge[] = []
+  const tmdbUrl = r.tmdbId ? `https://www.themoviedb.org/${kind === 'series' ? 'tv' : 'movie'}/${r.tmdbId}` : null
+  const imdbUrl = r.imdbId ? `https://www.imdb.com/title/${r.imdbId}/` : null
+  const tenth = (n: number) => n.toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+  if (r.tmdb !== null) badges.push(badge('TMDB', tenth(r.tmdb), r.tmdbVotes, tmdbUrl, `sur 10`))
+  if (r.imdb !== null) badges.push(badge('IMDb', tenth(r.imdb), r.imdbVotes, imdbUrl, `sur 10`))
+  if (r.rottenTomatoes !== null) badges.push(badge('Rotten Tomatoes', `${r.rottenTomatoes} %`, null, null, 'des critiques positives'))
+  if (r.metacritic !== null) badges.push(badge('Metacritic', String(r.metacritic), null, null, 'sur 100'))
+  return badges
+}
+
+function badge(site: string, value: string, votes: number | null, url: string | null, scale: string): PublicRatingBadge {
+  const count = votes ? `${votes.toLocaleString('fr-FR')} vote${votes > 1 ? 's' : ''}` : ''
+  return { site, value, votes: count, url, label: `${site} : ${value} ${scale}${count ? `, ${count}` : ''}` }
+}
+
+/** The line under the badges: why there is nothing yet, or nothing found. */
+export function publicRatingsStatus(r: ScreenPublicRatingsDto): string {
+  if (publicRatingBadges(r, 'film').length) return ''
+  if (r.checkedAt === null) return 'Pas encore récupérées.'
+  return r.tmdbId || r.imdbId ? 'Pas encore assez de votes.' : 'Titre introuvable sur les sites de notes : corrige la correspondance.'
+}
+
+/** A TMDB id typed or pasted: « 976893 », « themoviedb.org/movie/976893-perfect-days » or « /tv/95396 ». Null when unreadable. */
+export function parseTmdbId(text: string): number | null {
+  const value = text.trim()
+  const match = /^\d+$/.test(value) ? value : /themoviedb\.org\/(?:[a-z]{2}(?:-[A-Z]{2})?\/)?(?:movie|tv)\/(\d+)/.exec(value)?.[1]
+  if (!match) return null
+  const id = Number(match)
+  return Number.isSafeInteger(id) && id > 0 && id <= 2147483647 ? id : null
 }

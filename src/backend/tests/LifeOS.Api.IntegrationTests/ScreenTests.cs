@@ -3,7 +3,10 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using LifeOS.Api.Screen;
+using LifeOS.Application.Screen;
 using LifeOS.Application.Screen.Contracts;
+using LifeOS.Infrastructure.Files;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using ModelContextProtocol.Client;
@@ -26,6 +29,79 @@ public sealed class ScreenTests(PostgresContainerFixture postgres)
     private static Task<HttpResponseMessage> Create(HttpClient client, string kind, string title, string? state = null,
         string? production = null, List<string>? genres = null, int? duration = null) =>
         client.PostAsJsonAsync(Titles, new ScreenTitleCreateRequest(kind, title, 2022, duration, production, genres, null, state));
+
+    private sealed class FakeRatings : IPublicRatingsSource
+    {
+        public List<PublicRatingsQuery> Asked { get; } = [];
+        public bool Enabled => true;
+
+        public Task<PublicRatingsResult> LookupAsync(PublicRatingsQuery query, CancellationToken ct)
+        {
+            Asked.Add(query);
+            var id = query.TmdbId ?? 976893;
+            return Task.FromResult(new PublicRatingsResult(
+                new TmdbAnswer(id, id == 976893 ? "tt27503384" : "tt0000042", id == 976893 ? 7.8m : 6.1m, 812, "https://image.tmdb.org/t/p/w500/a.jpg"),
+                new OmdbAnswer(null, 7.9m, 45210, 96, null), true));
+        }
+    }
+
+    private sealed class FakePosters : IRemoteImageSource
+    {
+        public Task<DownloadedImage> DownloadAsync(string url, CancellationToken ct) =>
+            Task.FromResult(new DownloadedImage([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 1], "image/png"));
+    }
+
+    [Fact]
+    public async Task Public_ratings_and_a_missing_poster_come_from_the_rating_sites_at_creation_and_on_request()
+    {
+        var ratings = new FakeRatings();
+        await using var factory = new LifeOSApiFactory(postgres.ConnectionString);
+        await using var app = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+        {
+            services.AddSingleton<IPublicRatingsSource>(ratings).AddSingleton<IRemoteImageSource, FakePosters>();
+            // The hourly refresh would also look up the titles of the other tests.
+            services.Remove(services.Single(d => d.ImplementationType == typeof(PublicRatingsRefresher)));
+        }));
+        using var client = app.CreateClient().AsUser(Guid.NewGuid());
+
+        var film = await Read<ScreenTitleDto>(await Create(client, "film", "Perfect Days", duration: 124));
+        Assert.Equal(new PublicRatingsQuery("film", "Perfect Days", 2022, null, null), Assert.Single(ratings.Asked));
+        Assert.Equal((976893, "tt27503384", 7.8m, 7.9m, 96, (int?)null),
+            (film.PublicRatings.TmdbId, film.PublicRatings.ImdbId, film.PublicRatings.Tmdb, film.PublicRatings.Imdb,
+                film.PublicRatings.RottenTomatoes, film.PublicRatings.Metacritic));
+        Assert.NotNull(film.PublicRatings.CheckedAt);
+        Assert.True(film.HasImage);
+
+        // A wrong match is fixed with the right TMDB id; the poster already there is kept.
+        film = await Read<ScreenTitleDto>(await client.PostAsJsonAsync($"{Titles}/{film.Id}/ratings", new ScreenRatingsRefreshRequest(42)));
+        Assert.Equal((42, "tt0000042", 6.1m), (film.PublicRatings.TmdbId, film.PublicRatings.ImdbId, film.PublicRatings.Tmdb));
+        Assert.Equal(42, ratings.Asked[^1].TmdbId);
+
+        // Notes or duration edited: no new lookup; a new year: matched again.
+        await Read<ScreenTitleDto>(await client.PutAsJsonAsync($"{Titles}/{film.Id}",
+            new ScreenTitleRequest("Perfect Days", 2022, 125, null, null, "En VO")));
+        Assert.Equal(2, ratings.Asked.Count);
+        film = await Read<ScreenTitleDto>(await client.PutAsJsonAsync($"{Titles}/{film.Id}",
+            new ScreenTitleRequest("Perfect Days", 2023, 125, null, null, "En VO")));
+        Assert.Equal(new PublicRatingsQuery("film", "Perfect Days", 2023, null, null), ratings.Asked[^1]);
+        Assert.Equal(976893, film.PublicRatings.TmdbId);
+
+        using var other = app.CreateClient().AsUser(Guid.NewGuid());
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await other.PostAsJsonAsync($"{Titles}/{film.Id}/ratings", new ScreenRatingsRefreshRequest())).StatusCode);
+    }
+
+    [Fact]
+    public async Task Without_a_rating_site_key_nothing_is_looked_up()
+    {
+        await using var factory = new LifeOSApiFactory(postgres.ConnectionString);
+        using var client = factory.CreateClient().AsUser(Guid.NewGuid());
+        var film = await Read<ScreenTitleDto>(await Create(client, "film", "Perfect Days"));
+        Assert.Equal((null, null, null), (film.PublicRatings.TmdbId, film.PublicRatings.Tmdb, film.PublicRatings.CheckedAt));
+        Assert.False(film.HasImage);
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await client.PostAsJsonAsync($"{Titles}/{film.Id}/ratings", new ScreenRatingsRefreshRequest())).StatusCode);
+    }
 
     private static Guid Episode(ScreenTitleDto title, int season, int number) =>
         title.Seasons.Single(s => s.Number == season).Episodes!.Single(e => e.Number == number).Id;

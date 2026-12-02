@@ -12,7 +12,8 @@ public static class ScreenModule
     /// <summary>Management code shared by the Films and series endpoints and the assistant tools (ADR 0025).</summary>
     public static IServiceCollection AddScreenLibraries(this IServiceCollection services) => services
         .AddScoped<ScreenProfiles>()
-        .AddScoped<ScreenLibrary>();
+        .AddScoped<ScreenLibrary>()
+        .AddHostedService<PublicRatingsRefresher>();
 
     public static IEndpointRouteBuilder MapScreenEndpoints(this IEndpointRouteBuilder app)
     {
@@ -115,6 +116,12 @@ public static class ScreenModule
             .Produces<ScreenTitleDto>().ProducesValidationProblem().ProducesProblem(StatusCodes.Status404NotFound);
         titles.MapPost("/{id:guid}/accept", async (Guid id, HouseholdContext household, ScreenLibrary library, CancellationToken ct) =>
             Found(await library.AcceptSuggestionAsync(household.HouseholdId, id, ct)))
+            .Produces<ScreenTitleDto>().ProducesValidationProblem().ProducesProblem(StatusCodes.Status404NotFound);
+
+        // Public ratings (ADR 0027)
+        titles.MapPost("/{id:guid}/ratings", async (Guid id, ScreenRatingsRefreshRequest request, HouseholdContext household,
+                ScreenLibrary library, CancellationToken ct) =>
+            Found(await library.RefreshRatingsAsync(household.HouseholdId, id, request.TmdbId, ct)))
             .Produces<ScreenTitleDto>().ProducesValidationProblem().ProducesProblem(StatusCodes.Status404NotFound);
 
         // Poster

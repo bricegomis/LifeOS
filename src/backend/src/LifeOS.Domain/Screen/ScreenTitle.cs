@@ -69,6 +69,18 @@ public sealed class ScreenTitle : Entity
     public string? SuggestionReason { get; private set; }
     public string? ImagePath { get; private set; }
     public string? ImageContentType { get; private set; }
+    /// <summary>The title's id on TMDB, found from the title, year and type, or given by hand to fix a wrong match.</summary>
+    public int? TmdbId { get; private set; }
+    public string? ImdbId { get; private set; }
+    /// <summary>What the public thinks (ADR 0027): TMDB and IMDb on 10, Rotten Tomatoes and Metacritic on 100.</summary>
+    public decimal? TmdbRating { get; private set; }
+    public int? TmdbVotes { get; private set; }
+    public decimal? ImdbRating { get; private set; }
+    public int? ImdbVotes { get; private set; }
+    public int? RottenTomatoes { get; private set; }
+    public int? Metacritic { get; private set; }
+    /// <summary>When the rating sites last answered for this title; null = to look up (new, renamed or rematched title).</summary>
+    public DateTimeOffset? RatingsCheckedAt { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset UpdatedAt { get; private set; }
 
@@ -144,6 +156,7 @@ public sealed class ScreenTitle : Entity
         {
             throw new ArgumentException("Le statut de production se donne pour une série.");
         }
+        if (Title.Length > 0 && (Title != title.Trim() || Year != year)) ForgetMatch();
         Title = title.Trim();
         Year = year;
         DurationMinutes = durationMinutes;
@@ -441,6 +454,67 @@ public sealed class ScreenTitle : Entity
         ImageContentType = null;
     }
 
+    // Public ratings (ADR 0027)
+
+    /// <summary>
+    /// Keeps what TMDB answered: its id, the IMDb id it knows and its users' rating (null = no match or no votes yet).
+    /// The user's own data is never touched.
+    /// </summary>
+    public void ApplyTmdb(int? tmdbId, string? imdbId, decimal? rating, int? votes)
+    {
+        if (tmdbId is < 1) throw new ArgumentException("Identifiant TMDB invalide.");
+        if (rating is < 0 or > 10) throw new ArgumentException("Une note TMDB va de 0 à 10.");
+        if (votes is < 0) throw new ArgumentException("Un nombre de votes est positif.");
+        TmdbId = tmdbId;
+        if (CleanImdbId(imdbId) is { } imdb) ImdbId = imdb;
+        TmdbRating = rating is { } r ? Math.Round(r, 1) : null;
+        TmdbVotes = votes;
+    }
+
+    /// <summary>Keeps what OMDb answered: IMDb rating and votes, Rotten Tomatoes and Metacritic (null = not given).</summary>
+    public void ApplyOmdb(string? imdbId, decimal? imdb, int? imdbVotes, int? rottenTomatoes, int? metacritic)
+    {
+        if (imdb is < 0 or > 10) throw new ArgumentException("Une note IMDb va de 0 à 10.");
+        if (imdbVotes is < 0) throw new ArgumentException("Un nombre de votes est positif.");
+        if (rottenTomatoes is < 0 or > 100 || metacritic is < 0 or > 100)
+            throw new ArgumentException("Une note Rotten Tomatoes ou Metacritic va de 0 à 100.");
+        if (CleanImdbId(imdbId) is { } id) ImdbId = id;
+        ImdbRating = imdb is { } i ? Math.Round(i, 1) : null;
+        ImdbVotes = imdbVotes;
+        RottenTomatoes = rottenTomatoes;
+        Metacritic = metacritic;
+    }
+
+    /// <summary>Every rating site configured answered: the title is next looked up when its ratings are refreshed.</summary>
+    public void MarkRatingsChecked(DateTimeOffset now) => RatingsCheckedAt = now;
+
+    private static string? CleanImdbId(string? id)
+    {
+        if (string.IsNullOrWhiteSpace(id)) return null;
+        var clean = id.Trim();
+        return IsImdbId(clean) ? clean : throw new ArgumentException("Identifiant IMDb invalide (tt suivi de chiffres).");
+    }
+
+    /// <summary>Fixes a wrong match by hand: the title is looked up again on TMDB with this id.</summary>
+    public void MatchTmdb(int tmdbId)
+    {
+        if (tmdbId < 1) throw new ArgumentException("Identifiant TMDB invalide.");
+        if (TmdbId == tmdbId) { RatingsCheckedAt = null; return; }
+        ForgetMatch();
+        TmdbId = tmdbId;
+    }
+
+    /// <summary>The match no longer holds (title or year changed, new match): ids forgotten, to look up again.</summary>
+    private void ForgetMatch()
+    {
+        TmdbId = null;
+        ImdbId = null;
+        RatingsCheckedAt = null;
+    }
+
+    public static bool IsImdbId(string id) =>
+        id.Length is >= 3 and <= 20 && id.StartsWith("tt", StringComparison.Ordinal) && id[2..].All(char.IsAsciiDigit);
+
     internal static string? Clean(string? text, int max, string label)
     {
         var value = string.IsNullOrWhiteSpace(text) ? null : text.Trim();
@@ -650,3 +724,4 @@ public sealed class SeasonRating
         Rating = rating;
     }
 }
+

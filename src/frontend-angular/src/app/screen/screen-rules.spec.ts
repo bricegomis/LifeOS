@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import type { ScreenEpisodeDto, ScreenTitleDto, ScreenViewingDto } from './screen.models.ts'
 import {
   canTick, cardMeta, continuing, durationLabel, episodeCode, filterTitles, genresOf, infoLine, isSeen, lastSeenViewing, listMeta, parseWhole, seasonsLabel, shortDate, stateDetail,
-  seenAction, tabCounts, untickLoses, upToCount, viewingDates, viewingTitle, withTick,
+  parseTmdbId, publicRatingBadges, publicRatingsStatus, seenAction, tabCounts, untickLoses, upToCount, viewingDates, viewingTitle, withTick,
 } from './screen-rules.ts'
 
 function episode(season: number, number: number, seen = false): ScreenEpisodeDto {
@@ -15,6 +15,7 @@ function title(over: Partial<ScreenTitleDto> = {}): ScreenTitleDto {
     id: over.title ?? 't', memberProfileId: 'p', kind: 'film', title: 'Perfect Days', year: 2023, durationMinutes: 124, production: null,
     genres: ['Drame'], notes: null, state: 'towatch', notWantedReason: null, suggestedOn: null, suggestionReason: null, lastRating: null,
     watchCount: 0, episodesTotal: 0, episodesSeen: 0, nextEpisode: null, startedOn: null, lastFinishedOn: null, hasImage: false,
+    publicRatings: { tmdbId: null, imdbId: null, tmdb: null, tmdbVotes: null, imdb: null, imdbVotes: null, rottenTomatoes: null, metacritic: null, checkedAt: null },
     seasons: [], viewings: [], updatedAt: '', ...over,
   }
 }
@@ -145,5 +146,36 @@ describe('quick « Vu » tick', () => {
     assert.equal(untickLoses(title(), viewing({ rating: 0 })), 'la note 0/10')
     assert.equal(untickLoses(series(), viewing({ rating: 8, review: 'Top', startedOn: '2026-11-01' })), 'la note 8/10, l’avis et les épisodes cochés')
     assert.equal(untickLoses(series(), viewing()), null)
+  })
+})
+
+describe('public ratings (ADR 0027)', () => {
+  const none = { tmdbId: null, imdbId: null, tmdb: null, tmdbVotes: null, imdb: null, imdbVotes: null, rottenTomatoes: null, metacritic: null, checkedAt: null }
+
+  it('shows one badge per site that has a rating, with a link to TMDB and IMDb', () => {
+    const badges = publicRatingBadges({ ...none, tmdbId: 95396, imdbId: 'tt11280740', tmdb: 8.4, tmdbVotes: 1520, imdb: 8.7, rottenTomatoes: 96, metacritic: 83 }, 'series')
+    assert.deepEqual(badges.map(b => [b.site, b.value, b.url]), [
+      ['TMDB', '8,4', 'https://www.themoviedb.org/tv/95396'],
+      ['IMDb', '8,7', 'https://www.imdb.com/title/tt11280740/'],
+      ['Rotten Tomatoes', '96 %', null],
+      ['Metacritic', '83', null],
+    ])
+    assert.match(badges[0]!.label, /^TMDB : 8,4 sur 10, 1\s520 votes$/)
+  })
+
+  it('says why there is nothing to show', () => {
+    assert.equal(publicRatingsStatus(none), 'Pas encore récupérées.')
+    assert.match(publicRatingsStatus({ ...none, checkedAt: '2026-11-29T10:00:00Z' }), /introuvable/)
+    assert.equal(publicRatingsStatus({ ...none, tmdbId: 1, checkedAt: '2026-11-29T10:00:00Z' }), 'Pas encore assez de votes.')
+    assert.equal(publicRatingsStatus({ ...none, imdb: 7, checkedAt: '2026-11-29T10:00:00Z' }), '')
+  })
+
+  it('reads a TMDB id typed or pasted as an address', () => {
+    assert.equal(parseTmdbId(' 976893 '), 976893)
+    assert.equal(parseTmdbId('https://www.themoviedb.org/movie/976893-perfect-days?language=fr'), 976893)
+    assert.equal(parseTmdbId('themoviedb.org/fr-FR/tv/95396'), 95396)
+    assert.equal(parseTmdbId('https://www.imdb.com/title/tt123/'), null)
+    assert.equal(parseTmdbId('0'), null)
+    assert.equal(parseTmdbId(''), null)
   })
 })
