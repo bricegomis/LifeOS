@@ -14,6 +14,7 @@ public static class HealthModule
         .AddScoped<AnalysisLibrary>()
         .AddScoped<HealthDocumentLibrary>()
         .AddScoped<AppointmentLibrary>()
+        .AddScoped<GenotypeLibrary>()
         .AddScoped<WellnessLibrary>();
 
     public static IEndpointRouteBuilder MapHealthEndpoints(this IEndpointRouteBuilder app) => app
@@ -21,6 +22,7 @@ public static class HealthModule
         .MapSymptomsEndpoints()
         .MapAnalysesEndpoints()
         .MapDocumentsEndpoints()
+        .MapGenotypeEndpoints()
         .MapWellnessEndpoints();
 }
 

@@ -79,12 +79,25 @@ public sealed record ChallengeReportDto(
 /// <param name="DefaultLoadKg">Usual load offered as the target in a routine; null means bodyweight.</param>
 /// <param name="MeasureLocked">The exercise has been done: its measure no longer changes.</param>
 /// <param name="PerSide">Done on the left then on the right; a set's target applies to each side.</param>
+/// <param name="Photos">Ordered photos; the first is the thumbnail served by <c>/image</c>.</param>
+/// <param name="PrimaryMuscles">Muscle codes (ADR 0028), disjoint from <paramref name="SecondaryMuscles"/>.</param>
 public sealed record ExerciseDto(Guid Id, string Name, string? Instructions, string Measure, decimal? DefaultLoadKg, bool HasImage,
-    bool IsArchived, bool MeasureLocked, bool PerSide)
+    bool IsArchived, bool MeasureLocked, bool PerSide, string? Kind, string? Contraction, string? Level, bool AtHome, bool AtGym,
+    IReadOnlyList<string> Equipment, IReadOnlyList<string> PrimaryMuscles, IReadOnlyList<string> SecondaryMuscles,
+    string? Indications, string? Precautions, string? HomeAlternative, string? VideoUrl, Guid? EasierExerciseId, Guid? HarderExerciseId,
+    IReadOnlyList<ExercisePhotoDto> Photos, string? CatalogId = null)
 {
     public static ExerciseDto From(Exercise e, bool measureLocked) =>
-        new(e.Id, e.Name, e.Instructions, e.Measure, e.DefaultLoadKg, e.HasImage, e.IsArchived, measureLocked, e.PerSide);
+        new(e.Id, e.Name, e.Instructions, e.Measure, e.DefaultLoadKg, e.HasImage, e.IsArchived, measureLocked, e.PerSide,
+            e.Kind, e.Contraction, e.Level, e.AtHome, e.AtGym, e.Equipment, e.PrimaryMuscles, e.SecondaryMuscles,
+            e.Indications, e.Precautions, e.HomeAlternative, e.VideoUrl, e.EasierExerciseId, e.HarderExerciseId,
+            e.OrderedPhotos.Select(p => new ExercisePhotoDto(p.Id, p.Caption)).ToList(), e.CatalogId);
 }
+
+public sealed record ExercisePhotoDto(Guid Id, string? Caption);
+
+/// <summary>Sets done by a profile over the last 7 days, per exercise (routines and exercises done alone).</summary>
+public sealed record ExerciseWeekSetsDto(Guid ExerciseId, int Sets);
 
 /// <param name="Target">Seconds or repetitions per set.</param>
 /// <param name="LoadKg">Null means bodyweight.</param>

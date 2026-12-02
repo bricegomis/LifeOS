@@ -242,11 +242,25 @@ export function completionText(measure: ExerciseMeasure, completion: ExerciseCom
   return `${completion.setsDone} série${completion.setsDone > 1 ? 's' : ''} × ${completion.value} ${measureUnit(measure)}${load}`
 }
 
-export function emptyExerciseDraft(): ExerciseRequest { return { name: '', instructions: '', measure: 'hold', defaultLoadKg: null, perSide: false } }
+export function emptyExerciseDraft(): ExerciseRequest {
+  return {
+    name: '', instructions: '', measure: 'hold', defaultLoadKg: null, perSide: false, kind: null, contraction: null, level: null,
+    atHome: true, atGym: false, equipment: [], primaryMuscles: [], secondaryMuscles: [], indications: '', precautions: '',
+    homeAlternative: '', videoUrl: '', easierExerciseId: null, harderExerciseId: null,
+  }
+}
 export function exerciseRequest(draft: ExerciseRequest): ExerciseRequest | string {
   const name = draft.name.trim()
   if (!name) return 'Donne un nom à l’exercice.'
   const load = optionalLoad(draft.defaultLoadKg)
   if (load === undefined) return 'Charge : 0 à 500 kg, par pas de 0,5 ; laisse vide au poids du corps.'
-  return { name, instructions: draft.instructions?.trim() || null, measure: draft.measure, defaultLoadKg: load, perSide: draft.perSide }
+  if (!draft.atHome && !draft.atGym) return 'Où : à la maison, en salle, ou les deux.'
+  if (draft.secondaryMuscles.length && !draft.primaryMuscles.length) return 'Choisis au moins un muscle principal.'
+  const videoUrl = draft.videoUrl?.trim() || null
+  if (videoUrl && !/^https:\/\/\S+$/.test(videoUrl)) return 'Vidéo : une adresse qui commence par https://.'
+  return {
+    ...draft, name, instructions: draft.instructions?.trim() || null, defaultLoadKg: load, videoUrl,
+    indications: draft.indications?.trim() || null, precautions: draft.precautions?.trim() || null,
+    homeAlternative: draft.atGym ? draft.homeAlternative?.trim() || null : null,
+  }
 }

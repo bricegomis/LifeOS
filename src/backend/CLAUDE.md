@@ -60,7 +60,14 @@
   in passes (`RoutineSession`, several per day, one unfinished at a time, with an optional comment); an
   `ExerciseCompletion` is one exercise done by a profile with its sets, value and load (no
   feeling: effort and discomfort were removed on 2026-11-27), ticked in a pass or done alone
-  (`CreateAlone`, no routine nor pass). A routine is never stopped, only deleted: its passes go,
+  (`CreateAlone`, no routine nor pass). An `Exercise` (ADR 0028) also carries the physiotherapist's card set by
+  `Describe` (`ExerciseDescription`): codes of `ExerciseCatalog` (36 muscles in 16 zones, kinds, contractions, levels,
+  equipment) in `text[]` columns, primary and secondary muscles disjoint, variants in the household (composite FKs),
+  https video link; and up to six owned `ExercisePhoto`s (table `exercise_photos`, ordered, the first is the thumbnail
+  served by `/image`). The shared catalogue (ADR 0028) is a file shipped with the API, not a table:
+  `Api/Sports/Catalog/exercises.json` (876 `CatalogExercise`s, free-exercise-db translated) and `photos/{id}_{n}.jpg`,
+  read once by the singleton `ExerciseCatalogData`; `ExerciseCatalogLibrary` copies one into a household
+  (`Exercise.CopyOf`, `CatalogId`, photos saved to the sport storage), endpoints `/api/sport/exercise-catalog/*`. A routine is never stopped, only deleted: its passes go,
   its completions stay as the exercises' history (routine and pass set to null first). A pass is finished, never stored, when every line of that
   day has all its sets; a finished pass is not reopened. A day is done once one pass is
   finished. Days that are not planned are skipped by the streak.
@@ -102,8 +109,12 @@
   a hand-typed `Measurement` of the same day winning) and `Measurement`. A `HealthDocument` (type, title, day, doctor, notes) owns its
   encrypted files (20 at most; photos, PDF, text, Word/Excel/OpenDocument, ZIP — `HealthDocumentFile.Formats`, type from the extension, signature checked; the app creates a document with its files in one request, `POST /api/health/documents/with-files`); an analysis may point to it (set null on delete). An
   `Appointment` has a day, optional time, booking link (https; LifeOS never calls the site) and an
-  optional report document. Management code: `SupplementLibrary`, `SymptomLibrary`,
-  `AnalysisLibrary`, `HealthDocumentLibrary`, `AppointmentLibrary` (registered in `Api/Health/HealthModule.cs`).
+  optional report document. Genotype (ADR 0026): a `GeneticVariant` (rsID unique per account, gene, name, free group, watched
+  allele A/C/G/T on the "+" strand, genotype and read time, three texts, `MarkerIds` linked by hand) and one `GenotypeSource` per
+  account (a text file of a health document, cascade on the document); `GenotypeFile.Find` reads the asked rsIDs in the raw
+  SelfDecode export (tab-separated, `#` comments) and interprets nothing; copies and `ApoE.From` (rs429358 + rs7412, null when
+  ambiguous) are computed on read. Management code: `SupplementLibrary`, `SymptomLibrary`,
+  `AnalysisLibrary`, `HealthDocumentLibrary`, `AppointmentLibrary`, `GenotypeLibrary` (registered in `Api/Health/HealthModule.cs`; genotype tools in `GenotypeAssistantTools`).
 - Reading (ADR 0022): a `Book` belongs to a household profile (`ReadingProfiles`, main profile by default), with free
   genres, an optional `BookSeries` (composite FK in the household) and tome (decimal), notes, owned `BookReading`s and
   `BookQuote`s. Its state is never stored: the last reading decides (`reading`, `read`, `stopped`), else `notwanted` (only a

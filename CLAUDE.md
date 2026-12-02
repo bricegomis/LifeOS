@@ -26,6 +26,11 @@ code, identifiers and code comments are English.
 - Sport rework (accepted, mockup validated 2026-11-16): ADR 0015 (one page per element with
   edit popups, menu grouped by domain on desktop and phone, routine passes with one
   counter tick per set; the per-exercise effort and discomfort were removed on 2026-11-27).
+- Exercises by muscle (accepted 2026-12-02, mockup validated, delivered by lots): ADR 0028 (exercise card of a
+  physiotherapist: primary and secondary muscles among 36 muscles in 16 zones drawn on a front and back silhouette,
+  type, contraction, level, home or gym, equipment, indications, precautions, variants, up to 6 photos, video link;
+  exercises page by muscle with this week's sets; later a read-only shared catalogue of the 876 free-exercise-db
+  exercises translated once, Claude's proposals to accept, uploaded videos).
 - Step 3 target: ADR 0017 (tasks: todos with due date, duration, priority, image or
   initial, checklist, tags; household routines on fixed dates or a delay after the last
   time, with history and streak; projects as plain groups; an all-tasks page with text search; no inbox).
@@ -64,6 +69,9 @@ code, identifiers and code comments are English.
   not for me; dated viewings with a 0-10 rating and review,
   plus an optional rating per season; Claude fills « Suggérés » with a reason, accept → to watch, refuse → not for
   me; no platform, no « watched with », nothing on the home page; menu domain « Loisirs »).
+- Genotype (delivered 2026-11-30): ADR 0026 (health: followed genetic variants with rsID, gene, watched allele, texts and
+  linked markers; the API reads their genotype in the account's one raw SelfDecode .txt and interprets nothing; ApoE
+  computed from rs429358 and rs7412; Génotype tab in Analyses; the base list is added by the assistant).
 - Step 1 bis target: ADR 0011 (conversational assistant through an MCP endpoint in the
   API; Supabase removed, the API signs users in with Google and becomes the OAuth
   server; the assistant acts with the account's rights, writes libraries directly

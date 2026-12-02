@@ -38,7 +38,9 @@
   ADR 0023 (navigation and day: phone tab bar, check row, home by moment, quick capture, palette),
   ADR 0024 (iPhone web app: offline home, queued ticks, Web Push reminders, « Maintenant » tab),
   ADR 0025 (step 9 films and series: per-episode tracking, viewings, season ratings, Claude's suggestions),
+  ADR 0026 (health genotype: followed variants read in the raw SelfDecode file, ApoE),
   ADR 0027 (public ratings of films and series from TMDB then OMDb, fetched by the API),
+  ADR 0028 (exercises by muscle: physiotherapist's card, silhouette, catalogue, Claude's proposals),
   ADR 0009 (target architecture and module boundary rules).
 - Prefer simple implementations; no unnecessary dependencies or speculative features.
 - Preserve household isolation and historical snapshots, IDs, aliases, sources and prices.

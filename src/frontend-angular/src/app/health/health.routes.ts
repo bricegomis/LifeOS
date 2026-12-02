@@ -12,6 +12,7 @@ import { SleepPageComponent } from './sleep-page.component'
 import { SupplementPageComponent } from './supplement-page.component'
 import { SupplementsPageComponent } from './supplements-page.component'
 import { SymptomsPageComponent } from './symptoms-page.component'
+import { VariantPageComponent } from './variant-page.component'
 
 /** Health module pages (ADR 0018), loaded on demand from app.routes.ts. */
 export const HEALTH_ROUTES: Routes = [
@@ -24,6 +25,7 @@ export const HEALTH_ROUTES: Routes = [
   { path: 'markers', component: MarkersPageComponent },
   { path: 'marker/:id', component: MarkerPageComponent },
   { path: 'analysis/:id', component: AnalysisPageComponent },
+  { path: 'variant/:id', component: VariantPageComponent },
   { path: 'measures', component: MeasuresPageComponent },
   { path: 'documents', component: DocumentsPageComponent },
   { path: 'document/:id', component: DocumentPageComponent },

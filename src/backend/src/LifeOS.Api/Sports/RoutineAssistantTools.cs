@@ -22,9 +22,22 @@ public sealed class RoutineAssistantTools
         "est terminé quand chaque exercice a toutes ses séries cochées ; un passage terminé ne se rouvre pas (supprimez-le). Un seul " +
         "passage en cours à la fois par routine et par jour.";
 
+    public const string CardHelp = "Fiche façon kiné (ADR 0028) : codes dans get_exercise_reference. kind : strength, core, mobility " +
+        "ou stretch ; contraction : concentric_eccentric, isometric, eccentric, static_stretch, active_mobility ou motor_control ; " +
+        "level : beginner, intermediate ou advanced ; equipment : plusieurs codes ; primaryMuscles et secondaryMuscles : codes des " +
+        "36 muscles, au moins un principal, jamais le même dans les deux listes (les muscles profonds vont au muscle visible le plus " +
+        "proche : coiffe des rotateurs → deltoid-rear, psoas → hip-flexor, piriforme → fessiers, tibial postérieur → mollets). " +
+        "indications, precautions : une par ligne. Ce ne sont pas des avis médicaux.";
+
+    [McpServerTool(Name = "get_exercise_reference", ReadOnly = true, Title = "Listes de la fiche d'exercice")]
+    [Description("Les listes fixes de la fiche d'exercice : 16 zones avec leurs 36 muscles, types, contractions, niveaux et matériel " +
+        "(code et libellé français).")]
+    public static ExerciseReferenceDto GetExerciseReference() => ExerciseReferenceDto.Instance;
+
     [McpServerTool(Name = "list_exercises", ReadOnly = true, Title = "Exercices")]
     [Description("Liste les exercices du foyer (archivés compris si demandé) : nom, consigne, mesure, charge habituelle " +
-        "(defaultLoadKg, vide = au poids du corps). " + MeasureHelp)]
+        "(defaultLoadKg, vide = au poids du corps), fiche (type, contraction, niveau, maison ou salle, matériel, muscles principaux " +
+        "et secondaires, indications, précautions, variantes, vidéo) et photos. " + MeasureHelp)]
     public static async Task<List<ExerciseDto>> ListExercises(IHttpContextAccessor accessor, ExerciseLibrary exercises,
         bool includeArchived = false, CancellationToken ct = default)
     {
@@ -33,33 +46,68 @@ public sealed class RoutineAssistantTools
     }
 
     [McpServerTool(Name = "create_exercise", Title = "Créer un exercice")]
-    [Description("Crée un exercice dans la bibliothèque du foyer, par exemple « Chaise contre le mur », hold, 10 kg, avec " +
-        "son image si vous en avez trouvé une. " + MeasureHelp)]
+    [Description("Crée un exercice dans la bibliothèque du foyer, par exemple « Chaise contre le mur », hold, 10 kg, avec sa fiche " +
+        "et une première photo si vous en avez trouvé une. " + MeasureHelp + " " + CardHelp)]
     public static async Task<ExerciseDto> CreateExercise(IHttpContextAccessor accessor, ExerciseLibrary exercises,
         string name, string measure,
         [Description(LoadHelp)] decimal? defaultLoadKg = null,
-        [Description("Consigne : position, points d'attention (2000 caractères maximum).")] string? instructions = null,
-        [Description("Adresse https d'une image (JPEG, PNG ou WebP, 10 Mo maximum) à mettre sur l'exercice ; l'image " +
-            "elle-même, pas la page qui la contient.")] string? imageUrl = null,
+        [Description("Consigne, une étape par ligne (2000 caractères maximum).")] string? instructions = null,
+        [Description("Adresse https d'une photo (JPEG, PNG ou WebP, 10 Mo maximum) ; l'image elle-même, pas la page qui la contient. " +
+            "D'autres photos s'ajoutent avec add_exercise_photo_from_url.")] string? imageUrl = null,
         [Description(PerSideHelp)] bool perSide = false,
+        string? kind = null, string? contraction = null, string? level = null,
+        [Description("Se fait à la maison.")] bool atHome = true, [Description("Se fait en salle.")] bool atGym = false,
+        string[]? equipment = null, string[]? primaryMuscles = null, string[]? secondaryMuscles = null,
+        string? indications = null, string? precautions = null,
+        [Description("Pour un exercice de salle : comment s'en approcher à la maison.")] string? homeAlternative = null,
+        [Description("Lien https d'une vidéo de démonstration (YouTube de préférence, lu dans la fiche).")] string? videoUrl = null,
+        [Description("Exercice plus facile du foyer.")] Guid? easierExerciseId = null,
+        [Description("Exercice plus difficile du foyer.")] Guid? harderExerciseId = null,
         CancellationToken ct = default)
     {
         var household = await AssistantRequest.HouseholdAsync(accessor);
-        var exercise = await exercises.CreateAsync(household.HouseholdId,
-            AssistantRequest.Validated(new ExerciseRequest(name, instructions, measure, defaultLoadKg, perSide)), ct);
+        var exercise = await exercises.CreateAsync(household.HouseholdId, AssistantRequest.Validated(new ExerciseRequest(name, instructions,
+            measure, defaultLoadKg, perSide, kind, contraction, level, atHome, atGym, equipment, primaryMuscles, secondaryMuscles,
+            indications, precautions, homeAlternative, videoUrl, easierExerciseId, harderExerciseId)), ct);
         if (string.IsNullOrWhiteSpace(imageUrl)) return exercise;
-        return (await exercises.ReplaceImageFromUrlAsync(household.HouseholdId, exercise.Id, imageUrl, ct)).OrNotFound("Exercice");
+        return (await exercises.AddPhotoFromUrlAsync(household.HouseholdId, exercise.Id, imageUrl, null, ct)).OrNotFound("Exercice");
     }
 
     [McpServerTool(Name = "update_exercise", Idempotent = true, Title = "Modifier un exercice")]
-    [Description("Remplace tout un exercice (une consigne ou une charge omise devient vide, perSide omis devient false). La mesure d'un exercice déjà réalisé " +
-        "ne change pas. Les routines gardent leur propre charge. " + MeasureHelp)]
+    [Description("Remplace le nom, la mesure, la charge, la consigne et « par côté » d'un exercice (une consigne ou une charge omise " +
+        "devient vide, perSide omis devient false) ; sa fiche (describe_exercise) et ses photos ne changent pas. La mesure d'un " +
+        "exercice déjà réalisé ne change pas. Les routines gardent leur propre charge. " + MeasureHelp)]
     public static async Task<ExerciseDto> UpdateExercise(IHttpContextAccessor accessor, ExerciseLibrary exercises,
         Guid exerciseId, string name, string measure, [Description(LoadHelp)] decimal? defaultLoadKg = null, string? instructions = null,
         [Description(PerSideHelp)] bool perSide = false, CancellationToken ct = default)
     {
         var household = await AssistantRequest.HouseholdAsync(accessor);
-        var request = AssistantRequest.Validated(new ExerciseRequest(name, instructions, measure, defaultLoadKg, perSide));
+        var e = (await exercises.GetAsync(household.HouseholdId, exerciseId, ct)).OrNotFound("Exercice");
+        var request = AssistantRequest.Validated(new ExerciseRequest(name, instructions, measure, defaultLoadKg, perSide, e.Kind, e.Contraction,
+            e.Level, e.AtHome, e.AtGym, e.Equipment, e.PrimaryMuscles, e.SecondaryMuscles, e.Indications, e.Precautions, e.HomeAlternative,
+            e.VideoUrl, e.EasierExerciseId, e.HarderExerciseId));
+        return (await exercises.UpdateAsync(household.HouseholdId, exerciseId, request, ct)).OrNotFound("Exercice");
+    }
+
+    [McpServerTool(Name = "describe_exercise", Idempotent = true, Title = "Fiche d'un exercice")]
+    [Description("Remplace toute la fiche d'un exercice (un champ omis devient vide, atHome omis devient true, atGym false) ; nom, " +
+        "mesure, charge, consigne et photos ne changent pas. " + CardHelp)]
+    public static async Task<ExerciseDto> DescribeExercise(IHttpContextAccessor accessor, ExerciseLibrary exercises, Guid exerciseId,
+        string? kind = null, string? contraction = null, string? level = null,
+        [Description("Se fait à la maison.")] bool atHome = true, [Description("Se fait en salle.")] bool atGym = false,
+        string[]? equipment = null, string[]? primaryMuscles = null, string[]? secondaryMuscles = null,
+        string? indications = null, string? precautions = null,
+        [Description("Pour un exercice de salle : comment s'en approcher à la maison.")] string? homeAlternative = null,
+        [Description("Lien https d'une vidéo de démonstration (YouTube de préférence).")] string? videoUrl = null,
+        [Description("Exercice plus facile du foyer.")] Guid? easierExerciseId = null,
+        [Description("Exercice plus difficile du foyer.")] Guid? harderExerciseId = null,
+        CancellationToken ct = default)
+    {
+        var household = await AssistantRequest.HouseholdAsync(accessor);
+        var e = (await exercises.GetAsync(household.HouseholdId, exerciseId, ct)).OrNotFound("Exercice");
+        var request = AssistantRequest.Validated(new ExerciseRequest(e.Name, e.Instructions, e.Measure, e.DefaultLoadKg, e.PerSide, kind,
+            contraction, level, atHome, atGym, equipment, primaryMuscles, secondaryMuscles, indications, precautions, homeAlternative,
+            videoUrl, easierExerciseId, harderExerciseId));
         return (await exercises.UpdateAsync(household.HouseholdId, exerciseId, request, ct)).OrNotFound("Exercice");
     }
 
@@ -73,24 +121,79 @@ public sealed class RoutineAssistantTools
         return "Exercice archivé.";
     }
 
-    [McpServerTool(Name = "set_exercise_image_from_url", Idempotent = true, Title = "Image d'un exercice")]
-    [Description("Télécharge une image (JPEG, PNG ou WebP, 10 Mo maximum, URL https publique) et la met sur l'exercice, " +
-        "à la place de l'image actuelle. Préférez un schéma ou une photo claire de la position, libre de droits si possible.")]
-    public static async Task<ExerciseDto> SetExerciseImageFromUrl(IHttpContextAccessor accessor, ExerciseLibrary exercises,
+    [McpServerTool(Name = "add_exercise_photo_from_url", Title = "Ajouter une photo à un exercice")]
+    [Description("Télécharge une image (JPEG, PNG ou WebP, 10 Mo maximum, URL https publique) et l'ajoute à la fin des photos de " +
+        "l'exercice (6 au plus ; la première sert de vignette). Préférez une photo claire de la position, libre de droits si possible.")]
+    public static async Task<ExerciseDto> AddExercisePhotoFromUrl(IHttpContextAccessor accessor, ExerciseLibrary exercises,
         Guid exerciseId, [Description("Adresse https de l'image elle-même (pas de la page qui la contient).")] string url,
+        [Description("Légende courte : « Départ », « Arrivée »… (60 caractères maximum).")] string? caption = null,
         CancellationToken ct = default)
     {
         var household = await AssistantRequest.HouseholdAsync(accessor);
-        return (await exercises.ReplaceImageFromUrlAsync(household.HouseholdId, exerciseId, url, ct)).OrNotFound("Exercice");
+        return (await exercises.AddPhotoFromUrlAsync(household.HouseholdId, exerciseId, url, caption, ct)).OrNotFound("Exercice");
     }
 
-    [McpServerTool(Name = "remove_exercise_image", Idempotent = true, Title = "Retirer l'image d'un exercice")]
-    [Description("Retire l'image d'un exercice.")]
-    public static async Task<ExerciseDto> RemoveExerciseImage(IHttpContextAccessor accessor, ExerciseLibrary exercises, Guid exerciseId,
-        CancellationToken ct = default)
+    [McpServerTool(Name = "remove_exercise_photo", Destructive = true, Idempotent = true, Title = "Retirer une photo d'un exercice")]
+    [Description("Retire une photo d'un exercice (son id dans photos de list_exercises).")]
+    public static async Task<ExerciseDto> RemoveExercisePhoto(IHttpContextAccessor accessor, ExerciseLibrary exercises, Guid exerciseId,
+        Guid photoId, CancellationToken ct = default)
     {
         var household = await AssistantRequest.HouseholdAsync(accessor);
-        return (await exercises.RemoveImageAsync(household.HouseholdId, exerciseId, ct)).OrNotFound("Exercice");
+        return (await exercises.RemovePhotoAsync(household.HouseholdId, exerciseId, photoId, ct)).OrNotFound("Photo");
+    }
+
+    [McpServerTool(Name = "search_exercise_catalog", ReadOnly = true, Title = "Catalogue d'exercices")]
+    [Description("Cherche dans le catalogue partagé (876 exercices de free-exercise-db traduits, avec deux photos réelles chacun) par " +
+        "nom, muscles, lieu et type ; libraryExerciseId indique la copie du foyer s'il y en a une. Le catalogue est pauvre en rééducation " +
+        "(isométrie, excentrique) : créez alors l'exercice avec create_exercise. " + CardHelp)]
+    public static async Task<List<CatalogExerciseSummaryDto>> SearchExerciseCatalog(IHttpContextAccessor accessor, ExerciseCatalogLibrary catalog,
+        [Description("Mots du nom, sans accents ni majuscules exigés.")] string? query = null,
+        [Description("Codes de muscles : un exercice correspond si l'un est principal (ou secondaire avec includeSecondary).")] string[]? muscles = null,
+        bool includeSecondary = false,
+        [Description("home ou gym.")] string? where = null, string? kind = null, string? equipment = null,
+        [Description("Nombre maximal de résultats (1 à 100).")] int limit = 30, CancellationToken ct = default)
+    {
+        var household = await AssistantRequest.HouseholdAsync(accessor);
+        static string Plain(string text) => new string(text.Normalize(System.Text.NormalizationForm.FormD)
+            .Where(c => System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.NonSpacingMark).ToArray()).ToLowerInvariant();
+        var words = Plain(query ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var wanted = (muscles ?? []).ToHashSet();
+        return (await catalog.ListAsync(household.HouseholdId, ct))
+            .Where(e => words.All(w => Plain(e.Name).Contains(w)))
+            .Where(e => wanted.Count == 0 || e.PrimaryMuscles.Any(wanted.Contains) || (includeSecondary && e.SecondaryMuscles.Any(wanted.Contains)))
+            .Where(e => where is null || (where == "home" ? e.AtHome : e.AtGym))
+            .Where(e => kind is null || e.Kind == kind)
+            .Where(e => equipment is null || e.Equipment.Contains(equipment))
+            .Take(Math.Clamp(limit, 1, 100)).ToList();
+    }
+
+    [McpServerTool(Name = "get_catalog_exercise", ReadOnly = true, Title = "Exercice du catalogue")]
+    [Description("Un exercice du catalogue partagé avec sa consigne en étapes et la mesure qu'aura sa copie.")]
+    public static async Task<CatalogExerciseDto> GetCatalogExercise(IHttpContextAccessor accessor, ExerciseCatalogLibrary catalog,
+        [Description("Identifiant du catalogue, par exemple External_Rotation_with_Band.")] string catalogId, CancellationToken ct = default)
+    {
+        var household = await AssistantRequest.HouseholdAsync(accessor);
+        return (await catalog.GetAsync(household.HouseholdId, catalogId, ct)).OrNotFound("Exercice du catalogue");
+    }
+
+    [McpServerTool(Name = "add_catalog_exercise_to_library", Idempotent = true, Title = "Ajouter un exercice du catalogue")]
+    [Description("Copie un exercice du catalogue (fiche, consigne et photos) dans la bibliothèque du foyer, où il devient modifiable " +
+        "(describe_exercise pour ajouter indications, précautions, variantes et vidéo). Renvoie la copie existante s'il y en a déjà une.")]
+    public static async Task<ExerciseDto> AddCatalogExerciseToLibrary(IHttpContextAccessor accessor, ExerciseCatalogLibrary catalog,
+        string catalogId, CancellationToken ct = default)
+    {
+        var household = await AssistantRequest.HouseholdAsync(accessor);
+        return (await catalog.CopyAsync(household.HouseholdId, catalogId, ct)).OrNotFound("Exercice du catalogue");
+    }
+
+    [McpServerTool(Name = "get_exercise_week_sets", ReadOnly = true, Title = "Séries de la semaine par exercice")]
+    [Description("Séries faites par un profil les 7 derniers jours (aujourd'hui compris), par exercice, routines et exercices faits " +
+        "seuls confondus ; avec les muscles de list_exercises, montre ce qui a été travaillé ou délaissé.")]
+    public static async Task<List<ExerciseWeekSetsDto>> GetExerciseWeekSets(IHttpContextAccessor accessor, ExerciseLibrary exercises,
+        [Description(SportAssistantTools.ProfileHelp)] Guid? profileId = null, CancellationToken ct = default)
+    {
+        var household = await AssistantRequest.HouseholdAsync(accessor);
+        return await exercises.WeekSetsAsync(household.HouseholdId, profileId, ct);
     }
 
     [McpServerTool(Name = "get_exercise_progress", ReadOnly = true, Title = "Progression d'un exercice")]

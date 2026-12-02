@@ -14,13 +14,15 @@
   reload through `shared/ui/panel-events.ts`); Ctrl K palette `command-palette.component.ts` with rules in `palette.ts`), `login`, and one folder per module: `food` (recipes, foods, products and prices,
   stores, tickets), `sports` (today, history, progress, one page per element —
   routines, exercises, challenges, goals, templates — with their windows, and the
-  routine page `sports/routine/:id` with its passes and its guided run `sports/routine/:id/run`, the chrono of an exercise done alone `sports/exercise/:id/run`; rules in `sports/routine-format.ts` and `sports/routine-run.ts`),
+  routine page `sports/routine/:id` with its passes and its guided run `sports/routine/:id/run`, the chrono of an exercise done alone `sports/exercise/:id/run`; the exercises page by muscle (tabs Bibliothèque and Catalogue) and one page per exercise `sports/exercise/:id` or catalogue exercise `sports/catalog/:id`
+  (ADR 0028), the silhouette `sports/muscle-map.component.ts` (paths of body-muscles, Apache 2.0, in `sports/exercise-muscle-paths.ts`);
+  rules in `sports/routine-format.ts`, `sports/routine-run.ts` and `sports/exercise-muscles.ts`),
   `tasks` (today, all tasks with search, routines, projects, one page per todo `tasks/todo/:id`, routine
   `tasks/routine/:id` and project `tasks/project/:id`, their windows; rules in `tasks/task-format.ts` and `tasks/routine-rules.ts`),
   `health` (private health: today, supplements, symptoms, analyses with markers and panels, a markers page `health/markers` with position and follow-up filters, body
-  measures, documents with encrypted files, appointments, one page per supplement, marker, analysis and document; images through
+  measures, documents with encrypted files, appointments, one page per supplement, marker, analysis, document and genetic variant `health/variant/:id` (genotype tab of Analyses, ADR 0026, `?tab=genotype`); images through
   `health/health-image.component.ts`; rules in `health/supplement-rules.ts`,
-  `health/symptom-rules.ts`, `health/marker-rules.ts`, `health/document-rules.ts`),
+  `health/symptom-rules.ts`, `health/marker-rules.ts`, `health/document-rules.ts`, `health/genotype-rules.ts`),
   `budget` (private budget, ADR 0020: month, operations with OFX import and classification, planned lines, one page per line
   `budget/line/:id`, rules, evolution; rules in `budget/budget-rules.ts`),
   `reading` (ADR 0022, menu « Loisirs »: library `/reading` with state tabs, search, format and genre chips, grid or list;

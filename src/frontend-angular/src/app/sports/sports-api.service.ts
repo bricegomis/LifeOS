@@ -3,7 +3,7 @@ import { from, switchMap, type Observable } from 'rxjs'
 import { LifeosApiService } from '@/app/core/api/lifeos-api.service'
 import { LIBRARY_IMAGE, reduceImage } from '@/app/shared/image-reduction'
 import type {
-  ChallengeReportDto, DailyChallengeDto, DailyChallengeRequest, ExerciseCompletionDto, ExerciseDto, ExerciseLogRequest, ExerciseProgressDto, ExerciseRequest,
+  ChallengeReportDto, DailyChallengeDto, DailyChallengeRequest, ExerciseCompletionDto, ExerciseDto, ExerciseLogRequest, ExerciseProgressDto, ExerciseRequest, ExerciseWeekSetsDto, CatalogExerciseDto, CatalogExerciseSummaryDto,
   CreatedImportTokenDto, GarminStatusDto, ImportTokenDto, RoutineReportDto, RoutineRequest, SportCatalog, SportSessionDto, Vo2MaxDto, SportSessionRequest,
   SportTemplateDto, SportTemplateRequest, WeekReportDto, WeeklyGoalDto, WeeklyGoalRequest,
 } from './sports.models'
@@ -76,15 +76,33 @@ export class SportsApiService {
     return this.api.put<ExerciseDto>(`/sport/exercises/${id(exerciseId)}`, request)
   }
   archiveExercise(exerciseId: string): Observable<void> { return this.api.delete(`/sport/exercises/${id(exerciseId)}`) }
-  /** Reduces the picture, then uploads it; returns the updated exercise. */
-  uploadExerciseImage(exerciseId: string, file: File): Observable<ExerciseDto> {
+  /** Reduces the picture, then adds it at the end of the exercise's photos; returns the updated exercise. */
+  addExercisePhoto(exerciseId: string, file: File, caption = ''): Observable<ExerciseDto> {
     return from(reduceImage(file, LIBRARY_IMAGE)).pipe(switchMap(image => {
       const form = new FormData()
       form.append('image', image)
-      return this.api.put<ExerciseDto>(`/sport/exercises/${id(exerciseId)}/image`, form)
+      form.append('caption', caption)
+      return this.api.post<ExerciseDto>(`/sport/exercises/${id(exerciseId)}/photos`, form)
     }))
   }
-  removeExerciseImage(exerciseId: string): Observable<void> { return this.api.delete(`/sport/exercises/${id(exerciseId)}/image`) }
+  removeExercisePhoto(exerciseId: string, photoId: string): Observable<ExerciseDto> {
+    return this.api.delete<ExerciseDto>(`/sport/exercises/${id(exerciseId)}/photos/${id(photoId)}`)
+  }
+  captionExercisePhoto(exerciseId: string, photoId: string, caption: string | null): Observable<ExerciseDto> {
+    return this.api.put<ExerciseDto>(`/sport/exercises/${id(exerciseId)}/photos/${id(photoId)}`, { caption })
+  }
+  reorderExercisePhotos(exerciseId: string, photoIds: string[]): Observable<ExerciseDto> {
+    return this.api.put<ExerciseDto>(`/sport/exercises/${id(exerciseId)}/photos/order`, { photoIds })
+  }
+  /** The shared exercise catalogue (ADR 0028), with the household's copies. */
+  exerciseCatalog(): Observable<CatalogExerciseSummaryDto[]> { return this.api.get<CatalogExerciseSummaryDto[]>('/sport/exercise-catalog') }
+  catalogExercise(catalogId: string): Observable<CatalogExerciseDto> { return this.api.get<CatalogExerciseDto>(`/sport/exercise-catalog/${id(catalogId)}`) }
+  /** Copies a catalogue exercise with its photos into the household's library; returns the copy (the existing one if any). */
+  copyCatalogExercise(catalogId: string): Observable<ExerciseDto> {
+    return this.api.post<ExerciseDto>(`/sport/exercise-catalog/${id(catalogId)}/copy`, {})
+  }
+  /** Sets done by the main profile over the last 7 days, per exercise (ADR 0028). */
+  exerciseWeek(): Observable<ExerciseWeekSetsDto[]> { return this.api.get<ExerciseWeekSetsDto[]>('/sport/exercises/week') }
   logExercise(exerciseId: string, request: ExerciseLogRequest): Observable<ExerciseCompletionDto> {
     return this.api.post<ExerciseCompletionDto>(`/sport/exercises/${id(exerciseId)}/logs`, request)
   }

@@ -204,6 +204,10 @@ l'application ; un autre foyer ne voit rien de tout cela (testé).
    Cadrage et maquette du 2026-11-16 : [ADR 0014](architecture/decisions/0014-sport-daily-routines.md). Fait.
 9. **Import Garmin** : séances, VO2max, sommeil et récupération synchronisés depuis
    Garmin Connect. Cadrage et maquette du 2026-11-23 : [ADR 0019](architecture/decisions/0019-garmin-import.md). Fait.
+10. **Exercices par muscle** : fiche façon kiné (muscles, type, contraction, matériel, indications, précautions,
+   variantes, photos, vidéo), silhouette par muscle, catalogue libre de 876 exercices, propositions de Claude.
+   Cadrage et maquette du 2026-12-02 : [ADR 0028](architecture/decisions/0028-exercises-by-muscle.md). Lots 1 (fiche
+   et silhouette) et 2 (catalogue) faits ; propositions et vidéo envoyée à venir.
 
 **Terminé quand.** L'utilisateur enregistre ses séances pendant plusieurs semaines
 sans friction, tient ses défis du jour et lit son bilan hebdomadaire. Le module
@@ -307,10 +311,10 @@ semainier, qui viendra quand le reste aura servi.
 
 **ADR à écrire (notées le 2026-11-27, à cadrer avant tout code).**
 
-- **Génotype** : cadrage fait le 2026-11-29, [ADR 0026](architecture/decisions/0026-health-genotype.md) :
+- **Génotype** : livré le 2026-11-30, [ADR 0026](architecture/decisions/0026-health-genotype.md) :
   variants suivis par profil (rsID, gène, génotype, allèle à surveiller, textes, marqueurs liés), lus
   par l'API dans l'unique fichier brut SelfDecode du profil, ApoE calculé, onglet Génotype dans
-  Analyses, liste de base ajoutée par l'assistant. Prochaine étape : la maquette.
+  Analyses ; la liste de base est ajoutée par l'assistant.
 - **Marqueurs calculés et âge biologique** : ratios et indices tirés d'autres marqueurs
   (TyG, TG/HDL, neutrophiles / lymphocytes, testostérone libre et biodisponible,
   testostérone / estradiol, LH / FSH, IMC) et âge biologique (PhenoAge, UK Biobank).
