@@ -185,6 +185,10 @@ export interface ChallengeReportDto {
 /** Routines, their passes and exercises (ADR 0014, ADR 0015). */
 export type ExerciseMeasure = 'hold' | 'reps'
 
+export type ExerciseKind = 'strength' | 'core' | 'mobility' | 'stretch'
+export type ExerciseContraction = 'concentric_eccentric' | 'isometric' | 'eccentric' | 'static_stretch' | 'active_mobility' | 'motor_control'
+export type ExerciseLevel = 'beginner' | 'intermediate' | 'advanced'
+
 export interface ExerciseRequest {
   name: string
   instructions: string | null
@@ -193,7 +197,28 @@ export interface ExerciseRequest {
   defaultLoadKg: number | null
   /** Done on the left then on the right: one set covers both sides, its target applies to each side. */
   perSide: boolean
+  /** The physiotherapist's card (ADR 0028); every field is optional. */
+  kind: ExerciseKind | null
+  contraction: ExerciseContraction | null
+  level: ExerciseLevel | null
+  atHome: boolean
+  atGym: boolean
+  equipment: string[]
+  /** Muscle codes of `exercise-muscles.ts`, never in both lists. */
+  primaryMuscles: string[]
+  secondaryMuscles: string[]
+  /** One per line. */
+  indications: string | null
+  precautions: string | null
+  /** For a gym exercise: how to get close to it at home. */
+  homeAlternative: string | null
+  /** https link to a demonstration video. */
+  videoUrl: string | null
+  easierExerciseId: string | null
+  harderExerciseId: string | null
 }
+
+export interface ExercisePhotoDto { id: string, caption: string | null }
 
 export interface ExerciseDto extends ExerciseRequest {
   id: string
@@ -201,7 +226,12 @@ export interface ExerciseDto extends ExerciseRequest {
   isArchived: boolean
   /** Already done: the measure no longer changes. */
   measureLocked: boolean
+  /** Ordered; the first is the thumbnail. */
+  photos: ExercisePhotoDto[]
 }
+
+/** Sets done over the last 7 days for one exercise. */
+export interface ExerciseWeekSetsDto { exerciseId: string, sets: number }
 
 /** A load of null (or 0) means bodyweight. */
 export interface RoutineLineRequest { exerciseId: string, sets: number, target: number, loadKg: number | null }

@@ -60,7 +60,11 @@
   in passes (`RoutineSession`, several per day, one unfinished at a time, with an optional comment); an
   `ExerciseCompletion` is one exercise done by a profile with its sets, value and load (no
   feeling: effort and discomfort were removed on 2026-11-27), ticked in a pass or done alone
-  (`CreateAlone`, no routine nor pass). A routine is never stopped, only deleted: its passes go,
+  (`CreateAlone`, no routine nor pass). An `Exercise` (ADR 0028) also carries the physiotherapist's card set by
+  `Describe` (`ExerciseDescription`): codes of `ExerciseCatalog` (36 muscles in 16 zones, kinds, contractions, levels,
+  equipment) in `text[]` columns, primary and secondary muscles disjoint, variants in the household (composite FKs),
+  https video link; and up to six owned `ExercisePhoto`s (table `exercise_photos`, ordered, the first is the thumbnail
+  served by `/image`). A routine is never stopped, only deleted: its passes go,
   its completions stay as the exercises' history (routine and pass set to null first). A pass is finished, never stored, when every line of that
   day has all its sets; a finished pass is not reopened. A day is done once one pass is
   finished. Days that are not planned are skipped by the streak.

@@ -2177,20 +2177,44 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("AtGym")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("AtHome")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
+
+                    b.Property<string>("Contraction")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
                     b.Property<decimal?>("DefaultLoadKg")
                         .HasPrecision(5, 1)
                         .HasColumnType("numeric(5,1)");
 
+                    b.Property<Guid?>("EasierExerciseId")
+                        .HasColumnType("uuid");
+
+                    b.PrimitiveCollection<List<string>>("Equipment")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text[]")
+                        .HasDefaultValueSql("'{}'::text[]");
+
+                    b.Property<Guid?>("HarderExerciseId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("HomeAlternative")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
                     b.Property<Guid>("HouseholdId")
                         .HasColumnType("uuid");
 
-                    b.Property<string>("ImageContentType")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
-
-                    b.Property<string>("ImagePath")
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)");
+                    b.Property<string>("Indications")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
 
                     b.Property<string>("Instructions")
                         .HasMaxLength(2000)
@@ -2198,6 +2222,14 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
 
                     b.Property<bool>("IsArchived")
                         .HasColumnType("boolean");
+
+                    b.Property<string>("Kind")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Level")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
 
                     b.Property<string>("Measure")
                         .IsRequired()
@@ -2212,17 +2244,47 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                     b.Property<bool>("PerSide")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("Precautions")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.PrimitiveCollection<List<string>>("PrimaryMuscles")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text[]")
+                        .HasDefaultValueSql("'{}'::text[]");
+
+                    b.PrimitiveCollection<List<string>>("SecondaryMuscles")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text[]")
+                        .HasDefaultValueSql("'{}'::text[]");
+
+                    b.Property<string>("VideoUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("HouseholdId");
+
+                    b.HasIndex("EasierExerciseId", "HouseholdId");
+
+                    b.HasIndex("HarderExerciseId", "HouseholdId");
 
                     b.ToTable("exercises", "sports", t =>
                         {
                             t.HasCheckConstraint("ck_exercise_default_load", "\"DefaultLoadKg\" IS NULL OR (\"DefaultLoadKg\" > 0 AND \"DefaultLoadKg\" <= 500)");
 
-                            t.HasCheckConstraint("ck_exercise_image", "(\"ImagePath\" IS NULL) = (\"ImageContentType\" IS NULL)");
+                            t.HasCheckConstraint("ck_exercise_kind", "\"Kind\" IS NULL OR \"Kind\" IN ('strength', 'core', 'mobility', 'stretch')");
+
+                            t.HasCheckConstraint("ck_exercise_level", "\"Level\" IS NULL OR \"Level\" IN ('beginner', 'intermediate', 'advanced')");
 
                             t.HasCheckConstraint("ck_exercise_measure", "\"Measure\" IN ('hold', 'reps')");
+
+                            t.HasCheckConstraint("ck_exercise_variants", "\"EasierExerciseId\" IS NULL OR \"HarderExerciseId\" IS NULL OR \"EasierExerciseId\" <> \"HarderExerciseId\"");
+
+                            t.HasCheckConstraint("ck_exercise_where", "\"AtHome\" OR \"AtGym\"");
                         });
                 });
 
@@ -4301,6 +4363,55 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                         .HasForeignKey("HouseholdId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("LifeOS.Domain.Sports.Exercise", null)
+                        .WithMany()
+                        .HasForeignKey("EasierExerciseId", "HouseholdId")
+                        .HasPrincipalKey("Id", "HouseholdId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("LifeOS.Domain.Sports.Exercise", null)
+                        .WithMany()
+                        .HasForeignKey("HarderExerciseId", "HouseholdId")
+                        .HasPrincipalKey("Id", "HouseholdId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.OwnsMany("LifeOS.Domain.Sports.ExercisePhoto", "Photos", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("uuid");
+
+                            b1.Property<string>("Caption")
+                                .HasMaxLength(60)
+                                .HasColumnType("character varying(60)");
+
+                            b1.Property<Guid>("ExerciseId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<string>("ImageContentType")
+                                .IsRequired()
+                                .HasMaxLength(100)
+                                .HasColumnType("character varying(100)");
+
+                            b1.Property<string>("ImagePath")
+                                .IsRequired()
+                                .HasMaxLength(500)
+                                .HasColumnType("character varying(500)");
+
+                            b1.Property<int>("Position")
+                                .HasColumnType("integer");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("ExerciseId", "Position");
+
+                            b1.ToTable("exercise_photos", "sports");
+
+                            b1.WithOwner()
+                                .HasForeignKey("ExerciseId");
+                        });
+
+                    b.Navigation("Photos");
                 });
 
             modelBuilder.Entity("LifeOS.Domain.Sports.ExerciseCompletion", b =>

@@ -65,4 +65,35 @@ public sealed class SportRoutineSessionsMigrationTests
         Assert.Equal(["Done", "InProgress"], progress.Calendar.Select(day => day.Status.ToString()));
         Assert.Equal((1, 1), (progress.Streak, progress.Record));
     }
+
+    /// <summary>ADR 0028: the single photo of an exercise becomes the first of its gallery.</summary>
+    [Fact]
+    public async Task An_exercise_photo_becomes_the_first_of_its_gallery()
+    {
+        await using var container = new PostgreSqlBuilder("postgres:16-alpine")
+            .WithDatabase("photos").WithUsername("photos").WithPassword("photos").Build();
+        await container.StartAsync();
+        var options = new DbContextOptionsBuilder<LifeOSDbContext>().UseNpgsql(container.GetConnectionString()).Options;
+
+        await using (var db = new LifeOSDbContext(options))
+        {
+            await db.GetService<IMigrator>().MigrateAsync("20261130124756_HealthGenotype");
+            await db.Database.ExecuteSqlRawAsync("""
+                INSERT INTO households.households ("Id", "Name", "CreatedAt", "UpdatedAt")
+                VALUES ('00000000-0000-0000-0000-000000000001', 'Foyer', now(), now());
+                INSERT INTO sports.exercises ("Id", "HouseholdId", "Name", "Measure", "IsArchived", "PerSide", "ImagePath", "ImageContentType") VALUES
+                ('00000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-000000000001', 'Chaise', 'hold', false, false, 'chaise.jpg', 'image/jpeg'),
+                ('00000000-0000-0000-0000-000000000004', '00000000-0000-0000-0000-000000000001', 'Pont', 'reps', false, false, NULL, NULL);
+                """);
+            await db.GetService<IMigrator>().MigrateAsync();
+        }
+
+        await using var check = new LifeOSDbContext(options);
+        var wallSit = await check.Exercises.SingleAsync(e => e.Name == "Chaise");
+        var photo = Assert.Single(wallSit.Photos);
+        Assert.Equal(("chaise.jpg", "image/jpeg", 0), (photo.ImagePath, photo.ImageContentType, photo.Position));
+        Assert.Empty((await check.Exercises.SingleAsync(e => e.Name == "Pont")).Photos);
+        Assert.True(wallSit.AtHome);
+        Assert.Empty(wallSit.PrimaryMuscles);
+    }
 }

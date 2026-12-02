@@ -12,8 +12,11 @@ internal sealed class ExerciseConfiguration : IEntityTypeConfiguration<Exercise>
         builder.ToTable("exercises", SportsSchema.Name, t =>
         {
             t.HasCheckConstraint("ck_exercise_measure", "\"Measure\" IN ('hold', 'reps')");
-            t.HasCheckConstraint("ck_exercise_image", "(\"ImagePath\" IS NULL) = (\"ImageContentType\" IS NULL)");
             t.HasCheckConstraint("ck_exercise_default_load", "\"DefaultLoadKg\" IS NULL OR (\"DefaultLoadKg\" > 0 AND \"DefaultLoadKg\" <= 500)");
+            t.HasCheckConstraint("ck_exercise_kind", "\"Kind\" IS NULL OR \"Kind\" IN ('strength', 'core', 'mobility', 'stretch')");
+            t.HasCheckConstraint("ck_exercise_level", "\"Level\" IS NULL OR \"Level\" IN ('beginner', 'intermediate', 'advanced')");
+            t.HasCheckConstraint("ck_exercise_where", "\"AtHome\" OR \"AtGym\"");
+            t.HasCheckConstraint("ck_exercise_variants", "\"EasierExerciseId\" IS NULL OR \"HarderExerciseId\" IS NULL OR \"EasierExerciseId\" <> \"HarderExerciseId\"");
         });
         builder.HasKey(e => e.Id);
         builder.Property(e => e.Id).ValueGeneratedNever();
@@ -22,11 +25,39 @@ internal sealed class ExerciseConfiguration : IEntityTypeConfiguration<Exercise>
         builder.Property(e => e.Instructions).HasMaxLength(Exercise.MaxInstructionsLength);
         builder.Property(e => e.Measure).HasMaxLength(10).IsRequired();
         builder.Property(e => e.DefaultLoadKg).HasPrecision(5, 1);
-        builder.Property(e => e.ImagePath).HasMaxLength(500);
-        builder.Property(e => e.ImageContentType).HasMaxLength(100);
+        builder.Property(e => e.Kind).HasMaxLength(20);
+        builder.Property(e => e.Contraction).HasMaxLength(30);
+        builder.Property(e => e.Level).HasMaxLength(20);
+        builder.Property(e => e.AtHome).HasDefaultValue(true);
+        builder.Property(e => e.Equipment).HasDefaultValueSql("'{}'::text[]");
+        builder.Property(e => e.PrimaryMuscles).HasDefaultValueSql("'{}'::text[]");
+        builder.Property(e => e.SecondaryMuscles).HasDefaultValueSql("'{}'::text[]");
+        builder.Property(e => e.Indications).HasMaxLength(Exercise.MaxNotesLength);
+        builder.Property(e => e.Precautions).HasMaxLength(Exercise.MaxNotesLength);
+        builder.Property(e => e.HomeAlternative).HasMaxLength(500);
+        builder.Property(e => e.VideoUrl).HasMaxLength(500);
         builder.Ignore(e => e.HasImage);
+        builder.Ignore(e => e.Thumbnail);
+        builder.Ignore(e => e.OrderedPhotos);
         builder.HasOne<Household>().WithMany().HasForeignKey(e => e.HouseholdId).OnDelete(DeleteBehavior.Cascade);
+        // Variants stay in the household; exercises are archived, never deleted, except with their household.
+        builder.HasOne<Exercise>().WithMany().HasForeignKey(e => new { e.EasierExerciseId, e.HouseholdId })
+            .HasPrincipalKey(e => new { e.Id, e.HouseholdId }).OnDelete(DeleteBehavior.NoAction);
+        builder.HasOne<Exercise>().WithMany().HasForeignKey(e => new { e.HarderExerciseId, e.HouseholdId })
+            .HasPrincipalKey(e => new { e.Id, e.HouseholdId }).OnDelete(DeleteBehavior.NoAction);
         builder.HasIndex(e => e.HouseholdId);
+        builder.OwnsMany(e => e.Photos, photos =>
+        {
+            photos.ToTable("exercise_photos", SportsSchema.Name);
+            photos.WithOwner().HasForeignKey("ExerciseId");
+            photos.HasKey(p => p.Id);
+            photos.Property(p => p.Id).ValueGeneratedNever();
+            photos.Property(p => p.ImagePath).HasMaxLength(500).IsRequired();
+            photos.Property(p => p.ImageContentType).HasMaxLength(100).IsRequired();
+            photos.Property(p => p.Caption).HasMaxLength(60);
+            photos.HasIndex("ExerciseId", nameof(ExercisePhoto.Position));
+        });
+        builder.Navigation(e => e.Photos).HasField("_photos").UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }
 

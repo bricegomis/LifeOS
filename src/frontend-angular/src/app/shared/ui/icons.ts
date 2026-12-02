@@ -16,6 +16,15 @@ import LunchDiningIcon from '@material-symbols/svg-400/rounded/lunch_dining.svg'
 import LogoutIcon from '@material-symbols/svg-400/rounded/logout.svg'
 import RestaurantIcon from '@material-symbols/svg-400/rounded/restaurant.svg'
 import FitnessCenterIcon from '@material-symbols/svg-400/rounded/fitness_center.svg'
+import ExerciseIcon from '@material-symbols/svg-400/rounded/exercise.svg'
+import SmartDisplayIcon from '@material-symbols/svg-400/rounded/smart_display.svg'
+import SwapVertIcon from '@material-symbols/svg-400/rounded/swap_vert.svg'
+import TargetIcon from '@material-symbols/svg-400/rounded/target.svg'
+import WarningIcon from '@material-symbols/svg-400/rounded/warning.svg'
+import AccessibilityNewIcon from '@material-symbols/svg-400/rounded/accessibility_new.svg'
+import FormatListNumberedIcon from '@material-symbols/svg-400/rounded/format_list_numbered.svg'
+import PlaylistAddIcon from '@material-symbols/svg-400/rounded/playlist_add.svg'
+import RepeatIcon from '@material-symbols/svg-400/rounded/repeat.svg'
 import AddIcon from '@material-symbols/svg-400/rounded/add.svg'
 import EditIcon from '@material-symbols/svg-400/rounded/edit.svg'
 import DeleteIcon from '@material-symbols/svg-400/rounded/delete.svg'
@@ -163,6 +172,15 @@ export const ICONS: Record<string, string> = {
   logout: LogoutIcon,
   restaurant: RestaurantIcon,
   fitness_center: FitnessCenterIcon,
+  exercise: ExerciseIcon,
+  smart_display: SmartDisplayIcon,
+  swap_vert: SwapVertIcon,
+  target: TargetIcon,
+  warning: WarningIcon,
+  accessibility_new: AccessibilityNewIcon,
+  format_list_numbered: FormatListNumberedIcon,
+  playlist_add: PlaylistAddIcon,
+  repeat: RepeatIcon,
   add: AddIcon,
   edit: EditIcon,
   delete: DeleteIcon,

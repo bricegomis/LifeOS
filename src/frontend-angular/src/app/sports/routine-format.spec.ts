@@ -1,14 +1,15 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import {
-  clockTime, completionText, daysLabel, doneText, emptyLogDraft, exerciseLogRequest, logValueLabel, draftFromRoutine, emptyRoutineDraft, exerciseCharts, exerciseRequest, exerciseSummary, moveLine,
+  clockTime, completionText, daysLabel, doneText, emptyLogDraft, exerciseLogRequest, logValueLabel, draftFromRoutine, emptyExerciseDraft, emptyRoutineDraft, exerciseCharts, exerciseRequest, exerciseSummary, moveLine,
   newLine, nextDayLabel, openPass, optionalLoad, passesLine, routineAction, routineCelebration, routineChip, routineDayLevel, routinePercent,
   routineRequest, routineRowLine, routineSummary, setButton, setsDone, targetText,
 } from './routine-format.ts'
 import type { ExerciseCompletionDto, ExerciseDto, RoutineDto, RoutineLineDto, RoutineReportDto, RoutineSessionDto } from './sports.models.ts'
 
-const wallSit: ExerciseDto = { id: 'e1', name: 'Chaise contre le mur', instructions: 'Dos au mur.', measure: 'hold', defaultLoadKg: 10, hasImage: false, isArchived: false, measureLocked: true, perSide: false }
-const bridge: ExerciseDto = { id: 'e2', name: 'Pont fessier', instructions: null, measure: 'reps', defaultLoadKg: null, hasImage: false, isArchived: false, measureLocked: false, perSide: false }
+const card = { ...emptyExerciseDraft(), instructions: null, indications: null, precautions: null, homeAlternative: null, videoUrl: null }
+const wallSit: ExerciseDto = { ...card, id: 'e1', name: 'Chaise contre le mur', instructions: 'Dos au mur.', measure: 'hold', defaultLoadKg: 10, hasImage: false, isArchived: false, measureLocked: true, perSide: false, photos: [] }
+const bridge: ExerciseDto = { ...card, id: 'e2', name: 'Pont fessier', instructions: null, measure: 'reps', defaultLoadKg: null, hasImage: false, isArchived: false, measureLocked: false, perSide: false, photos: [] }
 
 function line(exercise: ExerciseDto, sets: number, target: number, loadKg: number | null): RoutineLineDto {
   return { exerciseId: exercise.id, exerciseName: exercise.name, instructions: exercise.instructions, measure: exercise.measure, hasImage: false, sets, target, loadKg, perSide: exercise.perSide }
@@ -137,10 +138,15 @@ describe('routine formatting', () => {
     assert.equal(optionalLoad(0), null)
     assert.equal(optionalLoad('12.5'), 12.5)
     assert.equal(optionalLoad(12.3), undefined)
-    assert.deepEqual(exerciseRequest({ name: ' Gainage ', instructions: ' ', measure: 'hold', defaultLoadKg: 0, perSide: true }),
-      { name: 'Gainage', instructions: null, measure: 'hold', defaultLoadKg: null, perSide: true })
-    assert.equal(exerciseRequest({ name: 'Gainage', instructions: null, measure: 'hold', defaultLoadKg: 501, perSide: false }),
+    assert.deepEqual(exerciseRequest({ ...emptyExerciseDraft(), name: ' Gainage ', instructions: ' ', defaultLoadKg: 0, perSide: true, homeAlternative: 'Élastique' }),
+      { ...card, name: 'Gainage', perSide: true })
+    assert.equal(exerciseRequest({ ...emptyExerciseDraft(), name: 'Gainage', defaultLoadKg: 501 }),
       'Charge : 0 à 500 kg, par pas de 0,5 ; laisse vide au poids du corps.')
+    assert.equal(exerciseRequest({ ...emptyExerciseDraft(), name: 'Gainage', atHome: false }), 'Où : à la maison, en salle, ou les deux.')
+    assert.equal(exerciseRequest({ ...emptyExerciseDraft(), name: 'Gainage', secondaryMuscles: ['obliques'] }), 'Choisis au moins un muscle principal.')
+    assert.equal(exerciseRequest({ ...emptyExerciseDraft(), name: 'Gainage', videoUrl: 'youtu.be/x' }), 'Vidéo : une adresse qui commence par https://.')
+    const gym = exerciseRequest({ ...emptyExerciseDraft(), name: 'Presse', atHome: false, atGym: true, homeAlternative: ' Fente ' })
+    assert.equal(typeof gym === 'object' && gym.homeAlternative, 'Fente')
   })
 
   it('notes an exercise done alone, the load starting at its usual load and empty meaning bodyweight', () => {

@@ -1,0 +1,164 @@
+# ADR 0028 — Sport : exercices par muscle, catalogue libre et conseils façon kiné
+
+Statut : accepté, 2026-12-02 ; livré par lots (voir « Livraison »). Maquette validée le 2026-12-02
+(artefact « Exercices par muscle », v2). Étend l'[ADR 0014](0014-sport-daily-routines.md) et
+l'[ADR 0015](0015-sport-pages-and-routine-sessions.md) sans changer les routines, les passages ni la
+progression. Les écrans suivent le kit Angular Material ([ADR 0016](0016-angular-material-ui-kit.md)).
+
+## Contexte
+
+Besoin exprimé le 2026-11-30 : une fiche d'exercice beaucoup plus complète (muscles travaillés,
+photos réalistes, vidéo), choisir un muscle sur une silhouette comme dans GoWOD et voir les
+exercices qui lui correspondent. Ensuite, que l'assistant propose des mobilités après les séances
+de sport, ou des exercices adaptés à une douleur, comme le ferait un kiné : isométrie, excentrique,
+d'abord à la maison (élastiques, quelques haltères), et les machines de salle quand elles valent
+vraiment un abonnement.
+
+Aujourd'hui un exercice n'a qu'un nom, une photo, une consigne, une mesure, une charge et « par
+côté ». Rien ne dit quel muscle il travaille.
+
+Recherche du 2026-12-01 :
+
+- [free-exercise-db](https://github.com/yuhonas/free-exercise-db) : 876 exercices en anglais, deux
+  photos réelles chacun (départ, arrivée), muscles principaux et secondaires (17 groupes), matériel,
+  niveau, catégorie, consignes ; dépôt déclaré domaine public (Unlicense), origine des photos non
+  documentée. Riche en musculation (67 exercices sur machine, 81 à la poulie, 20 à l'élastique),
+  pauvre en rééducation (4 isométriques, ni Nordic ni Copenhague).
+- [body-muscles](https://github.com/vulovix/body-muscles) (Apache 2.0) : tracés SVG face et dos
+  d'environ 45 régions, gauche et droite séparées.
+- Aucune base libre de vidéos utilisable ; les bases avec animations (ExerciseDB…) sont commerciales.
+
+## Décision
+
+### Muscles et zones
+
+Une liste fixe de **36 muscles**, rangés dans **16 zones** :
+
+| Zone | Muscles |
+|---|---|
+| Cou | sterno-cléido-mastoïdien, nuque, trapèze supérieur |
+| Épaules | deltoïde antérieur, latéral, postérieur |
+| Pectoraux | pectoral haut, pectoral bas, dentelé antérieur |
+| Haut du dos | trapèze moyen et rhomboïdes, trapèze inférieur, grand dorsal haut, milieu, bas |
+| Lombaires | érecteurs du rachis, carré des lombes |
+| Abdominaux | grand droit haut, grand droit bas |
+| Obliques | obliques |
+| Biceps | biceps |
+| Triceps | triceps long chef, vaste latéral |
+| Avant-bras | avant-bras, fléchisseurs et extenseurs du poignet |
+| Hanches | fléchisseurs de hanche |
+| Fessiers | grand fessier, moyen fessier |
+| Quadriceps | quadriceps |
+| Ischios | ischios internes, biceps fémoral |
+| Adducteurs | adducteurs |
+| Mollets | gastrocnémien interne et externe, soléaire, jambier antérieur |
+
+- Un exercice porte des **muscles principaux** (au moins un) et des **muscles secondaires**, jamais
+  les mêmes. Les muscles profonds non dessinés sont rattachés au muscle visible le plus proche :
+  coiffe des rotateurs → deltoïde postérieur, psoas → fléchisseurs de hanche, piriforme → fessiers,
+  tibial postérieur → mollets ; la fiche peut les nommer en texte.
+- Un muscle n'a **pas de côté** : le côté douloureux est noté dans le journal Santé
+  ([ADR 0018](0018-health-module.md)).
+- La silhouette reprend les tracés de body-muscles (Apache 2.0, attribution dans le code), aux
+  couleurs du thème ; gauche et droite d'un même muscle s'allument ensemble.
+
+### Fiche d'exercice
+
+En plus de l'existant (nom, consigne, mesure, charge habituelle, par côté) :
+
+- **type** : renforcement, gainage, mobilité, étirement ;
+- **contraction** : concentrique et excentrique, isométrique, excentrique, étirement statique,
+  mobilité active, contrôle moteur ;
+- **niveau** : débutant, intermédiaire, avancé ;
+- **où** : maison, salle, ou les deux ;
+- **matériel**, plusieurs parmi une liste fixe : poids du corps, tapis, élastique, haltère,
+  kettlebell, banc, chaise, marche, barre, poulie, machine ;
+- **indications** et **précautions**, une par ligne ; la consigne s'affiche en étapes, une par ligne ;
+- **variantes** : un exercice plus facile et un plus difficile, pris dans la bibliothèque du foyer ;
+- **pour un exercice de salle**, l'équivalent à la maison en texte ;
+- **photos** : 1 à 6, ordonnées, avec une légende facultative ; la première sert de vignette (la
+  photo actuelle devient la première) ;
+- **vidéo** : un lien (YouTube lu dans la fiche, un autre lien s'ouvre à part) ou un fichier envoyé
+  (MP4 ou MOV, 50 Mo au plus, nouveau volume `lifeos_sport_videos`).
+
+Type, contraction, niveau, matériel et muscles restent facultatifs pour les exercices déjà créés ;
+un exercice sans muscle principal apparaît seulement dans « Tous les exercices ».
+
+### Page Exercices
+
+- Trois onglets : **Bibliothèque** (les exercices du foyer), **Catalogue** (lecture seule),
+  **Propositions** (de Claude).
+- **Silhouette face et dos** : toucher un muscle le choisit, toucher la puce d'une zone choisit tous
+  ses muscles ; plusieurs choix se cumulent. La liste montre d'abord « Travaillent surtout » (un
+  muscle choisi est principal), puis « Travaillent aussi » (secondaire).
+- **Ma semaine** colore la silhouette selon les séries faites les **7 derniers jours** par le profil
+  principal, routines et exercices faits seuls confondus : une série compte 1 pour un muscle
+  principal, ½ pour un secondaire. Les zones sans aucune série sont listées.
+- Filtres : recherche, maison ou salle, type, contraction, matériel, niveau.
+- Une page par exercice (un panneau à droite sur ordinateur) : photos, type et étiquettes, Faire,
+  Au chrono, Ajouter à une routine, indications, précautions, muscles sur une petite silhouette
+  (toucher un muscle ouvre ses exercices), consigne, variantes, vidéo, routines qui l'utilisent.
+- **Ajouter à une routine** : la routine, les séries, la valeur et la charge, valable dès
+  aujourd'hui ([ADR 0014](0014-sport-daily-routines.md)).
+- La fenêtre de modification choisit les muscles sur la silhouette : un appui principal, deux
+  secondaire, trois retiré.
+
+### Catalogue
+
+- Les 876 exercices de free-exercise-db, **traduits une fois en français** et classés selon les
+  36 muscles, sont une **donnée de référence commune**, en lecture seule, comme la liste des sports :
+  ce sont les seules lignes du module sans foyer. L'API ne va jamais les chercher dehors : le
+  texte traduit et les photos (réduites) sont livrés avec l'API, à une version figée du dépôt.
+- **Ajouter à ma bibliothèque** copie l'exercice, ses photos et ses informations dans la
+  bibliothèque du foyer, qui devient modifiable ; la copie garde la référence au catalogue.
+- Claude **complète le catalogue du foyer** avec ce qui manque (isométrie, excentrique,
+  rééducation : Spanish squat, Copenhague, Nordic…) en créant des exercices dans la bibliothèque,
+  avec un lien vidéo à défaut de photo.
+- Droits des photos : origine non documentée, risque jugé faible pour un usage privé du foyer
+  (décision du 2026-12-02).
+
+### Propositions de Claude
+
+- Claude propose une routine nouvelle ou un ajout à une routine existante, avec la raison générale
+  et une raison par exercice ; l'onglet Propositions les liste. **Accepter** crée la routine ou
+  l'ajout (les exercices de maison proposés entrent dans la bibliothèque) ; **Refuser** l'efface.
+  Rien ne change sans accord.
+- Sources possibles : les séances de sport (Garmin compris) et, **seulement à la demande de
+  l'utilisateur**, le journal de symptômes de Santé, que Claude lit avec les droits du compte ;
+  l'agent de planification n'y a jamais accès ([ADR 0009](0009-modular-monolith-and-planning-core.md)).
+- Une proposition liée à une douleur rappelle de voir un kiné si la douleur dure, réveille la nuit
+  ou fait perdre de la force. Ce n'est pas un avis médical.
+- « Une salle vaut-elle le coup ? » reste un **simple avis de Claude dans la conversation** : rien
+  n'est gardé dans l'appli.
+
+### Assistant
+
+Les outils MCP suivent : créer et modifier un exercice avec tous ses champs, ajouter et retirer des
+photos par URL, lire le catalogue par muscle et l'ajouter à la bibliothèque, lire les séries de la
+semaine par muscle, créer une proposition.
+
+## Livraison
+
+1. **Fiche et silhouette** : champs de la fiche, photos multiples, lien vidéo, variantes, page
+   Exercices avec silhouette, filtres et « Ma semaine », page par exercice, outils MCP.
+2. **Catalogue** : traduction et classement des 876 exercices, photos livrées avec l'API, onglet
+   Catalogue, « Ajouter à ma bibliothèque ».
+3. **Propositions** de Claude.
+4. **Vidéo envoyée** : d'abord une PR qui ne touche que `docker-compose.yaml` (volume
+   `lifeos_sport_videos`), « Pull and redeploy », puis le code.
+
+## Hors périmètre
+
+- Côté gauche ou droit d'un muscle, diagnostic, suivi d'une blessure (relève de Santé).
+- Progression automatique des cibles ([ADR 0014](0014-sport-daily-routines.md)).
+- Recherche d'exercices sur Internet par l'API, synchronisation avec free-exercise-db après
+  l'import figé.
+- Liste « salle » gardée dans l'appli.
+
+## Conséquences
+
+- Les exercices gagnent des colonnes et une table de photos ; l'unique photo actuelle devient la
+  première de la galerie, sans perte.
+- Le module Sport a pour la première fois des lignes communes à tous les foyers (le catalogue) ;
+  elles ne sont jamais modifiées par un foyer, la copie l'est.
+- La silhouette ajoute environ 15 Ko de tracés au frontend.
