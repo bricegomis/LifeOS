@@ -33,14 +33,19 @@ import { authenticatedImageUrl } from '@/app/shared/ui/authenticated-image'
 export class ExerciseImageComponent {
   readonly exerciseId = input.required<string>()
   readonly hasImage = input(false)
+  /** One photo of the gallery (ADR 0028); the first one (thumbnail) when omitted. */
+  readonly photoId = input<string | null>(null)
   /** Changes when the image was replaced, to reload it. */
-  readonly version = input(0)
+  readonly version = input<number | string>(0)
   readonly alt = input('')
   readonly size = input(56)
   /** Full height of a card, `size` wide. */
   readonly fill = input(false)
   readonly url = authenticatedImageUrl(() => {
     this.version()
-    return this.hasImage() ? `/sport/exercises/${encodeURIComponent(this.exerciseId())}/image` : null
+    const base = `/sport/exercises/${encodeURIComponent(this.exerciseId())}`
+    const photo = this.photoId()
+    if (photo) return `${base}/photos/${encodeURIComponent(photo)}`
+    return this.hasImage() ? `${base}/image` : null
   })
 }

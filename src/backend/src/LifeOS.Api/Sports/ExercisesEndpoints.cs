@@ -15,12 +15,57 @@ namespace LifeOS.Api.Sports;
 /// <param name="Measure">hold (seconds) or reps; frozen once the exercise has been done.</param>
 /// <param name="DefaultLoadKg">Usual load in kg, by steps of 0.5, offered as the target in a routine; none or 0 means bodyweight.</param>
 /// <param name="PerSide">Done on the left then on the right; a set's target applies to each side.</param>
+/// <param name="Kind">strength, core, mobility or stretch (ADR 0028).</param>
+/// <param name="Contraction">concentric_eccentric, isometric, eccentric, static_stretch, active_mobility or motor_control.</param>
+/// <param name="Level">beginner, intermediate or advanced.</param>
+/// <param name="Equipment">Codes: bodyweight, mat, band, dumbbell, kettlebell, bench, chair, step, barbell, cable, machine.</param>
+/// <param name="PrimaryMuscles">Muscle codes (GET /api/sport/exercises/reference); at least one when any muscle is given.</param>
+/// <param name="EasierExerciseId">Another exercise of the household.</param>
 public sealed record ExerciseRequest(
     [property: Required, StringLength(100)] string Name,
     [property: StringLength(Exercise.MaxInstructionsLength)] string? Instructions,
     [property: Required] string Measure,
     decimal? DefaultLoadKg = null,
-    bool PerSide = false);
+    bool PerSide = false,
+    string? Kind = null,
+    string? Contraction = null,
+    string? Level = null,
+    bool AtHome = true,
+    bool AtGym = false,
+    IReadOnlyList<string>? Equipment = null,
+    IReadOnlyList<string>? PrimaryMuscles = null,
+    IReadOnlyList<string>? SecondaryMuscles = null,
+    [property: StringLength(Exercise.MaxNotesLength)] string? Indications = null,
+    [property: StringLength(Exercise.MaxNotesLength)] string? Precautions = null,
+    [property: StringLength(500)] string? HomeAlternative = null,
+    [property: StringLength(500)] string? VideoUrl = null,
+    Guid? EasierExerciseId = null,
+    Guid? HarderExerciseId = null)
+{
+    public ExerciseDescription Description => new(Kind, Contraction, Level, AtHome, AtGym, Equipment, PrimaryMuscles, SecondaryMuscles,
+        Indications, Precautions, HomeAlternative, VideoUrl, EasierExerciseId, HarderExerciseId);
+}
+
+public sealed record ExercisePhotoCaptionRequest([property: StringLength(60)] string? Caption);
+
+public sealed record ExercisePhotoOrderRequest([property: Required] IReadOnlyList<Guid> PhotoIds);
+
+/// <summary>The fixed lists of the exercise card (ADR 0028), as code and French label.</summary>
+public sealed record ExerciseReferenceDto(
+    IReadOnlyList<ExerciseZoneDto> Zones, IReadOnlyList<CodeLabelDto> Kinds, IReadOnlyList<CodeLabelDto> Contractions,
+    IReadOnlyList<CodeLabelDto> Levels, IReadOnlyList<CodeLabelDto> Equipment)
+{
+    public static readonly ExerciseReferenceDto Instance = new(
+        ExerciseCatalog.Zones.Select(z => new ExerciseZoneDto(z.Key, z.Value,
+            ExerciseCatalog.MuscleZones.Where(m => m.Value.Zone == z.Key).Select(m => new CodeLabelDto(m.Key, m.Value.Name)).ToList())).ToList(),
+        Labels(ExerciseCatalog.Kinds), Labels(ExerciseCatalog.Contractions), Labels(ExerciseCatalog.Levels), Labels(ExerciseCatalog.Equipment));
+
+    private static List<CodeLabelDto> Labels(IReadOnlyDictionary<string, string> values) => values.Select(v => new CodeLabelDto(v.Key, v.Value)).ToList();
+}
+
+public sealed record ExerciseZoneDto(string Code, string Name, IReadOnlyList<CodeLabelDto> Muscles);
+
+public sealed record CodeLabelDto(string Code, string Label);
 
 /// <summary>An exercise done alone, outside any routine.</summary>
 /// <param name="Value">Seconds or repetitions per set (per side for a per-side exercise).</param>
@@ -52,23 +97,41 @@ public static class ExercisesEndpoints
         g.MapDelete("/{id:guid}", async (Guid id, HouseholdContext household, ExerciseLibrary exercises, CancellationToken ct) =>
             await exercises.ArchiveAsync(household.HouseholdId, id, ct) ? Results.NoContent() : Results.NotFound())
             .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status404NotFound);
-        g.MapGet("/{id:guid}/image", async (Guid id, HouseholdContext household, HttpContext context, LifeOSDbContext db,
+        g.MapGet("/reference", () => Results.Ok(ExerciseReferenceDto.Instance)).Produces<ExerciseReferenceDto>();
+        g.MapGet("/week", async (Guid? profileId, HouseholdContext household, ExerciseLibrary exercises, CancellationToken ct) =>
+            Results.Ok(await exercises.WeekSetsAsync(household.HouseholdId, profileId, ct)))
+            .Produces<List<ExerciseWeekSetsDto>>();
+        g.MapGet("/{id:guid}/image", async (Guid id, HouseholdContext household, HttpContext context, ExerciseLibrary exercises,
             SportImageStorage storage, CancellationToken ct) =>
         {
-            var image = await db.Exercises.Where(e => e.Id == id && e.HouseholdId == household.HouseholdId)
-                .Select(e => new { e.ImagePath, e.ImageContentType }).SingleOrDefaultAsync(ct);
-            return storage.Serve(context, image?.ImagePath, image?.ImageContentType);
+            var photo = await exercises.PhotoAsync(household.HouseholdId, id, null, ct);
+            return storage.Serve(context, photo?.ImagePath, photo?.ImageContentType);
         });
-        g.MapPut("/{id:guid}/image", async (Guid id, HttpRequest request, HouseholdContext household, ExerciseLibrary exercises, CancellationToken ct) =>
+        g.MapGet("/{id:guid}/photos/{photoId:guid}", async (Guid id, Guid photoId, HouseholdContext household, HttpContext context,
+            ExerciseLibrary exercises, SportImageStorage storage, CancellationToken ct) =>
+        {
+            var photo = await exercises.PhotoAsync(household.HouseholdId, id, photoId, ct);
+            return storage.Serve(context, photo?.ImagePath, photo?.ImageContentType);
+        });
+        g.MapPost("/{id:guid}/photos", async (Guid id, HttpRequest request, HouseholdContext household, ExerciseLibrary exercises, CancellationToken ct) =>
         {
             var file = await request.ReadFileAsync("image", "Sélectionnez une image.", ct);
+            var caption = request.Form["caption"].ToString();
             await using var content = file.OpenReadStream();
-            return await exercises.ReplaceImageAsync(household.HouseholdId, id, content, file.Length, file.ContentType, ct) is { } exercise
+            return await exercises.AddPhotoAsync(household.HouseholdId, id, content, file.Length, file.ContentType, caption, ct) is { } exercise
                 ? Results.Ok(exercise) : Results.NotFound();
         }).WithUploadLimit().Produces<ExerciseDto>().ProducesProblem(StatusCodes.Status404NotFound);
-        g.MapDelete("/{id:guid}/image", async (Guid id, HouseholdContext household, ExerciseLibrary exercises, CancellationToken ct) =>
-            await exercises.RemoveImageAsync(household.HouseholdId, id, ct) is null ? Results.NotFound() : Results.NoContent())
-            .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status404NotFound);
+        g.MapPut("/{id:guid}/photos/order", async (Guid id, ExercisePhotoOrderRequest request, HouseholdContext household,
+                ExerciseLibrary exercises, CancellationToken ct) =>
+            await exercises.ReorderPhotosAsync(household.HouseholdId, id, request.PhotoIds, ct) is { } exercise ? Results.Ok(exercise) : Results.NotFound())
+            .Produces<ExerciseDto>().ProducesValidationProblem().ProducesProblem(StatusCodes.Status404NotFound);
+        g.MapPut("/{id:guid}/photos/{photoId:guid}", async (Guid id, Guid photoId, ExercisePhotoCaptionRequest request, HouseholdContext household,
+                ExerciseLibrary exercises, CancellationToken ct) =>
+            await exercises.CaptionPhotoAsync(household.HouseholdId, id, photoId, request.Caption, ct) is { } exercise ? Results.Ok(exercise) : Results.NotFound())
+            .Produces<ExerciseDto>().ProducesValidationProblem().ProducesProblem(StatusCodes.Status404NotFound);
+        g.MapDelete("/{id:guid}/photos/{photoId:guid}", async (Guid id, Guid photoId, HouseholdContext household, ExerciseLibrary exercises, CancellationToken ct) =>
+            await exercises.RemovePhotoAsync(household.HouseholdId, id, photoId, ct) is { } exercise ? Results.Ok(exercise) : Results.NotFound())
+            .Produces<ExerciseDto>().ProducesProblem(StatusCodes.Status404NotFound);
         g.MapGet("/{id:guid}/progress", async (Guid id, Guid? profileId, int? weeks, HouseholdContext household,
             ExerciseLibrary exercises, CancellationToken ct) =>
             await exercises.ProgressAsync(household.HouseholdId, id, profileId, weeks ?? 12, ct) is { } progress
@@ -101,9 +164,17 @@ public sealed class ExerciseLibrary(LifeOSDbContext db, SportImageStorage images
         return exercises.Select(e => ExerciseDto.From(e, done.Contains(e.Id))).ToList();
     }
 
+    public async Task<ExerciseDto?> GetAsync(Guid householdId, Guid id, CancellationToken ct)
+    {
+        var exercise = await FindAsync(householdId, id, ct);
+        return exercise is null ? null : ExerciseDto.From(exercise, await IsDoneAsync(exercise, ct));
+    }
+
     public async Task<ExerciseDto> CreateAsync(Guid householdId, ExerciseRequest r, CancellationToken ct)
     {
         var exercise = Exercise.Create(householdId, r.Name, r.Instructions, r.Measure, r.DefaultLoadKg, r.PerSide);
+        await CheckVariantsAsync(householdId, r.Description, ct);
+        exercise.Describe(r.Description);
         db.Exercises.Add(exercise);
         await db.SaveChangesAsync(ct);
         return ExerciseDto.From(exercise, measureLocked: false);
@@ -115,6 +186,8 @@ public sealed class ExerciseLibrary(LifeOSDbContext db, SportImageStorage images
         if (exercise is null) return null;
         var done = await IsDoneAsync(exercise, ct);
         exercise.Update(r.Name, r.Instructions, r.Measure, r.DefaultLoadKg, done, r.PerSide);
+        await CheckVariantsAsync(householdId, r.Description, ct);
+        exercise.Describe(r.Description);
         await db.SaveChangesAsync(ct);
         return ExerciseDto.From(exercise, done);
     }
@@ -133,34 +206,73 @@ public sealed class ExerciseLibrary(LifeOSDbContext db, SportImageStorage images
         return true;
     }
 
-    public async Task<ExerciseDto?> ReplaceImageAsync(Guid householdId, Guid id, Stream content, long length, string? contentType,
+    /// <summary>The photo asked, or the thumbnail (first photo) when <paramref name="photoId"/> is null.</summary>
+    public async Task<ExercisePhoto?> PhotoAsync(Guid householdId, Guid id, Guid? photoId, CancellationToken ct)
+    {
+        var exercise = await db.Exercises.AsNoTracking().SingleOrDefaultAsync(e => e.Id == id && e.HouseholdId == householdId, ct);
+        return photoId is null ? exercise?.Thumbnail : exercise?.Photos.SingleOrDefault(p => p.Id == photoId);
+    }
+
+    /// <summary>Adds a photo at the end of the gallery (six at most).</summary>
+    public async Task<ExerciseDto?> AddPhotoAsync(Guid householdId, Guid id, Stream content, long length, string? contentType, string? caption,
         CancellationToken ct)
     {
         var exercise = await FindAsync(householdId, id, ct);
         if (exercise is null) return null;
-        await images.ReplaceImageAsync(content, length, contentType, exercise.ImagePath,
-            stored => exercise.SetImage(stored.FileName, stored.ContentType), () => db.SaveChangesAsync(ct), logger, ct);
+        if (exercise.Photos.Count >= Exercise.MaxPhotos) throw new ArgumentException($"{Exercise.MaxPhotos} photos au plus par exercice.");
+        await images.ReplaceImageAsync(content, length, contentType, null,
+            stored => exercise.AddPhoto(stored.FileName, stored.ContentType, caption), () => db.SaveChangesAsync(ct), logger, ct);
         return ExerciseDto.From(exercise, await IsDoneAsync(exercise, ct));
     }
 
-    /// <summary>Downloads an image found by the assistant, then stores it like an upload.</summary>
-    public async Task<ExerciseDto?> ReplaceImageFromUrlAsync(Guid householdId, Guid id, string url, CancellationToken ct)
+    /// <summary>Downloads an image found by the assistant, then adds it like an upload.</summary>
+    public async Task<ExerciseDto?> AddPhotoFromUrlAsync(Guid householdId, Guid id, string url, string? caption, CancellationToken ct)
     {
         if (await FindAsync(householdId, id, ct) is null) return null;
         var image = await remoteImages.DownloadAsync(url, ct);
         using var content = new MemoryStream(image.Bytes);
-        return await ReplaceImageAsync(householdId, id, content, image.Bytes.Length, image.ContentType, ct);
+        return await AddPhotoAsync(householdId, id, content, image.Bytes.Length, image.ContentType, caption, ct);
     }
 
-    public async Task<ExerciseDto?> RemoveImageAsync(Guid householdId, Guid id, CancellationToken ct)
+    public async Task<ExerciseDto?> RemovePhotoAsync(Guid householdId, Guid id, Guid photoId, CancellationToken ct)
     {
         var exercise = await FindAsync(householdId, id, ct);
         if (exercise is null) return null;
-        var oldPath = exercise.ImagePath;
-        exercise.RemoveImage();
+        var oldPath = exercise.RemovePhoto(photoId);
+        if (oldPath is null) return null;
         await db.SaveChangesAsync(ct);
-        images.DeleteQuietly(oldPath, e => logger.LogError(e, "Unable to remove deleted exercise image"));
+        images.DeleteQuietly(oldPath, e => logger.LogError(e, "Unable to remove a deleted exercise photo"));
         return ExerciseDto.From(exercise, await IsDoneAsync(exercise, ct));
+    }
+
+    public async Task<ExerciseDto?> CaptionPhotoAsync(Guid householdId, Guid id, Guid photoId, string? caption, CancellationToken ct)
+    {
+        var exercise = await FindAsync(householdId, id, ct);
+        if (exercise is null || !exercise.CaptionPhoto(photoId, caption)) return null;
+        await db.SaveChangesAsync(ct);
+        return ExerciseDto.From(exercise, await IsDoneAsync(exercise, ct));
+    }
+
+    public async Task<ExerciseDto?> ReorderPhotosAsync(Guid householdId, Guid id, IReadOnlyList<Guid> photoIds, CancellationToken ct)
+    {
+        var exercise = await FindAsync(householdId, id, ct);
+        if (exercise is null) return null;
+        exercise.ReorderPhotos(photoIds);
+        await db.SaveChangesAsync(ct);
+        return ExerciseDto.From(exercise, await IsDoneAsync(exercise, ct));
+    }
+
+    /// <summary>Sets done by a profile (the main one by default) over the last 7 days, today included, per exercise.</summary>
+    public async Task<List<ExerciseWeekSetsDto>> WeekSetsAsync(Guid householdId, Guid? profileId, CancellationToken ct)
+    {
+        var profile = await profiles.ResolveAsync(householdId, profileId, ct);
+        var today = SportClock.Today(clock);
+        var from = today.AddDays(-6);
+        return await db.ExerciseCompletions
+            .Where(c => c.HouseholdId == householdId && c.MemberProfileId == profile && c.Date >= from && c.Date <= today)
+            .GroupBy(c => c.ExerciseId)
+            .Select(g => new ExerciseWeekSetsDto(g.Key, g.Sum(c => c.SetsDone)))
+            .ToListAsync(ct);
     }
 
     public async Task<ExerciseProgressDto?> ProgressAsync(Guid householdId, Guid id, Guid? profileId, int weeks, CancellationToken ct)
@@ -192,6 +304,13 @@ public sealed class ExerciseLibrary(LifeOSDbContext db, SportImageStorage images
         db.ExerciseCompletions.Remove(log);
         await db.SaveChangesAsync(ct);
         return true;
+    }
+
+    private async Task CheckVariantsAsync(Guid householdId, ExerciseDescription d, CancellationToken ct)
+    {
+        foreach (var variant in new[] { d.EasierExerciseId, d.HarderExerciseId }.OfType<Guid>())
+            if (!await db.Exercises.AnyAsync(e => e.Id == variant && e.HouseholdId == householdId, ct))
+                throw new ArgumentException("Variante introuvable dans la bibliothèque du foyer.");
     }
 
     private Task<Exercise?> FindAsync(Guid householdId, Guid id, CancellationToken ct) =>

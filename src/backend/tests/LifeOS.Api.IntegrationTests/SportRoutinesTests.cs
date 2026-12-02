@@ -161,8 +161,19 @@ public sealed class SportRoutinesTests(PostgresContainerFixture postgres)
         Assert.Equal(HttpStatusCode.BadRequest, (await client.DeleteAsync($"/api/sport/exercises/{plank.Id}/logs/{tick.Id}")).StatusCode);
     }
 
+    private static MultipartFormDataContent Png(string caption)
+    {
+        byte[] png = [137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 1];
+        var form = new MultipartFormDataContent();
+        var image = new ByteArrayContent(png);
+        image.Headers.ContentType = new MediaTypeHeaderValue("image/png");
+        form.Add(image, "image", "photo.png");
+        form.Add(new StringContent(caption), "caption");
+        return form;
+    }
+
     [Fact]
-    public async Task An_exercise_image_is_stored_and_served_only_to_its_household()
+    public async Task Exercise_photos_are_ordered_captioned_and_served_only_to_their_household()
     {
         await using var factory = new LifeOSApiFactory(postgres.ConnectionString);
         using var client = factory.CreateClient().AsUser(Guid.NewGuid());
@@ -170,19 +181,80 @@ public sealed class SportRoutinesTests(PostgresContainerFixture postgres)
         var exercise = await Exercise(client, "Chaise contre le mur", "hold", 10);
         Assert.False(exercise.HasImage);
 
-        byte[] png = [137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 1];
-        var form = new MultipartFormDataContent();
-        var image = new ByteArrayContent(png);
-        image.Headers.ContentType = new MediaTypeHeaderValue("image/png");
-        form.Add(image, "image", "chaise.png");
-        var upload = await client.PutAsync($"/api/sport/exercises/{exercise.Id}/image", form);
-        Assert.True((await upload.Content.ReadFromJsonAsync<ExerciseDto>())!.HasImage);
+        await (await client.PostAsync($"/api/sport/exercises/{exercise.Id}/photos", Png("Départ"))).Content.ReadFromJsonAsync<ExerciseDto>();
+        var upload = await client.PostAsync($"/api/sport/exercises/{exercise.Id}/photos", Png("Arrivée"));
+        var withTwo = (await upload.Content.ReadFromJsonAsync<ExerciseDto>())!;
+        Assert.True(withTwo.HasImage);
+        Assert.Equal(["Départ", "Arrivée"], withTwo.Photos.Select(p => p.Caption));
 
-        using var read = await client.GetAsync($"/api/sport/exercises/{exercise.Id}/image");
-        Assert.Equal(png, await read.Content.ReadAsByteArrayAsync());
+        var first = withTwo.Photos[0].Id;
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync($"/api/sport/exercises/{exercise.Id}/image")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync($"/api/sport/exercises/{exercise.Id}/photos/{first}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync($"/api/sport/exercises/{exercise.Id}/image")).StatusCode);
-        Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync($"/api/sport/exercises/{exercise.Id}/image")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync($"/api/sport/exercises/{exercise.Id}/photos/{first}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.DeleteAsync($"/api/sport/exercises/{exercise.Id}/photos/{first}")).StatusCode);
+
+        var reordered = await client.PutAsJsonAsync($"/api/sport/exercises/{exercise.Id}/photos/order",
+            new ExercisePhotoOrderRequest([withTwo.Photos[1].Id, first]));
+        Assert.Equal(["Arrivée", "Départ"], (await reordered.Content.ReadFromJsonAsync<ExerciseDto>())!.Photos.Select(p => p.Caption));
+        var captioned = await client.PutAsJsonAsync($"/api/sport/exercises/{exercise.Id}/photos/{first}", new ExercisePhotoCaptionRequest("Position basse"));
+        Assert.Equal("Position basse", (await captioned.Content.ReadFromJsonAsync<ExerciseDto>())!.Photos[1].Caption);
+
+        var removed = await client.DeleteAsync($"/api/sport/exercises/{exercise.Id}/photos/{withTwo.Photos[1].Id}");
+        Assert.Equal(["Position basse"], (await removed.Content.ReadFromJsonAsync<ExerciseDto>())!.Photos.Select(p => p.Caption));
+        Assert.Equal(HttpStatusCode.OK, (await client.DeleteAsync($"/api/sport/exercises/{exercise.Id}/photos/{first}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/api/sport/exercises/{exercise.Id}/image")).StatusCode);
+    }
+
+    [Fact]
+    public async Task The_physio_card_keeps_muscles_and_variants_in_the_household()
+    {
+        await using var factory = new LifeOSApiFactory(postgres.ConnectionString);
+        using var client = factory.CreateClient().AsUser(Guid.NewGuid());
+        using var other = factory.CreateClient().AsUser(Guid.NewGuid());
+        var isometric = await Exercise(client, "Rotation externe isométrique", "hold", null);
+        var foreign = await Exercise(other, "Planche", "hold", null);
+        var request = new ExerciseRequest("Rotation externe à l'élastique", "Coude collé\nTourner", "reps", null, true,
+            "strength", "concentric_eccentric", "beginner", true, false, ["band"], ["deltoid-rear"], ["traps-mid"],
+            "Épaule douloureuse", "Sans douleur au-delà de 3 sur 10", null, "https://youtu.be/abc", isometric.Id, null);
+
+        var created = await client.PostAsJsonAsync("/api/sport/exercises", request);
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var card = (await created.Content.ReadFromJsonAsync<ExerciseDto>())!;
+        Assert.Equal(["deltoid-rear"], card.PrimaryMuscles);
+        Assert.Equal(["band"], card.Equipment);
+        Assert.Equal(isometric.Id, card.EasierExerciseId);
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync($"/api/sport/exercises/{card.Id}",
+            request with { EasierExerciseId = foreign.Id })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync($"/api/sport/exercises/{card.Id}",
+            request with { SecondaryMuscles = ["deltoid-rear"] })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync($"/api/sport/exercises/{card.Id}",
+            request with { PrimaryMuscles = ["rotator-cuff"] })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync($"/api/sport/exercises/{card.Id}",
+            request with { AtHome = false })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync($"/api/sport/exercises/{card.Id}",
+            request with { VideoUrl = "http://youtu.be/abc" })).StatusCode);
+
+        var reference = (await client.GetFromJsonAsync<ExerciseReferenceDto>("/api/sport/exercises/reference"))!;
+        Assert.Equal(16, reference.Zones.Count);
+        Assert.Equal(36, reference.Zones.Sum(z => z.Muscles.Count));
+    }
+
+    [Fact]
+    public async Task The_week_counts_the_sets_of_the_last_seven_days_per_exercise()
+    {
+        await using var factory = new LifeOSApiFactory(postgres.ConnectionString);
+        using var client = factory.CreateClient().AsUser(Guid.NewGuid());
+        using var other = factory.CreateClient().AsUser(Guid.NewGuid());
+        var plank = await Exercise(client, "Planche", "hold", null);
+        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTime.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Europe/Paris")));
+        foreach (var (sets, date) in new[] { (3, today), (2, today.AddDays(-6)), (5, today.AddDays(-7)) })
+            Assert.True((await client.PostAsJsonAsync($"/api/sport/exercises/{plank.Id}/logs", new ExerciseLogRequest(sets, 30, null, date))).IsSuccessStatusCode);
+
+        var week = (await client.GetFromJsonAsync<List<ExerciseWeekSetsDto>>("/api/sport/exercises/week"))!;
+        Assert.Equal(5, Assert.Single(week).Sets);
+        Assert.Empty((await other.GetFromJsonAsync<List<ExerciseWeekSetsDto>>("/api/sport/exercises/week"))!);
     }
 
     [Fact]

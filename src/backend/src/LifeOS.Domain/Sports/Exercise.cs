@@ -3,11 +3,13 @@ using LifeOS.Domain.Common;
 namespace LifeOS.Domain.Sports;
 
 /// <summary>
-/// A card of the household's exercise library (ADR 0014): a name, an optional image and
-/// instructions, what is measured — a hold in seconds or repetitions — and an optional usual load
-/// (ADR 0015), offered as the target when the exercise is added to a routine. No load means bodyweight.
-/// A per-side exercise (a side plank, a lunge) is done on the left then on the right: one set covers both sides,
-/// its target is per side.
+/// A card of the household's exercise library (ADR 0014): a name, instructions, what is measured — a hold in
+/// seconds or repetitions — and an optional usual load (ADR 0015), offered as the target when the exercise is added
+/// to a routine. No load means bodyweight. A per-side exercise (a side plank, a lunge) is done on the left then on
+/// the right: one set covers both sides, its target is per side.
+/// ADR 0028 adds what a physiotherapist would note: the muscles worked (primary and secondary, from a fixed list
+/// grouped in zones), type, contraction, level, where it is done, equipment, indications, precautions, an easier and
+/// a harder variant, a home alternative for a gym exercise, a video link and up to six ordered photos.
 /// Routines pick exercises; exercises are archived, not deleted.
 /// </summary>
 public sealed class Exercise : Entity
@@ -19,6 +21,8 @@ public sealed class Exercise : Entity
     };
 
     public const int MaxInstructionsLength = 2000;
+    public const int MaxNotesLength = 2000;
+    public const int MaxPhotos = 6;
 
     public Guid HouseholdId { get; private set; }
     public string Name { get; private set; } = "";
@@ -28,10 +32,37 @@ public sealed class Exercise : Entity
     public decimal? DefaultLoadKg { get; private set; }
     /// <summary>Done on one side then the other; the set's target applies to each side.</summary>
     public bool PerSide { get; private set; }
-    public string? ImagePath { get; private set; }
-    public string? ImageContentType { get; private set; }
     public bool IsArchived { get; private set; }
-    public bool HasImage => ImagePath is not null;
+
+    /// <summary>strength, core, mobility or stretch (<see cref="ExerciseCatalog.Kinds"/>); null when not classified yet.</summary>
+    public string? Kind { get; private set; }
+    /// <summary>One of <see cref="ExerciseCatalog.Contractions"/>; null when not classified yet.</summary>
+    public string? Contraction { get; private set; }
+    /// <summary>beginner, intermediate or advanced; null when not classified yet.</summary>
+    public string? Level { get; private set; }
+    public bool AtHome { get; private set; } = true;
+    public bool AtGym { get; private set; }
+    public List<string> Equipment { get; private set; } = [];
+    /// <summary>Muscle codes of <see cref="ExerciseCatalog.Muscles"/>; disjoint from <see cref="SecondaryMuscles"/>.</summary>
+    public List<string> PrimaryMuscles { get; private set; } = [];
+    public List<string> SecondaryMuscles { get; private set; } = [];
+    /// <summary>What it is good for, one per line.</summary>
+    public string? Indications { get; private set; }
+    /// <summary>When to avoid or lighten it, common mistakes; one per line.</summary>
+    public string? Precautions { get; private set; }
+    /// <summary>For a gym exercise: how to get close to it at home.</summary>
+    public string? HomeAlternative { get; private set; }
+    /// <summary>An https link to a demonstration video (YouTube is played in the card).</summary>
+    public string? VideoUrl { get; private set; }
+    public Guid? EasierExerciseId { get; private set; }
+    public Guid? HarderExerciseId { get; private set; }
+
+    private readonly List<ExercisePhoto> _photos = [];
+    public IReadOnlyList<ExercisePhoto> Photos => _photos;
+    public IEnumerable<ExercisePhoto> OrderedPhotos => _photos.OrderBy(p => p.Position);
+    public bool HasImage => _photos.Count > 0;
+    /// <summary>The first photo, used as the thumbnail.</summary>
+    public ExercisePhoto? Thumbnail => OrderedPhotos.FirstOrDefault();
 
     private Exercise() { }
 
@@ -52,28 +83,155 @@ public sealed class Exercise : Entity
         if (!Measures.ContainsKey(code)) throw new ArgumentException("Mesure : hold (tenue en secondes) ou reps (répétitions).");
         if (alreadyDone && code != Measure)
             throw new ArgumentException("La mesure d'un exercice déjà réalisé ne change pas ; créez un autre exercice.");
-        var text = string.IsNullOrWhiteSpace(instructions) ? null : instructions.Trim();
-        if (text?.Length > MaxInstructionsLength) throw new ArgumentException("Consigne : 2000 caractères maximum.");
         Name = name.Trim();
-        Instructions = text;
+        Instructions = Text(instructions, MaxInstructionsLength, "Consigne");
         Measure = code;
         DefaultLoadKg = RoutineLine.NormalizeLoad(defaultLoadKg);
         PerSide = perSide;
     }
 
-    public void SetImage(string imagePath, string imageContentType)
+    /// <summary>Sets the physiotherapist's card (ADR 0028). Variants are checked against the household by the caller.</summary>
+    public void Describe(ExerciseDescription d)
     {
-        if (string.IsNullOrWhiteSpace(imagePath) || imagePath.Length > 500) throw new ArgumentException("Référence d'image invalide.");
-        if (imageContentType is not ("image/jpeg" or "image/png" or "image/webp")) throw new ArgumentException("Format d'image invalide.");
-        ImagePath = imagePath;
-        ImageContentType = imageContentType;
+        Kind = Code(d.Kind, ExerciseCatalog.Kinds, "Type");
+        Contraction = Code(d.Contraction, ExerciseCatalog.Contractions, "Contraction");
+        Level = Code(d.Level, ExerciseCatalog.Levels, "Niveau");
+        if (!d.AtHome && !d.AtGym) throw new ArgumentException("Où : à la maison, en salle, ou les deux.");
+        AtHome = d.AtHome;
+        AtGym = d.AtGym;
+        Equipment = Codes(d.Equipment, ExerciseCatalog.Equipment, "Matériel");
+        var primary = Codes(d.PrimaryMuscles, ExerciseCatalog.Muscles, "Muscle");
+        var secondary = Codes(d.SecondaryMuscles, ExerciseCatalog.Muscles, "Muscle");
+        if (primary.Intersect(secondary).Any()) throw new ArgumentException("Un muscle est principal ou secondaire, pas les deux.");
+        if (primary.Count == 0 && secondary.Count > 0) throw new ArgumentException("Choisissez au moins un muscle principal.");
+        PrimaryMuscles = primary;
+        SecondaryMuscles = secondary;
+        Indications = Text(d.Indications, MaxNotesLength, "Indications");
+        Precautions = Text(d.Precautions, MaxNotesLength, "Précautions");
+        HomeAlternative = Text(d.HomeAlternative, 500, "Équivalent à la maison");
+        VideoUrl = Url(d.VideoUrl);
+        if (d.EasierExerciseId == Id || d.HarderExerciseId == Id) throw new ArgumentException("Une variante est un autre exercice.");
+        if (d.EasierExerciseId is not null && d.EasierExerciseId == d.HarderExerciseId)
+            throw new ArgumentException("La variante plus facile et la plus difficile sont deux exercices différents.");
+        EasierExerciseId = d.EasierExerciseId;
+        HarderExerciseId = d.HarderExerciseId;
     }
 
-    public void RemoveImage()
+    public ExercisePhoto AddPhoto(string imagePath, string imageContentType, string? caption)
     {
-        ImagePath = null;
-        ImageContentType = null;
+        if (_photos.Count >= MaxPhotos) throw new ArgumentException($"{MaxPhotos} photos au plus par exercice.");
+        var photo = ExercisePhoto.Create(imagePath, imageContentType, caption, _photos.Count == 0 ? 0 : _photos.Max(p => p.Position) + 1);
+        _photos.Add(photo);
+        return photo;
+    }
+
+    /// <returns>The stored file to delete, or null when the photo is not on this exercise.</returns>
+    public string? RemovePhoto(Guid photoId)
+    {
+        var photo = _photos.SingleOrDefault(p => p.Id == photoId);
+        if (photo is null) return null;
+        _photos.Remove(photo);
+        Renumber(OrderedPhotos.ToList());
+        return photo.ImagePath;
+    }
+
+    public bool CaptionPhoto(Guid photoId, string? caption)
+    {
+        var photo = _photos.SingleOrDefault(p => p.Id == photoId);
+        photo?.SetCaption(caption);
+        return photo is not null;
+    }
+
+    /// <param name="photoIds">Every photo of the exercise, in the new order.</param>
+    public void ReorderPhotos(IReadOnlyList<Guid> photoIds)
+    {
+        if (photoIds.Count != _photos.Count || photoIds.Distinct().Count() != _photos.Count || photoIds.Any(id => _photos.All(p => p.Id != id)))
+            throw new ArgumentException("Donnez toutes les photos de l'exercice, chacune une fois.");
+        Renumber(photoIds.Select(id => _photos.Single(p => p.Id == id)).ToList());
     }
 
     public void Archive() => IsArchived = true;
+
+    private static void Renumber(List<ExercisePhoto> ordered)
+    {
+        for (var i = 0; i < ordered.Count; i++) ordered[i].MoveTo(i);
+    }
+
+    private static string? Text(string? value, int max, string label)
+    {
+        var text = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+        if (text?.Length > max) throw new ArgumentException($"{label} : {max} caractères maximum.");
+        return text;
+    }
+
+    private static string? Code(string? value, IReadOnlyDictionary<string, string> allowed, string label)
+    {
+        var code = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+        if (code is not null && !allowed.ContainsKey(code))
+            throw new ArgumentException($"{label} inconnu : {code} (valeurs : {string.Join(", ", allowed.Keys)}).");
+        return code;
+    }
+
+    private static List<string> Codes(IEnumerable<string>? values, IReadOnlyDictionary<string, string> allowed, string label)
+    {
+        var codes = (values ?? []).Select(v => v?.Trim() ?? "").Where(v => v.Length > 0).Distinct().ToList();
+        foreach (var code in codes) Code(code, allowed, label);
+        return codes;
+    }
+
+    private static string? Url(string? value)
+    {
+        var url = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+        if (url is null) return null;
+        if (url.Length > 500 || !Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps)
+            throw new ArgumentException("Vidéo : une adresse https (500 caractères maximum).");
+        return url;
+    }
+}
+
+/// <summary>The physiotherapist's card of an exercise (ADR 0028); codes from <see cref="ExerciseCatalog"/>.</summary>
+public sealed record ExerciseDescription(
+    string? Kind = null,
+    string? Contraction = null,
+    string? Level = null,
+    bool AtHome = true,
+    bool AtGym = false,
+    IReadOnlyList<string>? Equipment = null,
+    IReadOnlyList<string>? PrimaryMuscles = null,
+    IReadOnlyList<string>? SecondaryMuscles = null,
+    string? Indications = null,
+    string? Precautions = null,
+    string? HomeAlternative = null,
+    string? VideoUrl = null,
+    Guid? EasierExerciseId = null,
+    Guid? HarderExerciseId = null);
+
+/// <summary>One of the ordered photos of an exercise; the first is the thumbnail.</summary>
+public sealed class ExercisePhoto
+{
+    public Guid Id { get; private set; }
+    public string ImagePath { get; private set; } = "";
+    public string ImageContentType { get; private set; } = "";
+    public string? Caption { get; private set; }
+    public int Position { get; private set; }
+
+    private ExercisePhoto() { }
+
+    internal static ExercisePhoto Create(string imagePath, string imageContentType, string? caption, int position)
+    {
+        if (string.IsNullOrWhiteSpace(imagePath) || imagePath.Length > 500) throw new ArgumentException("Référence d'image invalide.");
+        if (imageContentType is not ("image/jpeg" or "image/png" or "image/webp")) throw new ArgumentException("Format d'image invalide.");
+        var photo = new ExercisePhoto { Id = Guid.NewGuid(), ImagePath = imagePath, ImageContentType = imageContentType, Position = position };
+        photo.SetCaption(caption);
+        return photo;
+    }
+
+    internal void SetCaption(string? caption)
+    {
+        var text = string.IsNullOrWhiteSpace(caption) ? null : caption.Trim();
+        if (text?.Length > 60) throw new ArgumentException("Légende : 60 caractères maximum.");
+        Caption = text;
+    }
+
+    internal void MoveTo(int position) => Position = position;
 }
