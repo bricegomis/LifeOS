@@ -17,13 +17,14 @@ import { CatalogPhotoComponent } from './catalog-photo.component'
 import { ExerciseDialogComponent, type ExerciseDialogResult } from './exercise-dialog.component'
 import { ExerciseImageComponent } from './exercise-image.component'
 import { ExerciseLogDialogComponent } from './exercise-log-dialog.component'
+import { ExerciseProposalsComponent } from './exercise-proposals.component'
 import {
   byMuscles, CONTRACTIONS, emptyFilters, EQUIPMENT, idleZones, isZoneSelected, KINDS, LEVELS, matchesFilters, MUSCLES, selectionChips,
   toggleMuscle, toggleZone, weekHeat, ZONES, type ExerciseFilters, type Zone,
 } from './exercise-muscles'
 import { MuscleMapComponent } from './muscle-map.component'
 import { SportsApiService } from './sports-api.service'
-import type { CatalogExerciseSummaryDto, ExerciseCompletionDto, ExerciseContraction, ExerciseDto, ExerciseKind, ExerciseLevel, ExerciseWeekSetsDto } from './sports.models'
+import type { CatalogExerciseSummaryDto, ExerciseProposalDto, ExerciseCompletionDto, ExerciseContraction, ExerciseDto, ExerciseKind, ExerciseLevel, ExerciseWeekSetsDto } from './sports.models'
 
 const PAGE = 60
 
@@ -32,12 +33,13 @@ const PAGE = 60
  * a muscle or a whole zone picked to list the exercises where it is primary, then secondary; filters by place, type,
  * contraction, equipment and level. A row opens the exercise's page; « Faire » notes it done alone. The « Catalogue » tab
  * searches the shared catalogue of 876 exercises the same way; a catalogue exercise opens read-only and can be copied.
+ * « Propositions » lists Claude's proposals, to accept or refuse.
  */
 @Component({
   selector: 'app-exercises-page',
   standalone: true,
   imports: [
-    CatalogPhotoComponent, ExerciseImageComponent, ListPageComponent, MatButtonModule, MatFormFieldModule, MatIconModule, MatSelectModule, MatSlideToggleModule,
+    CatalogPhotoComponent, ExerciseImageComponent, ExerciseProposalsComponent, ListPageComponent, MatButtonModule, MatFormFieldModule, MatIconModule, MatSelectModule, MatSlideToggleModule,
     MuscleMapComponent, NgTemplateOutlet, RouterLink, SkeletonComponent,
   ],
   template: `
@@ -48,7 +50,12 @@ const PAGE = 60
           Bibliothèque <span class="count">{{ exercises().length }}</span></button>
         <button type="button" class="tab" [class.is-on]="tab() === 'catalog'" [attr.aria-pressed]="tab() === 'catalog'" (click)="setTab('catalog')">
           Catalogue <span class="count">{{ catalog()?.length ?? 876 }}</span></button>
+        <button type="button" class="tab" [class.is-on]="tab() === 'proposals'" [attr.aria-pressed]="tab() === 'proposals'" (click)="setTab('proposals')">
+          Propositions @if (proposals().length) { <span class="badge-count">{{ proposals().length }}</span> }</button>
       </div>
+      @if (tab() === 'proposals') {
+        <app-exercise-proposals [proposals]="proposals()" (answered)="dropProposal($event)" />
+      } @else {
       <div class="layout">
         <section class="lo-panel map" aria-labelledby="muscles-title">
           <div class="map-head">
@@ -162,6 +169,7 @@ const PAGE = 60
           }
         </section>
       </div>
+      }
 
       <ng-template #catalogList let-items>
         @if (items.length) {
@@ -232,6 +240,8 @@ const PAGE = 60
     .tab.is-on { color: var(--mat-sys-primary); border-bottom-color: var(--mat-sys-primary); }
     .tab .count { font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
     .more { margin-top: 8px; }
+    .badge-count { display: inline-block; min-width: 18px; padding: 0 6px; border-radius: 9px; background: var(--mat-sys-error); color: var(--mat-sys-on-error);
+      font: var(--mat-sys-label-small); line-height: 18px; text-align: center; }
     .layout { display: grid; grid-template-columns: minmax(260px, 320px) minmax(0, 1fr); gap: 16px; align-items: start; }
     .map { position: sticky; top: 8px; display: flex; flex-direction: column; gap: 8px; }
     .map-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -277,9 +287,10 @@ export class ExercisesPageComponent implements OnInit {
   readonly equipment = labels(EQUIPMENT)
   readonly legend = [{ value: 0, label: '0' }, { value: 1, label: '1-2' }, { value: 2, label: '3-5' }, { value: 3, label: '6-9' }, { value: 4, label: '10+' }]
   readonly page = PAGE
-  readonly tab = signal<'library' | 'catalog'>('library')
+  readonly tab = signal<'library' | 'catalog' | 'proposals'>('library')
   readonly catalog = signal<CatalogExerciseSummaryDto[] | null>(null)
   readonly limit = signal(PAGE)
+  readonly proposals = signal<ExerciseProposalDto[]>([])
   readonly query = signal('')
   readonly showArchived = signal(false)
   readonly showHeat = signal(true)
@@ -308,11 +319,14 @@ export class ExercisesPageComponent implements OnInit {
   async ngOnInit(): Promise<void> {
     const muscles = (this.route.snapshot.queryParamMap.get('muscles') ?? '').split(',').filter(m => m in MUSCLES)
     if (muscles.length) this.selected.set(new Set(muscles))
-    if (this.route.snapshot.queryParamMap.get('tab') === 'catalog') void this.setTab('catalog')
+    const tab = this.route.snapshot.queryParamMap.get('tab')
+    if (tab === 'catalog' || tab === 'proposals') void this.setTab(tab)
     await this.load()
   }
 
-  async setTab(tab: 'library' | 'catalog'): Promise<void> {
+  dropProposal(id: string): void { this.proposals.set(this.proposals().filter(p => p.id !== id)) }
+
+  async setTab(tab: 'library' | 'catalog' | 'proposals'): Promise<void> {
     this.tab.set(tab)
     this.limit.set(PAGE)
     if (tab !== 'catalog' || this.catalog()) return
@@ -354,8 +368,10 @@ export class ExercisesPageComponent implements OnInit {
 
   private async load(): Promise<void> {
     try {
-      const [exercises, week] = await Promise.all([firstValueFrom(this.api.exercises(true)), firstValueFrom(this.api.exerciseWeek())])
+      const [exercises, week, proposals] = await Promise.all([firstValueFrom(this.api.exercises(true)), firstValueFrom(this.api.exerciseWeek()),
+        firstValueFrom(this.api.exerciseProposals())])
       this.exercises.set(exercises)
+      this.proposals.set(proposals)
       this.week.set(week)
       this.error.set('')
     } catch (error) {

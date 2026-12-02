@@ -256,6 +256,39 @@ export interface CatalogExerciseDto extends CatalogExerciseSummaryDto {
   measure: ExerciseMeasure
 }
 
+/** One exercise of a proposal (ADR 0028): from the library (exerciseId) or the catalogue (catalogId, copied on acceptance). */
+export interface ExerciseProposalLineDto {
+  exerciseId: string | null
+  catalogId: string | null
+  name: string
+  hasImage: boolean
+  /** Catalogue photos. */
+  photos: number
+  measure: ExerciseMeasure
+  perSide: boolean
+  atHome: boolean
+  atGym: boolean
+  sets: number
+  target: number
+  loadKg: number | null
+  why: string | null
+}
+
+/** A proposal of Claude: a new routine, or exercises to add to one (routineId); nothing changes until accepted. */
+export interface ExerciseProposalDto {
+  id: string
+  memberProfileId: string
+  title: string
+  reason: string
+  warning: string | null
+  routineId: string | null
+  routineName: string
+  days: number[]
+  moment: RoutineMoment | null
+  createdAt: string
+  lines: ExerciseProposalLineDto[]
+}
+
 /** Sets done over the last 7 days for one exercise. */
 export interface ExerciseWeekSetsDto { exerciseId: string, sets: number }
 

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { BACK_PATHS, FRONT_PATHS } from './exercise-muscle-paths.ts'
 import {
-  byMuscles, cardTags, cycleMuscle, emptyFilters, heatLevel, idleZones, matchesFilters, MUSCLES, muscleOfPath, selectionChips, textLines,
+  byMuscles, cardTags, proposalEffect, proposalTarget, cycleMuscle, emptyFilters, heatLevel, idleZones, matchesFilters, MUSCLES, muscleOfPath, selectionChips, textLines,
   toggleMuscle, toggleZone, weekHeat, youtubeEmbed, ZONES,
 } from './exercise-muscles.ts'
 import { emptyExerciseDraft } from './routine-format.ts'
@@ -78,5 +78,13 @@ describe('exercise muscles (ADR 0028)', () => {
     assert.equal(youtubeEmbed('https://vimeo.com/123'), null)
     assert.equal(youtubeEmbed('http://youtu.be/dQw4w9WgXcQ'), null)
     assert.deepEqual(textLines(' Un \n\n Deux '), ['Un', 'Deux'])
+  })
+
+  it('describes a proposal and its targets', () => {
+    assert.equal(proposalTarget({ sets: 3, target: 45, measure: 'hold', perSide: true, loadKg: 2.5 }), '3 × 45 s par côté à 2,5 kg')
+    assert.equal(proposalTarget({ sets: 2, target: 12, measure: 'reps', perSide: false, loadKg: null }), '2 × 12 rép.')
+    assert.equal(proposalEffect({ routineId: null, routineName: 'Récup course', days: [2, 4, 6], moment: 'soir', lines: [{}, {}] as never }),
+      'Nouvelle routine « Récup course » · mar, jeu, sam · soir · 2 exercices')
+    assert.equal(proposalEffect({ routineId: 'r', routineName: 'Dos', days: [], moment: null, lines: [{}] as never }), 'Ajout de 1 exercice à « Dos », dès aujourd’hui')
   })
 })

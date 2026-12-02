@@ -67,7 +67,9 @@
   served by `/image`). The shared catalogue (ADR 0028) is a file shipped with the API, not a table:
   `Api/Sports/Catalog/exercises.json` (876 `CatalogExercise`s, free-exercise-db translated) and `photos/{id}_{n}.jpg`,
   read once by the singleton `ExerciseCatalogData`; `ExerciseCatalogLibrary` copies one into a household
-  (`Exercise.CopyOf`, `CatalogId`, photos saved to the sport storage), endpoints `/api/sport/exercise-catalog/*`. A routine is never stopped, only deleted: its passes go,
+  (`Exercise.CopyOf`, `CatalogId`, photos saved to the sport storage), endpoints `/api/sport/exercise-catalog/*`. An `ExerciseProposal` (ADR 0028, Claude's proposal: a new routine or lines
+  to add to a routine, each line a library `ExerciseId` or a `CatalogId`) changes nothing until `ExerciseProposalLibrary.AcceptAsync`
+  copies the catalogue lines and creates or updates the routine in one transaction; accepted or refused, it is deleted. A routine is never stopped, only deleted: its passes go,
   its completions stay as the exercises' history (routine and pass set to null first). A pass is finished, never stored, when every line of that
   day has all its sets; a finished pass is not reopened. A day is done once one pass is
   finished. Days that are not planned are skipped by the streak.

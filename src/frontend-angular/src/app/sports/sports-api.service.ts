@@ -3,7 +3,7 @@ import { from, switchMap, type Observable } from 'rxjs'
 import { LifeosApiService } from '@/app/core/api/lifeos-api.service'
 import { LIBRARY_IMAGE, reduceImage } from '@/app/shared/image-reduction'
 import type {
-  ChallengeReportDto, DailyChallengeDto, DailyChallengeRequest, ExerciseCompletionDto, ExerciseDto, ExerciseLogRequest, ExerciseProgressDto, ExerciseRequest, ExerciseWeekSetsDto, CatalogExerciseDto, CatalogExerciseSummaryDto,
+  ChallengeReportDto, DailyChallengeDto, DailyChallengeRequest, ExerciseCompletionDto, ExerciseDto, ExerciseLogRequest, ExerciseProgressDto, ExerciseRequest, ExerciseWeekSetsDto, CatalogExerciseDto, CatalogExerciseSummaryDto, ExerciseProposalDto,
   CreatedImportTokenDto, GarminStatusDto, ImportTokenDto, RoutineReportDto, RoutineRequest, SportCatalog, SportSessionDto, Vo2MaxDto, SportSessionRequest,
   SportTemplateDto, SportTemplateRequest, WeekReportDto, WeeklyGoalDto, WeeklyGoalRequest,
 } from './sports.models'
@@ -101,6 +101,13 @@ export class SportsApiService {
   copyCatalogExercise(catalogId: string): Observable<ExerciseDto> {
     return this.api.post<ExerciseDto>(`/sport/exercise-catalog/${id(catalogId)}/copy`, {})
   }
+  /** Claude's proposals waiting for an answer (ADR 0028). */
+  exerciseProposals(): Observable<ExerciseProposalDto[]> { return this.api.get<ExerciseProposalDto[]>('/sport/proposals') }
+  /** Creates the routine or adds the exercises to it; returns the routine. */
+  acceptExerciseProposal(proposalId: string): Observable<RoutineReportDto> {
+    return this.api.post<RoutineReportDto>(`/sport/proposals/${id(proposalId)}/accept`, {})
+  }
+  refuseExerciseProposal(proposalId: string): Observable<void> { return this.api.delete(`/sport/proposals/${id(proposalId)}`) }
   /** Sets done by the main profile over the last 7 days, per exercise (ADR 0028). */
   exerciseWeek(): Observable<ExerciseWeekSetsDto[]> { return this.api.get<ExerciseWeekSetsDto[]>('/sport/exercises/week') }
   logExercise(exerciseId: string, request: ExerciseLogRequest): Observable<ExerciseCompletionDto> {

@@ -1,6 +1,6 @@
 # ADR 0028 — Sport : exercices par muscle, catalogue libre et conseils façon kiné
 
-Statut : accepté, 2026-12-02 ; lots 1 (fiche et silhouette) et 2 (catalogue) livrés le 2026-12-02, lots 3 et 4 à venir. Maquette validée le 2026-12-02
+Statut : accepté, 2026-12-02 ; lots 1 (fiche et silhouette), 2 (catalogue) et 3 (propositions) livrés le 2026-12-02, lot 4 à venir. Maquette validée le 2026-12-02
 (artefact « Exercices par muscle », v2). Étend l'[ADR 0014](0014-sport-daily-routines.md) et
 l'[ADR 0015](0015-sport-pages-and-routine-sessions.md) sans changer les routines, les passages ni la
 progression. Les écrans suivent le kit Angular Material ([ADR 0016](0016-angular-material-ui-kit.md)).
@@ -123,9 +123,12 @@ un exercice sans muscle principal apparaît seulement dans « Tous les exercices
 
 ### Propositions de Claude
 
-- Claude propose une routine nouvelle ou un ajout à une routine existante, avec la raison générale
-  et une raison par exercice ; l'onglet Propositions les liste. **Accepter** crée la routine ou
-  l'ajout (les exercices de maison proposés entrent dans la bibliothèque) ; **Refuser** l'efface.
+- Claude propose une routine nouvelle (nom, jours, moment, pour un profil) ou un ajout à une routine
+  existante, avec la raison générale, un avertissement facultatif et une raison par exercice ; chaque
+  exercice vient de la bibliothèque ou du catalogue. L'onglet Propositions les liste ; une proposition
+  disparaît avec sa routine. **Accepter** copie d'abord les
+  exercices du catalogue dans la bibliothèque, puis crée la routine ou ajoute les exercices absents
+  (valable dès aujourd'hui), en une seule transaction ; **Refuser** l'efface.
   Rien ne change sans accord.
 - Sources possibles : les séances de sport (Garmin compris) et, **seulement à la demande de
   l'utilisateur**, le journal de symptômes de Santé, que Claude lit avec les droits du compte ;

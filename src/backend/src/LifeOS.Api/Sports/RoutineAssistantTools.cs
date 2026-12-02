@@ -186,6 +186,51 @@ public sealed class RoutineAssistantTools
         return (await catalog.CopyAsync(household.HouseholdId, catalogId, ct)).OrNotFound("Exercice du catalogue");
     }
 
+    [McpServerTool(Name = "propose_exercises", Title = "Proposer des exercices")]
+    [Description("Propose à l'utilisateur une nouvelle routine (routineName, jours, moment) ou des exercices à ajouter à une routine " +
+        "existante (routineId) ; rien ne change tant qu'il n'a pas accepté dans l'onglet Propositions. Donnez la raison générale " +
+        "(par exemple les séances de la semaine, lues avec list_sport_sessions, ou une douleur du journal de symptômes, lue seulement à " +
+        "sa demande) et une raison par exercice. Chaque exercice vient de la bibliothèque (exerciseId) ou du catalogue (catalogId, " +
+        "copié à l'acceptation) ; créez d'abord avec create_exercise ce qui n'existe nulle part. Pour une douleur, mettez un " +
+        "avertissement : ce n'est pas un avis médical, voir un kiné si elle dure, réveille la nuit ou fait perdre de la force. " +
+        "« Une salle vaut-elle le coup ? » se répond dans la conversation, pas par une proposition.")]
+    public static async Task<ExerciseProposalDto> ProposeExercises(IHttpContextAccessor accessor, ExerciseProposalLibrary proposals,
+        [Description("Titre court, par exemple « Récup course » ou « Épaule droite ».")] string title,
+        [Description("Pourquoi cette proposition, en deux ou trois phrases.")] string reason,
+        [Description("Exercices dans l'ordre : exerciseId ou catalogId, sets (1 à 20), target (secondes ou répétitions par série, " +
+            "par côté pour un exercice par côté), loadKg (vide = poids du corps), why (une phrase).")] ExerciseProposalLineRequest[] lines,
+        [Description("Routine existante à compléter (list_routines) ; vide pour une nouvelle routine.")] Guid? routineId = null,
+        [Description("Nom de la nouvelle routine.")] string? routineName = null,
+        [Description("Jours de la nouvelle routine, 1 (lundi) à 7 ; tous si vide.")] int[]? days = null,
+        [Description(MomentHelp)] string? moment = null,
+        [Description("Avertissement affiché avec la proposition (500 caractères maximum).")] string? warning = null,
+        [Description(SportAssistantTools.ProfileHelp)] Guid? profileId = null,
+        CancellationToken ct = default)
+    {
+        var household = await AssistantRequest.HouseholdAsync(accessor);
+        return await proposals.CreateAsync(household.HouseholdId, AssistantRequest.Validated(new ExerciseProposalRequest(title, reason, lines,
+            routineId, routineName, days, moment, warning, profileId)), ct);
+    }
+
+    [McpServerTool(Name = "list_exercise_proposals", ReadOnly = true, Title = "Propositions d'exercices en attente")]
+    [Description("Les propositions pas encore acceptées ni refusées par l'utilisateur.")]
+    public static async Task<List<ExerciseProposalDto>> ListExerciseProposals(IHttpContextAccessor accessor, ExerciseProposalLibrary proposals,
+        CancellationToken ct = default)
+    {
+        var household = await AssistantRequest.HouseholdAsync(accessor);
+        return await proposals.ListAsync(household.HouseholdId, ct);
+    }
+
+    [McpServerTool(Name = "withdraw_exercise_proposal", Destructive = true, Idempotent = true, Title = "Retirer une proposition")]
+    [Description("Retire une proposition devenue inutile (l'utilisateur l'accepte ou la refuse lui-même dans l'appli).")]
+    public static async Task<string> WithdrawExerciseProposal(IHttpContextAccessor accessor, ExerciseProposalLibrary proposals, Guid proposalId,
+        CancellationToken ct = default)
+    {
+        var household = await AssistantRequest.HouseholdAsync(accessor);
+        if (!await proposals.RefuseAsync(household.HouseholdId, proposalId, ct)) throw AssistantRequest.NotFound("Proposition");
+        return "Proposition retirée.";
+    }
+
     [McpServerTool(Name = "get_exercise_week_sets", ReadOnly = true, Title = "Séries de la semaine par exercice")]
     [Description("Séries faites par un profil les 7 derniers jours (aujourd'hui compris), par exercice, routines et exercices faits " +
         "seuls confondus ; avec les muscles de list_exercises, montre ce qui a été travaillé ou délaissé.")]
