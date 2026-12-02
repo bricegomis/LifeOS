@@ -305,7 +305,7 @@ public sealed class RoutineLibrary(LifeOSDbContext db, SportProfiles profiles, S
     private async Task<List<ExerciseCompletion>> TicksAsync(RoutineSession session, CancellationToken ct) =>
         await db.ExerciseCompletions.Where(c => c.SessionId == session.Id && c.HouseholdId == session.HouseholdId).ToListAsync(ct);
 
-    private static int DayBits(IReadOnlyList<int>? days)
+    internal static int DayBits(IReadOnlyList<int>? days)
     {
         if (days is null || days.Count == 0) return Routine.EveryDay;
         if (days.Any(day => day is < 1 or > 7)) throw new ArgumentException("Jours : 1 (lundi) à 7 (dimanche).");

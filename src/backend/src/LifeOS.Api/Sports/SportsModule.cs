@@ -15,6 +15,7 @@ public static class SportsModule
         .AddScoped<ExerciseLibrary>()
         .AddSingleton<ExerciseCatalogData>()
         .AddScoped<ExerciseCatalogLibrary>()
+        .AddScoped<ExerciseProposalLibrary>()
         .AddScoped<RoutineLibrary>()
         .AddScoped<GarminSportImport>();
 
@@ -25,6 +26,7 @@ public static class SportsModule
         .MapDailyChallengesEndpoints()
         .MapExercisesEndpoints()
         .MapExerciseCatalogEndpoints()
+        .MapExerciseProposalsEndpoints()
         .MapRoutinesEndpoints()
         .MapSportOverviewEndpoints()
         .MapGarminImportEndpoints();

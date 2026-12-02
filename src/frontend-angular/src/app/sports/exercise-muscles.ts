@@ -1,4 +1,4 @@
-import type { ExerciseContraction, ExerciseDto, ExerciseKind, ExerciseLevel, ExerciseWeekSetsDto } from './sports.models'
+import type { ExerciseContraction, ExerciseDto, ExerciseKind, ExerciseLevel, ExerciseProposalDto, ExerciseProposalLineDto, ExerciseWeekSetsDto } from './sports.models'
 
 /** What the filters and the muscle search read: a library exercise or a catalogue one. */
 export type ExerciseCard = Pick<ExerciseDto, 'name' | 'kind' | 'contraction' | 'level' | 'atHome' | 'atGym' | 'equipment' | 'primaryMuscles' | 'secondaryMuscles'>
@@ -190,4 +190,20 @@ export function youtubeEmbed(url: string | null | undefined): string | null {
     videoId = parsed.pathname === '/watch' ? parsed.searchParams.get('v') : parsed.pathname.match(/^\/(?:embed|shorts)\/([^/]+)/)?.[1] ?? null
   }
   return videoId && /^[\w-]{6,20}$/.test(videoId) ? `https://www.youtube-nocookie.com/embed/${videoId}` : null
+}
+
+/** « 3 × 45 s par côté à 2 kg » for a proposed exercise. */
+export function proposalTarget(line: Pick<ExerciseProposalLineDto, 'sets' | 'target' | 'measure' | 'perSide' | 'loadKg'>): string {
+  const load = line.loadKg ? ` à ${String(line.loadKg).replace('.', ',')} kg` : ''
+  return `${line.sets} × ${line.target}${line.measure === 'hold' ? ' s' : ' rép.'}${line.perSide ? ' par côté' : ''}${load}`
+}
+
+const DAY_NAMES = ['lun', 'mar', 'mer', 'jeu', 'ven', 'sam', 'dim']
+
+/** What accepting does: « Nouvelle routine « Récup course » · mar, jeu, sam · soir » or « Ajout à « Dos et épaules » ». */
+export function proposalEffect(p: Pick<ExerciseProposalDto, 'routineId' | 'routineName' | 'days' | 'moment' | 'lines'>): string {
+  const count = `${p.lines.length} exercice${p.lines.length > 1 ? 's' : ''}`
+  if (p.routineId) return `Ajout de ${count} à « ${p.routineName} », dès aujourd’hui`
+  const days = p.days.length === 7 ? 'tous les jours' : p.days.map(d => DAY_NAMES[d - 1]).join(', ')
+  return `Nouvelle routine « ${p.routineName} » · ${days}${p.moment ? ' · ' + p.moment : ''} · ${count}`
 }

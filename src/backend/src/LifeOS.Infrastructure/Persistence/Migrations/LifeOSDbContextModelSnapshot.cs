@@ -2361,6 +2361,64 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("LifeOS.Domain.Sports.ExerciseProposal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Days")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("HouseholdId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("MemberProfileId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Moment")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<Guid?>("RoutineId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("RoutineName")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Warning")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HouseholdId");
+
+                    b.HasIndex("MemberProfileId", "HouseholdId");
+
+                    b.HasIndex("RoutineId", "HouseholdId");
+
+                    b.ToTable("exercise_proposals", "sports", t =>
+                        {
+                            t.HasCheckConstraint("ck_exercise_proposal_moment", "\"Moment\" IS NULL OR \"Moment\" IN ('matin', 'midi', 'soir')");
+
+                            t.HasCheckConstraint("ck_exercise_proposal_target", "(\"RoutineId\" IS NULL) <> (\"RoutineName\" IS NULL)");
+                        });
+                });
+
             modelBuilder.Entity("LifeOS.Domain.Sports.Routine", b =>
                 {
                     b.Property<Guid>("Id")
@@ -4447,6 +4505,81 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                         .HasForeignKey("SessionId", "HouseholdId")
                         .HasPrincipalKey("Id", "HouseholdId")
                         .OnDelete(DeleteBehavior.Cascade);
+                });
+
+            modelBuilder.Entity("LifeOS.Domain.Sports.ExerciseProposal", b =>
+                {
+                    b.HasOne("LifeOS.Domain.Households.Household", null)
+                        .WithMany()
+                        .HasForeignKey("HouseholdId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("LifeOS.Domain.Households.MemberProfile", null)
+                        .WithMany()
+                        .HasForeignKey("MemberProfileId", "HouseholdId")
+                        .HasPrincipalKey("Id", "HouseholdId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("LifeOS.Domain.Sports.Routine", null)
+                        .WithMany()
+                        .HasForeignKey("RoutineId", "HouseholdId")
+                        .HasPrincipalKey("Id", "HouseholdId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.OwnsMany("LifeOS.Domain.Sports.ExerciseProposalLine", "Lines", b1 =>
+                        {
+                            b1.Property<Guid>("ProposalId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<int>("Position")
+                                .HasColumnType("integer");
+
+                            b1.Property<string>("CatalogId")
+                                .HasMaxLength(100)
+                                .HasColumnType("character varying(100)");
+
+                            b1.Property<Guid?>("ExerciseId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<Guid>("HouseholdId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<decimal?>("LoadKg")
+                                .HasPrecision(5, 1)
+                                .HasColumnType("numeric(5,1)");
+
+                            b1.Property<int>("Sets")
+                                .HasColumnType("integer");
+
+                            b1.Property<int>("Target")
+                                .HasColumnType("integer");
+
+                            b1.Property<string>("Why")
+                                .HasMaxLength(300)
+                                .HasColumnType("character varying(300)");
+
+                            b1.HasKey("ProposalId", "Position");
+
+                            b1.HasIndex("ExerciseId", "HouseholdId");
+
+                            b1.ToTable("exercise_proposal_lines", "sports", t =>
+                                {
+                                    t.HasCheckConstraint("ck_exercise_proposal_line_source", "(\"ExerciseId\" IS NULL) <> (\"CatalogId\" IS NULL)");
+                                });
+
+                            b1.WithOwner()
+                                .HasForeignKey("ProposalId");
+
+                            b1.HasOne("LifeOS.Domain.Sports.Exercise", null)
+                                .WithMany()
+                                .HasForeignKey("ExerciseId", "HouseholdId")
+                                .HasPrincipalKey("Id", "HouseholdId")
+                                .OnDelete(DeleteBehavior.NoAction);
+                        });
+
+                    b.Navigation("Lines");
                 });
 
             modelBuilder.Entity("LifeOS.Domain.Sports.Routine", b =>
