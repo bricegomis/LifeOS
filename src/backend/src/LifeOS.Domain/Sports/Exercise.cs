@@ -56,6 +56,8 @@ public sealed class Exercise : Entity
     public string? VideoUrl { get; private set; }
     public Guid? EasierExerciseId { get; private set; }
     public Guid? HarderExerciseId { get; private set; }
+    /// <summary>The shared catalogue exercise this one was copied from (<see cref="CatalogExercise.Id"/>); null when created by hand.</summary>
+    public string? CatalogId { get; private set; }
 
     private readonly List<ExercisePhoto> _photos = [];
     public IReadOnlyList<ExercisePhoto> Photos => _photos;
@@ -115,6 +117,16 @@ public sealed class Exercise : Entity
             throw new ArgumentException("La variante plus facile et la plus difficile sont deux exercices différents.");
         EasierExerciseId = d.EasierExerciseId;
         HarderExerciseId = d.HarderExerciseId;
+    }
+
+    /// <summary>A copy of a shared catalogue exercise (ADR 0028): its card, its measure, and where it comes from.</summary>
+    public static Exercise CopyOf(Guid householdId, CatalogExercise source)
+    {
+        var exercise = Create(householdId, source.Name, source.Instructions, source.Measure, null);
+        exercise.Describe(new ExerciseDescription(source.Kind, source.Contraction, source.Level, source.AtHome, source.AtGym, source.Equipment,
+            source.PrimaryMuscles, source.SecondaryMuscles));
+        exercise.CatalogId = source.Id;
+        return exercise;
     }
 
     public ExercisePhoto AddPhoto(string imagePath, string imageContentType, string? caption)

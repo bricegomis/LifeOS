@@ -13,6 +13,7 @@ import { apiErrorMessage } from '@/app/core/api/lifeos-api.service'
 import { openEditor } from '@/app/shared/ui/editor-dialog'
 import { ListPageComponent } from '@/app/shared/ui/list-page.component'
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
+import { CatalogPhotoComponent } from './catalog-photo.component'
 import { ExerciseDialogComponent, type ExerciseDialogResult } from './exercise-dialog.component'
 import { ExerciseImageComponent } from './exercise-image.component'
 import { ExerciseLogDialogComponent } from './exercise-log-dialog.component'
@@ -22,23 +23,32 @@ import {
 } from './exercise-muscles'
 import { MuscleMapComponent } from './muscle-map.component'
 import { SportsApiService } from './sports-api.service'
-import type { ExerciseCompletionDto, ExerciseContraction, ExerciseDto, ExerciseKind, ExerciseLevel, ExerciseWeekSetsDto } from './sports.models'
+import type { CatalogExerciseSummaryDto, ExerciseCompletionDto, ExerciseContraction, ExerciseDto, ExerciseKind, ExerciseLevel, ExerciseWeekSetsDto } from './sports.models'
+
+const PAGE = 60
 
 /**
  * The household's exercise library by muscle (ADR 0028): front and back silhouettes coloured by this week's sets,
  * a muscle or a whole zone picked to list the exercises where it is primary, then secondary; filters by place, type,
- * contraction, equipment and level. A row opens the exercise's page; « Faire » notes it done alone.
+ * contraction, equipment and level. A row opens the exercise's page; « Faire » notes it done alone. The « Catalogue » tab
+ * searches the shared catalogue of 876 exercises the same way; a catalogue exercise opens read-only and can be copied.
  */
 @Component({
   selector: 'app-exercises-page',
   standalone: true,
   imports: [
-    ExerciseImageComponent, ListPageComponent, MatButtonModule, MatFormFieldModule, MatIconModule, MatSelectModule, MatSlideToggleModule,
+    CatalogPhotoComponent, ExerciseImageComponent, ListPageComponent, MatButtonModule, MatFormFieldModule, MatIconModule, MatSelectModule, MatSlideToggleModule,
     MuscleMapComponent, NgTemplateOutlet, RouterLink, SkeletonComponent,
   ],
   template: `
     <app-list-page heading="Exercices" intro="La bibliothèque du foyer, par muscle." addLabel="Ajouter un exercice"
       archivedLabel="Afficher les archivés" [(query)]="query" [(showArchived)]="showArchived" (add)="open()">
+      <div class="tabs" role="group" aria-label="Source">
+        <button type="button" class="tab" [class.is-on]="tab() === 'library'" [attr.aria-pressed]="tab() === 'library'" (click)="setTab('library')">
+          Bibliothèque <span class="count">{{ exercises().length }}</span></button>
+        <button type="button" class="tab" [class.is-on]="tab() === 'catalog'" [attr.aria-pressed]="tab() === 'catalog'" (click)="setTab('catalog')">
+          Catalogue <span class="count">{{ catalog()?.length ?? 876 }}</span></button>
+      </div>
       <div class="layout">
         <section class="lo-panel map" aria-labelledby="muscles-title">
           <div class="map-head">
@@ -114,14 +124,29 @@ import type { ExerciseCompletionDto, ExerciseContraction, ExerciseDto, ExerciseK
           </div>
 
           @if (error()) { <p class="lo-error" role="alert">{{ error() }}</p> }
-          @if (!loaded()) {
+          @if (tab() === 'catalog') {
+            @if (!catalog()) {
+              <app-skeleton [rows]="5" />
+            } @else if (selected().size) {
+              <h2 class="group-title">Travaillent surtout ces muscles · {{ catalogGroups().primary.length }}</h2>
+              <ng-container *ngTemplateOutlet="catalogList; context: { $implicit: catalogGroups().primary }" />
+              @if (catalogGroups().secondary.length) {
+                <h2 class="group-title">Travaillent aussi · {{ catalogGroups().secondary.length }}</h2>
+                <ng-container *ngTemplateOutlet="catalogList; context: { $implicit: catalogGroups().secondary }" />
+              }
+            } @else {
+              <h2 class="group-title">Catalogue · {{ catalogShown().length }}</h2>
+              <ng-container *ngTemplateOutlet="catalogList; context: { $implicit: catalogShown() }" />
+            }
+            <p class="lo-help">Catalogue libre (free-exercise-db) traduit en français. Pour l’isométrie et la rééducation, demande à Claude : il crée l’exercice dans ta bibliothèque.</p>
+          } @else if (!loaded()) {
             <app-skeleton [rows]="5" />
           } @else if (selected().size) {
             <h2 class="group-title">Travaillent surtout ces muscles · {{ groups().primary.length }}</h2>
             @if (groups().primary.length) {
               <ng-container *ngTemplateOutlet="list; context: { $implicit: groups().primary }" />
             } @else {
-              <p class="lo-empty">Aucun exercice de la bibliothèque ne travaille surtout ces muscles. Demande à Claude d’en proposer.</p>
+              <p class="lo-empty">Aucun exercice de la bibliothèque ne travaille surtout ces muscles. Regarde le catalogue, ou demande à Claude d’en proposer.</p>
             }
             @if (groups().secondary.length) {
               <h2 class="group-title">Travaillent aussi · {{ groups().secondary.length }}</h2>
@@ -132,11 +157,41 @@ import type { ExerciseCompletionDto, ExerciseContraction, ExerciseDto, ExerciseK
             @if (shown().length) {
               <ng-container *ngTemplateOutlet="list; context: { $implicit: shown() }" />
             } @else {
-              <p class="lo-empty">{{ exercises().length ? 'Aucun résultat.' : 'Aucun exercice. Ajoute par exemple « Chaise contre le mur ».' }}</p>
+              <p class="lo-empty">{{ exercises().length ? 'Aucun résultat.' : 'Aucun exercice. Ajoute par exemple « Chaise contre le mur », ou pioche dans le catalogue.' }}</p>
             }
           }
         </section>
       </div>
+
+      <ng-template #catalogList let-items>
+        @if (items.length) {
+          <div class="lo-list">
+            @for (item of items.slice(0, limit()); track item.id) {
+              <div class="lo-row">
+                <a class="lo-row-main" [routerLink]="['/sports/catalog', item.id]">
+                  <app-catalog-photo [catalogId]="item.id" [count]="item.photos" [alt]="'Photo : ' + item.name" />
+                  <span class="lo-row-text">
+                    <span class="lo-row-title">{{ item.name }}
+                      @if (item.atGym && !item.atHome) { <span class="lo-tag">Salle</span> }
+                      @if (item.libraryExerciseId) { <span class="lo-tag is-ok">Dans ta bibliothèque</span> }
+                    </span>
+                    <span class="lo-row-sub">{{ summary(item) }}</span>
+                    <span class="muscles">
+                      @for (m of item.primaryMuscles; track m) { <strong [class.hit]="selected().has(m)">{{ muscleName(m) }}</strong> }
+                      @for (m of item.secondaryMuscles; track m) { <span [class.hit]="selected().has(m)">{{ muscleName(m) }}</span> }
+                    </span>
+                  </span>
+                </a>
+              </div>
+            }
+          </div>
+          @if (items.length > limit()) {
+            <button mat-stroked-button type="button" class="more" (click)="limit.set(limit() + page)">Afficher plus ({{ items.length - limit() }} restants)</button>
+          }
+        } @else {
+          <p class="lo-empty">Aucun exercice du catalogue pour ces filtres.</p>
+        }
+      </ng-template>
 
       <ng-template #list let-items>
         <div class="lo-list">
@@ -171,6 +226,12 @@ import type { ExerciseCompletionDto, ExerciseContraction, ExerciseDto, ExerciseK
     </app-list-page>
   `,
   styles: [`
+    .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--mat-sys-outline-variant); margin-bottom: 12px; }
+    .tab { border: 0; background: none; padding: 10px 14px 9px; border-bottom: 3px solid transparent; color: var(--mat-sys-on-surface-variant);
+      font: var(--mat-sys-title-small); cursor: pointer; }
+    .tab.is-on { color: var(--mat-sys-primary); border-bottom-color: var(--mat-sys-primary); }
+    .tab .count { font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
+    .more { margin-top: 8px; }
     .layout { display: grid; grid-template-columns: minmax(260px, 320px) minmax(0, 1fr); gap: 16px; align-items: start; }
     .map { position: sticky; top: 8px; display: flex; flex-direction: column; gap: 8px; }
     .map-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -215,6 +276,10 @@ export class ExercisesPageComponent implements OnInit {
   readonly levels = labels(LEVELS) as { value: ExerciseLevel, label: string }[]
   readonly equipment = labels(EQUIPMENT)
   readonly legend = [{ value: 0, label: '0' }, { value: 1, label: '1-2' }, { value: 2, label: '3-5' }, { value: 3, label: '6-9' }, { value: 4, label: '10+' }]
+  readonly page = PAGE
+  readonly tab = signal<'library' | 'catalog'>('library')
+  readonly catalog = signal<CatalogExerciseSummaryDto[] | null>(null)
+  readonly limit = signal(PAGE)
   readonly query = signal('')
   readonly showArchived = signal(false)
   readonly showHeat = signal(true)
@@ -234,11 +299,25 @@ export class ExercisesPageComponent implements OnInit {
       .sort((a, b) => a.name.localeCompare(b.name, 'fr'))
   })
   readonly groups = computed(() => byMuscles(this.shown(), this.selected()))
+  readonly catalogShown = computed(() => {
+    const filters = { ...this.filters(), query: this.query() }
+    return (this.catalog() ?? []).filter(e => matchesFilters(e, filters))
+  })
+  readonly catalogGroups = computed(() => byMuscles(this.catalogShown(), this.selected()))
 
   async ngOnInit(): Promise<void> {
     const muscles = (this.route.snapshot.queryParamMap.get('muscles') ?? '').split(',').filter(m => m in MUSCLES)
     if (muscles.length) this.selected.set(new Set(muscles))
+    if (this.route.snapshot.queryParamMap.get('tab') === 'catalog') void this.setTab('catalog')
     await this.load()
+  }
+
+  async setTab(tab: 'library' | 'catalog'): Promise<void> {
+    this.tab.set(tab)
+    this.limit.set(PAGE)
+    if (tab !== 'catalog' || this.catalog()) return
+    try { this.catalog.set(await firstValueFrom(this.api.exerciseCatalog())) }
+    catch (error) { this.error.set(apiErrorMessage(error)); this.catalog.set([]) }
   }
 
   zoneOn(zone: Zone): boolean { return isZoneSelected(this.selected(), zone) }
@@ -252,7 +331,7 @@ export class ExercisesPageComponent implements OnInit {
     this.setFilter({ kinds })
   }
   muscleName(muscle: string): string { return MUSCLES[muscle] ?? muscle }
-  summary(exercise: ExerciseDto): string {
+  summary(exercise: Pick<ExerciseDto, 'kind' | 'contraction' | 'equipment'>): string {
     return [exercise.kind ? KINDS[exercise.kind] : null, exercise.contraction ? CONTRACTIONS[exercise.contraction] : null,
       exercise.equipment.map(code => EQUIPMENT[code] ?? code).join(', ') || null].filter(Boolean).join(' · ') || 'Fiche à compléter'
   }

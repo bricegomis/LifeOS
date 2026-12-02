@@ -142,6 +142,50 @@ public sealed class RoutineAssistantTools
         return (await exercises.RemovePhotoAsync(household.HouseholdId, exerciseId, photoId, ct)).OrNotFound("Photo");
     }
 
+    [McpServerTool(Name = "search_exercise_catalog", ReadOnly = true, Title = "Catalogue d'exercices")]
+    [Description("Cherche dans le catalogue partagé (876 exercices de free-exercise-db traduits, avec deux photos réelles chacun) par " +
+        "nom, muscles, lieu et type ; libraryExerciseId indique la copie du foyer s'il y en a une. Le catalogue est pauvre en rééducation " +
+        "(isométrie, excentrique) : créez alors l'exercice avec create_exercise. " + CardHelp)]
+    public static async Task<List<CatalogExerciseSummaryDto>> SearchExerciseCatalog(IHttpContextAccessor accessor, ExerciseCatalogLibrary catalog,
+        [Description("Mots du nom, sans accents ni majuscules exigés.")] string? query = null,
+        [Description("Codes de muscles : un exercice correspond si l'un est principal (ou secondaire avec includeSecondary).")] string[]? muscles = null,
+        bool includeSecondary = false,
+        [Description("home ou gym.")] string? where = null, string? kind = null, string? equipment = null,
+        [Description("Nombre maximal de résultats (1 à 100).")] int limit = 30, CancellationToken ct = default)
+    {
+        var household = await AssistantRequest.HouseholdAsync(accessor);
+        static string Plain(string text) => new string(text.Normalize(System.Text.NormalizationForm.FormD)
+            .Where(c => System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.NonSpacingMark).ToArray()).ToLowerInvariant();
+        var words = Plain(query ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var wanted = (muscles ?? []).ToHashSet();
+        return (await catalog.ListAsync(household.HouseholdId, ct))
+            .Where(e => words.All(w => Plain(e.Name).Contains(w)))
+            .Where(e => wanted.Count == 0 || e.PrimaryMuscles.Any(wanted.Contains) || (includeSecondary && e.SecondaryMuscles.Any(wanted.Contains)))
+            .Where(e => where is null || (where == "home" ? e.AtHome : e.AtGym))
+            .Where(e => kind is null || e.Kind == kind)
+            .Where(e => equipment is null || e.Equipment.Contains(equipment))
+            .Take(Math.Clamp(limit, 1, 100)).ToList();
+    }
+
+    [McpServerTool(Name = "get_catalog_exercise", ReadOnly = true, Title = "Exercice du catalogue")]
+    [Description("Un exercice du catalogue partagé avec sa consigne en étapes et la mesure qu'aura sa copie.")]
+    public static async Task<CatalogExerciseDto> GetCatalogExercise(IHttpContextAccessor accessor, ExerciseCatalogLibrary catalog,
+        [Description("Identifiant du catalogue, par exemple External_Rotation_with_Band.")] string catalogId, CancellationToken ct = default)
+    {
+        var household = await AssistantRequest.HouseholdAsync(accessor);
+        return (await catalog.GetAsync(household.HouseholdId, catalogId, ct)).OrNotFound("Exercice du catalogue");
+    }
+
+    [McpServerTool(Name = "add_catalog_exercise_to_library", Idempotent = true, Title = "Ajouter un exercice du catalogue")]
+    [Description("Copie un exercice du catalogue (fiche, consigne et photos) dans la bibliothèque du foyer, où il devient modifiable " +
+        "(describe_exercise pour ajouter indications, précautions, variantes et vidéo). Renvoie la copie existante s'il y en a déjà une.")]
+    public static async Task<ExerciseDto> AddCatalogExerciseToLibrary(IHttpContextAccessor accessor, ExerciseCatalogLibrary catalog,
+        string catalogId, CancellationToken ct = default)
+    {
+        var household = await AssistantRequest.HouseholdAsync(accessor);
+        return (await catalog.CopyAsync(household.HouseholdId, catalogId, ct)).OrNotFound("Exercice du catalogue");
+    }
+
     [McpServerTool(Name = "get_exercise_week_sets", ReadOnly = true, Title = "Séries de la semaine par exercice")]
     [Description("Séries faites par un profil les 7 derniers jours (aujourd'hui compris), par exercice, routines et exercices faits " +
         "seuls confondus ; avec les muscles de list_exercises, montre ce qui a été travaillé ou délaissé.")]

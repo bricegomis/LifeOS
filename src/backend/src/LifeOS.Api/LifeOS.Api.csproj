@@ -19,6 +19,13 @@
     <PackageReference Include="Scalar.AspNetCore" Version="2.17.3" />
   </ItemGroup>
 
+  <!-- Shared exercise catalogue (ADR 0028): translated text and reduced photos of free-exercise-db, read-only. -->
+  <ItemGroup>
+    <Content Remove="Sports\Catalog\**" />
+    <None Remove="Sports\Catalog\**" />
+    <None Include="Sports\Catalog\**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\LifeOS.Application\LifeOS.Application.csproj" />
     <ProjectReference Include="..\LifeOS.Infrastructure\LifeOS.Infrastructure.csproj" />

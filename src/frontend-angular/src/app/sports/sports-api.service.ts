@@ -3,7 +3,7 @@ import { from, switchMap, type Observable } from 'rxjs'
 import { LifeosApiService } from '@/app/core/api/lifeos-api.service'
 import { LIBRARY_IMAGE, reduceImage } from '@/app/shared/image-reduction'
 import type {
-  ChallengeReportDto, DailyChallengeDto, DailyChallengeRequest, ExerciseCompletionDto, ExerciseDto, ExerciseLogRequest, ExerciseProgressDto, ExerciseRequest, ExerciseWeekSetsDto,
+  ChallengeReportDto, DailyChallengeDto, DailyChallengeRequest, ExerciseCompletionDto, ExerciseDto, ExerciseLogRequest, ExerciseProgressDto, ExerciseRequest, ExerciseWeekSetsDto, CatalogExerciseDto, CatalogExerciseSummaryDto,
   CreatedImportTokenDto, GarminStatusDto, ImportTokenDto, RoutineReportDto, RoutineRequest, SportCatalog, SportSessionDto, Vo2MaxDto, SportSessionRequest,
   SportTemplateDto, SportTemplateRequest, WeekReportDto, WeeklyGoalDto, WeeklyGoalRequest,
 } from './sports.models'
@@ -93,6 +93,13 @@ export class SportsApiService {
   }
   reorderExercisePhotos(exerciseId: string, photoIds: string[]): Observable<ExerciseDto> {
     return this.api.put<ExerciseDto>(`/sport/exercises/${id(exerciseId)}/photos/order`, { photoIds })
+  }
+  /** The shared exercise catalogue (ADR 0028), with the household's copies. */
+  exerciseCatalog(): Observable<CatalogExerciseSummaryDto[]> { return this.api.get<CatalogExerciseSummaryDto[]>('/sport/exercise-catalog') }
+  catalogExercise(catalogId: string): Observable<CatalogExerciseDto> { return this.api.get<CatalogExerciseDto>(`/sport/exercise-catalog/${id(catalogId)}`) }
+  /** Copies a catalogue exercise with its photos into the household's library; returns the copy (the existing one if any). */
+  copyCatalogExercise(catalogId: string): Observable<ExerciseDto> {
+    return this.api.post<ExerciseDto>(`/sport/exercise-catalog/${id(catalogId)}/copy`, {})
   }
   /** Sets done by the main profile over the last 7 days, per exercise (ADR 0028). */
   exerciseWeek(): Observable<ExerciseWeekSetsDto[]> { return this.api.get<ExerciseWeekSetsDto[]>('/sport/exercises/week') }

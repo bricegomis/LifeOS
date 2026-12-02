@@ -2,6 +2,7 @@ import type { Routes } from '@angular/router'
 import { ExercisesPageComponent } from './exercises-page.component'
 import { ChallengesPageComponent, GoalsPageComponent, TemplatesPageComponent } from './library-pages.component'
 import { RoutinesPageComponent } from './routines-page.component'
+import { SportCatalogExercisePageComponent } from './sport-catalog-exercise-page.component'
 import { SportExercisePageComponent } from './sport-exercise-page.component'
 import { SportExerciseRunPageComponent } from './sport-exercise-run-page.component'
 import { SportHistoryPageComponent } from './sport-history-page.component'
@@ -27,6 +28,7 @@ export const SPORT_ROUTES: Routes = [
   { path: 'routines', component: RoutinesPageComponent },
   { path: 'exercises', component: ExercisesPageComponent },
   { path: 'exercise/:id', component: SportExercisePageComponent },
+  { path: 'catalog/:id', component: SportCatalogExercisePageComponent },
   { path: 'exercise/:id/run', component: SportExerciseRunPageComponent },
   { path: 'challenges', component: ChallengesPageComponent },
   { path: 'goals', component: GoalsPageComponent },

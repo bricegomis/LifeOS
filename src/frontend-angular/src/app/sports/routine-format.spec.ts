@@ -8,8 +8,8 @@ import {
 import type { ExerciseCompletionDto, ExerciseDto, RoutineDto, RoutineLineDto, RoutineReportDto, RoutineSessionDto } from './sports.models.ts'
 
 const card = { ...emptyExerciseDraft(), instructions: null, indications: null, precautions: null, homeAlternative: null, videoUrl: null }
-const wallSit: ExerciseDto = { ...card, id: 'e1', name: 'Chaise contre le mur', instructions: 'Dos au mur.', measure: 'hold', defaultLoadKg: 10, hasImage: false, isArchived: false, measureLocked: true, perSide: false, photos: [] }
-const bridge: ExerciseDto = { ...card, id: 'e2', name: 'Pont fessier', instructions: null, measure: 'reps', defaultLoadKg: null, hasImage: false, isArchived: false, measureLocked: false, perSide: false, photos: [] }
+const wallSit: ExerciseDto = { ...card, id: 'e1', name: 'Chaise contre le mur', instructions: 'Dos au mur.', measure: 'hold', defaultLoadKg: 10, hasImage: false, isArchived: false, measureLocked: true, perSide: false, photos: [], catalogId: null }
+const bridge: ExerciseDto = { ...card, id: 'e2', name: 'Pont fessier', instructions: null, measure: 'reps', defaultLoadKg: null, hasImage: false, isArchived: false, measureLocked: false, perSide: false, photos: [], catalogId: null }
 
 function line(exercise: ExerciseDto, sets: number, target: number, loadKg: number | null): RoutineLineDto {
   return { exerciseId: exercise.id, exerciseName: exercise.name, instructions: exercise.instructions, measure: exercise.measure, hasImage: false, sets, target, loadKg, perSide: exercise.perSide }

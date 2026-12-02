@@ -10,7 +10,7 @@ import type { ExerciseDto } from './sports.models.ts'
 
 const base = { ...emptyExerciseDraft(), instructions: null, indications: null, precautions: null, homeAlternative: null, videoUrl: null }
 const exercise = (id: string, name: string, more: Partial<ExerciseDto>): ExerciseDto => ({
-  ...base, id, name, hasImage: false, isArchived: false, measureLocked: false, photos: [], ...more,
+  ...base, id, name, hasImage: false, isArchived: false, measureLocked: false, photos: [], catalogId: null, ...more,
 })
 const rotation = exercise('r', 'Rotation externe', { primaryMuscles: ['deltoid-rear'], secondaryMuscles: ['traps-mid'], kind: 'strength', equipment: ['band'] })
 const plank = exercise('p', 'Planche', { primaryMuscles: ['abs-upper', 'abs-lower'], secondaryMuscles: ['shoulder-front'], kind: 'core', contraction: 'isometric' })

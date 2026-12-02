@@ -1,5 +1,8 @@
 import type { ExerciseContraction, ExerciseDto, ExerciseKind, ExerciseLevel, ExerciseWeekSetsDto } from './sports.models'
 
+/** What the filters and the muscle search read: a library exercise or a catalogue one. */
+export type ExerciseCard = Pick<ExerciseDto, 'name' | 'kind' | 'contraction' | 'level' | 'atHome' | 'atGym' | 'equipment' | 'primaryMuscles' | 'secondaryMuscles'>
+
 /**
  * Rules of the exercise card and of the exercises page (ADR 0028): 36 muscles in 16 zones (same codes as the API's
  * ExerciseCatalog), labels of the fixed lists, this week's heat on the silhouette, filters and the muscle search.
@@ -136,7 +139,7 @@ export function emptyFilters(): ExerciseFilters { return { query: '', where: '',
 
 const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 
-export function matchesFilters(exercise: ExerciseDto, f: ExerciseFilters): boolean {
+export function matchesFilters(exercise: ExerciseCard, f: ExerciseFilters): boolean {
   const query = plain(f.query.trim())
   return (!query || plain(exercise.name).includes(query))
     && (f.where !== 'home' || exercise.atHome) && (f.where !== 'gym' || exercise.atGym)
@@ -147,7 +150,7 @@ export function matchesFilters(exercise: ExerciseDto, f: ExerciseFilters): boole
 }
 
 /** Exercises where a selected muscle is primary, then those where one is only secondary, each sorted by name. */
-export function byMuscles(exercises: readonly ExerciseDto[], selected: ReadonlySet<string>): { primary: ExerciseDto[], secondary: ExerciseDto[] } {
+export function byMuscles<T extends ExerciseCard>(exercises: readonly T[], selected: ReadonlySet<string>): { primary: T[], secondary: T[] } {
   const sorted = [...exercises].sort((a, b) => a.name.localeCompare(b.name, 'fr'))
   const primary = sorted.filter(e => e.primaryMuscles.some(m => selected.has(m)))
   const secondary = sorted.filter(e => !primary.includes(e) && e.secondaryMuscles.some(m => selected.has(m)))
@@ -155,7 +158,7 @@ export function byMuscles(exercises: readonly ExerciseDto[], selected: ReadonlyS
 }
 
 /** Type, contraction and level, then equipment, as short tags. */
-export function cardTags(exercise: ExerciseDto): string[] {
+export function cardTags(exercise: ExerciseCard): string[] {
   return [
     exercise.kind ? KINDS[exercise.kind] : null,
     exercise.contraction ? CONTRACTIONS[exercise.contraction] : null,

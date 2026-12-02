@@ -85,13 +85,13 @@ public sealed record ExerciseDto(Guid Id, string Name, string? Instructions, str
     bool IsArchived, bool MeasureLocked, bool PerSide, string? Kind, string? Contraction, string? Level, bool AtHome, bool AtGym,
     IReadOnlyList<string> Equipment, IReadOnlyList<string> PrimaryMuscles, IReadOnlyList<string> SecondaryMuscles,
     string? Indications, string? Precautions, string? HomeAlternative, string? VideoUrl, Guid? EasierExerciseId, Guid? HarderExerciseId,
-    IReadOnlyList<ExercisePhotoDto> Photos)
+    IReadOnlyList<ExercisePhotoDto> Photos, string? CatalogId = null)
 {
     public static ExerciseDto From(Exercise e, bool measureLocked) =>
         new(e.Id, e.Name, e.Instructions, e.Measure, e.DefaultLoadKg, e.HasImage, e.IsArchived, measureLocked, e.PerSide,
             e.Kind, e.Contraction, e.Level, e.AtHome, e.AtGym, e.Equipment, e.PrimaryMuscles, e.SecondaryMuscles,
             e.Indications, e.Precautions, e.HomeAlternative, e.VideoUrl, e.EasierExerciseId, e.HarderExerciseId,
-            e.OrderedPhotos.Select(p => new ExercisePhotoDto(p.Id, p.Caption)).ToList());
+            e.OrderedPhotos.Select(p => new ExercisePhotoDto(p.Id, p.Caption)).ToList(), e.CatalogId);
 }
 
 public sealed record ExercisePhotoDto(Guid Id, string? Caption);

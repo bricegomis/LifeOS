@@ -36,6 +36,7 @@ internal sealed class ExerciseConfiguration : IEntityTypeConfiguration<Exercise>
         builder.Property(e => e.Precautions).HasMaxLength(Exercise.MaxNotesLength);
         builder.Property(e => e.HomeAlternative).HasMaxLength(500);
         builder.Property(e => e.VideoUrl).HasMaxLength(500);
+        builder.Property(e => e.CatalogId).HasMaxLength(100);
         builder.Ignore(e => e.HasImage);
         builder.Ignore(e => e.Thumbnail);
         builder.Ignore(e => e.OrderedPhotos);
@@ -46,6 +47,7 @@ internal sealed class ExerciseConfiguration : IEntityTypeConfiguration<Exercise>
         builder.HasOne<Exercise>().WithMany().HasForeignKey(e => new { e.HarderExerciseId, e.HouseholdId })
             .HasPrincipalKey(e => new { e.Id, e.HouseholdId }).OnDelete(DeleteBehavior.NoAction);
         builder.HasIndex(e => e.HouseholdId);
+        builder.HasIndex(e => new { e.HouseholdId, e.CatalogId });
         builder.OwnsMany(e => e.Photos, photos =>
         {
             photos.ToTable("exercise_photos", SportsSchema.Name);

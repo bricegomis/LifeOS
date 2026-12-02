@@ -2185,6 +2185,10 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasDefaultValue(true);
 
+                    b.Property<string>("CatalogId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
                     b.Property<string>("Contraction")
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)");
@@ -2271,6 +2275,8 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                     b.HasIndex("EasierExerciseId", "HouseholdId");
 
                     b.HasIndex("HarderExerciseId", "HouseholdId");
+
+                    b.HasIndex("HouseholdId", "CatalogId");
 
                     b.ToTable("exercises", "sports", t =>
                         {
