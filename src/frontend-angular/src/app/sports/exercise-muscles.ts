@@ -42,7 +42,7 @@ export const MUSCLES: Readonly<Record<string, string>> = {
   'calves-gastroc-lateral': 'Gastrocnémien externe', 'calves-soleus': 'Soléaire', 'tibialis-anterior': 'Jambier antérieur',
 }
 
-export const KINDS: Readonly<Record<ExerciseKind, string>> = { strength: 'Renforcement', core: 'Gainage', mobility: 'Mobilité', stretch: 'Étirement' }
+export const KINDS: Readonly<Record<ExerciseKind, string>> = { strength: 'Renforcement', core: 'Gainage', mobility: 'Mobilité', stretch: 'Étirement', cardio: 'Cardio' }
 export const CONTRACTIONS: Readonly<Record<ExerciseContraction, string>> = {
   concentric_eccentric: 'Concentrique et excentrique', isometric: 'Isométrique', eccentric: 'Excentrique',
   static_stretch: 'Étirement statique', active_mobility: 'Mobilité active', motor_control: 'Contrôle moteur',
@@ -51,6 +51,7 @@ export const LEVELS: Readonly<Record<ExerciseLevel, string>> = { beginner: 'Déb
 export const EQUIPMENT: Readonly<Record<string, string>> = {
   bodyweight: 'Poids du corps', mat: 'Tapis', band: 'Élastique', dumbbell: 'Haltère', kettlebell: 'Kettlebell', bench: 'Banc',
   chair: 'Chaise', step: 'Marche', barbell: 'Barre', cable: 'Poulie', machine: 'Machine',
+  pullup_bar: 'Barre de traction', foam_roller: 'Rouleau de massage', exercise_ball: 'Swiss ball', medicine_ball: 'Médecine-ball',
 }
 
 /** The muscle of a silhouette path (`biceps-left` → `biceps`); null for the head, hands, knees and other regions without one. */

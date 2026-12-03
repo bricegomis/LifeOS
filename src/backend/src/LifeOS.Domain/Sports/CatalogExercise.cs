@@ -13,7 +13,7 @@ public sealed record CatalogExercise(
     IReadOnlyList<string> Equipment, IReadOnlyList<string> PrimaryMuscles, IReadOnlyList<string> SecondaryMuscles, int Photos)
 {
     /// <summary>Holds and stretches are timed; everything else is counted in repetitions.</summary>
-    public string Measure => Contraction is "isometric" or "static_stretch" ? "hold" : "reps";
+    public string Measure => Kind == "cardio" || Contraction is "isometric" or "static_stretch" ? "hold" : "reps";
 
     /// <summary>The problems of this entry against the fixed lists; empty when it is valid.</summary>
     public IEnumerable<string> Problems()

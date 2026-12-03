@@ -18,7 +18,7 @@ public sealed class ExerciseCardTests
         Assert.Throws<ArgumentException>(() => plank.Describe(new ExerciseDescription(PrimaryMuscles: ["abs-upper"], SecondaryMuscles: ["abs-upper"])));
         Assert.Throws<ArgumentException>(() => plank.Describe(new ExerciseDescription(SecondaryMuscles: ["abs-upper"])));
         Assert.Throws<ArgumentException>(() => plank.Describe(new ExerciseDescription(PrimaryMuscles: ["psoas"])));
-        Assert.Throws<ArgumentException>(() => plank.Describe(new ExerciseDescription(Kind: "cardio")));
+        Assert.Throws<ArgumentException>(() => plank.Describe(new ExerciseDescription(Kind: "yoga")));
         Assert.Throws<ArgumentException>(() => plank.Describe(new ExerciseDescription(Equipment: ["trx"])));
         Assert.Throws<ArgumentException>(() => plank.Describe(new ExerciseDescription(AtHome: false, AtGym: false)));
         Assert.Throws<ArgumentException>(() => plank.Describe(new ExerciseDescription(VideoUrl: "javascript:alert(1)")));

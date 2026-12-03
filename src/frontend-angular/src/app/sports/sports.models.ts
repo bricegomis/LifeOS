@@ -185,7 +185,7 @@ export interface ChallengeReportDto {
 /** Routines, their passes and exercises (ADR 0014, ADR 0015). */
 export type ExerciseMeasure = 'hold' | 'reps'
 
-export type ExerciseKind = 'strength' | 'core' | 'mobility' | 'stretch'
+export type ExerciseKind = 'strength' | 'core' | 'mobility' | 'stretch' | 'cardio'
 export type ExerciseContraction = 'concentric_eccentric' | 'isometric' | 'eccentric' | 'static_stretch' | 'active_mobility' | 'motor_control'
 export type ExerciseLevel = 'beginner' | 'intermediate' | 'advanced'
 
