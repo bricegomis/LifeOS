@@ -51,6 +51,7 @@ export const LEVELS: Readonly<Record<ExerciseLevel, string>> = { beginner: 'Déb
 export const EQUIPMENT: Readonly<Record<string, string>> = {
   bodyweight: 'Poids du corps', mat: 'Tapis', band: 'Élastique', dumbbell: 'Haltère', kettlebell: 'Kettlebell', bench: 'Banc',
   chair: 'Chaise', step: 'Marche', barbell: 'Barre', cable: 'Poulie', machine: 'Machine',
+  pullup_bar: 'Barre de traction', foam_roller: 'Rouleau de massage', exercise_ball: 'Swiss ball', medicine_ball: 'Médecine-ball',
 }
 
 /** The muscle of a silhouette path (`biceps-left` → `biceps`); null for the head, hands, knees and other regions without one. */

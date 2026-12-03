@@ -72,7 +72,8 @@ En plus de l'existant (nom, consigne, mesure, charge habituelle, par côté) :
 - **niveau** : débutant, intermédiaire, avancé ;
 - **où** : maison, salle, ou les deux ;
 - **matériel**, plusieurs parmi une liste fixe : poids du corps, tapis, élastique, haltère,
-  kettlebell, banc, chaise, marche, barre, poulie, machine ;
+  kettlebell, banc, chaise, marche, barre, poulie, machine, barre de traction, rouleau de massage,
+  swiss ball, médecine-ball ;
 - **indications** et **précautions**, une par ligne ; la consigne s'affiche en étapes, une par ligne ;
 - **variantes** : un exercice plus facile et un plus difficile, pris dans la bibliothèque du foyer ;
 - **pour un exercice de salle**, l'équivalent à la maison en texte ;

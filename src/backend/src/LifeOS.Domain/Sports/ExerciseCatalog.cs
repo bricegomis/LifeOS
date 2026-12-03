@@ -109,5 +109,9 @@ public static class ExerciseCatalog
         ["barbell"] = "Barre",
         ["cable"] = "Poulie",
         ["machine"] = "Machine",
+        ["pullup_bar"] = "Barre de traction",
+        ["foam_roller"] = "Rouleau de massage",
+        ["exercise_ball"] = "Swiss ball",
+        ["medicine_ball"] = "Médecine-ball",
     };
 }
