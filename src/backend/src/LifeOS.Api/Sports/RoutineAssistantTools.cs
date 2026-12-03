@@ -22,8 +22,8 @@ public sealed class RoutineAssistantTools
         "est terminé quand chaque exercice a toutes ses séries cochées ; un passage terminé ne se rouvre pas (supprimez-le). Un seul " +
         "passage en cours à la fois par routine et par jour.";
 
-    public const string CardHelp = "Fiche façon kiné (ADR 0028) : codes dans get_exercise_reference. kind : strength, core, mobility " +
-        "ou stretch ; contraction : concentric_eccentric, isometric, eccentric, static_stretch, active_mobility ou motor_control ; " +
+    public const string CardHelp = "Fiche façon kiné (ADR 0028) : codes dans get_exercise_reference. kind : strength, core, mobility" +
+        ", stretch ou cardio ; contraction : concentric_eccentric, isometric, eccentric, static_stretch, active_mobility ou motor_control ; " +
         "level : beginner, intermediate ou advanced ; equipment : plusieurs codes ; primaryMuscles et secondaryMuscles : codes des " +
         "36 muscles, au moins un principal, jamais le même dans les deux listes (les muscles profonds vont au muscle visible le plus " +
         "proche : coiffe des rotateurs → deltoid-rear, psoas → hip-flexor, piriforme → fessiers, tibial postérieur → mollets). " +

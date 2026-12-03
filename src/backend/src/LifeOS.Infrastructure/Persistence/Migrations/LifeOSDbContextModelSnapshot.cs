@@ -2316,7 +2316,7 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                         {
                             t.HasCheckConstraint("ck_exercise_default_load", "\"DefaultLoadKg\" IS NULL OR (\"DefaultLoadKg\" > 0 AND \"DefaultLoadKg\" <= 500)");
 
-                            t.HasCheckConstraint("ck_exercise_kind", "\"Kind\" IS NULL OR \"Kind\" IN ('strength', 'core', 'mobility', 'stretch')");
+                            t.HasCheckConstraint("ck_exercise_kind", "\"Kind\" IS NULL OR \"Kind\" IN ('strength', 'core', 'mobility', 'stretch', 'cardio')");
 
                             t.HasCheckConstraint("ck_exercise_level", "\"Level\" IS NULL OR \"Level\" IN ('beginner', 'intermediate', 'advanced')");
 

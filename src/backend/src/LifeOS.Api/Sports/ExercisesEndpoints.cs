@@ -15,7 +15,7 @@ namespace LifeOS.Api.Sports;
 /// <param name="Measure">hold (seconds) or reps; frozen once the exercise has been done.</param>
 /// <param name="DefaultLoadKg">Usual load in kg, by steps of 0.5, offered as the target in a routine; none or 0 means bodyweight.</param>
 /// <param name="PerSide">Done on the left then on the right; a set's target applies to each side.</param>
-/// <param name="Kind">strength, core, mobility or stretch (ADR 0028).</param>
+/// <param name="Kind">strength, core, mobility, stretch or cardio (ADR 0028).</param>
 /// <param name="Contraction">concentric_eccentric, isometric, eccentric, static_stretch, active_mobility or motor_control.</param>
 /// <param name="Level">beginner, intermediate or advanced.</param>
 /// <param name="Equipment">Codes: bodyweight, mat, band, dumbbell, kettlebell, bench, chair, step, barbell, cable, machine, pullup_bar, foam_roller, exercise_ball, medicine_ball.</param>

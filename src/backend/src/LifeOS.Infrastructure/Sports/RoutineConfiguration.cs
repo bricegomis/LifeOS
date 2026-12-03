@@ -13,7 +13,7 @@ internal sealed class ExerciseConfiguration : IEntityTypeConfiguration<Exercise>
         {
             t.HasCheckConstraint("ck_exercise_measure", "\"Measure\" IN ('hold', 'reps')");
             t.HasCheckConstraint("ck_exercise_default_load", "\"DefaultLoadKg\" IS NULL OR (\"DefaultLoadKg\" > 0 AND \"DefaultLoadKg\" <= 500)");
-            t.HasCheckConstraint("ck_exercise_kind", "\"Kind\" IS NULL OR \"Kind\" IN ('strength', 'core', 'mobility', 'stretch')");
+            t.HasCheckConstraint("ck_exercise_kind", "\"Kind\" IS NULL OR \"Kind\" IN ('strength', 'core', 'mobility', 'stretch', 'cardio')");
             t.HasCheckConstraint("ck_exercise_level", "\"Level\" IS NULL OR \"Level\" IN ('beginner', 'intermediate', 'advanced')");
             t.HasCheckConstraint("ck_exercise_where", "\"AtHome\" OR \"AtGym\"");
             t.HasCheckConstraint("ck_exercise_variants", "\"EasierExerciseId\" IS NULL OR \"HarderExerciseId\" IS NULL OR \"EasierExerciseId\" <> \"HarderExerciseId\"");

@@ -66,7 +66,7 @@ Une liste fixe de **36 muscles**, rangés dans **16 zones** :
 
 En plus de l'existant (nom, consigne, mesure, charge habituelle, par côté) :
 
-- **type** : renforcement, gainage, mobilité, étirement ;
+- **type** : renforcement, gainage, mobilité, étirement, cardio ;
 - **contraction** : concentrique et excentrique, isométrique, excentrique, étirement statique,
   mobilité active, contrôle moteur ;
 - **niveau** : débutant, intermédiaire, avancé ;

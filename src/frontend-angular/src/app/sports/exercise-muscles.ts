@@ -42,7 +42,7 @@ export const MUSCLES: Readonly<Record<string, string>> = {
   'calves-gastroc-lateral': 'Gastrocnémien externe', 'calves-soleus': 'Soléaire', 'tibialis-anterior': 'Jambier antérieur',
 }
 
-export const KINDS: Readonly<Record<ExerciseKind, string>> = { strength: 'Renforcement', core: 'Gainage', mobility: 'Mobilité', stretch: 'Étirement' }
+export const KINDS: Readonly<Record<ExerciseKind, string>> = { strength: 'Renforcement', core: 'Gainage', mobility: 'Mobilité', stretch: 'Étirement', cardio: 'Cardio' }
 export const CONTRACTIONS: Readonly<Record<ExerciseContraction, string>> = {
   concentric_eccentric: 'Concentrique et excentrique', isometric: 'Isométrique', eccentric: 'Excentrique',
   static_stretch: 'Étirement statique', active_mobility: 'Mobilité active', motor_control: 'Contrôle moteur',

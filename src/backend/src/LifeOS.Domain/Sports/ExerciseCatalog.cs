@@ -77,6 +77,7 @@ public static class ExerciseCatalog
         ["core"] = "Gainage",
         ["mobility"] = "Mobilité",
         ["stretch"] = "Étirement",
+        ["cardio"] = "Cardio",
     };
 
     public static readonly IReadOnlyDictionary<string, string> Contractions = new Dictionary<string, string>
