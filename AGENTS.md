@@ -9,8 +9,8 @@
 - The API signs users in with Google and is its own OAuth server (ADR 0011); no Supabase.
 - Modules in place: Food (generic foods, recipes, products and prices, receipts kept as
   stored photos), Sport (sessions, goals, challenges, exercises, routines, Garmin import),
-  Tasks, Health (private to the account), Reading (books, readings, series), Films and series (titles followed per
-  episode, viewings, suggestions), Board games (household game library rated per profile, extensions, BGG rating,
+  Tasks, Health (private to the account), Reading (books, readings, series), Films and series (household titles followed per
+  episode, viewings per profile, suggestions), Board games (household game library rated per profile, extensions, BGG rating,
   suggestions) and the synthesis module Budget (private to the
   account). `src/garmin-sync` copies Garmin Connect through the import endpoints.
   The week planner was removed (ADR 0008) and will be rebuilt later.
@@ -38,7 +38,7 @@
   ADR 0022 (step 8 reading: book library, readings, quotes, series),
   ADR 0023 (navigation and day: phone tab bar, check row, home by moment, quick capture, palette),
   ADR 0024 (iPhone web app: offline home, queued ticks, Web Push reminders, « Maintenant » tab),
-  ADR 0025 (step 9 films and series: per-episode tracking, viewings, season ratings, Claude's suggestions),
+  ADR 0025 (step 9 films and series: per-episode tracking, viewings per profile, « À voir enfants », season ratings, Claude's suggestions),
   ADR 0026 (health genotype: followed variants read in the raw SelfDecode file, ApoE),
   ADR 0027 (public ratings of films and series from TMDB then OMDb, fetched by the API),
   ADR 0028 (exercises by muscle: physiotherapist's card, silhouette, catalogue, Claude's proposals),

@@ -7,22 +7,29 @@ public interface IScreenReadData
 {
     /// <summary>Every title of the household with its episodes and viewings.</summary>
     Task<IReadOnlyList<ScreenTitle>> TitlesAsync(Guid householdId, CancellationToken ct);
+
+    /// <summary>The household's profiles, the main one first.</summary>
+    Task<IReadOnlyList<Guid>> ProfileIdsAsync(Guid householdId, CancellationToken ct);
 }
 
+/// <param name="MemberProfileId">The profile following the series.</param>
 /// <param name="NextSeason">The next episode to watch; null when every known episode is seen.</param>
 public sealed record SeriesInProgressDto(Guid TitleId, Guid MemberProfileId, string Title, int? NextSeason, int? NextEpisode,
     string? NextEpisodeTitle, int EpisodesSeen, int EpisodesTotal, DateOnly StartedOn);
 
-public sealed record FilmToWatchDto(Guid TitleId, Guid MemberProfileId, string Title, int? Year, int? DurationMinutes, List<string> Genres);
+/// <param name="ToWatchBy">The profiles who have not seen it yet (nor abandoned it), the main profile first.</param>
+public sealed record FilmToWatchDto(Guid TitleId, string Title, int? Year, int? DurationMinutes, List<string> Genres, List<Guid> ToWatchBy);
 
 /// <param name="Kind">viewing (a film or a series seen to the end, or abandoned) or episode.</param>
+/// <param name="MemberProfileId">Who saw it: a viewing seen together gives one line per profile, with their rating.</param>
 /// <param name="Outcome">watched or abandoned for a viewing; watched for an episode.</param>
 public sealed record ScreenSeenDto(DateOnly Date, Guid MemberProfileId, Guid TitleId, string Title, string Kind, string Outcome,
     int? Season, int? Episode, int? Rating);
 
 /// <summary>
 /// Published read contract of the Films and series module (ADR 0009, ADR 0025), for the future planner: series in
-/// progress with their next episode, films to watch with their duration, and what was seen per day and per profile.
+/// progress with their next episode, films to watch with their duration and who has not seen them, and what was seen per
+/// day and per profile.
 /// </summary>
 public sealed class ScreenReadContract(IScreenReadData data, TimeProvider clock)
 {
@@ -38,19 +45,27 @@ public sealed class ScreenReadContract(IScreenReadData data, TimeProvider clock)
             {
                 var next = t.NextEpisode;
                 var viewing = t.CurrentViewing!;
-                return new SeriesInProgressDto(t.Id, t.MemberProfileId, t.Title, next?.Season, next?.Number, next?.Title,
+                return new SeriesInProgressDto(t.Id, viewing.Viewers.Select(v => v.MemberProfileId).FirstOrDefault(), t.Title, next?.Season, next?.Number, next?.Title,
                     t.Episodes.Count(e => viewing.HasTick(e.Id)), t.Episodes.Count, viewing.StartedOn!.Value);
             })
             .OrderBy(s => s.StartedOn).ThenBy(s => s.Title, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
 
-    /// <summary>Films in « À voir », by title.</summary>
-    public async Task<IReadOnlyList<FilmToWatchDto>> FilmsToWatchAsync(Guid householdId, CancellationToken ct) =>
-        (await data.TitlesAsync(householdId, ct))
-            .Where(t => !t.IsSeries && t.State == "towatch")
-            .Select(t => new FilmToWatchDto(t.Id, t.MemberProfileId, t.Title, t.Year, t.DurationMinutes, t.Genres.ToList()))
+    /// <summary>
+    /// Films « À voir » for at least one profile (neither suggested nor « pas pour moi »), with the profiles who have not
+    /// seen them, by title.
+    /// </summary>
+    public async Task<IReadOnlyList<FilmToWatchDto>> FilmsToWatchAsync(Guid householdId, CancellationToken ct)
+    {
+        var profiles = await data.ProfileIdsAsync(householdId, ct);
+        return (await data.TitlesAsync(householdId, ct))
+            .Where(t => !t.IsSeries)
+            .Select(t => new FilmToWatchDto(t.Id, t.Title, t.Year, t.DurationMinutes, t.Genres.ToList(),
+                profiles.Where(p => t.StateFor(p) == "towatch").ToList()))
+            .Where(f => f.ToWatchBy.Count > 0)
             .OrderBy(f => f.Title, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
+    }
 
     /// <summary>
     /// Viewings ended and episodes seen from <paramref name="from"/> to <paramref name="to"/> included (366 days at most);
@@ -67,11 +82,13 @@ public sealed class ScreenReadContract(IScreenReadData data, TimeProvider clock)
                 var episodes = t.Episodes.ToDictionary(e => e.Id);
                 var viewings = t.Viewings
                     .Where(v => v.Outcome != "watching" && Within(v.FinishedOn))
-                    .Select(v => new ScreenSeenDto(v.FinishedOn!.Value, t.MemberProfileId, t.Id, t.Title, "viewing", v.Outcome, null, null, v.Rating));
-                var ticks = t.Viewings.SelectMany(v => v.Ticks)
-                    .Where(k => Within(k.WatchedOn) && episodes.ContainsKey(k.EpisodeId))
-                    .Select(k => new ScreenSeenDto(k.WatchedOn!.Value, t.MemberProfileId, t.Id, t.Title, "episode", "watched",
-                        episodes[k.EpisodeId].Season, episodes[k.EpisodeId].Number, null));
+                    .SelectMany(v => v.Viewers.Select(p =>
+                        new ScreenSeenDto(v.FinishedOn!.Value, p.MemberProfileId, t.Id, t.Title, "viewing", v.Outcome, null, null, p.Rating)));
+                var ticks = t.Viewings
+                    .SelectMany(v => v.Viewers.Take(1).SelectMany(p => v.Ticks.Select(k => (Profile: p.MemberProfileId, Tick: k))))
+                    .Where(x => Within(x.Tick.WatchedOn) && episodes.ContainsKey(x.Tick.EpisodeId))
+                    .Select(x => new ScreenSeenDto(x.Tick.WatchedOn!.Value, x.Profile, t.Id, t.Title, "episode", "watched",
+                        episodes[x.Tick.EpisodeId].Season, episodes[x.Tick.EpisodeId].Number, null));
                 return viewings.Concat(ticks);
             })
             .OrderBy(s => s.Date).ThenBy(s => s.Title, StringComparer.CurrentCultureIgnoreCase).ThenBy(s => s.Season).ThenBy(s => s.Episode)

@@ -64,12 +64,13 @@ code, identifiers and code comments are English.
 - iPhone web app (accepted 2026-11-29, plan 3 of the UX review): ADR 0024 (no Capacitor: Angular service worker,
   home reads kept on the device and home ticks queued offline, Web Push reminders at times the user sets, phone tab
   « Maintenant »).
-- Films and series (step 9, delivered 2026-11-29): ADR 0025 (a library of films and series with
-  year, poster, genres; series tracked per episode with one dated tick each and « Vu jusqu'ici »; production status in production /
+- Films and series (step 9, delivered 2026-11-29): ADR 0025 (a household library of films and series with
+  year, poster, genres; « à voir », « pas pour moi » and suggestions for the whole household, each viewing naming the profiles
+  who saw it with a rating and review each (revised 2026-12-05), an « À voir enfants » tab of films a child has not seen; series tracked per episode with one dated tick each and « Vu jusqu'ici »; production status in production /
   ended / cancelled (no real ending); states suggested / to watch / watching / up to date / watched / abandoned /
-  not for me; dated viewings with a 0-10 rating and review,
-  plus an optional rating per season; Claude fills « Suggérés » with a reason, accept → to watch, refuse → not for
-  me; no platform, no « watched with », nothing on the home page; menu domain « Loisirs »).
+  not for me; dated viewings,
+  plus an optional rating per season; Claude fills « Suggérés » with a reason and the profiles it is for, accept → to watch,
+  refuse → not for me; series followed by the user alone; no platform, nothing on the home page; menu domain « Loisirs »).
 - Genotype (delivered 2026-11-30): ADR 0026 (health: followed genetic variants with rsID, gene, watched allele, texts and
   linked markers; the API reads their genotype in the account's one raw SelfDecode .txt and interprets nothing; ApoE
   computed from rs429358 and rs7412; Génotype tab in Analyses; the base list is added by the assistant).

@@ -82,6 +82,14 @@ public static class ScreenModule
                 CancellationToken ct) =>
             Found(await library.AbandonAsync(household.HouseholdId, id, request, ct)))
             .Produces<ScreenTitleDto>().ProducesValidationProblem().ProducesProblem(StatusCodes.Status404NotFound);
+        titles.MapPost("/{id:guid}/seen", async (Guid id, ScreenProfilesRequest request, HouseholdContext household, ScreenLibrary library,
+                CancellationToken ct) =>
+            Found(await library.MarkSeenAsync(household.HouseholdId, id, request.ProfileIds, ct)))
+            .Produces<ScreenTitleDto>().ProducesValidationProblem().ProducesProblem(StatusCodes.Status404NotFound);
+        titles.MapPost("/{id:guid}/unseen", async (Guid id, ScreenProfilesRequest request, HouseholdContext household, ScreenLibrary library,
+                CancellationToken ct) =>
+            Found(await library.UnmarkSeenAsync(household.HouseholdId, id, request.ProfileIds, ct)))
+            .Produces<ScreenTitleDto>().ProducesValidationProblem().ProducesProblem(StatusCodes.Status404NotFound);
         titles.MapPost("/{id:guid}/resume", async (Guid id, HouseholdContext household, ScreenLibrary library, CancellationToken ct) =>
             Found(await library.ResumeAsync(household.HouseholdId, id, ct)))
             .Produces<ScreenTitleDto>().ProducesValidationProblem().ProducesProblem(StatusCodes.Status404NotFound);
@@ -112,7 +120,7 @@ public static class ScreenModule
             .Produces<ScreenTitleDto>().ProducesProblem(StatusCodes.Status404NotFound);
         titles.MapPost("/{id:guid}/suggestion", async (Guid id, ScreenSuggestionRequest request, HouseholdContext household,
                 ScreenLibrary library, CancellationToken ct) =>
-            Found(await library.SuggestAsync(household.HouseholdId, id, request.Reason, ct)))
+            Found(await library.SuggestAsync(household.HouseholdId, id, request, ct)))
             .Produces<ScreenTitleDto>().ProducesValidationProblem().ProducesProblem(StatusCodes.Status404NotFound);
         titles.MapPost("/{id:guid}/accept", async (Guid id, HouseholdContext household, ScreenLibrary library, CancellationToken ct) =>
             Found(await library.AcceptSuggestionAsync(household.HouseholdId, id, ct)))
@@ -147,21 +155,32 @@ public static class ScreenModule
 }
 
 /// <summary>
-/// Who watches. Every title belongs to a profile of the household core (ADR 0025); without a profile, the household's
-/// main profile (its first one) is used.
+/// Who watches. A title belongs to the household (ADR 0025); its viewings name the profiles who saw them. The main profile
+/// (the household's first one) is the user's: the library's states are theirs, and a series is followed by them.
 /// </summary>
 public sealed class ScreenProfiles(LifeOSDbContext db)
 {
-    public async Task<Guid> ResolveAsync(Guid householdId, Guid? profileId, CancellationToken ct)
+    public async Task<HouseholdProfiles> AllAsync(Guid householdId, CancellationToken ct)
     {
-        if (profileId is { } id)
-        {
-            return await db.MemberProfiles.AnyAsync(p => p.Id == id && p.HouseholdId == householdId, ct)
-                ? id
-                : throw new ArgumentException("Profil introuvable dans ton foyer.");
-        }
-        return await db.MemberProfiles.Where(p => p.HouseholdId == householdId)
-            .OrderBy(p => p.CreatedAt).ThenBy(p => p.Id).Select(p => (Guid?)p.Id).FirstOrDefaultAsync(ct)
-            ?? throw new ArgumentException("Aucun profil dans ton foyer.");
+        var all = await db.MemberProfiles.Where(p => p.HouseholdId == householdId)
+            .OrderBy(p => p.CreatedAt).ThenBy(p => p.Id).Select(p => new { p.Id, p.DisplayName }).ToListAsync(ct);
+        return new HouseholdProfiles(all.Select(p => p.Id).ToList(), all.ToDictionary(p => p.Id, p => p.DisplayName));
+    }
+}
+
+/// <summary>The household's profiles, the main one first, with their names.</summary>
+public sealed record HouseholdProfiles(List<Guid> Ids, IReadOnlyDictionary<Guid, string> Names)
+{
+    public Guid Main => Ids.Count > 0 ? Ids[0] : throw new ArgumentException("Aucun profil dans ton foyer.");
+
+    public IEnumerable<Guid> Others => Ids.Skip(1);
+
+    /// <summary>The profiles given, each of the household; none = the main profile.</summary>
+    public List<Guid> Pick(IEnumerable<Guid>? ids)
+    {
+        var list = ids?.Distinct().ToList() ?? [];
+        if (list.Count == 0) return [Main];
+        if (list.Any(id => !Ids.Contains(id))) throw new ArgumentException("Profil introuvable dans ton foyer.");
+        return list;
     }
 }

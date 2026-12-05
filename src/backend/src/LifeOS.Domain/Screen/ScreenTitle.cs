@@ -3,8 +3,10 @@ using LifeOS.Domain.Common;
 namespace LifeOS.Domain.Screen;
 
 /// <summary>
-/// A film or a series of the household's library (ADR 0025), owned by a household profile. Its state is never stored:
-/// the last viewing decides, else a pending suggestion of the assistant, the « pas pour moi » mark or « à voir ».
+/// A film or a series of the household's library (ADR 0025), shared by the household. Its state is never stored and
+/// depends on the profile (<see cref="StateFor"/>): the profile's last viewing decides, else a pending suggestion of the
+/// assistant, the « pas pour moi » mark (both for the whole household) or « à voir ». Every viewing lists the profiles who
+/// saw it, each with their own rating and review; a film is often seen together, a series is followed by one profile.
 /// A series has numbered seasons of numbered episodes and is followed episode by episode: each viewing keeps its own
 /// dated ticks and its own season ratings, so watching again starts from zero and keeps the history.
 /// </summary>
@@ -52,7 +54,6 @@ public sealed class ScreenTitle : Entity
     private readonly List<ScreenViewing> _viewings = [];
 
     public Guid HouseholdId { get; private set; }
-    public Guid MemberProfileId { get; private set; }
     public string Kind { get; private set; } = "film";
     public string Title { get; private set; } = "";
     public int? Year { get; private set; }
@@ -67,6 +68,8 @@ public sealed class ScreenTitle : Entity
     public DateOnly? SuggestedOn { get; private set; }
     /// <summary>Why the assistant suggested it; kept once the suggestion is accepted.</summary>
     public string? SuggestionReason { get; private set; }
+    /// <summary>The profiles the suggestion is made for (the user, the children…); kept with the reason.</summary>
+    public List<Guid> SuggestedFor { get; private set; } = [];
     public string? ImagePath { get; private set; }
     public string? ImageContentType { get; private set; }
     /// <summary>The title's id on TMDB, found from the title, year and type, or given by hand to fix a wrong match.</summary>
@@ -108,31 +111,43 @@ public sealed class ScreenTitle : Entity
         }
     }
 
-    /// <summary>suggested, towatch, watching, uptodate, watched, abandoned or notwanted.</summary>
-    public string State
+    /// <summary>
+    /// suggested, towatch, watching, uptodate, watched, abandoned or notwanted, whoever watched: the last viewing decides.
+    /// A profile's own state is <see cref="StateFor"/>.
+    /// </summary>
+    public string State => StateOf(LastViewing);
+
+    /// <summary>The state for one profile: their last viewing decides, else the household's marks (suggested, not wanted).</summary>
+    public string StateFor(Guid profileId) => StateOf(LastViewingOf(profileId));
+
+    private string StateOf(ScreenViewing? last)
     {
-        get
-        {
-            var last = LastViewing;
-            if (last is null) return SuggestedOn is not null ? "suggested" : NotWanted ? "notwanted" : "towatch";
-            if (last.Outcome != "watching") return last.Outcome;
-            return NextEpisode is null && Production == "running" ? "uptodate" : "watching";
-        }
+        if (last is null) return SuggestedOn is not null ? "suggested" : NotWanted ? "notwanted" : "towatch";
+        if (last.Outcome != "watching") return last.Outcome;
+        return NextEpisode is null && Production == "running" ? "uptodate" : "watching";
     }
 
-    /// <summary>The rating of the latest viewing that has one.</summary>
-    public int? LastRating => OrderedViewings.Reverse().Select(v => v.Rating).FirstOrDefault(r => r is not null);
+    /// <summary>The viewings a profile is part of, oldest first.</summary>
+    public IEnumerable<ScreenViewing> ViewingsOf(Guid profileId) => OrderedViewings.Where(v => v.HasViewer(profileId));
+
+    public ScreenViewing? LastViewingOf(Guid profileId) => ViewingsOf(profileId).LastOrDefault();
+
+    /// <summary>The profile saw the title to the end at least once.</summary>
+    public bool SeenBy(Guid profileId) => _viewings.Any(v => v.Outcome == "watched" && v.HasViewer(profileId));
+
+    /// <summary>The profile's rating in their latest viewing that has one.</summary>
+    public int? LastRatingOf(Guid profileId) =>
+        ViewingsOf(profileId).Reverse().Select(v => v.ViewerOf(profileId)!.Rating).FirstOrDefault(r => r is not null);
 
     private ScreenTitle() { }
 
-    public static ScreenTitle Create(Guid householdId, Guid memberProfileId, string kind, string title, int? year, int? durationMinutes,
+    public static ScreenTitle Create(Guid householdId, string kind, string title, int? year, int? durationMinutes,
         string? production, IEnumerable<string>? genres, string? notes, DateTimeOffset now)
     {
         if (householdId == Guid.Empty) throw new ArgumentException("Foyer obligatoire.");
-        if (memberProfileId == Guid.Empty) throw new ArgumentException("Profil obligatoire.");
         var code = string.IsNullOrWhiteSpace(kind) ? "" : kind.Trim();
         if (!Kinds.ContainsKey(code)) throw new ArgumentException("Type : film ou series.");
-        var item = new ScreenTitle { Id = Guid.NewGuid(), HouseholdId = householdId, MemberProfileId = memberProfileId, Kind = code, CreatedAt = now };
+        var item = new ScreenTitle { Id = Guid.NewGuid(), HouseholdId = householdId, Kind = code, CreatedAt = now };
         item.Update(title, year, durationMinutes, production, genres, notes, now);
         return item;
     }
@@ -246,10 +261,10 @@ public sealed class ScreenTitle : Entity
 
     /// <summary>
     /// Ticks episodes as seen (on <paramref name="day"/>, today by default). Without a viewing in progress, the first tick
-    /// starts one, which lifts « pas pour moi » and a pending suggestion; a title already seen is watched again with
-    /// <see cref="StartViewing"/>, an abandoned one is resumed with <see cref="Resume"/>.
+    /// starts one for <paramref name="viewerId"/>, which lifts « pas pour moi » and a pending suggestion; a title already
+    /// seen is watched again with <see cref="StartViewing"/>, an abandoned one is resumed with <see cref="Resume"/>.
     /// </summary>
-    public void Tick(IEnumerable<Guid> episodeIds, DateOnly? day, DateOnly today, DateTimeOffset now)
+    public void Tick(IEnumerable<Guid> episodeIds, DateOnly? day, Guid viewerId, DateOnly today, DateTimeOffset now)
     {
         RequireSeries();
         var ids = episodeIds.Distinct().ToList();
@@ -264,7 +279,7 @@ public sealed class ScreenTitle : Entity
             {
                 "watched" => throw new ArgumentException("Ce titre est vu : « Revoir » commence un nouveau visionnage."),
                 "abandoned" => throw new ArgumentException("Ce visionnage est abandonné : « Reprendre » le continue avec ses épisodes cochés."),
-                _ => Begin(seen, today),
+                _ => Begin(seen, viewerId, today),
             };
         }
         if (viewing.StartedOn is { } started && seen < started) throw new ArgumentException("Un épisode se coche après le début du visionnage.");
@@ -273,7 +288,7 @@ public sealed class ScreenTitle : Entity
     }
 
     /// <summary>« Vu jusqu'ici » : ticks the episode and every episode before it not ticked yet.</summary>
-    public void TickUpTo(Guid episodeId, DateOnly? day, DateOnly today, DateTimeOffset now)
+    public void TickUpTo(Guid episodeId, DateOnly? day, Guid viewerId, DateOnly today, DateTimeOffset now)
     {
         RequireSeries();
         var target = FindEpisode(episodeId);
@@ -283,7 +298,7 @@ public sealed class ScreenTitle : Entity
             .Where(e => current is null || !current.HasTick(e.Id))
             .Select(e => e.Id).ToList();
         if (ids.Count == 0) throw new ArgumentException("Ces épisodes sont déjà cochés.");
-        Tick(ids, day, today, now);
+        Tick(ids, day, viewerId, today, now);
     }
 
     public void Untick(Guid episodeId, DateTimeOffset now)
@@ -309,7 +324,7 @@ public sealed class ScreenTitle : Entity
     // Viewings
 
     /// <summary>Starts a new viewing of a series without ticks (watching it again, or from the start); « Revoir ».</summary>
-    public ScreenViewing StartViewing(DateOnly? day, DateOnly today, DateTimeOffset now)
+    public ScreenViewing StartViewing(DateOnly? day, Guid viewerId, DateOnly today, DateTimeOffset now)
     {
         RequireSeries();
         if (CurrentViewing is not null) throw new ArgumentException("Un visionnage est déjà en cours.");
@@ -317,7 +332,7 @@ public sealed class ScreenTitle : Entity
         if (start > today) throw new ArgumentException("Un visionnage ne commence pas dans le futur.");
         if (LastViewing?.FinishedOn is { } previous && start < previous)
             throw new ArgumentException("Un nouveau visionnage commence après la fin du précédent.");
-        var viewing = Begin(start, today);
+        var viewing = Begin(start, viewerId, today);
         UpdatedAt = now;
         return viewing;
     }
@@ -334,38 +349,40 @@ public sealed class ScreenTitle : Entity
     }
 
     /// <summary>
-    /// Seen to the end, with an optional rating 0..10 (0 is a rating) and review: a series closes its viewing in progress,
-    /// a film gets a new viewing of that day.
+    /// Seen to the end, each profile with an optional rating 0..10 (0 is a rating) and review: a series closes its viewing in
+    /// progress (one profile, the one following it), a film gets a new viewing of that day for the profiles given.
     /// </summary>
-    public void Finish(DateOnly? day, int? rating, string? review, DateOnly today, DateTimeOffset now)
+    public void Finish(DateOnly? day, IReadOnlyList<ViewerInput> viewers, DateOnly today, DateTimeOffset now)
     {
         var end = day ?? today;
         if (IsSeries)
         {
             var viewing = CurrentViewing ?? throw new ArgumentException("Aucun visionnage en cours pour cette série.");
-            viewing.Close("watched", end, today, rating, review, null);
+            viewing.Close("watched", end, today, null, viewers, HouseholdId, IsSeries);
         }
         else
         {
-            AddViewing(ScreenViewing.Past(NextPosition(), "watched", end, end, rating, review, null, today));
+            AddViewing(ScreenViewing.Past(NextPosition(), "watched", end, end, null, viewers, HouseholdId, IsSeries, today));
             ClearMarks();
         }
         UpdatedAt = now;
     }
 
-    /// <summary>The user stopped watching (« Abandonné »), with an optional reason: a series closes its viewing in progress,
-    /// a film gets an abandoned viewing of that day.</summary>
-    public void Abandon(DateOnly? day, string? reason, DateOnly today, DateTimeOffset now)
+    /// <summary>
+    /// Stopped before the end (« Abandonné »), with an optional reason: a series closes its viewing in progress, a film gets an
+    /// abandoned viewing of that day for the profiles given.
+    /// </summary>
+    public void Abandon(DateOnly? day, IReadOnlyList<Guid> profileIds, string? reason, DateOnly today, DateTimeOffset now)
     {
         var end = day ?? today;
         if (IsSeries)
         {
             var viewing = CurrentViewing ?? throw new ArgumentException("Aucun visionnage en cours pour cette série.");
-            viewing.Close("abandoned", end, today, null, null, reason);
+            viewing.Close("abandoned", end, today, reason, null, HouseholdId, IsSeries);
         }
         else
         {
-            AddViewing(ScreenViewing.Past(NextPosition(), "abandoned", end, end, null, null, reason, today));
+            AddViewing(ScreenViewing.Past(NextPosition(), "abandoned", end, end, reason, Unrated(profileIds), HouseholdId, IsSeries, today));
             ClearMarks();
         }
         UpdatedAt = now;
@@ -375,24 +392,29 @@ public sealed class ScreenTitle : Entity
     /// A viewing already over (« vu en 2020 », an import): watched or abandoned, dates optional, after the other viewings.
     /// For a series, <paramref name="allEpisodes"/> ticks every known episode, on the end day when there is one.
     /// </summary>
-    public ScreenViewing AddPastViewing(string outcome, DateOnly? startedOn, DateOnly? finishedOn, int? rating, string? review, string? reason,
-        bool allEpisodes, DateOnly today, DateTimeOffset now)
+    public ScreenViewing AddPastViewing(string outcome, DateOnly? startedOn, DateOnly? finishedOn, IReadOnlyList<ViewerInput> viewers,
+        string? reason, bool allEpisodes, DateOnly today, DateTimeOffset now)
     {
         if (CurrentViewing is not null) throw new ArgumentException("Termine ou abandonne d'abord le visionnage en cours.");
         if (outcome is not ("watched" or "abandoned")) throw new ArgumentException("Issue d'un visionnage passé : watched ou abandoned.");
         if (allEpisodes && !IsSeries) throw new ArgumentException("Seule une série a des épisodes à cocher.");
-        var viewing = AddViewing(ScreenViewing.Past(NextPosition(), outcome, startedOn, finishedOn, rating, review, reason, today));
+        var viewing = AddViewing(ScreenViewing.Past(NextPosition(), outcome, startedOn, finishedOn, reason, viewers, HouseholdId, IsSeries, today));
         if (allEpisodes) foreach (var episode in _episodes) viewing.Tick(episode.Id, finishedOn);
         ClearMarks();
         UpdatedAt = now;
         return viewing;
     }
 
-    /// <summary>Corrects the dates, rating, review or reason of a viewing; its outcome does not change here.</summary>
-    public void UpdateViewing(Guid viewingId, DateOnly? startedOn, DateOnly? finishedOn, int? rating, string? review, string? reason,
+    /// <summary>
+    /// Corrects the dates or the reason of a viewing and, when <paramref name="viewers"/> is given, who saw it with their
+    /// ratings and reviews (the list replaces the previous one); its outcome does not change here.
+    /// </summary>
+    public void UpdateViewing(Guid viewingId, DateOnly? startedOn, DateOnly? finishedOn, string? reason, IReadOnlyList<ViewerInput>? viewers,
         DateOnly today, DateTimeOffset now)
     {
-        FindViewing(viewingId).Correct(startedOn, finishedOn, rating, review, reason, today);
+        var viewing = FindViewing(viewingId);
+        viewing.Correct(startedOn, finishedOn, reason, today);
+        if (viewers is not null) viewing.SetViewers(viewers, HouseholdId, IsSeries);
         UpdatedAt = now;
     }
 
@@ -401,6 +423,39 @@ public sealed class ScreenTitle : Entity
         _viewings.Remove(FindViewing(viewingId));
         UpdatedAt = now;
     }
+
+    /// <summary>
+    /// The library's quick « Vu » for a film: a viewing of today for the profiles given who never saw it to the end.
+    /// </summary>
+    public void MarkSeen(IReadOnlyList<Guid> profileIds, DateOnly today, DateTimeOffset now)
+    {
+        if (IsSeries) throw new ArgumentException("Une série se termine ou se coche épisode par épisode.");
+        var missing = profileIds.Distinct().Where(p => !SeenBy(p)).ToList();
+        if (missing.Count == 0) throw new ArgumentException("Déjà vu par ces profils.");
+        Finish(today, Unrated(missing), today, now);
+    }
+
+    /// <summary>
+    /// Undoes the quick « Vu » of a film: each profile given leaves their last viewing seen to the end; a viewing left
+    /// without anyone is removed.
+    /// </summary>
+    public void UnmarkSeen(IReadOnlyList<Guid> profileIds, DateTimeOffset now)
+    {
+        if (IsSeries) throw new ArgumentException("Une série se décoche en retirant son visionnage.");
+        var changed = false;
+        foreach (var profileId in profileIds.Distinct())
+        {
+            var viewing = OrderedViewings.LastOrDefault(v => v.Outcome == "watched" && v.HasViewer(profileId));
+            if (viewing is null) continue;
+            viewing.RemoveViewer(profileId);
+            if (viewing.Viewers.Count == 0) _viewings.Remove(viewing);
+            changed = true;
+        }
+        if (!changed) throw new ArgumentException("Aucun de ces profils n'a vu ce film.");
+        UpdatedAt = now;
+    }
+
+    private static List<ViewerInput> Unrated(IEnumerable<Guid> profileIds) => profileIds.Select(p => new ViewerInput(p, null, null)).ToList();
 
     // Marks
 
@@ -421,13 +476,18 @@ public sealed class ScreenTitle : Entity
         UpdatedAt = now;
     }
 
-    /// <summary>The assistant suggests the title, with its reason; only a title never started nor set aside.</summary>
-    public void Suggest(string reason, DateOnly today, DateTimeOffset now)
+    /// <summary>
+    /// The assistant suggests the title for some profiles, with its reason; only a title never started nor set aside.
+    /// </summary>
+    public void Suggest(string reason, IReadOnlyList<Guid> forProfiles, DateOnly today, DateTimeOffset now)
     {
         if (_viewings.Count > 0) throw new ArgumentException("Ce titre est déjà commencé ou vu : il ne se suggère pas.");
         if (NotWanted) throw new ArgumentException("Ce titre est « Pas pour moi » : il ne se suggère plus.");
+        var profiles = forProfiles.Where(p => p != Guid.Empty).Distinct().ToList();
+        if (profiles.Count == 0) throw new ArgumentException("Une suggestion dit pour quel profil elle est faite.");
         SuggestionReason = Clean(reason, MaxSuggestionLength, "Raison de la suggestion")
             ?? throw new ArgumentException("Une suggestion donne sa raison.");
+        SuggestedFor = profiles;
         SuggestedOn = today;
         UpdatedAt = now;
     }
@@ -522,10 +582,10 @@ public sealed class ScreenTitle : Entity
         return value;
     }
 
-    private ScreenViewing Begin(DateOnly start, DateOnly today)
+    private ScreenViewing Begin(DateOnly start, Guid viewerId, DateOnly today)
     {
         if (start > today) throw new ArgumentException("Un visionnage ne commence pas dans le futur.");
-        var viewing = AddViewing(ScreenViewing.Begin(NextPosition(), start));
+        var viewing = AddViewing(ScreenViewing.Begin(NextPosition(), start, viewerId, HouseholdId));
         ClearMarks();
         return viewing;
     }
@@ -594,10 +654,14 @@ public sealed class ScreenEpisode
     }
 }
 
+/// <summary>A profile who saw a viewing, with their optional rating 0..10 and review.</summary>
+public sealed record ViewerInput(Guid MemberProfileId, int? Rating, string? Review);
+
 /// <summary>
 /// One time the title is seen in full, in order: in progress (a series only), watched or abandoned. Dates are optional for
-/// a past viewing; a rating 0..10 and a review belong to a watched viewing, a reason to an abandoned one. A series viewing
-/// keeps its dated episode ticks and its season ratings.
+/// a past viewing, a reason belongs to an abandoned one. It lists the profiles who saw it (a series viewing has one), each
+/// with a rating 0..10 and a review when it was watched to the end. A series viewing keeps its dated episode ticks and its
+/// season ratings.
 /// </summary>
 public sealed class ScreenViewing
 {
@@ -605,32 +669,41 @@ public sealed class ScreenViewing
 
     private readonly List<EpisodeTick> _ticks = [];
     private readonly List<SeasonRating> _seasonRatings = [];
+    private readonly List<ScreenViewer> _viewers = [];
 
     public Guid Id { get; private set; }
     public int Position { get; private set; }
     public string Outcome { get; private set; } = "watching";
     public DateOnly? StartedOn { get; private set; }
     public DateOnly? FinishedOn { get; private set; }
-    public int? Rating { get; private set; }
-    public string? Review { get; private set; }
     public string? AbandonReason { get; private set; }
     public IReadOnlyList<EpisodeTick> Ticks => _ticks;
     public IReadOnlyList<SeasonRating> SeasonRatings => _seasonRatings;
+    public IReadOnlyList<ScreenViewer> Viewers => _viewers;
 
     private ScreenViewing() { }
 
-    internal static ScreenViewing Begin(int position, DateOnly startedOn) =>
-        new() { Id = Guid.NewGuid(), Position = position, Outcome = "watching", StartedOn = startedOn };
+    internal static ScreenViewing Begin(int position, DateOnly startedOn, Guid viewerId, Guid householdId)
+    {
+        var viewing = new ScreenViewing { Id = Guid.NewGuid(), Position = position, Outcome = "watching", StartedOn = startedOn };
+        viewing.SetViewers([new ViewerInput(viewerId, null, null)], householdId, true);
+        return viewing;
+    }
 
-    internal static ScreenViewing Past(int position, string outcome, DateOnly? startedOn, DateOnly? finishedOn, int? rating,
-        string? review, string? reason, DateOnly today)
+    internal static ScreenViewing Past(int position, string outcome, DateOnly? startedOn, DateOnly? finishedOn, string? reason,
+        IReadOnlyList<ViewerInput> viewers, Guid householdId, bool series, DateOnly today)
     {
         var viewing = new ScreenViewing { Id = Guid.NewGuid(), Position = position, Outcome = outcome };
-        viewing.Correct(startedOn, finishedOn, rating, review, reason, today);
+        viewing.Correct(startedOn, finishedOn, reason, today);
+        viewing.SetViewers(viewers, householdId, series);
         return viewing;
     }
 
     public bool HasTick(Guid episodeId) => _ticks.Any(t => t.EpisodeId == episodeId);
+
+    public bool HasViewer(Guid profileId) => _viewers.Any(v => v.MemberProfileId == profileId);
+
+    public ScreenViewer? ViewerOf(Guid profileId) => _viewers.SingleOrDefault(v => v.MemberProfileId == profileId);
 
     internal void Tick(Guid episodeId, DateOnly? day)
     {
@@ -646,17 +719,22 @@ public sealed class ScreenViewing
         if (rating is { } value) _seasonRatings.Add(new SeasonRating(season, value));
     }
 
-    internal void Close(string outcome, DateOnly finishedOn, DateOnly today, int? rating, string? review, string? reason)
+    /// <summary>Ends the viewing in progress; <paramref name="viewers"/> (null = unchanged) gives the ratings and reviews.</summary>
+    internal void Close(string outcome, DateOnly finishedOn, DateOnly today, string? reason, IReadOnlyList<ViewerInput>? viewers,
+        Guid householdId, bool series)
     {
         var previous = Outcome;
         Outcome = outcome;
         try
         {
-            Correct(StartedOn, finishedOn, rating, review, reason, today);
+            Correct(StartedOn, finishedOn, reason, today);
+            if (viewers is not null) SetViewers(viewers, householdId, series);
         }
         catch (ArgumentException)
         {
             Outcome = previous;
+            FinishedOn = null;
+            AbandonReason = null;
             throw;
         }
     }
@@ -670,24 +748,75 @@ public sealed class ScreenViewing
         if (StartedOn is null) throw new ArgumentException("Ce visionnage n'a pas de date de début : corrige-le avant de le reprendre.");
     }
 
-    internal void Correct(DateOnly? startedOn, DateOnly? finishedOn, int? rating, string? review, string? reason, DateOnly today)
+    internal void Correct(DateOnly? startedOn, DateOnly? finishedOn, string? reason, DateOnly today)
     {
         if (Outcome == "watching")
         {
             if (startedOn is null) throw new ArgumentException("Un visionnage en cours a une date de début.");
             if (finishedOn is not null) throw new ArgumentException("Un visionnage en cours n'a pas de date de fin.");
-            if (rating is not null || !string.IsNullOrWhiteSpace(review))
-                throw new ArgumentException("La note et l'avis se donnent en terminant le visionnage.");
         }
         if (startedOn > today || finishedOn > today) throw new ArgumentException("Un visionnage ne se date pas dans le futur.");
         if (startedOn is { } s && finishedOn is { } f && f < s) throw new ArgumentException("La fin d'un visionnage vient après son début.");
-        if (rating is < 0 or > 10) throw new ArgumentException("Note : un entier de 0 à 10.");
-        if (Outcome == "abandoned" && rating is not null) throw new ArgumentException("Un visionnage abandonné n'est pas noté.");
         StartedOn = startedOn;
         FinishedOn = finishedOn;
-        Rating = Outcome == "watched" ? rating : null;
-        Review = Outcome == "watched" ? ScreenTitle.Clean(review, MaxReviewLength, "Avis") : null;
         AbandonReason = Outcome == "abandoned" ? ScreenTitle.Clean(reason, ScreenTitle.MaxReasonLength, "Raison") : null;
+    }
+
+    /// <summary>
+    /// Replaces who saw the viewing: at least one profile, each once, one only for a series; a rating and a review only when
+    /// it was watched to the end. A profile already there keeps its row.
+    /// </summary>
+    internal void SetViewers(IReadOnlyList<ViewerInput> viewers, Guid householdId, bool series)
+    {
+        if (viewers.Count == 0) throw new ArgumentException("Dis qui a vu ce visionnage : au moins un profil.");
+        if (viewers.Any(v => v.MemberProfileId == Guid.Empty)) throw new ArgumentException("Profil obligatoire.");
+        if (viewers.Select(v => v.MemberProfileId).Distinct().Count() != viewers.Count)
+            throw new ArgumentException("Un profil figure deux fois dans ce visionnage.");
+        if (series && viewers.Count != 1) throw new ArgumentException("Une série se suit pour un seul profil.");
+        var clean = viewers.Select(v =>
+        {
+            if (v.Rating is < 0 or > 10) throw new ArgumentException("Note : un entier de 0 à 10.");
+            var review = ScreenTitle.Clean(v.Review, MaxReviewLength, "Avis");
+            if (Outcome != "watched" && (v.Rating is not null || review is not null))
+                throw new ArgumentException(Outcome == "watching"
+                    ? "La note et l'avis se donnent en terminant le visionnage."
+                    : "Un visionnage abandonné n'est pas noté.");
+            return v with { Review = review };
+        }).ToList();
+        _viewers.RemoveAll(v => clean.All(c => c.MemberProfileId != v.MemberProfileId));
+        foreach (var input in clean)
+        {
+            if (ViewerOf(input.MemberProfileId) is { } existing) existing.Update(input.Rating, input.Review);
+            else _viewers.Add(new ScreenViewer(householdId, input.MemberProfileId, input.Rating, input.Review));
+        }
+    }
+
+    internal void RemoveViewer(Guid profileId) => _viewers.RemoveAll(v => v.MemberProfileId == profileId);
+}
+
+/// <summary>A profile of the household who saw a viewing, with their own rating 0..10 and review.</summary>
+public sealed class ScreenViewer
+{
+    public Guid Id { get; private set; }
+    public Guid HouseholdId { get; private set; }
+    public Guid MemberProfileId { get; private set; }
+    public int? Rating { get; private set; }
+    public string? Review { get; private set; }
+
+    private ScreenViewer() { }
+
+    internal ScreenViewer(Guid householdId, Guid memberProfileId, int? rating, string? review)
+    {
+        Id = Guid.NewGuid();
+        HouseholdId = householdId;
+        MemberProfileId = memberProfileId;
+        Update(rating, review);
+    }
+
+    internal void Update(int? rating, string? review)
+    {
+        Rating = rating;
+        Review = review;
     }
 }
 

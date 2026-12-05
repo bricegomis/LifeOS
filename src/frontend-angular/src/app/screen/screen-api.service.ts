@@ -10,7 +10,7 @@ import type {
 const id = (value: string) => encodeURIComponent(value)
 const base = '/screen/titles'
 
-/** Every HTTP call of the Films and series screens (ADR 0025). Without a profile, the API uses the household's main profile. */
+/** Every HTTP call of the Films and series screens (ADR 0025). Titles belong to the household; without a profile, the API uses the main one. */
 @Injectable({ providedIn: 'root' })
 export class ScreenApiService {
   private readonly api = inject(LifeosApiService)
@@ -42,6 +42,14 @@ export class ScreenApiService {
 
   finish(titleId: string, request: ScreenFinishRequest): Observable<ScreenTitleDto> { return this.api.post<ScreenTitleDto>(`${base}/${id(titleId)}/finish`, request) }
   abandon(titleId: string, request: ScreenAbandonRequest): Observable<ScreenTitleDto> { return this.api.post<ScreenTitleDto>(`${base}/${id(titleId)}/abandon`, request) }
+  /** The quick « Vu » of a film, for the profiles given who have not seen it (none = the main profile). */
+  markSeen(titleId: string, profileIds: string[]): Observable<ScreenTitleDto> {
+    return this.api.post<ScreenTitleDto>(`${base}/${id(titleId)}/seen`, { profileIds })
+  }
+  /** Undoes it: each profile given leaves their last viewing seen to the end. */
+  unmarkSeen(titleId: string, profileIds: string[]): Observable<ScreenTitleDto> {
+    return this.api.post<ScreenTitleDto>(`${base}/${id(titleId)}/unseen`, { profileIds })
+  }
   resume(titleId: string): Observable<ScreenTitleDto> { return this.api.post<ScreenTitleDto>(`${base}/${id(titleId)}/resume`, {}) }
   rewatch(titleId: string): Observable<ScreenTitleDto> { return this.api.post<ScreenTitleDto>(`${base}/${id(titleId)}/rewatch`, { day: null }) }
   addPastViewing(titleId: string, request: ScreenPastViewingRequest): Observable<ScreenTitleDto> {

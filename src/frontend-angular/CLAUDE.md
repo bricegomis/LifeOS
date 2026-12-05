@@ -29,8 +29,10 @@
   one page per book `reading/book/:id` and per series `reading/series/:id`, series list `reading/series`; covers through
   `reading/book-cover.component.ts`; rules in `reading/reading-rules.ts`),
   `screen` (films and series, ADR 0025, menu « Loisirs »: library `/screen` with the series in progress and their « Vu » button,
-  state tabs (« Suggérés » with accept and refuse), search, type, cancelled and genre chips, grid or list; one page per title
-  `screen/title/:id` with foldable seasons and episodes to tick; posters through `screen/title-poster.component.ts`; rules in
+  state tabs of the user (main profile) (« Suggérés » with accept, refuse and « Pour Mia et Léo », « À voir enfants » = films
+  another profile has not seen, where « Vu » ticks the children), « Vu par … » under each film, search, type, cancelled and genre
+  chips, grid or list; one page per title `screen/title/:id` with « Qui l'a vu » for a film, foldable seasons and episodes to
+  tick, and the viewing window choosing the profiles with a rating and review each; posters through `screen/title-poster.component.ts`; rules in
   `screen/screen-rules.ts`; public ratings badges and the « Notes du public » window `screen/ratings-dialog.component.ts`, ADR 0027),
   `games` (board games, ADR 0029, menu « Loisirs »: library `/games` with state tabs (« Suggérés » with accept and « Pas envie »),
   search, players, duration, age, category and « Aimé de tous » chips, sort by name, mean, a profile or BGG, grid of boxes or a

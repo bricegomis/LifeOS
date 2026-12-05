@@ -1,4 +1,6 @@
-import type { Production, ScreenEpisodeDto, ScreenKind, ScreenPublicRatingsDto, ScreenState, ScreenTitleDto, ScreenViewingDto } from './screen.models.ts'
+import type {
+  Production, ScreenEpisodeDto, ScreenKind, ScreenProfileStateDto, ScreenPublicRatingsDto, ScreenState, ScreenTitleDto, ScreenViewingDto,
+} from './screen.models.ts'
 
 const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.']
 
@@ -27,14 +29,19 @@ export const PRODUCTIONS: Record<Production, { label: string, help: string, icon
   cancelled: { label: 'Annulée', help: 'Arrêtée par la production, sans vraie fin', icon: 'cancel', tag: 'is-off' },
 }
 
-export type ScreenTab = 'all' | 'suggested' | 'inprogress' | 'towatch' | 'watched' | 'abandoned' | 'notwanted'
+export type ScreenTab = 'all' | 'suggested' | 'inprogress' | 'towatch' | 'kids' | 'watched' | 'abandoned' | 'notwanted'
 
-/** The library's tabs, in order; « Tous » leaves the suggestions and « Pas pour moi » out, « En cours » holds « À jour ». */
+/**
+ * The library's tabs, in order; « Tous » leaves the suggestions and « Pas pour moi » out, « En cours » holds « À jour ».
+ * Every tab follows the user's (main profile's) state, but « À voir enfants »: the films one of the other profiles has not
+ * seen yet, whatever the user did; it only shows when the household has other profiles.
+ */
 export const TABS: { value: ScreenTab, label: string }[] = [
   { value: 'all', label: 'Tous' },
   { value: 'suggested', label: 'Suggérés' },
   { value: 'inprogress', label: 'En cours' },
   { value: 'towatch', label: 'À voir' },
+  { value: 'kids', label: 'À voir enfants' },
   { value: 'watched', label: 'Vus' },
   { value: 'abandoned', label: 'Abandonnés' },
   { value: 'notwanted', label: 'Pas pour moi' },
@@ -63,8 +70,59 @@ export function inTab(title: ScreenTitleDto, tab: ScreenTab): boolean {
   switch (tab) {
     case 'all': return title.state !== 'suggested' && title.state !== 'notwanted'
     case 'inprogress': return title.state === 'watching' || title.state === 'uptodate'
+    case 'kids': return title.kind === 'film' && others(title).some(p => p.state === 'towatch')
     default: return title.state === tab
   }
+}
+
+/** The household has other profiles than the user's (the children): « À voir enfants » and « Vu par » show. */
+export function hasOthers(titles: ScreenTitleDto[]): boolean {
+  return titles.some(t => t.profiles.length > 1)
+}
+
+/** The tabs to show: « À voir enfants » only with other profiles. */
+export function tabsFor(titles: ScreenTitleDto[]): typeof TABS {
+  return hasOthers(titles) ? TABS : TABS.filter(t => t.value !== 'kids')
+}
+
+/** The profiles other than the user's (the main one, listed first). */
+export function others(title: ScreenTitleDto): ScreenProfileStateDto[] {
+  return title.profiles.slice(1)
+}
+
+/** "Mia", "Mia et Léo", "Brice, Mia et Léo". */
+export function names(list: string[]): string {
+  if (list.length < 2) return list[0] ?? ''
+  return `${list.slice(0, -1).join(', ')} et ${list.at(-1)}`
+}
+
+/** The names of the profiles given, in the household's order. */
+export function profileNames(title: ScreenTitleDto, ids: string[]): string {
+  return names(title.profiles.filter(p => ids.includes(p.memberProfileId)).map(p => p.name))
+}
+
+/** Under a film when the household has several profiles: "Vu par Mia et Léo", "Vu par tous"; empty when nobody saw it. */
+export function seenByLabel(title: ScreenTitleDto): string {
+  if (title.kind !== 'film' || title.profiles.length < 2) return ''
+  const seers = title.profiles.filter(p => p.seen)
+  if (!seers.length) return ''
+  return seers.length === title.profiles.length ? 'Vu par tous' : `Vu par ${names(seers.map(p => p.name))}`
+}
+
+/** "Pour Mia et Léo" on a suggestion, when the household has several profiles. */
+export function suggestedForLabel(title: ScreenTitleDto): string {
+  if (title.profiles.length < 2 || !title.suggestedFor.length) return ''
+  return `Pour ${profileNames(title, title.suggestedFor)}`
+}
+
+/** Whom the library's quick « Vu » tick is for: the children in « À voir enfants », the user elsewhere. */
+export function tickProfiles(title: ScreenTitleDto, tab: ScreenTab): ScreenProfileStateDto[] {
+  return tab === 'kids' ? others(title) : title.profiles.slice(0, 1)
+}
+
+/** For a film: « Vu » marks the profiles of the tick who have not seen it yet. */
+export function missingProfiles(title: ScreenTitleDto, tab: ScreenTab): ScreenProfileStateDto[] {
+  return tickProfiles(title, tab).filter(p => !p.seen)
 }
 
 /** Suggested first, then in progress, up to date, to watch, watched, abandoned, not for me; by title within a state. */
@@ -74,7 +132,8 @@ export function sortTitles(titles: ScreenTitleDto[]): ScreenTitleDto[] {
 
 /** The titles of the tab that match the search and the chips. */
 export function filterTitles(titles: ScreenTitleDto[], filter: LibraryFilter): ScreenTitleDto[] {
-  return sortTitles(titles.filter(t => inTab(t, filter.tab) && matches(t, filter)))
+  const shown = titles.filter(t => inTab(t, filter.tab) && matches(t, filter))
+  return filter.tab === 'kids' ? shown.sort((a, b) => a.title.localeCompare(b.title, 'fr')) : sortTitles(shown)
 }
 
 /** How many titles each tab holds with the current search and chips. */
@@ -166,11 +225,26 @@ export function infoLine(title: ScreenTitleDto): string {
   return bits.join(' · ')
 }
 
+/** For a film of a household with several profiles: who saw it and who has not yet. */
+function householdSeen(title: ScreenTitleDto): string {
+  const seers = title.profiles.filter(p => p.seen).map(p => p.name)
+  const notYet = title.profiles.filter(p => !p.seen).map(p => p.name)
+  if (!seers.length) return 'Personne ne l’a encore vu'
+  if (!notYet.length) return 'Tout le foyer l’a vu'
+  return `Vu par ${names(seers)} · pas encore par ${names(notYet)}`
+}
+
 /** The sentence next to the state on a title page. */
 export function stateDetail(title: ScreenTitleDto): string {
   const last = title.viewings.at(-1)
+  const household = title.kind === 'film' && title.profiles.length > 1
+  if (household && (title.state === 'towatch' || title.state === 'watched')) return householdSeen(title)
   switch (title.state) {
-    case 'suggested': return title.suggestedOn ? `Suggéré par Claude le ${dateLabel(title.suggestedOn)}` : 'Suggéré par Claude'
+    case 'suggested': {
+      const on = title.suggestedOn ? `Suggéré par Claude le ${dateLabel(title.suggestedOn)}` : 'Suggéré par Claude'
+      const forLabel = suggestedForLabel(title)
+      return forLabel ? `${on} · ${forLabel.toLocaleLowerCase('fr').slice(0, 1)}${forLabel.slice(1)}` : on
+    }
     case 'towatch': return title.kind === 'series' ? 'Coche un épisode pour commencer' : 'Dans ta liste à voir'
     case 'watching':
       if (title.kind === 'series' && !title.nextEpisode) return 'Tous les épisodes sont vus : termine le visionnage'
@@ -180,7 +254,10 @@ export function stateDetail(title: ScreenTitleDto): string {
       if (title.watchCount > 1) return `Vu ${title.watchCount} fois`
       return last?.finishedOn ? `Le ${dateLabel(last.finishedOn)}` : 'Date inconnue'
     case 'abandoned': return last?.abandonReason ?? (last?.finishedOn ? `Le ${dateLabel(last.finishedOn)}` : '')
-    case 'notwanted': return title.notWantedReason ?? 'Claude ne le proposera plus'
+    case 'notwanted': {
+      const why = title.profiles.length > 1 ? 'Écarté pour tout le foyer : Claude ne le proposera plus' : 'Claude ne le proposera plus'
+      return title.notWantedReason ? `${title.notWantedReason} · ${why}` : why
+    }
   }
 }
 
@@ -260,31 +337,44 @@ export function localToday(now = new Date()): string {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
 }
 
-/** The library's quick « Vu » tick is on when the last viewing went to the end. */
-export function isSeen(title: ScreenTitleDto): boolean {
+/**
+ * The library's quick « Vu » tick is on when the last viewing went to the end; in « À voir enfants », when every child saw
+ * the film.
+ */
+export function isSeen(title: ScreenTitleDto, tab: ScreenTab = 'all'): boolean {
+  if (tab === 'kids' && title.kind === 'film') return others(title).every(p => p.seen)
   return title.state === 'watched'
 }
 
 /**
- * What the quick « Vu » tick does: a film gets a viewing of today and a series in progress closes its viewing
- * (`finish`); any other series gets a viewing already over with every episode ticked (`past`).
+ * What the quick « Vu » tick does: a film marks the profiles of the tick who have not seen it (`mark`); a series in
+ * progress closes its viewing (`finish`); any other series gets a viewing already over with every episode ticked (`past`).
  */
-export function seenAction(title: ScreenTitleDto): 'finish' | 'past' {
-  return title.kind === 'film' || title.state === 'watching' || title.state === 'uptodate' ? 'finish' : 'past'
+export function seenAction(title: ScreenTitleDto): 'mark' | 'finish' | 'past' {
+  if (title.kind === 'film') return 'mark'
+  return title.state === 'watching' || title.state === 'uptodate' ? 'finish' : 'past'
 }
 
-/** The viewing the quick tick removes when unticked: the last one, seen to the end. */
-export function lastSeenViewing(title: ScreenTitleDto): ScreenViewingDto | null {
+/** The last viewing seen to the end, of a profile when given. */
+export function lastSeenViewing(title: ScreenTitleDto, profileId?: string): ScreenViewingDto | null {
+  if (profileId) return [...title.viewings].reverse().find(v => v.outcome === 'watched' && v.viewers.some(r => r.memberProfileId === profileId)) ?? null
   const last = title.viewings.at(-1)
   return last?.outcome === 'watched' ? last : null
 }
 
-/** Unticking asks first when it would lose more than the tick: a rating, a review, or a series followed episode by episode. */
-export function untickLoses(title: ScreenTitleDto, viewing: ScreenViewingDto): string | null {
+/**
+ * Unticking asks first when it would lose more than the tick: the ratings and reviews the profiles gave in the viewing they
+ * leave, or a series followed episode by episode.
+ */
+export function untickLoses(title: ScreenTitleDto, profileIds: string[]): string | null {
+  const given = profileIds.map(id => lastSeenViewing(title, id)?.viewers.find(r => r.memberProfileId === id)).filter(r => !!r)
+  const ratings = given.filter(r => r.rating !== null)
+  const reviews = given.filter(r => r.review).length
+  const series = title.kind === 'series' && !!lastSeenViewing(title)?.startedOn
   const lost = [
-    viewing.rating !== null ? `la note ${viewing.rating}/10` : '',
-    viewing.review ? 'l’avis' : '',
-    title.kind === 'series' && viewing.startedOn ? 'les épisodes cochés' : '',
+    ratings.length === 1 ? `la note ${ratings[0]!.rating}/10` : ratings.length ? 'leurs notes' : '',
+    reviews === 1 ? 'l’avis' : reviews ? 'leurs avis' : '',
+    series ? 'les épisodes cochés' : '',
   ].filter(Boolean)
   if (!lost.length) return null
   return lost.length === 1 ? lost[0]! : `${lost.slice(0, -1).join(', ')} et ${lost.at(-1)}`

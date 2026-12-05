@@ -12,9 +12,9 @@ import { openEditor } from '@/app/shared/ui/editor-dialog'
 import { RatingStarsComponent } from '@/app/shared/ui/rating-stars.component'
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
 import { ScreenApiService } from './screen-api.service'
-import type { ScreenEpisodeDto, ScreenSeasonDto, ScreenTitleDto, ScreenViewingDto } from './screen.models'
+import type { ScreenEpisodeDto, ScreenProfileStateDto, ScreenSeasonDto, ScreenTitleDto, ScreenViewingDto } from './screen.models'
 import {
-  canTick, episodeCode, infoLine, KINDS, lastSeenViewing, localToday, PRODUCTIONS, publicRatingBadges, publicRatingsStatus, seasonRatingsLabel,
+  canTick, dateLabel, episodeCode, infoLine, KINDS, lastSeenViewing, localToday, PRODUCTIONS, profileNames, publicRatingBadges, publicRatingsStatus, seasonRatingsLabel,
   seasonsLabel, shortDate, stateDetail, STATES, upToCount, viewingDates, viewingTitle, withTick,
 } from './screen-rules'
 import { RatingsDialogComponent, type RatingsDialogData, type RatingsDialogResult } from './ratings-dialog.component'
@@ -97,7 +97,7 @@ interface Action { label: string, icon: string, main: boolean, run: () => void }
               @if (lastWatched(); as v) {
                 <div class="my-rating">
                   <span class="lo-muted">Ma note</span>
-                  <app-rating-stars [value]="v.rating" [disabled]="busy()" (rate)="rateLast(v, $event)" />
+                  <app-rating-stars [value]="myRating()" [disabled]="busy()" (rate)="rateLast(v, $event)" />
                 </div>
               }
               @if (t.suggestionReason) {
@@ -120,6 +120,32 @@ interface Action { label: string, icon: string, main: boolean, run: () => void }
                 </div>
               }
             </section>
+
+            @if (who().length) {
+              <section class="lo-section" aria-labelledby="title-who">
+                <div class="lo-section-head"><h2 id="title-who">Qui l’a vu</h2></div>
+                <div class="lo-list">
+                  @for (w of who(); track w.profile.memberProfileId) {
+                    <div class="lo-row who">
+                      <span class="lo-row-main">
+                        <mat-icon class="lo-lead-icon" [class.is-seen]="w.profile.seen" [svgIcon]="w.icon" />
+                        <span class="lo-row-text">
+                          <span class="lo-row-title">{{ w.profile.name }}</span>
+                          <span class="lo-row-sub">{{ w.detail }}</span>
+                        </span>
+                        @if (w.profile.seen && w.profile.lastRating !== null) {
+                          <span class="rating">{{ w.profile.lastRating }}<span class="lo-muted">/10</span></span>
+                        }
+                        @if (w.canMark) {
+                          <button mat-stroked-button type="button" [disabled]="busy()" (click)="markSeenBy(w.profile)"
+                            [attr.aria-label]="'Vu par ' + w.profile.name"><mat-icon svgIcon="check" />Vu</button>
+                        }
+                      </span>
+                    </div>
+                  }
+                </div>
+              </section>
+            }
 
             @if (t.kind === 'series') {
               <section class="lo-section" aria-labelledby="title-seasons">
@@ -200,9 +226,10 @@ interface Action { label: string, icon: string, main: boolean, run: () => void }
                           <span class="lo-row-title">{{ v.title }}</span>
                           <span class="lo-row-sub">{{ v.dates }}</span>
                           @if (v.seasons) { <span class="lo-row-sub">{{ v.seasons }}</span> }
-                          @if (v.text) { <span class="text">{{ v.text }}</span> }
+                          @if (v.people) { <span class="lo-row-sub">{{ v.people }}</span> }
+                          @for (line of v.texts; track $index) { <span class="text">{{ line }}</span> }
                         </span>
-                        @if (v.viewing.rating !== null) { <span class="rating">{{ v.viewing.rating }}<span class="lo-muted">/10</span></span> }
+                        @if (v.rating !== null) { <span class="rating">{{ v.rating }}<span class="lo-muted">/10</span></span> }
                       </span>
                     </button>
                   }
@@ -277,6 +304,8 @@ interface Action { label: string, icon: string, main: boolean, run: () => void }
     .ep-sub { color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-body-small); }
     .up-to { flex: 0 0 auto; color: var(--mat-sys-primary); }
     .inline-icon { width: 16px; height: 16px; vertical-align: -3px; }
+    .who .lo-row-main { padding-right: 8px; }
+    .who .lo-lead-icon.is-seen { color: var(--mat-sys-primary); }
     .viewing { width: 100%; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
     .viewing:focus-visible { outline: 3px solid var(--mat-sys-primary); outline-offset: -3px; }
     .text { white-space: pre-line; }
@@ -330,8 +359,33 @@ export class TitlePageComponent implements OnInit {
   readonly badges = computed(() => { const t = this.title(); return t ? publicRatingBadges(t.publicRatings, t.kind) : [] })
   readonly ratingsStatus = computed(() => { const t = this.title(); return t ? publicRatingsStatus(t.publicRatings) : '' })
   readonly tickable = computed(() => { const t = this.title(); return !!t && canTick(t) })
-  /** The last viewing when it was seen to the end: its rating shows (and is changed) right under the state. */
-  readonly lastWatched = computed(() => { const t = this.title(); return t ? lastSeenViewing(t) : null })
+  /** The user's (main profile's) id. */
+  private readonly me = computed(() => this.title()?.profiles[0]?.memberProfileId ?? '')
+  /** The user's last viewing seen to the end: their rating shows (and is changed) right under the state. */
+  readonly lastWatched = computed(() => {
+    const t = this.title()
+    if (!t) return null
+    const last = lastSeenViewing(t, this.me())
+    return last && (t.kind === 'film' || last === lastSeenViewing(t)) ? last : null
+  })
+  readonly myRating = computed(() => this.lastWatched()?.viewers.find(v => v.memberProfileId === this.me())?.rating ?? null)
+  /** « Qui l'a vu »: a film of a household with several profiles, one row per profile. */
+  readonly who = computed(() => {
+    const t = this.title()
+    if (!t || t.kind !== 'film' || t.profiles.length < 2) return []
+    return t.profiles.map(profile => {
+      const last = [...t.viewings].reverse().find(v => v.viewers.some(r => r.memberProfileId === profile.memberProfileId))
+      let detail = 'Pas encore vu'
+      if (profile.seen) {
+        detail = profile.lastFinishedOn ? `Vu le ${dateLabel(profile.lastFinishedOn)}` : 'Vu, date inconnue'
+        if (profile.watchCount > 1) detail += ` · ${profile.watchCount} fois`
+      } else if (last?.outcome === 'abandoned') {
+        detail = last.finishedOn ? `Abandonné en route le ${dateLabel(last.finishedOn)}` : 'Abandonné en route'
+      }
+      const icon = profile.seen ? 'check_circle' : last?.outcome === 'abandoned' ? 'pause_circle' : 'radio_button_unchecked'
+      return { profile, detail, icon, canMark: !profile.seen && t.state !== 'suggested' }
+    })
+  })
   readonly canRate = computed(() => (this.title()?.viewings.length ?? 0) > 0)
   readonly progress = computed(() => {
     const t = this.title()
@@ -352,14 +406,24 @@ export class TitlePageComponent implements OnInit {
   readonly viewings = computed(() => {
     const t = this.title()
     const list = t?.viewings ?? []
-    return list.map((viewing, index) => ({
-      viewing,
-      title: viewingTitle(viewing, index, list.length),
-      dates: viewingDates(viewing, t!.kind),
-      seasons: seasonRatingsLabel(viewing) ? `Saisons : ${seasonRatingsLabel(viewing)}` : '',
-      text: viewing.outcome === 'abandoned' ? viewing.abandonReason : viewing.review,
-      icon: STATES[viewing.outcome].icon,
-    })).reverse()
+    const household = !!t && t.profiles.length > 1
+    return list.map((viewing, index) => {
+      const many = household && t!.kind === 'film'
+      const name = (id: string) => profileNames(t!, [id]) || 'Profil retiré'
+      const single = viewing.viewers.length === 1 ? viewing.viewers[0]! : null
+      const reviews = viewing.viewers.filter(v => v.review).map(v => many ? `${name(v.memberProfileId)} : ${v.review}` : v.review!)
+      return {
+        viewing,
+        title: viewingTitle(viewing, index, list.length),
+        dates: viewingDates(viewing, t!.kind) + (many ? ` · ${profileNames(t!, viewing.viewers.map(v => v.memberProfileId))}` : ''),
+        seasons: seasonRatingsLabel(viewing) ? `Saisons : ${seasonRatingsLabel(viewing)}` : '',
+        people: many && viewing.viewers.length > 1 && viewing.viewers.some(v => v.rating !== null)
+          ? viewing.viewers.map(v => `${name(v.memberProfileId)} ${v.rating === null ? '—' : `${v.rating}/10`}`).join(' · ') : '',
+        texts: viewing.outcome === 'abandoned' ? (viewing.abandonReason ? [viewing.abandonReason] : []) : reviews,
+        rating: single && (!many || viewing.viewers.length === 1) ? single.rating : null,
+        icon: STATES[viewing.outcome].icon,
+      }
+    }).reverse()
   })
   readonly actions = computed<Action[]>(() => {
     const t = this.title()
@@ -455,15 +519,19 @@ export class TitlePageComponent implements OnInit {
     }
   }
 
-  /** Rates the last viewing in one click (optimistic): the stars change at once, a failure puts them back. */
+  /**
+   * Rates the user's last viewing in one click (optimistic): the stars change at once, a failure puts them back. The other
+   * viewers keep their ratings.
+   */
   async rateLast(viewing: ScreenViewingDto, rating: number | null): Promise<void> {
     const t = this.title()
     if (!t || this.busy()) return
     this.busy.set(true)
-    this.title.set({ ...t, viewings: t.viewings.map(v => v.id === viewing.id ? { ...v, rating } : v) })
+    const viewers = viewing.viewers.map(v => v.memberProfileId === this.me() ? { ...v, rating } : v)
+    this.title.set({ ...t, viewings: t.viewings.map(v => v.id === viewing.id ? { ...v, viewers } : v) })
     try {
       this.title.set(await firstValueFrom(this.api.updateViewing(t.id, viewing.id, {
-        startedOn: viewing.startedOn, finishedOn: viewing.finishedOn, rating, review: viewing.review, reason: null,
+        startedOn: viewing.startedOn, finishedOn: viewing.finishedOn, reason: null, viewers,
       })))
       this.snack.open(rating === null ? 'Note retirée' : `Noté ${rating}/10`, undefined, { duration: 3000 })
     } catch (error) {
@@ -494,11 +562,16 @@ export class TitlePageComponent implements OnInit {
     this.snack.open(result.message, undefined, { duration: 4000 })
   }
 
-  async openViewing(mode: ViewingDialogMode, viewing?: ScreenViewingDto, afterLastEpisode = false, season?: number): Promise<void> {
+  /** « Vu » on a row of « Qui l'a vu »: the window opens for that profile, with their rating and review. */
+  markSeenBy(profile: ScreenProfileStateDto): void {
+    void this.openViewing('finish', undefined, false, undefined, [profile.memberProfileId])
+  }
+
+  async openViewing(mode: ViewingDialogMode, viewing?: ScreenViewingDto, afterLastEpisode = false, season?: number, profileIds?: string[]): Promise<void> {
     const title = this.title()
     if (!title) return
     const result = await firstValueFrom(openEditor<ViewingDialogComponent, ViewingDialogData, ViewingDialogResult>(this.dialog, ViewingDialogComponent,
-      { mode, title, viewing, afterLastEpisode, season, today: localToday() }).afterClosed())
+      { mode, title, viewing, afterLastEpisode, season, profileIds, today: localToday() }).afterClosed())
     if (!result) return
     this.title.set(result.title)
     if (mode === 'season') {
