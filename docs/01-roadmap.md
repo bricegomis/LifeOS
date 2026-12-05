@@ -18,6 +18,7 @@ Vision : [00-vision.md](00-vision.md).
 | 7 | Budget | Budget mensuel, alimenté par les relevés et les compléments (livré) |
 | 8 | Lecture | Livres lus, en cours, à lire ou écartés ; temps de lecture plus tard (livré) |
 | 9 | Films et séries | Ce qui est vu, à voir ou écarté, épisode par épisode ; suggestions par l'assistant (livré) |
+| 10 | Jeux de société | La ludothèque du foyer et les envies, notées par chacun ; suggestions par l'assistant |
 
 ## Règles communes à toutes les étapes
 
@@ -436,6 +437,34 @@ chaque série, et laisser Claude proposer la prochaine chose à regarder.
 
 **Terminé quand.** La bibliothèque est remplie (avec l'aide de Claude) et tenue à jour au fil des
 épisodes, et Claude remplit « Suggérés » à partir des notes et des titres écartés.
+
+## Étape 10 — Jeux de société
+
+**But.** Savoir quels jeux sont à la maison et lesquels on aimerait avoir, ce que chacun en pense (l'utilisateur, Mia
+et Léo), choisir un jeu pour la soirée et laisser Claude en proposer.
+
+**Décisions prises.** Cadrage fait le 2026-12-05 :
+[ADR 0029](architecture/decisions/0029-board-games-module.md).
+
+- Ludothèque de jeux : nom, boîte, joueurs, durée, âge, auteurs, éditeur, année, catégories, notes ; extensions
+  rattachées à leur jeu de base.
+- États Suggéré, À la maison, Envie, Plus à la maison, Pas envie.
+- Une note sur 10 et un commentaire par profil du foyer ; comparaison, moyenne et « Aimé de tous ».
+- Note BoardGameGeek récupérée par l'API ; suggestions de Claude à accepter ou refuser ; menu « Loisirs ».
+- Pas de parties jouées en V1.
+
+**Déroulé.**
+
+1. **Cadrage fonctionnel.** Fait.
+2. **Maquette cliquable** : ludothèque, suggérés, fiche jeu (ordinateur et smartphone). À valider.
+3. **Volume d'images** `lifeos_game_images` dans `docker-compose.yaml`, redéployé avant le code.
+4. **Jeux, extensions, états et notes du foyer.**
+5. **Note BoardGameGeek et suggestions.**
+6. **Outils de l'assistant** pour tout le module.
+7. **Contrat de lecture** pour le semainier.
+
+**Terminé quand.** La ludothèque est remplie (avec l'aide de Claude), chacun a noté les jeux qu'il connaît, et Claude
+propose des jeux à partir des notes et des jeux écartés.
 
 ## Après la roadmap
 
