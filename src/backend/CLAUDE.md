@@ -8,7 +8,7 @@
 - Modules (ADR 0009): `Households` (core: households, members, profiles), `Food`
   (foods, recipes, reviews, stores, products and prices, receipts), `Sports` (session
   templates, logged sessions, weekly goals, daily challenges; ADR 0013; exercises and
-  daily routines and their passes; ADR 0014, ADR 0015), `Tasks` (todos with checklist, household routines, projects; ADR 0017), `Health` (supplements, symptoms, analyses, body measures, documents, appointments; ADR 0018), `Reading` (books, readings, quotes, series; ADR 0022), `Screen` (films and series; ADR 0025), and the synthesis modules `Budget` (ADR 0020) and `Reminders` (ADR 0024). Each has a folder in every project: `Domain/Food/Recipes` (entities and
+  daily routines and their passes; ADR 0014, ADR 0015), `Tasks` (todos with checklist, household routines, projects; ADR 0017), `Health` (supplements, symptoms, analyses, body measures, documents, appointments; ADR 0018), `Reading` (books, readings, quotes, series; ADR 0022), `Screen` (films and series; ADR 0025), `Games` (board games; ADR 0029), and the synthesis modules `Budget` (ADR 0020) and `Reminders` (ADR 0024). Each has a folder in every project: `Domain/Food/Recipes` (entities and
   rules), `Infrastructure/Food/Recipes` (EF mapping), `Api/Food/Recipes` (endpoints and
   DTOs). Plain management endpoints use the DbContext directly on their own module's
   tables; actions with real rules, or called by another module, are use cases in
@@ -24,12 +24,12 @@
   Domain/Application reference EF or HTTP. Add a new module's name to its list when
   you create the folder.
 - Files (receipt photos `/data/receipts`, food and recipe images `/data/foods`, exercise
-  images `/data/sports`, todo images `/data/tasks`, book covers `/data/books`, film and series posters `/data/screen`, health files `/data/health`, encrypted at rest with `HealthFiles:EncryptionKey`
+  images `/data/sports`, todo images `/data/tasks`, book covers `/data/books`, film and series posters `/data/screen`, board game boxes `/data/games`, health files `/data/health`, encrypted at rest with `HealthFiles:EncryptionKey`
   through `EncryptedFileStorage`) live on durable volumes, only served through authenticated,
   household-checked routes. The storage code is shared, outside the modules
   (`Infrastructure/Files`, `Api/Files`); each module declares its own storage class
   (`FoodImageStorage`, `ReceiptPhotoStorage`, `SportImageStorage`, `TaskImageStorage`, `BookImageStorage`,
-  `ScreenImageStorage`, `HealthFileStorage`).
+  `ScreenImageStorage`, `GameImageStorage`, `HealthFileStorage`).
   Every storage is listed in `Infrastructure/Files/StorageVolumes` (section, folder, named volume). A new
   one goes there, in the Dockerfile `mkdir`/`chown` and in `docker-compose.yaml` (environment, mount, `name:`
   volume; the compose part ships first in its own PR, redeployed before the code, see the root `CLAUDE.md`); `StorageVolumeTests` checks it, and the Dockerfile has no `VOLUME` (an unmounted
@@ -150,6 +150,23 @@
   `ScreenLibrary` looks up at creation and on a title/year change (never failing the action), stores TMDB's poster when
   there is none, and `POST /api/screen/titles/{id}/ratings` (tool `refresh_screen_ratings`) asks again with an optional
   TMDB id; `PublicRatingsRefresher` (hosted, hourly) retries titles not checked and refreshes those older than 30 days.
+- Board games (ADR 0029, module `Games`): a `BoardGame` belongs to the household (no profile), with players, duration (min
+  and max minutes), minimum age, year, authors, publisher, free categories (`text[]`), notes and an optional `BaseGameId`
+  (an extension, composite FK in the household; an extension has no extension, checked by `GameLibrary`; deleting a base game
+  deletes its extensions first). Its state is stored and chosen directly: `suggested` (`SuggestedOn`, reason kept once
+  accepted), `home`, `wanted` (`VeryWanted`), `gone` (day and reason) or `notwanted` (reason); only a game at home goes
+  `gone`, a game at home goes neither `wanted` nor `notwanted`. Owned `GameRating`s (table `games.ratings`): one current
+  rating 0..10 and comment per household profile (composite FK to the profile, cascade), not on a suggestion; the mean and
+  « aimé de tous » (every profile ≥ 7) are computed on read. BoardGameGeek (ADR 0029): `BggId`, rating, votes, rank and
+  `BggCheckedAt`; the port `Application/Games/IBoardGameGeekSource` is `Infrastructure/Games/BoardGameGeekClient` (XML API 2,
+  search by name among base games or expansions, exact name else first result, then `thing?stats=1`; bearer token
+  `PublicRatings:BggApiToken`, none = disabled; 202 and 429 are failures). `ApplyBgg` fills only empty fields; a new name
+  forgets the match, `MatchBgg` fixes it by hand. `GameLibrary` looks up at creation and on a rename (never failing the action),
+  stores BGG's box when there is none, and `POST /api/games/{id}/bgg` (tool `refresh_board_game_bgg`) asks again with an
+  optional BGG page or number; `BggRefresher` (hosted, hourly, 30 games) retries games not checked and refreshes those older
+  than 30 days. Search (`GameLibrary.SearchAsync`) runs in memory: a state tab lists base games and the extensions whose state
+  differs from their base game's. Endpoints `/api/games/*`, tools in `GamesAssistantTools` (no deletion); read contract
+  `Application/Games/Contracts/GamesReadContract` (games at home with players, duration, age and ratings).
 - Budget (ADR 0020): a synthesis module, private to an account like Health (rows carry `HouseholdId`, `OwnerUserId`,
   `MemberProfileId`; every query filters on household and account). It reads domain modules only through their published
   contracts (`HealthReadContract.SupplementsMonthlyCostAsync`); the architecture test allows `Application/<Module>/Contracts`
@@ -171,7 +188,7 @@
 ## Migrations
 - In `src/LifeOS.Infrastructure/Persistence/Migrations`, applied at API startup unless
   `SkipDatabaseMigration=true`. Each module owns a PostgreSQL schema (`households`,
-  `food`, `sports`, `tasks`, `health`, `reading`, `screen`, `budget`, `reminders`; OpenIddict uses `auth`); `public` only holds `__EFMigrationsHistory`.
+  `food`, `sports`, `tasks`, `health`, `reading`, `screen`, `games`, `budget`, `reminders`; OpenIddict uses `auth`); `public` only holds `__EFMigrationsHistory`.
 - `FoodModuleReset` (roadmap step 1, ADR 0010) replaced the whole previous history:
   it drops every table of `public` with its data. Never edit it; add a new migration:
   `dotnet ef migrations add <Name> --project src/LifeOS.Infrastructure --startup-project src/LifeOS.Api --output-dir Persistence/Migrations`

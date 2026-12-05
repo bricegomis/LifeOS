@@ -32,6 +32,11 @@
   state tabs (« Suggérés » with accept and refuse), search, type, cancelled and genre chips, grid or list; one page per title
   `screen/title/:id` with foldable seasons and episodes to tick; posters through `screen/title-poster.component.ts`; rules in
   `screen/screen-rules.ts`; public ratings badges and the « Notes du public » window `screen/ratings-dialog.component.ts`, ADR 0027),
+  `games` (board games, ADR 0029, menu « Loisirs »: library `/games` with state tabs (« Suggérés » with accept and « Pas envie »),
+  search, players, duration, age, category and « Aimé de tous » chips, sort by name, mean, a profile or BGG, grid of boxes or a
+  table comparing the ratings; one page per game `games/game/:id` with ten stars per profile (`shared/ui/rating-stars`), the
+  BoardGameGeek pill and window `games/bgg-dialog.component.ts`, extensions; boxes through `games/game-box.component.ts`; rules
+  in `games/games-rules.ts`),
   `household` (settings: profiles, notifications `reminders-settings.component.ts` with `SwPush`, ADR 0024, rules in
   `reminder-rules.ts`, versions, account), and `today` (the day at a glance, `/today`, the home page, ADR 0021:
   what is left to tick today, then the night and energy; it reads and ticks through the Tasks, Sport and Health endpoints

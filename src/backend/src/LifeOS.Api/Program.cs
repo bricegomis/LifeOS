@@ -14,6 +14,7 @@ using LifeOS.Api.Budget;
 using LifeOS.Api.Reminders;
 using LifeOS.Api.Health;
 using LifeOS.Api.Reading;
+using LifeOS.Api.Games;
 using LifeOS.Api.Screen;
 using LifeOS.Api.Tasks;
 using LifeOS.Infrastructure;
@@ -35,6 +36,7 @@ builder.Services.AddTaskLibraries();
 builder.Services.AddHealthLibraries();
 builder.Services.AddReadingLibraries();
 builder.Services.AddScreenLibraries();
+builder.Services.AddGameLibraries();
 builder.Services.AddBudgetLibraries();
 builder.Services.AddReminders(builder.Configuration);
 
@@ -157,6 +159,7 @@ app.MapReadingEndpoints();
 
 // Films and series module (ADR 0025)
 app.MapScreenEndpoints();
+app.MapGamesEndpoints();
 
 // Budget module (ADR 0020)
 app.MapBudgetEndpoints();

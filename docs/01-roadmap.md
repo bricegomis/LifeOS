@@ -18,7 +18,7 @@ Vision : [00-vision.md](00-vision.md).
 | 7 | Budget | Budget mensuel, alimenté par les relevés et les compléments (livré) |
 | 8 | Lecture | Livres lus, en cours, à lire ou écartés ; temps de lecture plus tard (livré) |
 | 9 | Films et séries | Ce qui est vu, à voir ou écarté, épisode par épisode ; suggestions par l'assistant (livré) |
-| 10 | Jeux de société | La ludothèque du foyer et les envies, notées par chacun ; suggestions par l'assistant |
+| 10 | Jeux de société | La ludothèque du foyer et les envies, notées par chacun ; suggestions par l'assistant (livré) |
 
 ## Règles communes à toutes les étapes
 
@@ -458,11 +458,11 @@ et Léo), choisir un jeu pour la soirée et laisser Claude en proposer.
 
 1. **Cadrage fonctionnel.** Fait.
 2. **Maquette cliquable** : ludothèque, suggérés, fiche jeu (ordinateur et smartphone). Validée le 2026-12-05.
-3. **Volume d'images** `lifeos_game_images` dans `docker-compose.yaml`, redéployé avant le code.
-4. **Jeux, extensions, états et notes du foyer.**
-5. **Note BoardGameGeek et suggestions.**
-6. **Outils de l'assistant** pour tout le module.
-7. **Contrat de lecture** pour le semainier.
+3. **Volume d'images** `lifeos_game_images` dans `docker-compose.yaml`, redéployé avant le code. Fait.
+4. **Jeux, extensions, états et notes du foyer.** Livré le 2026-12-05.
+5. **Note BoardGameGeek et suggestions.** Livré le 2026-12-05.
+6. **Outils de l'assistant** pour tout le module. Livré le 2026-12-05.
+7. **Contrat de lecture** pour le semainier. Livré le 2026-12-05.
 
 **Terminé quand.** La ludothèque est remplie (avec l'aide de Claude), chacun a noté les jeux qu'il connaît, et Claude
 propose des jeux à partir des notes et des jeux écartés.

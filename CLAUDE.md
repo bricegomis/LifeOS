@@ -73,7 +73,7 @@ code, identifiers and code comments are English.
 - Genotype (delivered 2026-11-30): ADR 0026 (health: followed genetic variants with rsID, gene, watched allele, texts and
   linked markers; the API reads their genotype in the account's one raw SelfDecode .txt and interprets nothing; ApoE
   computed from rs429358 and rs7412; Génotype tab in Analyses; the base list is added by the assistant).
-- Step 10 target (accepted 2026-12-05, mockup validated, compose first then code): ADR 0029 (board games: the household's
+- Board games (step 10, delivered 2026-12-05): ADR 0029 (board games: the household's
   game library with states suggested / at home / wanted / no longer at home / not wanted, one current 0-10 rating and
   comment per household profile (the user and each child), extensions tied to their base game, players, duration, age,
   categories, BoardGameGeek rating fetched by the API with `PublicRatings__BggApiToken`, Claude's suggestions; no plays
@@ -189,3 +189,16 @@ code, identifiers and code comments are English.
 - When behaviour changes, update the directly affected docs (ADR status/extension,
   `docs/PROJECT.md`, `docs/02-core-model.md`, the relevant README). Replace stale
   text instead of stacking "superseded" notes; don't keep history in the docs.
+
+## End of a session (user request, 2026-12-05)
+- The user closes a session only when told to. Once everything asked is done — the PR merged with a
+  green CI and, for code, the `main` image build finished (watchtower then deploys), nothing left
+  waiting on you — the last message says so unmistakably:
+  - it starts with the heading `# ✅ SESSION TERMINÉE — tu peux clôturer la session`;
+  - it shows the banner `docs/assets/session-terminee.png` (send it with `SendUserFile`,
+    `display: "render"`, when that tool exists; otherwise link it from the repository);
+  - then, briefly in French: what was delivered (PR links), what was verified and what was not,
+    and anything the user still has to do themselves (Portainer redeploy, a secret, a check on the iPhone).
+- Never show this heading or banner while something is pending (CI running, a PR not merged, a
+  question or a Portainer redeploy awaiting the user): end instead with
+  « ⏳ Pas encore fini : … » naming what is awaited.

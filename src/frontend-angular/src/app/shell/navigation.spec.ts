@@ -41,6 +41,8 @@ describe('navigation', () => {
     assert.equal(pageTitle('/reading/series/2'), 'Séries de livres')
     assert.equal(pageTitle('/screen'), 'Films et séries')
     assert.equal(currentEntry('/screen/title/3')?.block.id, 'leisure')
+    assert.equal(pageTitle('/games'), 'Jeux de société')
+    assert.equal(currentEntry('/games/game/3')?.block.id, 'leisure')
   })
 
   it('names the module homes by their module, not « Aujourd’hui »', () => {
@@ -59,6 +61,7 @@ describe('navigation', () => {
     assert.equal(fallbackBackPath('/tasks/todo/7'), '/tasks')
     assert.equal(fallbackBackPath('/reading/book/3'), '/reading')
     assert.equal(fallbackBackPath('/screen/title/3'), '/screen')
+    assert.equal(fallbackBackPath('/games/game/3'), '/games')
     assert.equal(fallbackBackPath('/elsewhere'), '/today')
   })
 

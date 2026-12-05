@@ -41,6 +41,7 @@ public sealed class LifeOSApiFactory(
                 ["TaskImages:StoragePath"] = Path.Combine(Path.GetTempPath(), $"lifeos-task-images-{Guid.NewGuid():N}"),
                 ["BookImages:StoragePath"] = Path.Combine(Path.GetTempPath(), $"lifeos-book-images-{Guid.NewGuid():N}"),
                 ["ScreenImages:StoragePath"] = Path.Combine(Path.GetTempPath(), $"lifeos-screen-images-{Guid.NewGuid():N}"),
+                ["GameImages:StoragePath"] = Path.Combine(Path.GetTempPath(), $"lifeos-game-images-{Guid.NewGuid():N}"),
                 ["HealthFiles:StoragePath"] = Path.Combine(Path.GetTempPath(), $"lifeos-health-files-{Guid.NewGuid():N}"),
                 ["HealthFiles:EncryptionKey"] = Convert.ToBase64String(new byte[32].Select((_, i) => (byte)(i + 1)).ToArray()),
             });
