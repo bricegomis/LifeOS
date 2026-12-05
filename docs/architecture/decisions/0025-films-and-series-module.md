@@ -162,19 +162,21 @@ profil, l'écran n'affiche que le profil principal et il n'y a pas de « vu avec
 - **Visionnages de films par profil.** Un visionnage de film garde sa date, son issue (vu, abandonné en route avec
   une raison facultative) et la liste des profils qui l'ont vu : un ou plusieurs, pour une séance en famille.
   Chaque profil du visionnage a sa **note** de 0 à 10 et son **avis**, facultatifs (comme les avis de
-  l'Alimentation). « Vu » propose par défaut les profils choisis dans le filtre qui ne l'ont pas encore vu, sinon
+  l'Alimentation). « Vu » propose par défaut les profils du filtre « Pas encore vu par » qui ne l'ont pas vu, sinon
   l'utilisateur seul ; les profils se cochent dans la popup. On retire un profil d'un visionnage ; un visionnage
   sans profil disparaît.
 - **État d'un film pour un profil** : le dernier visionnage où il figure décide (vu, abandonné) ; aucun = pas vu.
 - **Séries pour l'utilisateur seul**, comme aujourd'hui : coches par épisode, notes de saison, visionnage avec une
   note et un avis.
-- **Filtre « Vu par »** en tête de la bibliothèque : des puces de profils (l'utilisateur par défaut), plusieurs à
-  la fois. Les onglets se calculent pour les profils choisis : « Vus » = vu par tous, « À voir » = vu par aucun,
-  « Abandonnés » = abandonné par tous ; un film vu par certains seulement est « Vu en partie » et ne paraît que dans
-  « Tous ». Dès qu'un autre profil que l'utilisateur est choisi, la liste ne montre que les films (avec les
-  suggestions), et le bandeau des séries en cours disparaît.
-- **Coche « Vu »** des films dans la grille et la liste : elle vaut pour les profils choisis. La cocher ajoute un
-  visionnage du jour pour ceux qui ne l'ont pas vu ; la décocher les retire de leur dernier visionnage.
+- **Les onglets et les états de la bibliothèque restent ceux de l'utilisateur** : « Vus » = vu par lui, « À voir »
+  = pas vu par lui, etc. Sous chaque film, une ligne dit qui l'a vu (« Vu par Moi et Léo », « Vu par tous »).
+- **Filtre « Pas encore vu par »** en tête de la bibliothèque : des puces de profils, aucune par défaut, plusieurs
+  à la fois. Il ne garde que les films qu'aucun des profils choisis n'a vus (un film abandonné en route compte comme
+  pas vu), en plus des onglets, du type, du genre et de la recherche. Avec l'utilisateur seul, il garde aussi ses
+  séries pas encore vues ; dès qu'un autre profil est choisi, seulement des films. Exemple : Mia et Léo + genre
+  « Famille » donne les films de famille qu'aucun des deux n'a vus.
+- **Coche « Vu »** des films dans la grille et la liste : elle vaut pour l'utilisateur, comme aujourd'hui (visionnage
+  du jour) ; les autres profils se cochent sur la fiche ou dans la popup « Vu ».
 - **Fiche film** : une section « Qui l'a vu » liste chaque profil (vu le, nombre de fois, dernière note, ou « Pas
   encore vu » avec un bouton « Vu ») ; chaque visionnage montre ses profils avec leur note et leur avis. L'état
   affiché vaut pour le foyer : « Vu par tous », « Vu en partie », « À voir », « Abandonné », « Suggéré », « Pas pour
@@ -191,7 +193,7 @@ profil, l'écran n'affiche que le profil principal et il n'y a pas de « vu avec
 - Migration : le titre perd son profil propriétaire ; une table des profils d'un visionnage de film (profil, note,
   avis) remplace la note et l'avis du visionnage pour les films ; les séries gardent la forme actuelle.
 - Outils de l'assistant : les visionnages de films prennent des profils avec leur note et leur avis ; la recherche
-  renvoie l'état de chaque profil et filtre par « vu par » / « pas vu par » ; une suggestion prend ses profils.
+  renvoie l'état de chaque profil et filtre par « pas encore vu par » ; une suggestion prend ses profils.
 - Contrat de lecture : les films vus le sont par profil, comme les épisodes.
-- Le filtre « pas vu par les enfants » montre aussi les films pour adultes ; le filtre de genre (par exemple
+- Le filtre « Pas encore vu par » les enfants montre aussi les films pour adultes ; le filtre de genre (par exemple
   « Famille ») sert à les écarter, il n'y a pas d'âge conseillé en V1.
