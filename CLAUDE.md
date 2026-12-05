@@ -189,3 +189,16 @@ code, identifiers and code comments are English.
 - When behaviour changes, update the directly affected docs (ADR status/extension,
   `docs/PROJECT.md`, `docs/02-core-model.md`, the relevant README). Replace stale
   text instead of stacking "superseded" notes; don't keep history in the docs.
+
+## End of a session (user request, 2026-12-05)
+- The user closes a session only when told to. Once everything asked is done — the PR merged with a
+  green CI and, for code, the `main` image build finished (watchtower then deploys), nothing left
+  waiting on you — the last message says so unmistakably:
+  - it starts with the heading `# ✅ SESSION TERMINÉE — tu peux clôturer la session`;
+  - it shows the banner `docs/assets/session-terminee.png` (send it with `SendUserFile`,
+    `display: "render"`, when that tool exists; otherwise link it from the repository);
+  - then, briefly in French: what was delivered (PR links), what was verified and what was not,
+    and anything the user still has to do themselves (Portainer redeploy, a secret, a check on the iPhone).
+- Never show this heading or banner while something is pending (CI running, a PR not merged, a
+  question or a Portainer redeploy awaiting the user): end instead with
+  « ⏳ Pas encore fini : … » naming what is awaited.
