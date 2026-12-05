@@ -13,7 +13,6 @@ import { apiErrorMessage } from '@/app/core/api/lifeos-api.service'
 import { openEditor } from '@/app/shared/ui/editor-dialog'
 import { ListPageComponent } from '@/app/shared/ui/list-page.component'
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
-import { CatalogPhotoComponent } from './catalog-photo.component'
 import { ExerciseDialogComponent, type ExerciseDialogResult } from './exercise-dialog.component'
 import { ExerciseImageComponent } from './exercise-image.component'
 import { ExerciseLogDialogComponent } from './exercise-log-dialog.component'
@@ -24,32 +23,30 @@ import {
 } from './exercise-muscles'
 import { MuscleMapComponent } from './muscle-map.component'
 import { SportsApiService } from './sports-api.service'
-import type { CatalogExerciseSummaryDto, ExerciseProposalDto, ExerciseCompletionDto, ExerciseContraction, ExerciseDto, ExerciseKind, ExerciseLevel, ExerciseWeekSetsDto } from './sports.models'
+import type { ExerciseProposalDto, ExerciseCompletionDto, ExerciseContraction, ExerciseDto, ExerciseKind, ExerciseLevel, ExerciseWeekSetsDto } from './sports.models'
 
 const PAGE = 60
 
 /**
- * The household's exercise library by muscle (ADR 0028): front and back silhouettes coloured by this week's sets,
- * a muscle or a whole zone picked to list the exercises where it is primary, then secondary; filters by place, type,
- * contraction, equipment and level. A row opens the exercise's page; « Faire » notes it done alone. The « Catalogue » tab
- * searches the shared catalogue of 876 exercises the same way; a catalogue exercise opens read-only and can be copied.
+ * Exercises by muscle (ADR 0028): one list, the household's own exercises and the 876 shared ones, used as they are by
+ * routines. Front and back silhouettes coloured by this week's sets, a muscle or a whole zone picked to list the exercises
+ * where it is primary, then secondary; filters by place, type, contraction, equipment and level, and « Les miens » (the
+ * household's own and the shared ones it uses). A row opens the exercise's page; « Faire » notes it done alone.
  * « Propositions » lists Claude's proposals, to accept or refuse.
  */
 @Component({
   selector: 'app-exercises-page',
   standalone: true,
   imports: [
-    CatalogPhotoComponent, ExerciseImageComponent, ExerciseProposalsComponent, ListPageComponent, MatButtonModule, MatFormFieldModule, MatIconModule, MatSelectModule, MatSlideToggleModule,
+    ExerciseImageComponent, ExerciseProposalsComponent, ListPageComponent, MatButtonModule, MatFormFieldModule, MatIconModule, MatSelectModule, MatSlideToggleModule,
     MuscleMapComponent, NgTemplateOutlet, RouterLink, SkeletonComponent,
   ],
   template: `
-    <app-list-page heading="Exercices" intro="La bibliothèque du foyer, par muscle." addLabel="Ajouter un exercice"
+    <app-list-page heading="Exercices" intro="Tes exercices et ceux communs à tous, par muscle." addLabel="Créer un exercice"
       archivedLabel="Afficher les archivés" [(query)]="query" [(showArchived)]="showArchived" (add)="open()">
-      <div class="tabs" role="group" aria-label="Source">
-        <button type="button" class="tab" [class.is-on]="tab() === 'library'" [attr.aria-pressed]="tab() === 'library'" (click)="setTab('library')">
-          Bibliothèque <span class="count">{{ exercises().length }}</span></button>
-        <button type="button" class="tab" [class.is-on]="tab() === 'catalog'" [attr.aria-pressed]="tab() === 'catalog'" (click)="setTab('catalog')">
-          Catalogue <span class="count">{{ catalog()?.length ?? 876 }}</span></button>
+      <div class="tabs" role="group" aria-label="Vue">
+        <button type="button" class="tab" [class.is-on]="tab() === 'exercises'" [attr.aria-pressed]="tab() === 'exercises'" (click)="setTab('exercises')">
+          Exercices <span class="count">{{ exercises().length }}</span></button>
         <button type="button" class="tab" [class.is-on]="tab() === 'proposals'" [attr.aria-pressed]="tab() === 'proposals'" (click)="setTab('proposals')">
           Propositions @if (proposals().length) { <span class="badge-count">{{ proposals().length }}</span> }</button>
       </div>
@@ -92,6 +89,9 @@ const PAGE = 60
         <section class="results" aria-label="Exercices">
           <div class="filters">
             <div class="lo-chips" role="group" aria-label="Où">
+              <button type="button" class="lo-filter-chip" [class.is-on]="mineOnly()" [attr.aria-pressed]="mineOnly()" (click)="mineOnly.set(!mineOnly())">
+                <mat-icon [svgIcon]="mineOnly() ? 'check' : 'person'" />Les miens
+              </button>
               @for (place of places; track place.value) {
                 <button type="button" class="lo-filter-chip" [class.is-on]="filters().where === place.value" [attr.aria-pressed]="filters().where === place.value"
                   (click)="setFilter({ where: filters().where === place.value ? '' : place.value })">
@@ -131,85 +131,42 @@ const PAGE = 60
           </div>
 
           @if (error()) { <p class="lo-error" role="alert">{{ error() }}</p> }
-          @if (tab() === 'catalog') {
-            @if (!catalog()) {
-              <app-skeleton [rows]="5" />
-            } @else if (selected().size) {
-              <h2 class="group-title">Travaillent surtout ces muscles · {{ catalogGroups().primary.length }}</h2>
-              <ng-container *ngTemplateOutlet="catalogList; context: { $implicit: catalogGroups().primary }" />
-              @if (catalogGroups().secondary.length) {
-                <h2 class="group-title">Travaillent aussi · {{ catalogGroups().secondary.length }}</h2>
-                <ng-container *ngTemplateOutlet="catalogList; context: { $implicit: catalogGroups().secondary }" />
-              }
-            } @else {
-              <h2 class="group-title">Catalogue · {{ catalogShown().length }}</h2>
-              <ng-container *ngTemplateOutlet="catalogList; context: { $implicit: catalogShown() }" />
-            }
-            <p class="lo-help">Catalogue libre (free-exercise-db) traduit en français. Pour l’isométrie et la rééducation, demande à Claude : il crée l’exercice dans ta bibliothèque.</p>
-          } @else if (!loaded()) {
+          @if (!loaded()) {
             <app-skeleton [rows]="5" />
           } @else if (selected().size) {
             <h2 class="group-title">Travaillent surtout ces muscles · {{ groups().primary.length }}</h2>
             @if (groups().primary.length) {
               <ng-container *ngTemplateOutlet="list; context: { $implicit: groups().primary }" />
             } @else {
-              <p class="lo-empty">Aucun exercice de la bibliothèque ne travaille surtout ces muscles. Regarde le catalogue, ou demande à Claude d’en proposer.</p>
+              <p class="lo-empty">Aucun exercice ne travaille surtout ces muscles avec ces filtres. Demande à Claude d’en proposer.</p>
             }
             @if (groups().secondary.length) {
               <h2 class="group-title">Travaillent aussi · {{ groups().secondary.length }}</h2>
               <ng-container *ngTemplateOutlet="list; context: { $implicit: groups().secondary }" />
             }
           } @else {
-            <h2 class="group-title">Tous les exercices · {{ shown().length }}</h2>
+            <h2 class="group-title">{{ mineOnly() ? 'Les miens' : 'Tous les exercices' }} · {{ shown().length }}</h2>
             @if (shown().length) {
               <ng-container *ngTemplateOutlet="list; context: { $implicit: shown() }" />
             } @else {
-              <p class="lo-empty">{{ exercises().length ? 'Aucun résultat.' : 'Aucun exercice. Ajoute par exemple « Chaise contre le mur », ou pioche dans le catalogue.' }}</p>
+              <p class="lo-empty">{{ mineOnly() ? 'Aucun exercice à toi pour l’instant : choisis-en un parmi tous, ou crée le tien.' : 'Aucun résultat.' }}</p>
             }
           }
+          <p class="lo-help">Les exercices communs viennent d’un catalogue libre (free-exercise-db) traduit en français ; ils sont les mêmes pour tous et ne se modifient pas. Pour l’isométrie et la rééducation, demande à Claude : il crée l’exercice pour toi.</p>
         </section>
       </div>
       }
 
-      <ng-template #catalogList let-items>
-        @if (items.length) {
-          <div class="lo-list">
-            @for (item of items.slice(0, limit()); track item.id) {
-              <div class="lo-row">
-                <a class="lo-row-main" [routerLink]="['/sports/catalog', item.id]">
-                  <app-catalog-photo [catalogId]="item.id" [count]="item.photos" [alt]="'Photo : ' + item.name" />
-                  <span class="lo-row-text">
-                    <span class="lo-row-title">{{ item.name }}
-                      @if (item.atGym && !item.atHome) { <span class="lo-tag">Salle</span> }
-                      @if (item.libraryExerciseId) { <span class="lo-tag is-ok">Dans ta bibliothèque</span> }
-                    </span>
-                    <span class="lo-row-sub">{{ summary(item) }}</span>
-                    <span class="muscles">
-                      @for (m of item.primaryMuscles; track m) { <strong [class.hit]="selected().has(m)">{{ muscleName(m) }}</strong> }
-                      @for (m of item.secondaryMuscles; track m) { <span [class.hit]="selected().has(m)">{{ muscleName(m) }}</span> }
-                    </span>
-                  </span>
-                </a>
-              </div>
-            }
-          </div>
-          @if (items.length > limit()) {
-            <button mat-stroked-button type="button" class="more" (click)="limit.set(limit() + page)">Afficher plus ({{ items.length - limit() }} restants)</button>
-          }
-        } @else {
-          <p class="lo-empty">Aucun exercice du catalogue pour ces filtres.</p>
-        }
-      </ng-template>
-
       <ng-template #list let-items>
         <div class="lo-list">
-          @for (exercise of items; track exercise.id) {
+          @for (exercise of items.slice(0, limit()); track exercise.id) {
             <div class="lo-row">
               <a class="lo-row-main" [routerLink]="['/sports/exercise', exercise.id]">
                 <app-exercise-image [exerciseId]="exercise.id" [hasImage]="exercise.hasImage" [version]="exercise.photos[0]?.id ?? ''" [alt]="'Photo : ' + exercise.name" />
                 <span class="lo-row-text">
                   <span class="lo-row-title">{{ exercise.name }}
                     @if (exercise.atGym && !exercise.atHome) { <span class="lo-tag">Salle</span> }
+                    @if (!exercise.shared) { <span class="lo-tag is-ok">Du foyer</span> }
                     @if (exercise.isArchived) { <span class="lo-tag is-off">Archivé</span> }
                   </span>
                   <span class="lo-row-sub">{{ summary(exercise) }}</span>
@@ -230,6 +187,9 @@ const PAGE = 60
             </div>
           }
         </div>
+        @if (items.length > limit()) {
+          <button mat-stroked-button type="button" class="more" (click)="limit.set(limit() + page)">Afficher plus ({{ items.length - limit() }} restants)</button>
+        }
       </ng-template>
     </app-list-page>
   `,
@@ -287,8 +247,10 @@ export class ExercisesPageComponent implements OnInit {
   readonly equipment = labels(EQUIPMENT)
   readonly legend = [{ value: 0, label: '0' }, { value: 1, label: '1-2' }, { value: 2, label: '3-5' }, { value: 3, label: '6-9' }, { value: 4, label: '10+' }]
   readonly page = PAGE
-  readonly tab = signal<'library' | 'catalog' | 'proposals'>('library')
-  readonly catalog = signal<CatalogExerciseSummaryDto[] | null>(null)
+  readonly tab = signal<'exercises' | 'proposals'>('exercises')
+  readonly mineOnly = signal(false)
+  /** The household's own exercises and the shared ones it uses. */
+  readonly mine = signal<ReadonlySet<string>>(new Set())
   readonly limit = signal(PAGE)
   readonly proposals = signal<ExerciseProposalDto[]>([])
   readonly query = signal('')
@@ -306,32 +268,26 @@ export class ExercisesPageComponent implements OnInit {
   readonly idle = computed(() => idleZones(this.heat()))
   readonly shown = computed(() => {
     const filters = { ...this.filters(), query: this.query() }
-    return this.exercises().filter(e => (this.showArchived() || !e.isArchived) && matchesFilters(e, filters))
-      .sort((a, b) => a.name.localeCompare(b.name, 'fr'))
+    const mine = this.mine()
+    return this.exercises()
+      .filter(e => (this.showArchived() || !e.isArchived) && (!this.mineOnly() || mine.has(e.id)) && matchesFilters(e, filters))
+      .sort((a, b) => Number(mine.has(b.id)) - Number(mine.has(a.id)) || a.name.localeCompare(b.name, 'fr'))
   })
   readonly groups = computed(() => byMuscles(this.shown(), this.selected()))
-  readonly catalogShown = computed(() => {
-    const filters = { ...this.filters(), query: this.query() }
-    return (this.catalog() ?? []).filter(e => matchesFilters(e, filters))
-  })
-  readonly catalogGroups = computed(() => byMuscles(this.catalogShown(), this.selected()))
 
   async ngOnInit(): Promise<void> {
     const muscles = (this.route.snapshot.queryParamMap.get('muscles') ?? '').split(',').filter(m => m in MUSCLES)
     if (muscles.length) this.selected.set(new Set(muscles))
-    const tab = this.route.snapshot.queryParamMap.get('tab')
-    if (tab === 'catalog' || tab === 'proposals') void this.setTab(tab)
+    if (this.route.snapshot.queryParamMap.get('tab') === 'proposals') this.setTab('proposals')
+    if (this.route.snapshot.queryParamMap.get('mine') === '1') this.mineOnly.set(true)
     await this.load()
   }
 
   dropProposal(id: string): void { this.proposals.set(this.proposals().filter(p => p.id !== id)) }
 
-  async setTab(tab: 'library' | 'catalog' | 'proposals'): Promise<void> {
+  setTab(tab: 'exercises' | 'proposals'): void {
     this.tab.set(tab)
     this.limit.set(PAGE)
-    if (tab !== 'catalog' || this.catalog()) return
-    try { this.catalog.set(await firstValueFrom(this.api.exerciseCatalog())) }
-    catch (error) { this.error.set(apiErrorMessage(error)); this.catalog.set([]) }
   }
 
   zoneOn(zone: Zone): boolean { return isZoneSelected(this.selected(), zone) }
@@ -363,14 +319,16 @@ export class ExercisesPageComponent implements OnInit {
       this.dialog, ExerciseLogDialogComponent, exercise).afterClosed())
     if (!done) return
     this.snack.open(`« ${exercise.name} » noté`, undefined, { duration: 4000 })
+    this.mine.set(new Set([...this.mine(), exercise.id]))
     this.week.set(await firstValueFrom(this.api.exerciseWeek()))
   }
 
   private async load(): Promise<void> {
     try {
-      const [exercises, week, proposals] = await Promise.all([firstValueFrom(this.api.exercises(true)), firstValueFrom(this.api.exerciseWeek()),
-        firstValueFrom(this.api.exerciseProposals())])
+      const [exercises, mine, week, proposals] = await Promise.all([firstValueFrom(this.api.exercises(true, true)),
+        firstValueFrom(this.api.exercises(true)), firstValueFrom(this.api.exerciseWeek()), firstValueFrom(this.api.exerciseProposals())])
       this.exercises.set(exercises)
+      this.mine.set(new Set(mine.map(e => e.id)))
       this.proposals.set(proposals)
       this.week.set(week)
       this.error.set('')

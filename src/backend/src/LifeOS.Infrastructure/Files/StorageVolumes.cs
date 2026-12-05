@@ -23,6 +23,7 @@ public static class StorageVolumes
         new("TaskImages", "/data/tasks", "lifeos_task_images"),
         new("BookImages", "/data/books", "lifeos_book_images"),
         new("ScreenImages", "/data/screen", "lifeos_screen_images"),
+        new("GameImages", "/data/games", "lifeos_game_images"),
         new("HealthFiles", "/data/health", "lifeos_health_files"),
         new("DataProtection", "/data/dataprotection", "lifeos_dataprotection_keys"),
     ];

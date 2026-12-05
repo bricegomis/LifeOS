@@ -14,8 +14,8 @@
   reload through `shared/ui/panel-events.ts`); Ctrl K palette `command-palette.component.ts` with rules in `palette.ts`), `login`, and one folder per module: `food` (recipes, foods, products and prices,
   stores, tickets), `sports` (today, history, progress, one page per element —
   routines, exercises, challenges, goals, templates — with their windows, and the
-  routine page `sports/routine/:id` with its passes and its guided run `sports/routine/:id/run`, the chrono of an exercise done alone `sports/exercise/:id/run`; the exercises page by muscle (tabs Bibliothèque, Catalogue and Propositions, `sports/exercise-proposals.component.ts`) and one page per exercise `sports/exercise/:id` or catalogue exercise `sports/catalog/:id`
-  (ADR 0028), the silhouette `sports/muscle-map.component.ts` (paths of body-muscles, Apache 2.0, in `sports/exercise-muscle-paths.ts`);
+  routine page `sports/routine/:id` with its passes and its guided run `sports/routine/:id/run`, the chrono of an exercise done alone `sports/exercise/:id/run`; the exercises page by muscle (tabs Exercices, one list of the household's own and the shared exercises with « Les miens », and Propositions, `sports/exercise-proposals.component.ts`) and one page per exercise `sports/exercise/:id`, read-only for a shared one
+  (ADR 0028; the routine page links each exercise to it, the routine window searches every exercise), the silhouette `sports/muscle-map.component.ts` (paths of body-muscles, Apache 2.0, in `sports/exercise-muscle-paths.ts`);
   rules in `sports/routine-format.ts`, `sports/routine-run.ts` and `sports/exercise-muscles.ts`),
   `tasks` (today, all tasks with search, routines, projects, one page per todo `tasks/todo/:id`, routine
   `tasks/routine/:id` and project `tasks/project/:id`, their windows; rules in `tasks/task-format.ts` and `tasks/routine-rules.ts`),
@@ -32,6 +32,11 @@
   state tabs (« Suggérés » with accept and refuse), search, type, cancelled and genre chips, grid or list; one page per title
   `screen/title/:id` with foldable seasons and episodes to tick; posters through `screen/title-poster.component.ts`; rules in
   `screen/screen-rules.ts`; public ratings badges and the « Notes du public » window `screen/ratings-dialog.component.ts`, ADR 0027),
+  `games` (board games, ADR 0029, menu « Loisirs »: library `/games` with state tabs (« Suggérés » with accept and « Pas envie »),
+  search, players, duration, age, category and « Aimé de tous » chips, sort by name, mean, a profile or BGG, grid of boxes or a
+  table comparing the ratings; one page per game `games/game/:id` with ten stars per profile (`shared/ui/rating-stars`), the
+  BoardGameGeek pill and window `games/bgg-dialog.component.ts`, extensions; boxes through `games/game-box.component.ts`; rules
+  in `games/games-rules.ts`),
   `household` (settings: profiles, notifications `reminders-settings.component.ts` with `SwPush`, ADR 0024, rules in
   `reminder-rules.ts`, versions, account), and `today` (the day at a glance, `/today`, the home page, ADR 0021:
   what is left to tick today, then the night and energy; it reads and ticks through the Tasks, Sport and Health endpoints

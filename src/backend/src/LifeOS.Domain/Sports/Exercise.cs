@@ -10,6 +10,9 @@ namespace LifeOS.Domain.Sports;
 /// ADR 0028 adds what a physiotherapist would note: the muscles worked (primary and secondary, from a fixed list
 /// grouped in zones), type, contraction, level, where it is done, equipment, indications, precautions, an easier and
 /// a harder variant, a home alternative for a gym exercise, a video link and up to six ordered photos.
+/// An exercise is either the household's own, or one of the shared exercises (no household, ADR 0028): the catalogue
+/// shipped with the API, synchronised at startup (<see cref="Shared"/>, <see cref="SyncFrom"/>), the same rows for every
+/// household and read-only for them. Routines and logs point to either kind, so an exercise is described once.
 /// Routines pick exercises; exercises are archived, not deleted.
 /// </summary>
 public sealed class Exercise : Entity
@@ -23,8 +26,10 @@ public sealed class Exercise : Entity
     public const int MaxInstructionsLength = 2000;
     public const int MaxNotesLength = 2000;
     public const int MaxPhotos = 6;
+    private static readonly string[] Captions = ["Départ", "Arrivée"];
 
-    public Guid HouseholdId { get; private set; }
+    /// <summary>Null for a shared exercise of the catalogue.</summary>
+    public Guid? HouseholdId { get; private set; }
     public string Name { get; private set; } = "";
     public string? Instructions { get; private set; }
     public string Measure { get; private set; } = "";
@@ -56,8 +61,13 @@ public sealed class Exercise : Entity
     public string? VideoUrl { get; private set; }
     public Guid? EasierExerciseId { get; private set; }
     public Guid? HarderExerciseId { get; private set; }
-    /// <summary>The shared catalogue exercise this one was copied from (<see cref="CatalogExercise.Id"/>); null when created by hand.</summary>
+    /// <summary>The catalogue entry of a shared exercise (<see cref="CatalogExercise.Id"/>); null for a household's own exercise.</summary>
     public string? CatalogId { get; private set; }
+
+    public bool IsShared => HouseholdId is null;
+
+    /// <summary>A household sees its own exercises and the shared ones.</summary>
+    public bool IsVisibleTo(Guid householdId) => HouseholdId is null || HouseholdId == householdId;
 
     private readonly List<ExercisePhoto> _photos = [];
     public IReadOnlyList<ExercisePhoto> Photos => _photos;
@@ -119,14 +129,42 @@ public sealed class Exercise : Entity
         HarderExerciseId = d.HarderExerciseId;
     }
 
-    /// <summary>A copy of a shared catalogue exercise (ADR 0028): its card, its measure, and where it comes from.</summary>
-    public static Exercise CopyOf(Guid householdId, CatalogExercise source)
+    /// <summary>A shared exercise (ADR 0028) built from its catalogue entry, with a stable id and its bundled photos.</summary>
+    public static Exercise Shared(CatalogExercise source)
     {
-        var exercise = Create(householdId, source.Name, source.Instructions, source.Measure, null);
-        exercise.Describe(new ExerciseDescription(source.Kind, source.Contraction, source.Level, source.AtHome, source.AtGym, source.Equipment,
-            source.PrimaryMuscles, source.SecondaryMuscles));
-        exercise.CatalogId = source.Id;
+        var exercise = new Exercise { Id = CatalogExercise.ExerciseIdOf(source.Id), CatalogId = source.Id, Measure = source.Measure };
+        exercise.SyncFrom(source);
         return exercise;
+    }
+
+    /// <summary>
+    /// Applies a new version of the catalogue to a shared exercise: name, instructions, card and photos. The measure stays
+    /// as created, so its history stays comparable.
+    /// </summary>
+    public void SyncFrom(CatalogExercise source)
+    {
+        if (!IsShared || CatalogId != source.Id) throw new InvalidOperationException("Seul un exercice commun suit le catalogue.");
+        Update(source.Name, source.Instructions, Measure, null, alreadyDone: true);
+        Describe(new ExerciseDescription(source.Kind, source.Contraction, source.Level, source.AtHome, source.AtGym, source.Equipment,
+            source.PrimaryMuscles, source.SecondaryMuscles, Indications, Precautions, HomeAlternative, VideoUrl));
+        var photos = Enumerable.Range(0, Math.Min(source.Photos, MaxPhotos)).Select(i => CatalogExercise.PhotoPath(source.Id, i)).ToList();
+        if (_photos.Select(p => p.ImagePath).Order().SequenceEqual(photos.Order())) return;
+        _photos.Clear();
+        for (var i = 0; i < photos.Count; i++)
+            _photos.Add(ExercisePhoto.Create(CatalogExercise.PhotoIdOf(source.Id, i), photos[i], "image/jpeg", i < Captions.Length ? Captions[i] : null, i));
+    }
+
+    /// <summary>An entry removed from the catalogue: no longer offered, its history stays.</summary>
+    public void ArchiveShared()
+    {
+        if (!IsShared) throw new InvalidOperationException("Seul un exercice commun suit le catalogue.");
+        IsArchived = true;
+    }
+
+    /// <summary>A shared exercise is changed only by the catalogue.</summary>
+    public void CheckEditable()
+    {
+        if (IsShared) throw new ArgumentException("Exercice commun à tous les foyers : il ne se modifie pas. Créez votre propre exercice pour l'adapter.");
     }
 
     public ExercisePhoto AddPhoto(string imagePath, string imageContentType, string? caption)
@@ -162,7 +200,11 @@ public sealed class Exercise : Entity
         Renumber(photoIds.Select(id => _photos.Single(p => p.Id == id)).ToList());
     }
 
-    public void Archive() => IsArchived = true;
+    public void Archive()
+    {
+        CheckEditable();
+        IsArchived = true;
+    }
 
     private static void Renumber(List<ExercisePhoto> ordered)
     {
@@ -229,11 +271,14 @@ public sealed class ExercisePhoto
 
     private ExercisePhoto() { }
 
-    internal static ExercisePhoto Create(string imagePath, string imageContentType, string? caption, int position)
+    internal static ExercisePhoto Create(string imagePath, string imageContentType, string? caption, int position) =>
+        Create(Guid.NewGuid(), imagePath, imageContentType, caption, position);
+
+    internal static ExercisePhoto Create(Guid id, string imagePath, string imageContentType, string? caption, int position)
     {
         if (string.IsNullOrWhiteSpace(imagePath) || imagePath.Length > 500) throw new ArgumentException("Référence d'image invalide.");
         if (imageContentType is not ("image/jpeg" or "image/png" or "image/webp")) throw new ArgumentException("Format d'image invalide.");
-        var photo = new ExercisePhoto { Id = Guid.NewGuid(), ImagePath = imagePath, ImageContentType = imageContentType, Position = position };
+        var photo = new ExercisePhoto { Id = id, ImagePath = imagePath, ImageContentType = imageContentType, Position = position };
         photo.SetCaption(caption);
         return photo;
     }

@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using LifeOS.Api.Sports;
 using LifeOS.Application.Sports.Contracts;
+using LifeOS.Domain.Sports;
 
 namespace LifeOS.Api.IntegrationTests;
 
@@ -15,45 +16,76 @@ public sealed class ExerciseCatalogFileTests
         Assert.Equal(876, data.All.Count);
         Assert.Empty(data.All.SelectMany(e => e.Problems()));
         Assert.Equal(data.All.Count, data.All.Select(e => e.Name).Distinct().Count());
-        Assert.All(data.All, e => Assert.All(Enumerable.Range(0, e.Photos), i => Assert.NotNull(data.PhotoPath(e.Id, i))));
-        Assert.Null(data.PhotoPath("External_Rotation_with_Band", 2));
-        Assert.Null(data.PhotoPath("../exercises.json", 0));
+        Assert.All(data.All, e => Assert.All(Enumerable.Range(0, e.Photos), i => Assert.NotNull(data.PhotoFile(CatalogExercise.PhotoPath(e.Id, i)))));
+        Assert.Null(data.PhotoFile(CatalogExercise.PhotoPath("External_Rotation_with_Band", 2)));
+        Assert.Null(data.PhotoFile("catalog/../exercises.json"));
+        Assert.Null(data.PhotoFile("External_Rotation_with_Band_0.jpg"));
     }
 }
 
-/// <summary>ADR 0028: a household reads the catalogue and copies an exercise, with its photos, into its own library.</summary>
+/// <summary>
+/// ADR 0028: the catalogue's exercises are shared rows, the same for every household, read-only, used directly by
+/// routines and logs; a household lists its own exercises and the shared ones it uses.
+/// </summary>
 [Collection(PostgresCollection.Name)]
 public sealed class ExerciseCatalogTests(PostgresContainerFixture postgres)
 {
+    private static readonly Guid Band = CatalogExercise.ExerciseIdOf("External_Rotation_with_Band");
+
     [Fact]
-    public async Task A_catalogue_exercise_is_copied_once_with_its_photos_and_only_for_its_household()
+    public async Task A_shared_exercise_is_seen_by_every_household_used_directly_and_never_changed()
     {
         await using var factory = new LifeOSApiFactory(postgres.ConnectionString);
         using var client = factory.CreateClient().AsUser(Guid.NewGuid());
         using var other = factory.CreateClient().AsUser(Guid.NewGuid());
 
-        var list = (await client.GetFromJsonAsync<List<CatalogExerciseSummaryDto>>("/api/sport/exercise-catalog"))!;
-        Assert.Equal(876, list.Count);
-        var band = (await client.GetFromJsonAsync<CatalogExerciseDto>("/api/sport/exercise-catalog/External_Rotation_with_Band"))!;
+        var all = (await client.GetFromJsonAsync<List<ExerciseDto>>("/api/sport/exercises?all=true"))!;
+        Assert.Equal(876, all.Count(e => e.Shared));
+        Assert.Empty((await client.GetFromJsonAsync<List<ExerciseDto>>("/api/sport/exercises"))!);
+        var band = (await client.GetFromJsonAsync<ExerciseDto>($"/api/sport/exercises/{Band}"))!;
+        Assert.Equal(("External_Rotation_with_Band", true, true), (band.CatalogId, band.Shared, band.MeasureLocked));
         Assert.Contains("deltoid-rear", band.PrimaryMuscles);
-        Assert.Null(band.LibraryExerciseId);
-        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/sport/exercise-catalog/External_Rotation_with_Band/photos/1")).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/api/sport/exercise-catalog/External_Rotation_with_Band/photos/2")).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/api/sport/exercise-catalog/Nope")).StatusCode);
+        Assert.Equal(["Départ", "Arrivée"], band.Photos.Select(p => p.Caption));
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync($"/api/sport/exercises/{Band}/image")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await other.GetAsync($"/api/sport/exercises/{Band}/photos/{band.Photos[1].Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/api/sport/exercise-catalog")).StatusCode);
 
-        var copied = await client.PostAsync("/api/sport/exercise-catalog/External_Rotation_with_Band/copy", null);
-        Assert.True(copied.IsSuccessStatusCode, await copied.Content.ReadAsStringAsync());
-        var exercise = (await copied.Content.ReadFromJsonAsync<ExerciseDto>())!;
-        Assert.Equal(("External_Rotation_with_Band", band.Name, 2), (exercise.CatalogId, exercise.Name, exercise.Photos.Count));
-        Assert.Equal(["Départ", "Arrivée"], exercise.Photos.Select(p => p.Caption));
-        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync($"/api/sport/exercises/{exercise.Id}/image")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync($"/api/sport/exercises/{Band}",
+            new ExerciseRequest("Renommé", null, band.Measure))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.DeleteAsync($"/api/sport/exercises/{Band}")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.DeleteAsync($"/api/sport/exercises/{Band}/photos/{band.Photos[0].Id}")).StatusCode);
 
-        var again = (await (await client.PostAsync("/api/sport/exercise-catalog/External_Rotation_with_Band/copy", null)).Content.ReadFromJsonAsync<ExerciseDto>())!;
-        Assert.Equal(exercise.Id, again.Id);
-        Assert.Single((await client.GetFromJsonAsync<List<ExerciseDto>>("/api/sport/exercises"))!);
-        Assert.Equal(exercise.Id, (await client.GetFromJsonAsync<CatalogExerciseDto>("/api/sport/exercise-catalog/External_Rotation_with_Band"))!.LibraryExerciseId);
+        var routine = await client.PostAsJsonAsync("/api/sport/routines",
+            new RoutineRequest(null, "Épaules", [1, 2, 3, 4, 5, 6, 7], 1, [new RoutineLineRequest(Band, 3, 15, null)]));
+        Assert.True(routine.IsSuccessStatusCode, await routine.Content.ReadAsStringAsync());
+        var report = (await routine.Content.ReadFromJsonAsync<RoutineReportDto>())!;
+        Assert.Equal(band.Name, report.Routine.Lines.Single().ExerciseName);
+        var log = await client.PostAsJsonAsync($"/api/sport/exercises/{Band}/logs", new ExerciseLogRequest(2, 12));
+        Assert.True(log.IsSuccessStatusCode, await log.Content.ReadAsStringAsync());
 
-        Assert.Null((await other.GetFromJsonAsync<CatalogExerciseDto>("/api/sport/exercise-catalog/External_Rotation_with_Band"))!.LibraryExerciseId);
+        Assert.Equal([Band], (await client.GetFromJsonAsync<List<ExerciseDto>>("/api/sport/exercises"))!.Select(e => e.Id));
         Assert.Empty((await other.GetFromJsonAsync<List<ExerciseDto>>("/api/sport/exercises"))!);
+        Assert.Empty((await other.GetFromJsonAsync<List<ExerciseWeekSetsDto>>("/api/sport/exercises/week"))!);
+        Assert.Equal(band.Name, (await other.GetFromJsonAsync<ExerciseDto>($"/api/sport/exercises/{Band}"))!.Name);
+    }
+
+    [Fact]
+    public async Task An_own_exercise_stays_in_its_household_and_may_name_a_shared_one_as_variant()
+    {
+        await using var factory = new LifeOSApiFactory(postgres.ConnectionString);
+        using var client = factory.CreateClient().AsUser(Guid.NewGuid());
+        using var other = factory.CreateClient().AsUser(Guid.NewGuid());
+        var created = await client.PostAsJsonAsync("/api/sport/exercises",
+            new ExerciseRequest("Rotation externe isométrique", null, "hold", HarderExerciseId: Band, PrimaryMuscles: ["deltoid-rear"]));
+        Assert.True(created.IsSuccessStatusCode, await created.Content.ReadAsStringAsync());
+        var own = (await created.Content.ReadFromJsonAsync<ExerciseDto>())!;
+        Assert.Equal((false, Band), (own.Shared, own.HarderExerciseId));
+
+        Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync($"/api/sport/exercises/{own.Id}")).StatusCode);
+        Assert.DoesNotContain((await other.GetFromJsonAsync<List<ExerciseDto>>("/api/sport/exercises?all=true"))!, e => e.Id == own.Id);
+        Assert.Equal(HttpStatusCode.BadRequest, (await other.PostAsJsonAsync("/api/sport/routines",
+            new RoutineRequest(null, "x", [1], 0, [new RoutineLineRequest(own.Id, 1, 10, null)]))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await other.PostAsJsonAsync("/api/sport/exercises",
+            new ExerciseRequest("Copie", null, "hold", EasierExerciseId: own.Id))).StatusCode);
     }
 }

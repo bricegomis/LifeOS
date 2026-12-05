@@ -182,7 +182,7 @@ export class SportExerciseRunPageComponent implements OnInit, OnDestroy {
   async ngOnInit(): Promise<void> {
     const id = this.route.snapshot.paramMap.get('id'), query = this.route.snapshot.queryParamMap
     try {
-      const exercise = (await firstValueFrom(this.api.exercises())).find(item => item.id === id) ?? null
+      const exercise = id ? await firstValueFrom(this.api.exercise(id)) : null
       this.exercise.set(exercise)
       this.sets = query.get('sets') ?? 1
       this.seconds = query.get('value')

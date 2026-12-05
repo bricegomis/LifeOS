@@ -42,8 +42,8 @@ public sealed class SportReadContractTests
             Task.FromResult<IReadOnlyList<ChallengeEntry>>(Entries.Where(e => challengeIds.Contains(e.ChallengeId) && e.Date == day).ToList());
         public Task<IReadOnlyList<Routine>> RoutinesAsync(Guid householdId, Guid profileId, CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<Routine>>(Routines.Where(r => r.MemberProfileId == profileId).ToList());
-        public Task<IReadOnlyDictionary<Guid, Exercise>> ExercisesAsync(Guid householdId, CancellationToken ct) =>
-            Task.FromResult<IReadOnlyDictionary<Guid, Exercise>>(Exercises.ToDictionary(e => e.Id));
+        public Task<IReadOnlyDictionary<Guid, Exercise>> ExercisesAsync(Guid householdId, IReadOnlyCollection<Guid> ids, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyDictionary<Guid, Exercise>>(Exercises.Where(e => ids.Contains(e.Id)).ToDictionary(e => e.Id));
         public Task<IReadOnlyList<ExerciseCompletion>> CompletionsAsync(Guid householdId, IReadOnlyCollection<Guid> routineIds, CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<ExerciseCompletion>>(Completions.Where(c => c.RoutineId is { } routineId && routineIds.Contains(routineId)).ToList());
         public Task<IReadOnlyList<RoutineSession>> RoutineSessionsAsync(Guid householdId, IReadOnlyCollection<Guid> routineIds, CancellationToken ct) =>

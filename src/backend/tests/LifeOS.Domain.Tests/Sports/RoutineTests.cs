@@ -214,14 +214,15 @@ public sealed class RoutineTests
     [Fact]
     public void An_exercise_done_alone_has_no_routine_nor_pass_and_takes_the_usual_load()
     {
-        var alone = ExerciseCompletion.CreateAlone(WallSit, Profile, Monday, 2, 40, null, Monday, Now);
+        var alone = ExerciseCompletion.CreateAlone(Household, WallSit, Profile, Monday, 2, 40, null, Monday, Now);
         Assert.False(alone.InRoutine);
         Assert.Equal((Profile, 2, 40, (decimal?)10), (alone.MemberProfileId, alone.SetsDone, alone.Value, alone.LoadKg));
-        Assert.Null(ExerciseCompletion.CreateAlone(WallSit, Profile, Monday, 1, 40, 0, Monday, Now).LoadKg);
-        Assert.Throws<ArgumentException>(() => ExerciseCompletion.CreateAlone(WallSit, Profile, Monday.AddDays(1), 1, 40, null, Monday, Now));
-        Assert.Throws<ArgumentException>(() => ExerciseCompletion.CreateAlone(WallSit, Profile, Monday, 21, 40, null, Monday, Now));
-        Assert.Throws<ArgumentException>(() => ExerciseCompletion.CreateAlone(WallSit, Profile, Monday, 1, 0, null, Monday, Now));
-        Assert.Throws<ArgumentException>(() => ExerciseCompletion.CreateAlone(WallSit, Guid.Empty, Monday, 1, 40, null, Monday, Now));
+        Assert.Null(ExerciseCompletion.CreateAlone(Household, WallSit, Profile, Monday, 1, 40, 0, Monday, Now).LoadKg);
+        Assert.Throws<ArgumentException>(() => ExerciseCompletion.CreateAlone(Household, WallSit, Profile, Monday.AddDays(1), 1, 40, null, Monday, Now));
+        Assert.Throws<ArgumentException>(() => ExerciseCompletion.CreateAlone(Household, WallSit, Profile, Monday, 21, 40, null, Monday, Now));
+        Assert.Throws<ArgumentException>(() => ExerciseCompletion.CreateAlone(Household, WallSit, Profile, Monday, 1, 0, null, Monday, Now));
+        Assert.Throws<ArgumentException>(() => ExerciseCompletion.CreateAlone(Household, WallSit, Guid.Empty, Monday, 1, 40, null, Monday, Now));
+        Assert.Throws<ArgumentException>(() => ExerciseCompletion.CreateAlone(Guid.NewGuid(), WallSit, Profile, Monday, 1, 40, null, Monday, Now));
 
         var routine = Tendons(Monday);
         var tick = ExerciseCompletion.Create(routine, RoutineSession.Start(routine, Monday, Now, Monday, false), WallSit.Id, 1, null, null, Now, false);

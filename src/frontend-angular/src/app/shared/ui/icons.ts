@@ -151,6 +151,12 @@ import StarIcon from '@material-symbols/svg-400/rounded/star.svg'
 import StarFillIcon from '@material-symbols/svg-400/rounded/star-fill.svg'
 import PlayCircleIcon from '@material-symbols/svg-400/rounded/play_circle.svg'
 import KeyboardArrowUpIcon from '@material-symbols/svg-400/rounded/keyboard_arrow_up.svg'
+import CasinoIcon from '@material-symbols/svg-400/rounded/casino.svg'
+import GroupsIcon from '@material-symbols/svg-400/rounded/groups.svg'
+import ExtensionIcon from '@material-symbols/svg-400/rounded/extension.svg'
+import ChildCareIcon from '@material-symbols/svg-400/rounded/child_care.svg'
+import TableRowsIcon from '@material-symbols/svg-400/rounded/table_rows.svg'
+import SortIcon from '@material-symbols/svg-400/rounded/sort.svg'
 
 /**
  * Material Symbols used by the app (ADR 0016), bundled as SVG so only these icons ship and nothing is
@@ -307,6 +313,12 @@ export const ICONS: Record<string, string> = {
   star_fill: StarFillIcon,
   play_circle: PlayCircleIcon,
   keyboard_arrow_up: KeyboardArrowUpIcon,
+  casino: CasinoIcon,
+  groups: GroupsIcon,
+  extension: ExtensionIcon,
+  child_care: ChildCareIcon,
+  table_rows: TableRowsIcon,
+  sort: SortIcon,
 }
 
 export function provideLifeosIcons() {

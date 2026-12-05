@@ -57,4 +57,35 @@ public sealed class ExerciseCardTests
         for (var i = plank.Photos.Count; i < Exercise.MaxPhotos; i++) plank.AddPhoto($"{i}.jpg", "image/jpeg", null);
         Assert.Throws<ArgumentException>(() => plank.AddPhoto("x.jpg", "image/jpeg", null));
     }
+
+    [Fact]
+    public void A_shared_exercise_follows_the_catalogue_keeps_its_measure_and_is_read_only()
+    {
+        var source = new CatalogExercise("Plank", "Planche", "Sur les avant-bras.", "core", "isometric", "beginner", true, false,
+            ["bodyweight"], ["abs-upper"], ["obliques"], 2);
+        var shared = Exercise.Shared(source);
+        Assert.Equal((CatalogExercise.ExerciseIdOf("Plank"), (Guid?)null, true, "hold"), (shared.Id, shared.HouseholdId, shared.IsShared, shared.Measure));
+        Assert.Equal(CatalogExercise.ExerciseIdOf("Plank"), Exercise.Shared(source).Id);
+        Assert.Equal(["catalog/Plank_0.jpg", "catalog/Plank_1.jpg"], shared.OrderedPhotos.Select(p => p.ImagePath));
+        Assert.Equal(["Départ", "Arrivée"], shared.OrderedPhotos.Select(p => p.Caption));
+        var photoIds = shared.OrderedPhotos.Select(p => p.Id).ToList();
+
+        shared.SyncFrom(source with { Name = "Gainage ventral", Contraction = "concentric_eccentric", PrimaryMuscles = ["abs-lower"] });
+        Assert.Equal(("Gainage ventral", "hold", "abs-lower"), (shared.Name, shared.Measure, shared.PrimaryMuscles.Single()));
+        Assert.Equal(photoIds, shared.OrderedPhotos.Select(p => p.Id));
+
+        Assert.True(shared.IsVisibleTo(Guid.NewGuid()));
+        Assert.Throws<ArgumentException>(shared.CheckEditable);
+        Assert.Throws<ArgumentException>(shared.Archive);
+        Assert.Throws<InvalidOperationException>(() => Plank().SyncFrom(source));
+
+        var household = Guid.NewGuid();
+        var routine = Routine.Create(household, Guid.NewGuid(), "Gainage", Routine.EveryDay, 0, [new RoutineLineInput(shared, 3, 30, null)],
+            new DateOnly(2026, 12, 7));
+        Assert.Equal(shared.Id, routine.Versions.Single().Lines.Single().ExerciseId);
+        var own = Exercise.Create(Guid.NewGuid(), "Pompes", null, "reps", null);
+        Assert.False(own.IsVisibleTo(household));
+        Assert.Throws<ArgumentException>(() => Routine.Create(household, Guid.NewGuid(), "x", Routine.EveryDay, 0,
+            [new RoutineLineInput(own, 1, 10, null)], new DateOnly(2026, 12, 7)));
+    }
 }

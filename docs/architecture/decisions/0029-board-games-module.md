@@ -1,7 +1,7 @@
 # ADR 0029 — Jeux de société : la ludothèque du foyer, notée par chacun
 
 Statut : accepté, 2026-12-05. Maquette validée le 2026-12-05 (canevas des maquettes, « Jeux de société — ordinateur » et
-« Jeux de société — smartphone »). Étape 10 de la [roadmap](../../01-roadmap.md).
+« Jeux de société — smartphone »). Livré en code le 2026-12-05. Étape 10 de la [roadmap](../../01-roadmap.md).
 Applique l'[ADR 0009](0009-modular-monolith-and-planning-core.md) (module à part, contrat publié),
 l'[ADR 0011](0011-conversational-assistant-mcp.md) (outils de l'assistant) et l'[ADR 0016](0016-angular-material-ui-kit.md)
 (UI kit). Reprend la forme des Films et séries ([ADR 0025](0025-films-and-series-module.md)) pour les suggestions et
@@ -53,9 +53,11 @@ Un jeu a un état, choisi directement (rien ne le calcule) :
 | Plus à la maison | vendu, donné ou perdu ; date et raison facultatives ; le jeu garde ses notes |
 | Pas envie | écarté exprès (raison facultative) ; Claude ne le propose plus et tient compte de la raison |
 
-Passages : Envie → À la maison (« Je l'ai ») ; À la maison → Plus à la maison (et retour) ; Envie, Suggéré →
-Pas envie (et retour à Envie) ; Suggéré → Envie (« Accepter »). Un jeu ajouté à la main choisit son état parmi
-À la maison, Envie et Pas envie.
+Passages proposés par l'appli : Envie → À la maison (« Je l'ai ») ; À la maison → Plus à la maison (et retour) ; Envie,
+Suggéré → Pas envie (et retour à Envie) ; Suggéré → Envie (« Accepter »). Les règles du domaine, que l'assistant suit
+aussi : seul un jeu à la maison passe « Plus à la maison », un jeu à la maison ne passe ni en Envie ni en Pas envie, seul
+un jeu en envie (ou déjà suggéré) se suggère ; les autres passages sont libres. Un jeu ajouté à la main choisit son état
+parmi À la maison, Envie et Pas envie.
 
 ### Notes du foyer
 

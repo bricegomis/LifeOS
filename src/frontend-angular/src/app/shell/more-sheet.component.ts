@@ -17,6 +17,7 @@ const ENTRIES: MoreEntry[] = [
   { key: 'budget', path: '/budget', label: 'Budget', icon: 'account_balance_wallet' },
   { key: 'reading', path: '/reading', label: 'Lecture', icon: 'menu_book' },
   { key: 'screen', path: '/screen', label: 'Films et séries', icon: 'movie' },
+  { key: 'games', path: '/games', label: 'Jeux de société', icon: 'casino' },
   { key: 'settings', path: '/settings', label: 'Paramètres', icon: 'settings' },
 ]
 
@@ -59,7 +60,7 @@ export class MoreSheetComponent implements OnInit {
   private readonly data = inject<MoreSheetData>(MAT_BOTTOM_SHEET_DATA)
   private readonly api = inject(LifeosApiService)
   readonly entries = ENTRIES
-  readonly summaries = signal<MoreSummaries>({ health: '', budget: '', reading: '', screen: '' })
+  readonly summaries = signal<MoreSummaries>({ health: '', budget: '', reading: '', screen: '', games: '' })
 
   sub(entry: MoreEntry): string {
     return entry.key === 'settings' ? 'Profils, Garmin, accès' : this.summaries()[entry.key]
@@ -69,12 +70,14 @@ export class MoreSheetComponent implements OnInit {
     const read = async <T>(path: string, params: Record<string, string | boolean>): Promise<T | null> => {
       try { return await firstValueFrom(this.api.get<T>(path, params)) } catch { return null }
     }
-    const [supplements, operations, books, series] = await Promise.all([
+    const [supplements, operations, books, series, suggestions] = await Promise.all([
       read<{ supplements: { isStopped: boolean, status: { active: boolean }, takenToday: boolean }[] }>('/health/supplements', { includeStopped: false }),
       read<{ unclassifiedCount: number }>('/budget/operations', { month: this.data.month, filter: 'unclassified' }),
       read<unknown[]>('/reading/books', { state: 'reading' }),
       read<{ kind: string }[]>('/screen/titles', { state: 'inprogress', kind: 'series' }),
+      read<unknown[]>('/games', { state: 'suggested' }),
     ])
-    this.summaries.set(moreSummaries(supplements?.supplements ?? null, operations?.unclassifiedCount ?? null, books?.length ?? null, series?.length ?? null))
+    this.summaries.set(moreSummaries(supplements?.supplements ?? null, operations?.unclassifiedCount ?? null, books?.length ?? null, series?.length ?? null,
+      suggestions?.length ?? null))
   }
 }
