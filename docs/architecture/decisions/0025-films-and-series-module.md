@@ -6,6 +6,8 @@ Applique l'[ADR 0009](0009-modular-monolith-and-planning-core.md) (module à par
 l'[ADR 0011](0011-conversational-assistant-mcp.md) (outils de l'assistant, l'API n'appelle aucun
 service externe) et l'[ADR 0016](0016-angular-material-ui-kit.md) (UI kit). Reprend la forme de la
 Lecture ([ADR 0022](0022-reading-module.md)) : états calculés par les visionnages, note sur 10, menu « Loisirs ».
+Révision « Vu par profil » cadrée le 2026-12-05 (section en fin d'ADR) : maquette à valider (canevas des maquettes,
+« Films et séries — vu par profil »), pas encore en code ; le reste de l'ADR décrit ce qui est livré.
 
 ## Contexte
 
@@ -142,3 +144,54 @@ Pas de bilan en V1.
 - Contrat de lecture publié pour le futur semainier : séries en cours avec leur épisode suivant, films
   « À voir » avec leur durée, visionnages terminés et épisodes vus par jour et par profil.
 - Le menu « Loisirs » gagne une deuxième entrée, après « Lecture ».
+
+## Révision du 2026-12-05 : vu par profil (cadrée, maquette à valider)
+
+### Contexte
+
+Les films se regardent souvent en famille. L'utilisateur veut filtrer facilement ce qu'il a vu ou non, et trouver les
+films que les enfants (les autres profils du foyer) n'ont pas encore vus. Aujourd'hui chaque titre appartient à un seul
+profil, l'écran n'affiche que le profil principal et il n'y a pas de « vu avec ».
+
+### Décision
+
+- **Un catalogue pour le foyer.** Un titre n'existe qu'une fois par foyer (affiche, genres, saisons, notes du
+  public, notes libres) ; il n'appartient plus à un profil.
+- **« À voir », « Pas pour moi » et « Suggéré » valent pour le foyer.** Écarter un titre l'écarte pour tout le
+  monde, et Claude ne le propose plus à personne.
+- **Visionnages de films par profil.** Un visionnage de film garde sa date, son issue (vu, abandonné en route avec
+  une raison facultative) et la liste des profils qui l'ont vu : un ou plusieurs, pour une séance en famille.
+  Chaque profil du visionnage a sa **note** de 0 à 10 et son **avis**, facultatifs (comme les avis de
+  l'Alimentation). « Vu » propose par défaut les profils choisis dans le filtre qui ne l'ont pas encore vu, sinon
+  l'utilisateur seul ; les profils se cochent dans la popup. On retire un profil d'un visionnage ; un visionnage
+  sans profil disparaît.
+- **État d'un film pour un profil** : le dernier visionnage où il figure décide (vu, abandonné) ; aucun = pas vu.
+- **Séries pour l'utilisateur seul**, comme aujourd'hui : coches par épisode, notes de saison, visionnage avec une
+  note et un avis.
+- **Filtre « Vu par »** en tête de la bibliothèque : des puces de profils (l'utilisateur par défaut), plusieurs à
+  la fois. Les onglets se calculent pour les profils choisis : « Vus » = vu par tous, « À voir » = vu par aucun,
+  « Abandonnés » = abandonné par tous ; un film vu par certains seulement est « Vu en partie » et ne paraît que dans
+  « Tous ». Dès qu'un autre profil que l'utilisateur est choisi, la liste ne montre que les films (avec les
+  suggestions), et le bandeau des séries en cours disparaît.
+- **Coche « Vu »** des films dans la grille et la liste : elle vaut pour les profils choisis. La cocher ajoute un
+  visionnage du jour pour ceux qui ne l'ont pas vu ; la décocher les retire de leur dernier visionnage.
+- **Fiche film** : une section « Qui l'a vu » liste chaque profil (vu le, nombre de fois, dernière note, ou « Pas
+  encore vu » avec un bouton « Vu ») ; chaque visionnage montre ses profils avec leur note et leur avis. L'état
+  affiché vaut pour le foyer : « Vu par tous », « Vu en partie », « À voir », « Abandonné », « Suggéré », « Pas pour
+  moi ». « Revu » ajoute un visionnage.
+- **Suggestions par profil** : une suggestion dit pour qui elle est faite (un ou plusieurs profils, l'utilisateur
+  par défaut) ; la carte et la fiche l'affichent (« Pour Mia et Léo »). Claude lit les visionnages, notes et avis de
+  chaque profil pour suggérer, par exemple, un film pour les enfants qu'aucun des deux n'a vu. Les suggestions se
+  voient quel que soit le filtre.
+- **Données existantes** : les titres passent au foyer, leurs visionnages restent au profil qui les possédait
+  (l'utilisateur) ; les autres profils partent sans visionnage.
+
+### Conséquences
+
+- Migration : le titre perd son profil propriétaire ; une table des profils d'un visionnage de film (profil, note,
+  avis) remplace la note et l'avis du visionnage pour les films ; les séries gardent la forme actuelle.
+- Outils de l'assistant : les visionnages de films prennent des profils avec leur note et leur avis ; la recherche
+  renvoie l'état de chaque profil et filtre par « vu par » / « pas vu par » ; une suggestion prend ses profils.
+- Contrat de lecture : les films vus le sont par profil, comme les épisodes.
+- Le filtre « pas vu par les enfants » montre aussi les films pour adultes ; le filtre de genre (par exemple
+  « Famille ») sert à les écarter, il n'y a pas d'âge conseillé en V1.
