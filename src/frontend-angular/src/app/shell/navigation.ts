@@ -107,6 +107,7 @@ export const NAVIGATION_BLOCKS: NavigationBlock[] = [
       { path: '/reading', label: 'Lecture', exact: true },
       { path: '/reading/series', label: 'Séries de livres', short: 'Séries de livres' },
       { path: '/screen', label: 'Films et séries', exact: true },
+      { path: '/games', label: 'Jeux de société', exact: true },
     ],
   },
 ]

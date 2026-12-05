@@ -47,6 +47,7 @@ export const routes: Routes = [
       { path: 'reading', loadChildren: () => import('@/app/reading/reading.routes').then(module => module.READING_ROUTES) },
       // Films and series module: seen, watching, to watch or set aside, followed episode by episode (ADR 0025).
       { path: 'screen', loadChildren: () => import('@/app/screen/screen.routes').then(module => module.SCREEN_ROUTES) },
+      { path: 'games', loadChildren: () => import('@/app/games/games.routes').then(module => module.GAMES_ROUTES) },
       // The computer's side panel (ADR 0023): a todo, a household routine or a supplement next to the list.
       { path: 'todo/:id', outlet: 'panel', loadComponent: () => import('@/app/tasks/todo-page.component').then(module => module.TodoPageComponent) },
       { path: 'routine/:id', outlet: 'panel', loadComponent: () => import('@/app/tasks/routine-page.component').then(module => module.RoutinePageComponent) },

@@ -72,7 +72,7 @@ code, identifiers and code comments are English.
 - Genotype (delivered 2026-11-30): ADR 0026 (health: followed genetic variants with rsID, gene, watched allele, texts and
   linked markers; the API reads their genotype in the account's one raw SelfDecode .txt and interprets nothing; ApoE
   computed from rs429358 and rs7412; Génotype tab in Analyses; the base list is added by the assistant).
-- Step 10 target (accepted 2026-12-05, mockup validated, compose first then code): ADR 0029 (board games: the household's
+- Board games (step 10, delivered 2026-12-05): ADR 0029 (board games: the household's
   game library with states suggested / at home / wanted / no longer at home / not wanted, one current 0-10 rating and
   comment per household profile (the user and each child), extensions tied to their base game, players, duration, age,
   categories, BoardGameGeek rating fetched by the API with `PublicRatings__BggApiToken`, Claude's suggestions; no plays

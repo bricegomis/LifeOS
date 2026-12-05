@@ -20,8 +20,11 @@ using LifeOS.Infrastructure.Health;
 using LifeOS.Infrastructure.Tasks;
 using LifeOS.Infrastructure.Reading;
 using LifeOS.Application.Reading.Contracts;
+using LifeOS.Application.Games;
+using LifeOS.Application.Games.Contracts;
 using LifeOS.Application.Screen;
 using LifeOS.Application.Screen.Contracts;
+using LifeOS.Infrastructure.Games;
 using LifeOS.Infrastructure.Screen;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -87,6 +90,10 @@ public static class DependencyInjection
         services.AddScoped<IScreenReadData, EfScreenReadData>();
         services.AddScoped<ScreenReadContract>();
 
+        // Board games module: published read contract (ADR 0029)
+        services.AddScoped<IGamesReadData, EfGamesReadData>();
+        services.AddScoped<GamesReadContract>();
+
         // Food module files
         services.Configure<FoodImageStorageOptions>(configuration.GetSection("FoodImages"));
         services.AddSingleton<FoodImageStorage>();
@@ -104,6 +111,15 @@ public static class DependencyInjection
         {
             http.Timeout = TimeSpan.FromSeconds(8);
             http.DefaultRequestHeaders.UserAgent.ParseAdd("LifeOS/1.0 (+public ratings)");
+        });
+        services.Configure<GameImageStorageOptions>(configuration.GetSection("GameImages"));
+        services.AddSingleton<GameImageStorage>();
+        // BoardGameGeek rating of board games (ADR 0029): nothing is asked without a token.
+        services.Configure<BoardGameGeekOptions>(configuration.GetSection(BoardGameGeekOptions.Section));
+        services.AddHttpClient<IBoardGameGeekSource, BoardGameGeekClient>(http =>
+        {
+            http.Timeout = TimeSpan.FromSeconds(10);
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("LifeOS/1.0 (+board games)");
         });
         services.Configure<HealthFileStorageOptions>(configuration.GetSection("HealthFiles"));
         services.AddSingleton<HealthFileStorage>();

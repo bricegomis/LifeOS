@@ -36,6 +36,8 @@ il signale que les repas suivants ne conviennent plus et propose de les ajuster.
 - **Lecture** : livres, temps de lecture, objectifs.
 - **Films et séries** : vus, à voir ou écartés, avec notes ; l'assistant suggère
   la suite.
+- **Jeux de société** : la ludothèque du foyer et les envies, notées par chacun ;
+  l'assistant suggère et conseille quoi sortir.
 - D'autres domaines pourront s'ajouter sans remettre en cause les précédents.
 
 ## Utilisateur et foyer

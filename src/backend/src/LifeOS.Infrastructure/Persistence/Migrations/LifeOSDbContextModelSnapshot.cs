@@ -779,6 +779,139 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                     b.ToTable("stores", "food");
                 });
 
+            modelBuilder.Entity("LifeOS.Domain.Games.BoardGame", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Authors")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<Guid?>("BaseGameId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("BggCheckedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("BggId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("BggRank")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal?>("BggRating")
+                        .HasPrecision(3, 1)
+                        .HasColumnType("numeric(3,1)");
+
+                    b.Property<int?>("BggVotes")
+                        .HasColumnType("integer");
+
+                    b.PrimitiveCollection<List<string>>("Categories")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("categories");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly?>("GoneOn")
+                        .HasColumnType("date");
+
+                    b.Property<string>("GoneReason")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<Guid>("HouseholdId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ImageContentType")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("ImagePath")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<int?>("MaxMinutes")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("MaxPlayers")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("MinAge")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("MinMinutes")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("MinPlayers")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("NotWantedReason")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.Property<string>("Publisher")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<DateOnly?>("SuggestedOn")
+                        .HasColumnType("date");
+
+                    b.Property<string>("SuggestionReason")
+                        .HasMaxLength(600)
+                        .HasColumnType("character varying(600)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("VeryWanted")
+                        .HasColumnType("boolean");
+
+                    b.Property<int?>("Year")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BggCheckedAt");
+
+                    b.HasIndex("BaseGameId", "HouseholdId");
+
+                    b.HasIndex("HouseholdId", "Name");
+
+                    b.ToTable("games", "games", t =>
+                        {
+                            t.HasCheckConstraint("ck_board_game_bgg_rating", "\"BggRating\" IS NULL OR \"BggRating\" BETWEEN 0 AND 10");
+
+                            t.HasCheckConstraint("ck_board_game_image", "(\"ImagePath\" IS NULL) = (\"ImageContentType\" IS NULL)");
+
+                            t.HasCheckConstraint("ck_board_game_minutes", "(\"MinMinutes\" IS NULL OR \"MinMinutes\" >= 1) AND (\"MaxMinutes\" IS NULL OR \"MaxMinutes\" >= 1) AND (\"MinMinutes\" IS NULL OR \"MaxMinutes\" IS NULL OR \"MinMinutes\" <= \"MaxMinutes\")");
+
+                            t.HasCheckConstraint("ck_board_game_not_self_extension", "\"BaseGameId\" IS NULL OR \"BaseGameId\" <> \"Id\"");
+
+                            t.HasCheckConstraint("ck_board_game_players", "(\"MinPlayers\" IS NULL OR \"MinPlayers\" >= 1) AND (\"MaxPlayers\" IS NULL OR \"MaxPlayers\" >= 1) AND (\"MinPlayers\" IS NULL OR \"MaxPlayers\" IS NULL OR \"MinPlayers\" <= \"MaxPlayers\")");
+
+                            t.HasCheckConstraint("ck_board_game_state", "\"State\" IN ('suggested', 'home', 'wanted', 'gone', 'notwanted')");
+
+                            t.HasCheckConstraint("ck_board_game_suggestion", "(\"State\" = 'suggested') = (\"SuggestedOn\" IS NOT NULL)");
+                        });
+                });
+
             modelBuilder.Entity("LifeOS.Domain.Health.Analysis", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3581,6 +3714,69 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                         .HasForeignKey("HouseholdId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("LifeOS.Domain.Games.BoardGame", b =>
+                {
+                    b.HasOne("LifeOS.Domain.Households.Household", null)
+                        .WithMany()
+                        .HasForeignKey("HouseholdId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("LifeOS.Domain.Games.BoardGame", null)
+                        .WithMany()
+                        .HasForeignKey("BaseGameId", "HouseholdId")
+                        .HasPrincipalKey("Id", "HouseholdId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.OwnsMany("LifeOS.Domain.Games.GameRating", "Ratings", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("uuid");
+
+                            b1.Property<string>("Comment")
+                                .HasMaxLength(1000)
+                                .HasColumnType("character varying(1000)");
+
+                            b1.Property<Guid>("GameId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<Guid>("HouseholdId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<Guid>("MemberProfileId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<int?>("Rating")
+                                .HasColumnType("integer");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("GameId", "MemberProfileId")
+                                .IsUnique();
+
+                            b1.HasIndex("MemberProfileId", "HouseholdId");
+
+                            b1.ToTable("ratings", "games", t =>
+                                {
+                                    t.HasCheckConstraint("ck_board_game_rating", "\"Rating\" IS NULL OR (\"Rating\" >= 0 AND \"Rating\" <= 10)");
+
+                                    t.HasCheckConstraint("ck_board_game_rating_given", "\"Rating\" IS NOT NULL OR \"Comment\" IS NOT NULL");
+                                });
+
+                            b1.WithOwner()
+                                .HasForeignKey("GameId");
+
+                            b1.HasOne("LifeOS.Domain.Households.MemberProfile", null)
+                                .WithMany()
+                                .HasForeignKey("MemberProfileId", "HouseholdId")
+                                .HasPrincipalKey("Id", "HouseholdId")
+                                .OnDelete(DeleteBehavior.Cascade)
+                                .IsRequired();
+                        });
+
+                    b.Navigation("Ratings");
                 });
 
             modelBuilder.Entity("LifeOS.Domain.Health.Analysis", b =>
