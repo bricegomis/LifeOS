@@ -456,7 +456,7 @@ et Léo), choisir un jeu pour la soirée et laisser Claude en proposer.
 **Déroulé.**
 
 1. **Cadrage fonctionnel.** Fait.
-2. **Maquette cliquable** : ludothèque, suggérés, fiche jeu (ordinateur et smartphone). À valider.
+2. **Maquette cliquable** : ludothèque, suggérés, fiche jeu (ordinateur et smartphone). Validée le 2026-12-05.
 3. **Volume d'images** `lifeos_game_images` dans `docker-compose.yaml`, redéployé avant le code.
 4. **Jeux, extensions, états et notes du foyer.**
 5. **Note BoardGameGeek et suggestions.**
