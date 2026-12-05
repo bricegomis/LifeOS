@@ -83,6 +83,12 @@ public sealed class AssistantSportToolsTests(PostgresContainerFixture postgres)
         Assert.Contains("introuvable", await Error(neighbour, "complete_exercise", new() { ["routineId"] = routineId, ["exerciseId"] = exerciseId }));
         Assert.Empty((await Call(neighbour, "list_routines", new())).EnumerateArray());
         Assert.Empty((await Call(neighbour, "list_exercises", new())).EnumerateArray());
+
+        var found = (await Call(mcp, "search_exercises", new() { ["query"] = "rotation externe elastique" })).EnumerateArray().ToList();
+        var band = found.Single(e => e.GetProperty("shared").GetBoolean());
+        Assert.Equal("Rotation externe à l'élastique", (await Call(mcp, "get_exercise", new() { ["exerciseId"] = band.GetProperty("id").GetString() }))
+            .GetProperty("name").GetString());
+        Assert.Contains("commun", await Error(mcp, "describe_exercise", new() { ["exerciseId"] = band.GetProperty("id").GetString(), ["kind"] = "core" }));
     }
 
     private static async Task<McpClient> Connect(WebApplicationFactory<Program> factory, Guid user)

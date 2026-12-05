@@ -9,11 +9,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace LifeOS.Api.Sports;
 
-/// <param name="ExerciseId">An exercise of the household's library, or null with <paramref name="CatalogId"/>.</param>
-/// <param name="CatalogId">A shared catalogue exercise, copied into the library on acceptance.</param>
+/// <param name="ExerciseId">An exercise the household sees: its own or a shared one.</param>
 /// <param name="Target">Seconds or repetitions per set (per side for a per-side exercise).</param>
 /// <param name="LoadKg">Null or 0 = bodyweight.</param>
-public sealed record ExerciseProposalLineRequest(Guid? ExerciseId, string? CatalogId, int Sets, int Target, decimal? LoadKg = null, string? Why = null);
+public sealed record ExerciseProposalLineRequest(Guid ExerciseId, int Sets, int Target, decimal? LoadKg = null, string? Why = null);
 
 /// <param name="RoutineId">Exercises to add to this routine; null with <paramref name="RoutineName"/> for a new routine.</param>
 /// <param name="Days">Days of a new routine, 1 (Monday) to 7; every day when omitted.</param>
@@ -29,9 +28,7 @@ public sealed record ExerciseProposalRequest(
     [property: StringLength(500)] string? Warning = null,
     Guid? MemberProfileId = null);
 
-/// <param name="Name">The exercise's name, from the library or the catalogue.</param>
-/// <param name="Photos">Catalogue photos (0 for a library exercise, whose thumbnail is served by its own route).</param>
-public sealed record ExerciseProposalLineDto(Guid? ExerciseId, string? CatalogId, string Name, bool HasImage, int Photos, string Measure,
+public sealed record ExerciseProposalLineDto(Guid ExerciseId, string Name, bool HasImage, string Measure,
     bool PerSide, bool AtHome, bool AtGym, int Sets, int Target, decimal? LoadKg, string? Why);
 
 /// <param name="RoutineName">The new routine's name, or the name of the routine the exercises go to.</param>
@@ -62,12 +59,11 @@ public static class ExerciseProposalsEndpoints
 }
 
 /// <summary>
-/// The assistant's proposals (ADR 0028): created by Claude, accepted or refused by the user. Accepting copies the
-/// catalogue exercises into the library, then creates the routine or adds the exercises to it (from today, ADR 0014),
-/// in one transaction; the proposal is then deleted, as when it is refused.
+/// The assistant's proposals (ADR 0028): created by Claude, accepted or refused by the user. Accepting creates the
+/// routine or adds the exercises to it (from today, ADR 0014), in one transaction; the proposal is then deleted, as
+/// when it is refused.
 /// </summary>
-public sealed class ExerciseProposalLibrary(LifeOSDbContext db, SportProfiles profiles, RoutineLibrary routines,
-    ExerciseCatalogLibrary catalog, ExerciseCatalogData catalogData, TimeProvider clock)
+public sealed class ExerciseProposalLibrary(LifeOSDbContext db, SportProfiles profiles, RoutineLibrary routines, TimeProvider clock)
 {
     public async Task<List<ExerciseProposalDto>> ListAsync(Guid householdId, CancellationToken ct)
     {
@@ -87,14 +83,12 @@ public sealed class ExerciseProposalLibrary(LifeOSDbContext db, SportProfiles pr
         else profile = await profiles.ResolveAsync(householdId, r.MemberProfileId, ct);
         foreach (var line in r.Lines)
         {
-            if (line.ExerciseId is { } exerciseId && !await db.Exercises.AnyAsync(e => e.Id == exerciseId && e.HouseholdId == householdId && !e.IsArchived, ct))
-                throw new ArgumentException("Exercice introuvable dans la bibliothèque du foyer.");
-            if (line.CatalogId is { } catalogId && !string.IsNullOrWhiteSpace(catalogId) && catalogData.Find(catalogId.Trim()) is null)
-                throw new ArgumentException($"Exercice inconnu du catalogue : {catalogId}.");
+            if (!await db.Exercises.AnyAsync(e => e.Id == line.ExerciseId && (e.HouseholdId == householdId || e.HouseholdId == null) && !e.IsArchived, ct))
+                throw new ArgumentException("Exercice introuvable parmi les exercices du foyer.");
         }
         var proposal = ExerciseProposal.Create(householdId, profile, r.Title, r.Reason, r.Warning, r.RoutineId, r.RoutineName,
             r.RoutineId is null ? RoutineLibrary.DayBits(r.Days) : 0, r.Moment,
-            r.Lines.Select(l => new ExerciseProposalLineInput(l.ExerciseId, l.CatalogId, l.Sets, l.Target, l.LoadKg, l.Why)).ToList(),
+            r.Lines.Select(l => new ExerciseProposalLineInput(l.ExerciseId, l.Sets, l.Target, l.LoadKg, l.Why)).ToList(),
             clock.GetUtcNow());
         db.ExerciseProposals.Add(proposal);
         await db.SaveChangesAsync(ct);
@@ -107,15 +101,8 @@ public sealed class ExerciseProposalLibrary(LifeOSDbContext db, SportProfiles pr
         var proposal = await db.ExerciseProposals.SingleOrDefaultAsync(p => p.Id == id && p.HouseholdId == householdId, ct);
         if (proposal is null) return null;
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
-        var lines = new List<RoutineLineRequest>();
-        foreach (var line in proposal.OrderedLines)
-        {
-            var exerciseId = line.ExerciseId
-                ?? (await catalog.CopyAsync(householdId, line.CatalogId!, ct))?.Id
-                ?? throw new ArgumentException($"Exercice inconnu du catalogue : {line.CatalogId}.");
-            // 0 rather than null: the proposed load, or bodyweight, never the exercise's usual load.
-            lines.Add(new RoutineLineRequest(exerciseId, line.Sets, line.Target, line.LoadKg ?? 0));
-        }
+        // 0 rather than null: the proposed load, or bodyweight, never the exercise's usual load.
+        var lines = proposal.OrderedLines.Select(line => new RoutineLineRequest(line.ExerciseId, line.Sets, line.Target, line.LoadKg ?? 0)).ToList();
 
         RoutineReportDto report;
         if (proposal.RoutineId is { } routineId)
@@ -146,21 +133,18 @@ public sealed class ExerciseProposalLibrary(LifeOSDbContext db, SportProfiles pr
 
     private async Task<List<ExerciseProposalDto>> DescribeAsync(Guid householdId, IReadOnlyList<ExerciseProposal> proposals, CancellationToken ct)
     {
-        var exerciseIds = proposals.SelectMany(p => p.Lines).Select(l => l.ExerciseId).OfType<Guid>().Distinct().ToList();
-        var exercises = await db.Exercises.AsNoTracking().Where(e => e.HouseholdId == householdId && exerciseIds.Contains(e.Id))
+        var exerciseIds = proposals.SelectMany(p => p.Lines).Select(l => l.ExerciseId).Distinct().ToList();
+        var exercises = await db.Exercises.AsNoTracking()
+            .Where(e => (e.HouseholdId == householdId || e.HouseholdId == null) && exerciseIds.Contains(e.Id))
             .ToDictionaryAsync(e => e.Id, ct);
         var routineIds = proposals.Select(p => p.RoutineId).OfType<Guid>().Distinct().ToList();
         var routineNames = await db.Routines.AsNoTracking().Where(r => r.HouseholdId == householdId && routineIds.Contains(r.Id))
             .ToDictionaryAsync(r => r.Id, r => r.Name, ct);
         return proposals.Select(p => new ExerciseProposalDto(p.Id, p.MemberProfileId, p.Title, p.Reason, p.Warning, p.RoutineId,
             p.RoutineId is { } rid ? routineNames.GetValueOrDefault(rid, "") : p.RoutineName!, DaysOf(p.Days), p.Moment, p.CreatedAt,
-            p.OrderedLines.Select(l =>
-            {
-                if (l.ExerciseId is { } eid && exercises.TryGetValue(eid, out var e))
-                    return new ExerciseProposalLineDto(eid, null, e.Name, e.HasImage, 0, e.Measure, e.PerSide, e.AtHome, e.AtGym, l.Sets, l.Target, l.LoadKg, l.Why);
-                var c = l.CatalogId is null ? null : catalogData.Find(l.CatalogId);
-                return new ExerciseProposalLineDto(l.ExerciseId, l.CatalogId, c?.Name ?? "Exercice introuvable", false, c?.Photos ?? 0,
-                    c?.Measure ?? "reps", false, c?.AtHome ?? true, c?.AtGym ?? false, l.Sets, l.Target, l.LoadKg, l.Why);
-            }).ToList())).ToList();
+            p.OrderedLines.Select(l => exercises.TryGetValue(l.ExerciseId, out var e)
+                ? new ExerciseProposalLineDto(l.ExerciseId, e.Name, e.HasImage, e.Measure, e.PerSide, e.AtHome, e.AtGym, l.Sets, l.Target, l.LoadKg, l.Why)
+                : new ExerciseProposalLineDto(l.ExerciseId, "Exercice introuvable", false, "reps", false, true, false, l.Sets, l.Target, l.LoadKg, l.Why))
+            .ToList())).ToList();
     }
 }

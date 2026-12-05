@@ -93,6 +93,7 @@ if (!builder.Configuration.GetValue<bool>("SkipDatabaseMigration"))
     var dbContext = migrationScope.ServiceProvider.GetRequiredService<LifeOSDbContext>();
     dbContext.Database.Migrate();
     await OAuthClients.SynchronizeAsync(migrationScope.ServiceProvider);
+    await ExerciseCatalogSync.SynchronizeAsync(migrationScope.ServiceProvider);
 }
 
 var enableOpenApiUi = builder.Configuration.GetValue<bool?>("Api:EnableOpenApiUi")

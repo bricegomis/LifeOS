@@ -2380,7 +2380,7 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
-                    b.Property<Guid>("HouseholdId")
+                    b.Property<Guid?>("HouseholdId")
                         .HasColumnType("uuid");
 
                     b.Property<string>("Indications")
@@ -2437,13 +2437,14 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CatalogId")
+                        .IsUnique();
+
+                    b.HasIndex("EasierExerciseId");
+
+                    b.HasIndex("HarderExerciseId");
+
                     b.HasIndex("HouseholdId");
-
-                    b.HasIndex("EasierExerciseId", "HouseholdId");
-
-                    b.HasIndex("HarderExerciseId", "HouseholdId");
-
-                    b.HasIndex("HouseholdId", "CatalogId");
 
                     b.ToTable("exercises", "sports", t =>
                         {
@@ -2454,6 +2455,8 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("ck_exercise_level", "\"Level\" IS NULL OR \"Level\" IN ('beginner', 'intermediate', 'advanced')");
 
                             t.HasCheckConstraint("ck_exercise_measure", "\"Measure\" IN ('hold', 'reps')");
+
+                            t.HasCheckConstraint("ck_exercise_shared", "(\"HouseholdId\" IS NULL) = (\"CatalogId\" IS NOT NULL)");
 
                             t.HasCheckConstraint("ck_exercise_variants", "\"EasierExerciseId\" IS NULL OR \"HarderExerciseId\" IS NULL OR \"EasierExerciseId\" <> \"HarderExerciseId\"");
 
@@ -2499,7 +2502,7 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ExerciseId", "HouseholdId");
+                    b.HasIndex("ExerciseId");
 
                     b.HasIndex("HouseholdId", "ExerciseId");
 
@@ -4652,23 +4655,20 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("LifeOS.Domain.Sports.Exercise", b =>
                 {
+                    b.HasOne("LifeOS.Domain.Sports.Exercise", null)
+                        .WithMany()
+                        .HasForeignKey("EasierExerciseId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("LifeOS.Domain.Sports.Exercise", null)
+                        .WithMany()
+                        .HasForeignKey("HarderExerciseId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.HasOne("LifeOS.Domain.Households.Household", null)
                         .WithMany()
                         .HasForeignKey("HouseholdId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("LifeOS.Domain.Sports.Exercise", null)
-                        .WithMany()
-                        .HasForeignKey("EasierExerciseId", "HouseholdId")
-                        .HasPrincipalKey("Id", "HouseholdId")
-                        .OnDelete(DeleteBehavior.NoAction);
-
-                    b.HasOne("LifeOS.Domain.Sports.Exercise", null)
-                        .WithMany()
-                        .HasForeignKey("HarderExerciseId", "HouseholdId")
-                        .HasPrincipalKey("Id", "HouseholdId")
-                        .OnDelete(DeleteBehavior.NoAction);
+                        .OnDelete(DeleteBehavior.Cascade);
 
                     b.OwnsMany("LifeOS.Domain.Sports.ExercisePhoto", "Photos", b1 =>
                         {
@@ -4712,8 +4712,7 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                 {
                     b.HasOne("LifeOS.Domain.Sports.Exercise", null)
                         .WithMany()
-                        .HasForeignKey("ExerciseId", "HouseholdId")
-                        .HasPrincipalKey("Id", "HouseholdId")
+                        .HasForeignKey("ExerciseId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
@@ -4766,11 +4765,7 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                             b1.Property<int>("Position")
                                 .HasColumnType("integer");
 
-                            b1.Property<string>("CatalogId")
-                                .HasMaxLength(100)
-                                .HasColumnType("character varying(100)");
-
-                            b1.Property<Guid?>("ExerciseId")
+                            b1.Property<Guid>("ExerciseId")
                                 .HasColumnType("uuid");
 
                             b1.Property<Guid>("HouseholdId")
@@ -4792,21 +4787,18 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
 
                             b1.HasKey("ProposalId", "Position");
 
-                            b1.HasIndex("ExerciseId", "HouseholdId");
+                            b1.HasIndex("ExerciseId");
 
-                            b1.ToTable("exercise_proposal_lines", "sports", t =>
-                                {
-                                    t.HasCheckConstraint("ck_exercise_proposal_line_source", "(\"ExerciseId\" IS NULL) <> (\"CatalogId\" IS NULL)");
-                                });
-
-                            b1.WithOwner()
-                                .HasForeignKey("ProposalId");
+                            b1.ToTable("exercise_proposal_lines", "sports");
 
                             b1.HasOne("LifeOS.Domain.Sports.Exercise", null)
                                 .WithMany()
-                                .HasForeignKey("ExerciseId", "HouseholdId")
-                                .HasPrincipalKey("Id", "HouseholdId")
-                                .OnDelete(DeleteBehavior.NoAction);
+                                .HasForeignKey("ExerciseId")
+                                .OnDelete(DeleteBehavior.NoAction)
+                                .IsRequired();
+
+                            b1.WithOwner()
+                                .HasForeignKey("ProposalId");
                         });
 
                     b.Navigation("Lines");
@@ -4882,7 +4874,7 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
 
                                     b2.HasKey("RoutineId", "ValidFrom", "ExerciseId");
 
-                                    b2.HasIndex("ExerciseId", "HouseholdId");
+                                    b2.HasIndex("ExerciseId");
 
                                     b2.ToTable("routine_lines", "sports", t =>
                                         {
@@ -4895,8 +4887,7 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
 
                                     b2.HasOne("LifeOS.Domain.Sports.Exercise", null)
                                         .WithMany()
-                                        .HasForeignKey("ExerciseId", "HouseholdId")
-                                        .HasPrincipalKey("Id", "HouseholdId")
+                                        .HasForeignKey("ExerciseId")
                                         .OnDelete(DeleteBehavior.Restrict)
                                         .IsRequired();
 

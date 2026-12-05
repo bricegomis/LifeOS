@@ -1,6 +1,8 @@
 # ADR 0028 — Sport : exercices par muscle, catalogue libre et conseils façon kiné
 
-Statut : accepté, 2026-12-02 ; lots 1 (fiche et silhouette), 2 (catalogue) et 3 (propositions) livrés le 2026-12-02, lot 4 à venir. Maquette validée le 2026-12-02
+Statut : accepté, 2026-12-02 ; lots 1 (fiche et silhouette), 2 (catalogue) et 3 (propositions) livrés le 2026-12-02, lot 4 à venir.
+Amendé le 2026-12-05 (décision de l'utilisateur) : les exercices du catalogue sont des **exercices communs** utilisés tels
+quels par les routines, plus des copies dans le foyer. Maquette validée le 2026-12-02
 (artefact « Exercices par muscle », v2). Étend l'[ADR 0014](0014-sport-daily-routines.md) et
 l'[ADR 0015](0015-sport-pages-and-routine-sessions.md) sans changer les routines, les passages ni la
 progression. Les écrans suivent le kit Angular Material ([ADR 0016](0016-angular-material-ui-kit.md)).
@@ -87,8 +89,8 @@ un exercice sans muscle principal apparaît seulement dans « Tous les exercices
 
 ### Page Exercices
 
-- Trois onglets : **Bibliothèque** (les exercices du foyer), **Catalogue** (lecture seule),
-  **Propositions** (de Claude).
+- Deux onglets : **Exercices** (une seule liste : les exercices du foyer et les exercices communs,
+  ceux du foyer et ceux qu'il utilise d'abord, filtre « Les miens ») et **Propositions** (de Claude).
 - **Silhouette face et dos** : toucher un muscle le choisit, toucher la puce d'une zone choisit tous
   ses muscles ; plusieurs choix se cumulent. La liste montre d'abord « Travaillent surtout » (un
   muscle choisi est principal), puis « Travaillent aussi » (secondaire).
@@ -96,7 +98,7 @@ un exercice sans muscle principal apparaît seulement dans « Tous les exercices
   principal, routines et exercices faits seuls confondus : une série compte 1 pour un muscle
   principal, ½ pour un secondaire. Les zones sans aucune série sont listées.
 - Filtres : recherche, maison ou salle, type, contraction, matériel, niveau.
-- Une page par exercice (un panneau à droite sur ordinateur) : photos, type et étiquettes, Faire,
+- Une page par exercice, du foyer ou commun (un panneau à droite sur ordinateur) : photos, type et étiquettes, Faire,
   Au chrono, Ajouter à une routine, indications, précautions, muscles sur une petite silhouette
   (toucher un muscle ouvre ses exercices), consigne, variantes, vidéo, routines qui l'utilisent.
 - **Ajouter à une routine** : la routine, les séries, la valeur et la charge, valable dès
@@ -104,21 +106,26 @@ un exercice sans muscle principal apparaît seulement dans « Tous les exercices
 - La fenêtre de modification choisit les muscles sur la silhouette : un appui principal, deux
   secondaire, trois retiré.
 
-### Catalogue
+### Exercices communs
 
 - Les 876 exercices de free-exercise-db (commit figé), **traduits une fois en français** (nom et consigne
-  en étapes courtes) et classés selon les 36 muscles, sont une **donnée de référence commune**, en lecture
-  seule, comme la liste des sports : ils ne sont pas en base, mais dans un fichier livré avec l'API
-  (`Api/Sports/Catalog/exercises.json`) avec leurs photos réduites à 400 px (24 Mo). L'API ne va jamais
-  les chercher dehors.
-- La mesure d'une copie est la tenue pour une contraction isométrique ou un étirement statique, les
-  répétitions sinon ; indications, précautions, variantes et vidéo restent à compléter sur la copie.
-- **Ajouter à ma bibliothèque** copie l'exercice, ses photos (légendées « Départ » et « Arrivée ») et ses
-  informations dans la bibliothèque du foyer, qui devient modifiable ; la copie garde la référence au
-  catalogue (`CatalogId`) et une seconde copie renvoie la première tant qu'elle n'est pas archivée.
-- Claude **complète le catalogue du foyer** avec ce qui manque (isométrie, excentrique,
-  rééducation : Spanish squat, Copenhague, Nordic…) en créant des exercices dans la bibliothèque,
-  avec un lien vidéo à défaut de photo.
+  en étapes courtes) et classés selon les 36 muscles, sont livrés avec l'API (`Api/Sports/Catalog/exercises.json`)
+  avec leurs photos réduites à 400 px (24 Mo). L'API ne va jamais les chercher dehors.
+- Au démarrage, après les migrations, l'API les tient à jour comme **exercices communs** : des lignes de la table
+  des exercices **sans foyer**, avec un identifiant stable tiré de l'identifiant du catalogue (le même dans
+  toutes les bases), le nom, la consigne, la fiche et les photos (légendées « Départ » et « Arrivée », servies
+  depuis les fichiers livrés). Une entrée ajoutée au fichier est ajoutée, une entrée changée est mise à jour
+  (jamais sa mesure), une entrée retirée est archivée.
+- Un nouveau foyer les a donc tous dès le départ, et ajoute **ses propres exercices**. Routines, passages,
+  exercices faits seuls, variantes et propositions désignent indifféremment un exercice du foyer ou commun :
+  **un exercice n'est décrit qu'une fois**, rien n'est copié.
+- Un exercice commun est **en lecture seule** pour les foyers : ni modification, ni photo, ni archivage.
+  Pour l'adapter, on crée son propre exercice. Sa mesure est la tenue pour une contraction isométrique ou
+  un étirement statique, les répétitions sinon.
+- La liste d'un foyer (`GET /api/sport/exercises`) donne ses exercices et les communs qu'il utilise (routines,
+  historique, propositions) ; avec `all=true`, tous les communs en plus.
+- Claude **complète les exercices du foyer** avec ce qui manque (isométrie, excentrique,
+  rééducation : Spanish squat, Copenhague, Nordic…), avec un lien vidéo à défaut de photo.
 - Droits des photos : origine non documentée, risque jugé faible pour un usage privé du foyer
   (décision du 2026-12-02).
 
@@ -126,9 +133,8 @@ un exercice sans muscle principal apparaît seulement dans « Tous les exercices
 
 - Claude propose une routine nouvelle (nom, jours, moment, pour un profil) ou un ajout à une routine
   existante, avec la raison générale, un avertissement facultatif et une raison par exercice ; chaque
-  exercice vient de la bibliothèque ou du catalogue. L'onglet Propositions les liste ; une proposition
-  disparaît avec sa routine. **Accepter** copie d'abord les
-  exercices du catalogue dans la bibliothèque, puis crée la routine ou ajoute les exercices absents
+  exercice est un exercice du foyer ou commun. L'onglet Propositions les liste ; une proposition
+  disparaît avec sa routine. **Accepter** crée la routine ou ajoute les exercices absents
   (valable dès aujourd'hui), en une seule transaction ; **Refuser** l'efface.
   Rien ne change sans accord.
 - Sources possibles : les séances de sport (Garmin compris) et, **seulement à la demande de
@@ -142,15 +148,16 @@ un exercice sans muscle principal apparaît seulement dans « Tous les exercices
 ### Assistant
 
 Les outils MCP suivent : créer et modifier un exercice avec tous ses champs, ajouter et retirer des
-photos par URL, lire le catalogue par muscle et l'ajouter à la bibliothèque, lire les séries de la
-semaine par muscle, créer une proposition.
+photos par URL (exercices du foyer), chercher parmi tous les exercices par nom, muscle, lieu, type et
+matériel (`search_exercises`) et lire une fiche (`get_exercise`), lire les séries de la semaine par muscle,
+créer une proposition.
 
 ## Livraison
 
 1. **Fiche et silhouette** : champs de la fiche, photos multiples, lien vidéo, variantes, page
    Exercices avec silhouette, filtres et « Ma semaine », page par exercice, outils MCP.
-2. **Catalogue** : traduction et classement des 876 exercices, photos livrées avec l'API, onglet
-   Catalogue, « Ajouter à ma bibliothèque ».
+2. **Catalogue** : traduction et classement des 876 exercices, photos livrées avec l'API ; devenus
+   exercices communs le 2026-12-05 (une seule liste, plus de copie).
 3. **Propositions** de Claude.
 4. **Vidéo envoyée** : d'abord une PR qui ne touche que `docker-compose.yaml` (volume
    `lifeos_sport_videos`), « Pull and redeploy », puis le code.
@@ -167,6 +174,8 @@ semaine par muscle, créer une proposition.
 
 - Les exercices gagnent des colonnes et une table de photos ; l'unique photo actuelle devient la
   première de la galerie, sans perte.
-- Le module Sport a pour la première fois des données communes à tous les foyers (le catalogue, en
-  fichier) ; elles ne sont jamais modifiées par un foyer, la copie l'est.
+- Le module Sport a pour la première fois des données communes à tous les foyers : les exercices communs,
+  sans foyer. Les clés composites (exercice, foyer) des routines, coches, variantes et propositions deviennent
+  de simples clés vers l'exercice ; l'application vérifie qu'il est du foyer ou commun. Une ancienne copie d'un
+  exercice du catalogue reste un exercice du foyer.
 - La silhouette ajoute environ 15 Ko de tracés au frontend.

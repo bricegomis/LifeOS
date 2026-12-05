@@ -165,7 +165,7 @@ public sealed class RoutineLine
 
     internal static RoutineLine Create(Guid householdId, RoutineLineInput input, int position)
     {
-        if (input.Exercise.HouseholdId != householdId) throw new ArgumentException("Exercice introuvable dans ton foyer.");
+        if (!input.Exercise.IsVisibleTo(householdId)) throw new ArgumentException("Exercice introuvable dans ton foyer.");
         if (input.Sets is < 1 or > 20) throw new ArgumentException("Séries : 1 à 20.");
         return new RoutineLine
         {

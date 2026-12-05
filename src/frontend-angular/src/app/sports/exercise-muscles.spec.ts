@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { BACK_PATHS, FRONT_PATHS } from './exercise-muscle-paths.ts'
 import {
-  byMuscles, cardTags, proposalEffect, proposalTarget, cycleMuscle, emptyFilters, heatLevel, idleZones, matchesFilters, MUSCLES, muscleOfPath, selectionChips, textLines,
+  byMuscles, cardTags, pickExercises, proposalEffect, proposalTarget, cycleMuscle, emptyFilters, heatLevel, idleZones, matchesFilters, MUSCLES, muscleOfPath, selectionChips, textLines,
   toggleMuscle, toggleZone, weekHeat, youtubeEmbed, ZONES,
 } from './exercise-muscles.ts'
 import { emptyExerciseDraft } from './routine-format.ts'
@@ -10,13 +10,23 @@ import type { ExerciseDto } from './sports.models.ts'
 
 const base = { ...emptyExerciseDraft(), instructions: null, indications: null, precautions: null, homeAlternative: null, videoUrl: null }
 const exercise = (id: string, name: string, more: Partial<ExerciseDto>): ExerciseDto => ({
-  ...base, id, name, hasImage: false, isArchived: false, measureLocked: false, photos: [], catalogId: null, ...more,
+  ...base, id, name, hasImage: false, isArchived: false, measureLocked: false, photos: [], catalogId: null, shared: false, ...more,
 })
 const rotation = exercise('r', 'Rotation externe', { primaryMuscles: ['deltoid-rear'], secondaryMuscles: ['traps-mid'], kind: 'strength', equipment: ['band'] })
 const plank = exercise('p', 'Planche', { primaryMuscles: ['abs-upper', 'abs-lower'], secondaryMuscles: ['shoulder-front'], kind: 'core', contraction: 'isometric' })
 const press = exercise('l', 'Presse à cuisses', { primaryMuscles: ['quads'], atHome: false, atGym: true, equipment: ['machine'], level: 'beginner' })
 
 describe('exercise muscles (ADR 0028)', () => {
+  it('picks exercises for a routine by words, the household\'s first, without archived or excluded ones', () => {
+    const band = exercise('b', 'Rotation externe à l’élastique', { shared: true })
+    const old = exercise('o', 'Rotation ancienne', { isArchived: true })
+    const all = [band, rotation, plank, press, old]
+    assert.deepEqual(pickExercises(all, 'rotation EXTERNE', new Set(['r']), new Set()).map(e => e.id), ['r', 'b'])
+    assert.deepEqual(pickExercises(all, 'elastique', new Set(), new Set()).map(e => e.id), ['b'])
+    assert.deepEqual(pickExercises(all, '', new Set(['l']), new Set(['p'])).map(e => e.id), ['l', 'r', 'b'])
+    assert.equal(pickExercises(all, '', new Set(), new Set(), 2).length, 2)
+  })
+
   it('has 36 muscles in 16 zones, each drawn on the silhouette', () => {
     assert.equal(ZONES.length, 16)
     assert.deepEqual(ZONES.flatMap(zone => zone.muscles).sort(), Object.keys(MUSCLES).sort())

@@ -24,6 +24,7 @@ import type { ExerciseCompletionDto, ExerciseDto, RoutineDto } from './sports.mo
  * One exercise (ADR 0028): its photos, type and tags, « Faire », « Au chrono » and « Ajouter à une routine », then
  * what a physiotherapist would note — indications, precautions, the muscles on a small silhouette (a touch lists that
  * muscle's exercises), the steps, the easier and harder variants, the video — and the routines that use it.
+ * A shared exercise (common to every household) is read-only: no edit, no photo change.
  */
 @Component({
   selector: 'app-sport-exercise-page',
@@ -42,7 +43,7 @@ import type { ExerciseCompletionDto, ExerciseDto, RoutineDto } from './sports.mo
             <h1>{{ e.name }}</h1>
             <span class="lo-muted">{{ summary() }}</span>
           </div>
-          @if (!e.isArchived) {
+          @if (!e.isArchived && !e.shared) {
             <button mat-icon-button type="button" (click)="edit()" aria-label="Modifier l’exercice" title="Modifier"><mat-icon svgIcon="edit" /></button>
           }
         </header>
@@ -73,7 +74,7 @@ import type { ExerciseCompletionDto, ExerciseDto, RoutineDto } from './sports.mo
               } @else {
                 <div class="frame empty"><mat-icon svgIcon="image" /><span>Pas encore de photo.</span></div>
               }
-              @if (!e.isArchived) {
+              @if (!e.isArchived && !e.shared) {
                 <button mat-button type="button" (click)="photos()"><mat-icon svgIcon="add_a_photo" />{{ e.photos.length ? 'Gérer les photos' : 'Ajouter une photo' }}</button>
               }
             </section>
@@ -81,6 +82,7 @@ import type { ExerciseCompletionDto, ExerciseDto, RoutineDto } from './sports.mo
             <div class="tags">
               @for (tag of tags(); track tag) { <span class="lo-tag">{{ tag }}</span> }
               <span class="lo-tag"><mat-icon [svgIcon]="e.atHome ? 'home' : 'exercise'" />{{ where() }}</span>
+              @if (e.shared) { <span class="lo-tag" title="Le même pour tous les foyers ; il ne se modifie pas">Commun</span> }
               @if (e.isArchived) { <span class="lo-tag is-off">Archivé</span> }
             </div>
 
@@ -143,7 +145,7 @@ import type { ExerciseCompletionDto, ExerciseDto, RoutineDto } from './sports.mo
                   </div>
                 </div>
               } @else {
-                <p class="lo-empty">Muscles à renseigner : modifie l’exercice, ou demande à Claude de compléter sa fiche.</p>
+                <p class="lo-empty">{{ e.shared ? 'Muscles non renseignés.' : 'Muscles à renseigner : modifie l’exercice, ou demande à Claude de compléter sa fiche.' }}</p>
               }
             </section>
             @if (easier() || harder()) {
@@ -297,10 +299,12 @@ export class SportExercisePageComponent implements OnInit {
 
   private async load(id: string): Promise<void> {
     try {
-      const [library, reports] = await Promise.all([firstValueFrom(this.api.exercises(true)), firstValueFrom(this.api.routines())])
-      const exercise = library.find(e => e.id === id)
-      if (!exercise) { this.error.set('Exercice introuvable.'); return }
-      this.library.set(library)
+      const [exercise, library, reports] = await Promise.all([firstValueFrom(this.api.exercise(id)), firstValueFrom(this.api.exercises(true)),
+        firstValueFrom(this.api.routines())])
+      // A variant may be a shared exercise the household does not use yet.
+      const missing = [exercise.easierExerciseId, exercise.harderExerciseId].filter((v): v is string => !!v && !library.some(e => e.id === v))
+      const variants = await Promise.all(missing.map(v => firstValueFrom(this.api.exercise(v)).catch(() => null)))
+      this.library.set([...library, ...variants.filter((v): v is ExerciseDto => v !== null)])
       this.routines.set(reports.map(report => report.routine))
       this.exercise.set(exercise)
       this.error.set('')

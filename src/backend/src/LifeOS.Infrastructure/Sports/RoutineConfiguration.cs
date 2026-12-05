@@ -16,11 +16,11 @@ internal sealed class ExerciseConfiguration : IEntityTypeConfiguration<Exercise>
             t.HasCheckConstraint("ck_exercise_kind", "\"Kind\" IS NULL OR \"Kind\" IN ('strength', 'core', 'mobility', 'stretch', 'cardio')");
             t.HasCheckConstraint("ck_exercise_level", "\"Level\" IS NULL OR \"Level\" IN ('beginner', 'intermediate', 'advanced')");
             t.HasCheckConstraint("ck_exercise_where", "\"AtHome\" OR \"AtGym\"");
+            t.HasCheckConstraint("ck_exercise_shared", "(\"HouseholdId\" IS NULL) = (\"CatalogId\" IS NOT NULL)");
             t.HasCheckConstraint("ck_exercise_variants", "\"EasierExerciseId\" IS NULL OR \"HarderExerciseId\" IS NULL OR \"EasierExerciseId\" <> \"HarderExerciseId\"");
         });
         builder.HasKey(e => e.Id);
         builder.Property(e => e.Id).ValueGeneratedNever();
-        builder.HasAlternateKey(e => new { e.Id, e.HouseholdId });
         builder.Property(e => e.Name).HasMaxLength(100).IsRequired();
         builder.Property(e => e.Instructions).HasMaxLength(Exercise.MaxInstructionsLength);
         builder.Property(e => e.Measure).HasMaxLength(10).IsRequired();
@@ -38,16 +38,17 @@ internal sealed class ExerciseConfiguration : IEntityTypeConfiguration<Exercise>
         builder.Property(e => e.VideoUrl).HasMaxLength(500);
         builder.Property(e => e.CatalogId).HasMaxLength(100);
         builder.Ignore(e => e.HasImage);
+        builder.Ignore(e => e.IsShared);
         builder.Ignore(e => e.Thumbnail);
         builder.Ignore(e => e.OrderedPhotos);
         builder.HasOne<Household>().WithMany().HasForeignKey(e => e.HouseholdId).OnDelete(DeleteBehavior.Cascade);
-        // Variants stay in the household; exercises are archived, never deleted, except with their household.
-        builder.HasOne<Exercise>().WithMany().HasForeignKey(e => new { e.EasierExerciseId, e.HouseholdId })
-            .HasPrincipalKey(e => new { e.Id, e.HouseholdId }).OnDelete(DeleteBehavior.NoAction);
-        builder.HasOne<Exercise>().WithMany().HasForeignKey(e => new { e.HarderExerciseId, e.HouseholdId })
-            .HasPrincipalKey(e => new { e.Id, e.HouseholdId }).OnDelete(DeleteBehavior.NoAction);
+        // A variant is an exercise the household sees (its own or a shared one), checked by the application: a shared
+        // exercise has no household, so no composite key can tie it. Exercises are archived, never deleted, except with
+        // their household.
+        builder.HasOne<Exercise>().WithMany().HasForeignKey(e => e.EasierExerciseId).OnDelete(DeleteBehavior.NoAction);
+        builder.HasOne<Exercise>().WithMany().HasForeignKey(e => e.HarderExerciseId).OnDelete(DeleteBehavior.NoAction);
         builder.HasIndex(e => e.HouseholdId);
-        builder.HasIndex(e => new { e.HouseholdId, e.CatalogId });
+        builder.HasIndex(e => e.CatalogId).IsUnique();
         builder.OwnsMany(e => e.Photos, photos =>
         {
             photos.ToTable("exercise_photos", SportsSchema.Name);
@@ -99,8 +100,8 @@ internal sealed class RoutineConfiguration : IEntityTypeConfiguration<Routine>
                 lines.WithOwner().HasForeignKey("RoutineId", "ValidFrom");
                 lines.HasKey("RoutineId", "ValidFrom", nameof(RoutineLine.ExerciseId));
                 lines.Property(l => l.LoadKg).HasPrecision(5, 1);
-                lines.HasOne<Exercise>().WithMany().HasForeignKey(l => new { l.ExerciseId, l.HouseholdId })
-                    .HasPrincipalKey(e => new { e.Id, e.HouseholdId }).OnDelete(DeleteBehavior.Restrict);
+                // The household's own exercise or a shared one, checked by the application (RoutineLine.Create).
+                lines.HasOne<Exercise>().WithMany().HasForeignKey(l => l.ExerciseId).OnDelete(DeleteBehavior.Restrict);
             });
             versions.Navigation(v => v.Lines).HasField("_lines").UsePropertyAccessMode(PropertyAccessMode.Field);
         });
@@ -144,8 +145,8 @@ internal sealed class ExerciseCompletionConfiguration : IEntityTypeConfiguration
             .HasPrincipalKey(r => new { r.Id, r.HouseholdId }).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne<RoutineSession>().WithMany().HasForeignKey(c => new { c.SessionId, c.HouseholdId })
             .HasPrincipalKey(s => new { s.Id, s.HouseholdId }).OnDelete(DeleteBehavior.Cascade);
-        builder.HasOne<Exercise>().WithMany().HasForeignKey(c => new { c.ExerciseId, c.HouseholdId })
-            .HasPrincipalKey(e => new { e.Id, e.HouseholdId }).OnDelete(DeleteBehavior.Restrict);
+        // The household's own exercise or a shared one, checked by the application.
+        builder.HasOne<Exercise>().WithMany().HasForeignKey(c => c.ExerciseId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(c => new { c.SessionId, c.ExerciseId }).IsUnique();
         builder.HasIndex(c => new { c.RoutineId, c.Date });
         builder.HasIndex(c => new { c.HouseholdId, c.ExerciseId });

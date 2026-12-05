@@ -208,7 +208,8 @@ l'application ; un autre foyer ne voit rien de tout cela (testé).
 10. **Exercices par muscle** : fiche façon kiné (muscles, type, contraction, matériel, indications, précautions,
    variantes, photos, vidéo), silhouette par muscle, catalogue libre de 876 exercices, propositions de Claude.
    Cadrage et maquette du 2026-12-02 : [ADR 0028](architecture/decisions/0028-exercises-by-muscle.md). Lots 1 (fiche
-   et silhouette), 2 (catalogue) et 3 (propositions de Claude) faits ; vidéo envoyée à venir.
+   et silhouette), 2 (catalogue) et 3 (propositions de Claude) faits ; le catalogue est devenu des exercices
+   communs utilisés tels quels par les routines (2026-12-05) ; vidéo envoyée à venir.
 
 **Terminé quand.** L'utilisateur enregistre ses séances pendant plusieurs semaines
 sans friction, tient ses défis du jour et lit son bilan hebdomadaire. Le module

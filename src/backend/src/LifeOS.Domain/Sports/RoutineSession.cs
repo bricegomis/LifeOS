@@ -92,16 +92,17 @@ public sealed class ExerciseCompletion : Entity
     }
 
     /// <summary>An exercise done alone, outside any routine: to try it, or just because it is liked.</summary>
-    public static ExerciseCompletion CreateAlone(Exercise exercise, Guid memberProfileId, DateOnly date, int setsDone, int value,
+    public static ExerciseCompletion CreateAlone(Guid householdId, Exercise exercise, Guid memberProfileId, DateOnly date, int setsDone, int value,
         decimal? loadKg, DateOnly today, DateTimeOffset now)
     {
         if (memberProfileId == Guid.Empty) throw new ArgumentException("Profil obligatoire.");
+        if (!exercise.IsVisibleTo(householdId)) throw new ArgumentException("Exercice introuvable dans ton foyer.");
         if (exercise.IsArchived) throw new ArgumentException("Cet exercice est archivé.");
         if (date > today) throw new ArgumentException("Impossible de faire un exercice dans le futur.");
         if (setsDone is < 1 or > MaxSets) throw new ArgumentException($"Séries faites : 1 à {MaxSets}.");
         return new ExerciseCompletion
         {
-            Id = Guid.NewGuid(), HouseholdId = exercise.HouseholdId, MemberProfileId = memberProfileId, ExerciseId = exercise.Id,
+            Id = Guid.NewGuid(), HouseholdId = householdId, MemberProfileId = memberProfileId, ExerciseId = exercise.Id,
             Date = date, SetsDone = setsDone, Value = RoutineLine.CheckTarget(value),
             LoadKg = RoutineLine.NormalizeLoad(loadKg ?? exercise.DefaultLoadKg), LoggedAt = now,
         };
