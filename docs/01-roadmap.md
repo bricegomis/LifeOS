@@ -425,7 +425,8 @@ chaque série, et laisser Claude proposer la prochaine chose à regarder.
   avec sa note sur 10 et son avis, et une note facultative par saison.
 - Liste « Suggérés » remplie par Claude avec sa raison : accepter passe à « À voir », refuser à
   « Pas pour moi ».
-- Pas de plateforme, pas de « vu avec », rien sur l'accueil ; menu « Loisirs ».
+- Pas de plateforme, rien sur l'accueil ; menu « Loisirs ». Depuis le 2026-12-05, un catalogue pour le foyer et des
+  films vus par profil (« À voir enfants »).
 
 **Déroulé.**
 
@@ -435,8 +436,8 @@ chaque série, et laisser Claude proposer la prochaine chose à regarder.
 4. **Suggestions et affiches.** Fait.
 5. **Outils de l'assistant** pour tout le module. Fait.
 6. **Contrat de lecture** pour le semainier. Fait.
-7. **Vu par profil** (révision de l'ADR 0025 cadrée le 2026-12-05) : catalogue du foyer, visionnages de films par
-   profil avec note et avis de chacun, onglet « À voir enfants », suggestions pour un profil. Maquette à valider.
+7. **Vu par profil** (révision de l'ADR 0025) : catalogue du foyer, visionnages de films par profil avec note et avis
+   de chacun, onglet « À voir enfants », suggestions pour un profil. Maquette validée et livré le 2026-12-05.
 
 **Terminé quand.** La bibliothèque est remplie (avec l'aide de Claude) et tenue à jour au fil des
 épisodes, et Claude remplit « Suggérés » à partir des notes et des titres écartés.

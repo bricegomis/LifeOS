@@ -15,8 +15,8 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
 import { ScreenApiService } from './screen-api.service'
 import type { ScreenKind, ScreenState, ScreenTitleDto } from './screen.models'
 import {
-  cardMeta, continuing, episodeCode, filterTitles, genresOf, isSeen, KINDS, lastSeenViewing, listMeta, localToday, seenAction, STATES, TABS,
-  tabCounts, untickLoses,
+  cardMeta, continuing, episodeCode, filterTitles, genresOf, isSeen, KINDS, lastSeenViewing, listMeta, localToday, missingProfiles, names, others,
+  seenAction, seenByLabel, STATES, suggestedForLabel, tabCounts, tabsFor, tickProfiles, untickLoses,
   type ScreenTab,
 } from './screen-rules'
 import { TitleDialogComponent, type TitleDialogData, type TitleDialogResult } from './title-dialog.component'
@@ -27,8 +27,10 @@ const VIEW_KEY = 'lifeos.screen.view'
 
 /**
  * The films and series library (ADR 0025): series in progress on top with their next episode and a « Vu » button;
- * tabs by state (« Suggérés » holds Claude's suggestions, to accept or refuse); a search on title and genres, chips by
- * type, cancelled series and genre; posters in a grid or a list, each with a quick « Vu » tick. Filled by hand or by Claude.
+ * tabs by the user's state (« Suggérés » holds Claude's suggestions, to accept or refuse, with the profiles they are for) and
+ * « À voir enfants », the films the children have not seen yet; a search on title and genres, chips by type, cancelled
+ * series and genre; posters in a grid or a list, each with « Vu par … » and a quick « Vu » tick (the user's, the children's
+ * in « À voir enfants »). Filled by hand or by Claude.
  */
 @Component({
   selector: 'app-screen-library-page',
@@ -61,7 +63,7 @@ const VIEW_KEY = 'lifeos.screen.view'
       }
 
       <div class="tabs" role="group" aria-label="État">
-        @for (t of tabs; track t.value) {
+        @for (t of tabs(); track t.value) {
           <button type="button" class="tab" [class.is-on]="tab() === t.value" [attr.aria-pressed]="tab() === t.value" (click)="tab.set(t.value)">
             {{ t.label }}
             @if (t.value === 'suggested' && counts().suggested) { <span class="badge-count">{{ counts().suggested }}</span> }
@@ -70,6 +72,11 @@ const VIEW_KEY = 'lifeos.screen.view'
         }
       </div>
 
+      @if (tab() === 'kids') {
+        <p class="lo-help kids-hint"><mat-icon svgIcon="groups" />
+          <span>Les films qu’au moins un des enfants ({{ kidNames() }}) n’a pas encore vus, même si tu les as vus. Ici, la coche « Vu » les marque
+            vus par eux aujourd’hui.</span></p>
+      }
       @if (tab() !== 'suggested') {
         <div class="chips">
           <div class="chip-scroll">
@@ -115,6 +122,7 @@ const VIEW_KEY = 'lifeos.screen.view'
                   <div class="sugg-head">
                     <a class="sugg-name" [routerLink]="['/screen/title', t.id]">{{ t.title }}</a>
                     <span class="lo-muted sugg-meta">{{ listSub(t) }}</span>
+                    @if (forLabel(t); as f) { <span class="lo-tag is-done sugg-for"><mat-icon svgIcon="groups" />{{ f }}</span> }
                   </div>
                   @if (t.suggestionReason) {
                     <p class="sugg-reason"><mat-icon svgIcon="smart_toy" /><span>{{ t.suggestionReason }}</span></p>
@@ -140,6 +148,7 @@ const VIEW_KEY = 'lifeos.screen.view'
                   </span>
                   <span class="tile-title">{{ t.title }}</span>
                   <span class="tile-sub"><mat-icon [svgIcon]="kindIcon(t.kind)" aria-hidden="true" /><span class="tile-meta">{{ meta(t) }}</span></span>
+                  @if (seenBy(t); as by) { <span class="tile-seen">{{ by }}</span> }
                 </a>
                 <ng-container *ngTemplateOutlet="seenTick; context: { $implicit: t, onPoster: true }" />
               </div>
@@ -155,6 +164,7 @@ const VIEW_KEY = 'lifeos.screen.view'
                   <span class="lo-row-text">
                     <span class="lo-row-title">{{ t.title }}</span>
                     <span class="lo-row-sub">{{ listSub(t) }}</span>
+                    @if (seenBy(t); as by) { <span class="lo-row-sub">{{ by }}</span> }
                   </span>
                   <span class="row-side">
                     <span [class]="'lo-tag ' + state(t.state).tag">{{ state(t.state).label }}</span>
@@ -170,8 +180,7 @@ const VIEW_KEY = 'lifeos.screen.view'
       }
       <ng-template #seenTick let-t let-onPoster="onPoster">
         <button mat-icon-button type="button" class="seen" [class.on-poster]="onPoster" [class.is-on]="seen(t)" [disabled]="busy() === t.id"
-          [attr.aria-pressed]="seen(t)" [attr.aria-label]="(seen(t) ? 'Décocher « Vu » pour « ' : 'Marquer « ') + t.title + (seen(t) ? ' »' : ' » comme vu')"
-          [attr.title]="seen(t) ? 'Vu · décocher' : 'Marquer comme vu'" (click)="toggleSeen(t)">
+          [attr.aria-pressed]="seen(t)" [attr.aria-label]="seenLabel(t)" [attr.title]="seen(t) ? 'Vu · décocher' : 'Marquer comme vu'" (click)="toggleSeen(t)">
           <mat-icon [svgIcon]="seen(t) ? 'check_circle' : 'radio_button_unchecked'" />
         </button>
       </ng-template>
@@ -250,6 +259,11 @@ const VIEW_KEY = 'lifeos.screen.view'
     .sugg-name { color: var(--mat-sys-on-surface); font: var(--mat-sys-title-medium); text-decoration: none; }
     .sugg-name:hover { text-decoration: underline; }
     .sugg-meta { font: var(--mat-sys-body-small); }
+    .sugg-for { align-self: flex-start; margin-top: 4px; }
+    .sugg-for mat-icon { width: 16px; height: 16px; }
+    .kids-hint { display: flex; gap: 6px; margin: 0; }
+    .kids-hint mat-icon { flex: 0 0 auto; width: 18px; height: 18px; }
+    .tile-seen { overflow: hidden; color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-body-small); text-overflow: ellipsis; white-space: nowrap; }
     .sugg-reason { display: flex; gap: 8px; margin: 0; font: var(--mat-sys-body-medium); }
     .sugg-reason mat-icon { flex: 0 0 auto; width: 20px; height: 20px; color: var(--mat-sys-primary); }
     .sugg-actions { display: flex; flex-wrap: wrap; align-self: end; gap: 8px; }
@@ -274,7 +288,6 @@ export class ScreenLibraryPageComponent implements OnInit {
   private readonly snack = inject(MatSnackBar)
   private readonly router = inject(Router)
   private readonly confirm = inject(ConfirmService)
-  readonly tabs = TABS
   readonly kinds = (Object.keys(KINDS) as ScreenKind[]).map(value => ({ value, ...KINDS[value] }))
   readonly query = signal('')
   readonly tab = signal<ScreenTab>('all')
@@ -288,6 +301,11 @@ export class ScreenLibraryPageComponent implements OnInit {
   readonly busy = signal<string | null>(null)
   readonly ticking = signal<string | null>(null)
   readonly genres = computed(() => genresOf(this.titles()))
+  readonly tabs = computed(() => tabsFor(this.titles()))
+  readonly kidNames = computed(() => {
+    const first = this.titles().find(t => t.profiles.length > 1)
+    return first ? names(others(first).map(p => p.name)) : ''
+  })
   private readonly filter = computed(() => ({ query: this.query(), kind: this.kind(), cancelled: this.cancelled(), genre: this.genre() }))
   readonly counts = computed(() => tabCounts(this.titles(), this.filter()))
   readonly shown = computed(() => {
@@ -308,6 +326,8 @@ export class ScreenLibraryPageComponent implements OnInit {
   kindIcon(kind: ScreenKind): string { return KINDS[kind].icon }
   meta(title: ScreenTitleDto): string { return cardMeta(title) }
   listSub(title: ScreenTitleDto): string { return listMeta(title) }
+  seenBy(title: ScreenTitleDto): string { return seenByLabel(title) }
+  forLabel(title: ScreenTitleDto): string { return suggestedForLabel(title) }
   side(title: ScreenTitleDto): string {
     if (title.state === 'watching' && title.nextEpisode) return episodeCode(title.nextEpisode)
     return title.lastRating !== null ? `${title.lastRating}/10` : ''
@@ -342,16 +362,26 @@ export class ScreenLibraryPageComponent implements OnInit {
     }
   }
 
-  seen(title: ScreenTitleDto): boolean { return isSeen(title) }
+  seen(title: ScreenTitleDto): boolean { return isSeen(title, this.tab()) }
 
-  /** The quick « Vu » tick: marks the title seen today, or removes the viewing that made it seen. */
+  seenLabel(title: ScreenTitleDto): string {
+    const kids = this.tab() === 'kids' && title.kind === 'film'
+    if (this.seen(title)) return `Décocher « Vu » pour « ${title.title} »${kids ? ` (${names(others(title).map(p => p.name))})` : ''}`
+    return `Marquer « ${title.title} » comme vu${kids ? ` par ${names(missingProfiles(title, 'kids').map(p => p.name))}` : ''}`
+  }
+
+  /**
+   * The quick « Vu » tick: a film is marked seen today by the profiles of the tick who had not seen it (the user, or the
+   * children in « À voir enfants »), or they leave their last viewing; a series gets or loses a viewing.
+   */
   async toggleSeen(title: ScreenTitleDto): Promise<void> {
     if (this.busy()) return
+    if (title.kind === 'film') return this.toggleFilm(title)
     if (!isSeen(title)) {
       const request = seenAction(title) === 'finish'
-        ? this.api.finish(title.id, { day: null, rating: null, review: null })
+        ? this.api.finish(title.id, { day: null, viewers: [] })
         : this.api.addPastViewing(title.id, {
-          outcome: 'watched', startedOn: null, finishedOn: localToday(), rating: null, review: null, reason: null, allEpisodes: true,
+          outcome: 'watched', startedOn: null, finishedOn: localToday(), reason: null, allEpisodes: true, viewers: [],
         })
       const updated = await this.call(title, request)
       if (!updated) return
@@ -364,11 +394,37 @@ export class ScreenLibraryPageComponent implements OnInit {
     }
     const viewing = lastSeenViewing(title)
     if (!viewing) return
-    const lost = untickLoses(title, viewing)
+    const lost = untickLoses(title, viewing.viewers.map(v => v.memberProfileId))
     if (lost && !await this.confirm.ask({
       message: `Retirer ce visionnage de « ${title.title} » ? Tu perdras ${lost}.`, confirmLabel: 'Retirer', danger: true,
     })) return
     await this.removeSeen(title, viewing.id, `« ${title.title} » n’est plus marqué vu`)
+  }
+
+  private async toggleFilm(title: ScreenTitleDto): Promise<void> {
+    const tab = this.tab()
+    if (!isSeen(title, tab)) {
+      const ids = missingProfiles(title, tab).map(p => p.memberProfileId)
+      const who = names(missingProfiles(title, tab).map(p => p.name))
+      const updated = await this.call(title, this.api.markSeen(title.id, ids))
+      if (!updated) return
+      const message = tab === 'kids' ? `« ${title.title} » vu par ${who}` : `« ${title.title} » vu`
+      this.snack.open(message, 'Annuler', { duration: 5000 }).onAction().subscribe(() => {
+        const current = this.titles().find(t => t.id === updated.id)
+        if (current) void this.unmark(current, ids, `« ${title.title} » n’est plus marqué vu`)
+      })
+      return
+    }
+    const ids = tickProfiles(title, tab).filter(p => p.seen).map(p => p.memberProfileId)
+    const lost = untickLoses(title, ids)
+    if (lost && !await this.confirm.ask({
+      message: `Retirer « Vu » pour « ${title.title} » ? Tu perdras ${lost}.`, confirmLabel: 'Retirer', danger: true,
+    })) return
+    await this.unmark(title, ids, `« ${title.title} » n’est plus marqué vu`)
+  }
+
+  private async unmark(title: ScreenTitleDto, profileIds: string[], message: string): Promise<void> {
+    if (await this.call(title, this.api.unmarkSeen(title.id, profileIds))) this.snack.open(message, undefined, { duration: 4000 })
   }
 
   private async removeSeen(title: ScreenTitleDto, viewingId: string, message: string): Promise<void> {

@@ -160,13 +160,16 @@ public static class ScreenModule
 /// </summary>
 public sealed class ScreenProfiles(LifeOSDbContext db)
 {
-    public async Task<HouseholdProfiles> AllAsync(Guid householdId, CancellationToken ct) =>
-        new(await db.MemberProfiles.Where(p => p.HouseholdId == householdId)
-            .OrderBy(p => p.CreatedAt).ThenBy(p => p.Id).Select(p => p.Id).ToListAsync(ct));
+    public async Task<HouseholdProfiles> AllAsync(Guid householdId, CancellationToken ct)
+    {
+        var all = await db.MemberProfiles.Where(p => p.HouseholdId == householdId)
+            .OrderBy(p => p.CreatedAt).ThenBy(p => p.Id).Select(p => new { p.Id, p.DisplayName }).ToListAsync(ct);
+        return new HouseholdProfiles(all.Select(p => p.Id).ToList(), all.ToDictionary(p => p.Id, p => p.DisplayName));
+    }
 }
 
-/// <summary>The household's profiles, the main one first.</summary>
-public sealed record HouseholdProfiles(List<Guid> Ids)
+/// <summary>The household's profiles, the main one first, with their names.</summary>
+public sealed record HouseholdProfiles(List<Guid> Ids, IReadOnlyDictionary<Guid, string> Names)
 {
     public Guid Main => Ids.Count > 0 ? Ids[0] : throw new ArgumentException("Aucun profil dans ton foyer.");
 

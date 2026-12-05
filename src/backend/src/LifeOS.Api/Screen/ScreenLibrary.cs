@@ -124,7 +124,7 @@ public sealed record ScreenViewingDto(Guid Id, string Outcome, DateOnly? Started
 /// <summary>Where a profile of the household stands with the title.</summary>
 /// <param name="State">The profile's state: their last viewing decides, else the household's marks.</param>
 /// <param name="Seen">Seen to the end at least once.</param>
-public sealed record ScreenProfileStateDto(Guid MemberProfileId, string State, bool Seen, int WatchCount, int? LastRating,
+public sealed record ScreenProfileStateDto(Guid MemberProfileId, string Name, string State, bool Seen, int WatchCount, int? LastRating,
     DateOnly? LastFinishedOn);
 
 /// <param name="State">The main profile's state (the user's): suggested, towatch, watching, uptodate, watched, abandoned or
@@ -185,10 +185,10 @@ public sealed record ScreenTitleDto(
         var states = profiles.Ids.Select(p =>
         {
             var watched = t.ViewingsOf(p).Where(v => v.Outcome == "watched").ToList();
-            return new ScreenProfileStateDto(p, t.StateFor(p), watched.Count > 0, watched.Count, t.LastRatingOf(p),
+            return new ScreenProfileStateDto(p, profiles.Names[p], t.StateFor(p), watched.Count > 0, watched.Count, t.LastRatingOf(p),
                 watched.Max(v => v.FinishedOn));
         }).ToList();
-        var main = states.FirstOrDefault() ?? new ScreenProfileStateDto(Guid.Empty, t.State, false, 0, null, null);
+        var main = states.FirstOrDefault() ?? new ScreenProfileStateDto(Guid.Empty, "", t.State, false, 0, null, null);
         int Rank(Guid profileId) => profiles.Ids.IndexOf(profileId) is var i and >= 0 ? i : int.MaxValue;
         return new ScreenTitleDto(
             t.Id, t.Kind, t.Title, t.Year, t.DurationMinutes, t.Production, t.Genres.ToList(), t.Notes, main.State,

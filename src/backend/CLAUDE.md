@@ -132,17 +132,24 @@
   and accents. Management code: `BookLibrary`, `BookSeriesLibrary` (`Api/Reading`, endpoints `/api/reading/*`, tools in
   `ReadingAssistantTools`); read contract `Application/Reading/Contracts/ReadingReadContract` (books in progress, readings
   ended per day and profile). The API calls no book database.
-- Films and series (ADR 0025, module `Screen`): a `ScreenTitle` (kind `film` or `series`, fixed) belongs to a household profile
-  (`ScreenProfiles`, main profile by default), with year, free genres, notes, a film's duration or a series' production status
+- Films and series (ADR 0025, module `Screen`): a `ScreenTitle` (kind `film` or `series`, fixed) belongs to the household (no
+  profile; « à voir », « pas pour moi » and suggestions are the household's), with year, free genres, notes, a film's duration or a series' production status
   (`running`, `ended`, `cancelled`). A series owns `ScreenEpisode`s (season, number, optional title and air day; `AddSeason`
   numbers N episodes, `UpsertEpisodes` fills a season by number). Owned `ScreenViewing`s (`watching`, `watched`, `abandoned`; one
   in progress, filtered unique index) each own their `EpisodeTick`s (episode id, day; an id key, not a composite one, so EF
-  inserts new ticks) and `SeasonRating`s. The state is never stored: the last viewing decides (`uptodate` = in progress, every
-  known episode ticked, production `running`), else `suggested` (`SuggestedOn`), `notwanted` or `towatch`. Ticking starts a viewing;
+  inserts new ticks), `SeasonRating`s and `ScreenViewer`s (table `screen.viewers`: who saw it, each with a rating 0..10 and a
+  review only when watched; composite FK to the profile, cascade; at least one, one only for a series). The state is never
+  stored and is per profile (`StateFor`): the profile's last viewing decides (`uptodate` = in progress, every known episode
+  ticked, production `running`), else `suggested` (`SuggestedOn`, `SuggestedFor` profiles), `notwanted` or `towatch`;
+  `SeenBy`, `LastRatingOf`. `ScreenProfiles.AllAsync` gives `HouseholdProfiles` (main = first profile; the DTO's `State`,
+  `LastRating`, `WatchCount` are the main profile's, `Profiles` lists each one with its name). A series is followed by the
+  main profile. A film's quick « Vu » is `MarkSeen` (`POST /seen`, profiles who never saw it) and `UnmarkSeen` (`POST /unseen`,
+  each leaves their last watched viewing, an empty viewing goes). Search state `kids` = films « à voir » for another profile. Ticking starts a viewing;
   a watched title is watched again with `StartViewing` (ticks from zero), an abandoned one is resumed with `Resume` (ticks kept);
   a film has no viewing in progress. Management code: `ScreenLibrary` (`Api/Screen`, endpoints `/api/screen/titles/*`, tools in
   `ScreenAssistantTools`); read contract `Application/Screen/Contracts/ScreenReadContract` (series in progress with their next
-  episode, films to watch, viewings ended and episodes seen per day and profile). Public ratings (ADR 0027): `ScreenTitle`
+  episode and its profile, films to watch with the profiles who have not seen them, viewings ended (one line per profile) and
+  episodes seen per day and profile). Public ratings (ADR 0027): `ScreenTitle`
   keeps `TmdbId`, `ImdbId`, TMDB/IMDb ratings and votes, Rotten Tomatoes, Metacritic and `RatingsCheckedAt`
   (`ApplyTmdb`, `ApplyOmdb`, `MarkRatingsChecked`; a new title or year forgets the match, `MatchTmdb` fixes it by hand).
   The port `Application/Screen/IPublicRatingsSource` is `Infrastructure/Screen/PublicRatingsClient` (TMDB in French, then

@@ -1,10 +1,15 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import type { ScreenEpisodeDto, ScreenTitleDto, ScreenViewingDto } from './screen.models.ts'
+import type { ScreenEpisodeDto, ScreenProfileStateDto, ScreenTitleDto, ScreenViewingDto } from './screen.models.ts'
 import {
   canTick, cardMeta, continuing, durationLabel, episodeCode, filterTitles, genresOf, infoLine, isSeen, lastSeenViewing, listMeta, parseWhole, seasonsLabel, shortDate, stateDetail,
-  parseTmdbId, publicRatingBadges, publicRatingsStatus, seenAction, tabCounts, untickLoses, upToCount, viewingDates, viewingTitle, withTick,
+  missingProfiles, names, parseTmdbId, publicRatingBadges, publicRatingsStatus, seenAction, seenByLabel, suggestedForLabel, tabCounts, tabsFor,
+  untickLoses, upToCount, viewingDates, viewingTitle, withTick,
 } from './screen-rules.ts'
+
+function profile(id: string, name: string, over: Partial<ScreenProfileStateDto> = {}): ScreenProfileStateDto {
+  return { memberProfileId: id, name, state: 'towatch', seen: false, watchCount: 0, lastRating: null, lastFinishedOn: null, ...over }
+}
 
 function episode(season: number, number: number, seen = false): ScreenEpisodeDto {
   return { id: `${season}-${number}`, season, number, title: null, airedOn: null, seen, watchedOn: seen ? '2026-11-20' : null }
@@ -12,11 +17,11 @@ function episode(season: number, number: number, seen = false): ScreenEpisodeDto
 
 function title(over: Partial<ScreenTitleDto> = {}): ScreenTitleDto {
   return {
-    id: over.title ?? 't', memberProfileId: 'p', kind: 'film', title: 'Perfect Days', year: 2023, durationMinutes: 124, production: null,
-    genres: ['Drame'], notes: null, state: 'towatch', notWantedReason: null, suggestedOn: null, suggestionReason: null, lastRating: null,
+    id: over.title ?? 't', kind: 'film', title: 'Perfect Days', year: 2023, durationMinutes: 124, production: null,
+    genres: ['Drame'], notes: null, state: 'towatch', notWantedReason: null, suggestedOn: null, suggestionReason: null, suggestedFor: [], lastRating: null,
     watchCount: 0, episodesTotal: 0, episodesSeen: 0, nextEpisode: null, startedOn: null, lastFinishedOn: null, hasImage: false,
     publicRatings: { tmdbId: null, imdbId: null, tmdb: null, tmdbVotes: null, imdb: null, imdbVotes: null, rottenTomatoes: null, metacritic: null, checkedAt: null },
-    seasons: [], viewings: [], updatedAt: '', ...over,
+    seasons: [], viewings: [], profiles: [profile('me', 'Brice')], updatedAt: '', ...over,
   }
 }
 
@@ -45,7 +50,7 @@ describe('screen library', () => {
     const filter = { query: '', kind: null, cancelled: false, genre: null }
     assert.deepEqual(filterTitles(titles, { ...filter, tab: 'all' }).map(t => t.title), ['Severance', 'The Bear', '1899', 'Dune'])
     assert.deepEqual(filterTitles(titles, { ...filter, tab: 'inprogress' }).map(t => t.title), ['Severance', 'The Bear'])
-    assert.deepEqual(tabCounts(titles, filter), { all: 4, suggested: 1, inprogress: 2, towatch: 0, watched: 2, abandoned: 0, notwanted: 1 })
+    assert.deepEqual(tabCounts(titles, filter), { all: 4, suggested: 1, inprogress: 2, towatch: 0, kids: 0, watched: 2, abandoned: 0, notwanted: 1 })
   })
 
   it('filters by kind, cancelled series, genre and accent-free text', () => {
@@ -87,8 +92,8 @@ describe('screen labels', () => {
   })
 
   it('names and dates viewings', () => {
-    const viewing = { id: 'v', outcome: 'watched' as const, startedOn: '2026-10-01', finishedOn: '2026-10-20', rating: 8, review: null,
-      abandonReason: null, episodesSeen: 5, seasonRatings: [] }
+    const viewing = { id: 'v', outcome: 'watched' as const, startedOn: '2026-10-01', finishedOn: '2026-10-20',
+      viewers: [{ memberProfileId: 'me', rating: 8, review: null }], abandonReason: null, episodesSeen: 5, seasonRatings: [] }
     assert.equal(viewingTitle(viewing, 0, 1), 'Vu')
     assert.equal(viewingTitle({ ...viewing, outcome: 'abandoned' }, 1, 2), '2e visionnage · Abandonné')
     assert.equal(viewingDates(viewing, 'series'), 'Du 1 oct. 2026 au 20 oct. 2026 · 5 épisodes')
@@ -120,9 +125,10 @@ describe('episode ticks', () => {
 
 describe('quick « Vu » tick', () => {
   const viewing = (over: Partial<ScreenViewingDto> = {}): ScreenViewingDto => ({
-    id: 'v', outcome: 'watched', startedOn: null, finishedOn: '2026-11-29', rating: null, review: null, abandonReason: null,
-    episodesSeen: 0, seasonRatings: [], ...over,
+    id: 'v', outcome: 'watched', startedOn: null, finishedOn: '2026-11-29', viewers: [{ memberProfileId: 'me', rating: null, review: null }],
+    abandonReason: null, episodesSeen: 0, seasonRatings: [], ...over,
   })
+  const by = (id: string, rating: number | null = null, review: string | null = null) => ({ memberProfileId: id, rating, review })
 
   it('is on for a title seen to the end only', () => {
     assert.equal(isSeen(title({ state: 'watched' })), true)
@@ -130,9 +136,9 @@ describe('quick « Vu » tick', () => {
     assert.equal(isSeen(series()), false)
   })
 
-  it('finishes a film or a series in progress, adds a full past viewing to any other series', () => {
-    assert.equal(seenAction(title()), 'finish')
-    assert.equal(seenAction(title({ state: 'abandoned' })), 'finish')
+  it('marks a film, finishes a series in progress, adds a full past viewing to any other series', () => {
+    assert.equal(seenAction(title()), 'mark')
+    assert.equal(seenAction(title({ state: 'abandoned' })), 'mark')
     assert.equal(seenAction(series()), 'finish')
     assert.equal(seenAction(series({ state: 'uptodate' })), 'finish')
     assert.equal(seenAction(series({ state: 'towatch' })), 'past')
@@ -142,10 +148,59 @@ describe('quick « Vu » tick', () => {
   it('unticks the last viewing seen to the end, saying what would be lost', () => {
     assert.equal(lastSeenViewing(title({ viewings: [viewing(), viewing({ id: 'w', outcome: 'abandoned' })] })), null)
     assert.equal(lastSeenViewing(title({ viewings: [viewing({ id: 'a', outcome: 'abandoned' }), viewing()] }))?.id, 'v')
-    assert.equal(untickLoses(title(), viewing()), null)
-    assert.equal(untickLoses(title(), viewing({ rating: 0 })), 'la note 0/10')
-    assert.equal(untickLoses(series(), viewing({ rating: 8, review: 'Top', startedOn: '2026-11-01' })), 'la note 8/10, l’avis et les épisodes cochés')
-    assert.equal(untickLoses(series(), viewing()), null)
+    assert.equal(untickLoses(title({ viewings: [viewing()] }), ['me']), null)
+    assert.equal(untickLoses(title({ viewings: [viewing({ viewers: [by('me', 0)] })] }), ['me']), 'la note 0/10')
+    assert.equal(untickLoses(series({ viewings: [viewing({ viewers: [by('me', 8, 'Top')], startedOn: '2026-11-01' })] }), ['me']),
+      'la note 8/10, l’avis et les épisodes cochés')
+    assert.equal(untickLoses(series({ viewings: [viewing()] }), ['me']), null)
+    // Each child leaves their own last viewing: only their ratings count.
+    const together = title({ viewings: [viewing({ viewers: [by('me', 9, 'Beau'), by('mia', 7), by('leo', 6)] })] })
+    assert.equal(untickLoses(together, ['mia', 'leo']), 'leurs notes')
+    assert.equal(lastSeenViewing(together, 'leo')?.id, 'v')
+    assert.equal(lastSeenViewing(together, 'zoe'), null)
+  })
+})
+
+describe('profiles of the household', () => {
+  const family = (over: Partial<ScreenTitleDto> = {}, seen: string[] = []) => title({
+    profiles: [['me', 'Brice'], ['mia', 'Mia'], ['leo', 'Léo']].map(([id, name]) =>
+      profile(id!, name!, seen.includes(id!) ? { state: 'watched', seen: true } : { state: over.state === 'notwanted' ? 'notwanted' : 'towatch' })),
+    ...over,
+  })
+
+  it('lists in « À voir enfants » the films a child has not seen, whatever the user did, by title', () => {
+    const titles = [
+      family({ title: 'Coco' }, ['me', 'mia']),
+      family({ title: 'Nemo' }, ['mia', 'leo']),
+      family({ title: 'Cars', state: 'notwanted' }),
+      family({ title: 'Bluey', kind: 'series' }),
+      family({ title: 'Brave' }),
+    ]
+    const shown = filterTitles(titles, { tab: 'kids', query: '', kind: null, cancelled: false, genre: null })
+    assert.deepEqual(shown.map(t => t.title), ['Brave', 'Coco'])
+    assert.deepEqual(tabsFor(titles).map(t => t.value).slice(3, 6), ['towatch', 'kids', 'watched'])
+    assert.equal(tabsFor([title()]).some(t => t.value === 'kids'), false)
+  })
+
+  it('ticks the children in « À voir enfants » and the user elsewhere', () => {
+    const coco = family({ title: 'Coco', state: 'watched' }, ['me', 'mia'])
+    assert.equal(isSeen(coco), true)
+    assert.equal(isSeen(coco, 'kids'), false)
+    assert.deepEqual(missingProfiles(coco, 'kids').map(p => p.name), ['Léo'])
+    assert.deepEqual(missingProfiles(family(), 'all').map(p => p.name), ['Brice'])
+  })
+
+  it('says who saw a film and whom a suggestion is for', () => {
+    assert.equal(names(['Mia', 'Léo']), 'Mia et Léo')
+    assert.equal(names(['Brice', 'Mia', 'Léo']), 'Brice, Mia et Léo')
+    assert.equal(seenByLabel(family({}, ['mia', 'leo'])), 'Vu par Mia et Léo')
+    assert.equal(seenByLabel(family({}, ['me', 'mia', 'leo'])), 'Vu par tous')
+    assert.equal(seenByLabel(family()), '')
+    assert.equal(seenByLabel(title({ state: 'watched' })), '')
+    assert.equal(suggestedForLabel(family({ suggestedFor: ['leo', 'mia'] })), 'Pour Mia et Léo')
+    assert.equal(stateDetail(family({}, ['mia'])), 'Vu par Mia · pas encore par Brice et Léo')
+    assert.equal(stateDetail(family({ state: 'watched' }, ['me', 'mia', 'leo'])), 'Tout le foyer l’a vu')
+    assert.equal(stateDetail(family({ state: 'notwanted' })), 'Écarté pour tout le foyer : Claude ne le proposera plus')
   })
 })
 

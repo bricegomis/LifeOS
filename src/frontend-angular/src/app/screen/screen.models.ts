@@ -26,13 +26,20 @@ export interface ScreenSeasonDto {
   episodes: ScreenEpisodeDto[] | null
 }
 
+/** A profile who saw a viewing, with their own rating 0..10 and review. */
+export interface ScreenViewerDto {
+  memberProfileId: string
+  rating: number | null
+  review: string | null
+}
+
 export interface ScreenViewingDto {
   id: string
   outcome: ViewingOutcome
   startedOn: string | null
   finishedOn: string | null
-  rating: number | null
-  review: string | null
+  /** Who saw it, the main profile first; a series viewing has one. */
+  viewers: ScreenViewerDto[]
   abandonReason: string | null
   episodesSeen: number
   seasonRatings: { season: number, rating: number }[]
@@ -52,9 +59,25 @@ export interface ScreenPublicRatingsDto {
   checkedAt: string | null
 }
 
+/** Where a profile of the household stands with the title. */
+export interface ScreenProfileStateDto {
+  memberProfileId: string
+  name: string
+  /** The profile's own state: their last viewing decides, else the household's marks (suggested, not wanted). */
+  state: ScreenState
+  /** Seen to the end at least once. */
+  seen: boolean
+  watchCount: number
+  lastRating: number | null
+  lastFinishedOn: string | null
+}
+
+/**
+ * A title of the household (ADR 0025). `state`, `lastRating`, `watchCount` and `lastFinishedOn` are the main profile's (the
+ * user's); every profile's own are in `profiles`, the main one first.
+ */
 export interface ScreenTitleDto {
   id: string
-  memberProfileId: string
   kind: ScreenKind
   title: string
   year: number | null
@@ -66,6 +89,8 @@ export interface ScreenTitleDto {
   notWantedReason: string | null
   suggestedOn: string | null
   suggestionReason: string | null
+  /** The profiles the suggestion was made for. */
+  suggestedFor: string[]
   lastRating: number | null
   watchCount: number
   episodesTotal: number
@@ -78,6 +103,7 @@ export interface ScreenTitleDto {
   seasons: ScreenSeasonDto[]
   /** Oldest first. */
   viewings: ScreenViewingDto[]
+  profiles: ScreenProfileStateDto[]
   updatedAt: string
 }
 
@@ -95,21 +121,23 @@ export interface ScreenTitleCreateRequest extends ScreenTitleRequest {
   state: 'towatch' | 'watched' | 'notwanted'
 }
 
-export interface ScreenFinishRequest { day: string | null, rating: number | null, review: string | null }
-export interface ScreenAbandonRequest { day: string | null, reason: string | null }
+export interface ScreenViewerRequest { memberProfileId: string, rating: number | null, review: string | null }
+/** Without viewers, the main profile alone. */
+export interface ScreenFinishRequest { day: string | null, viewers: ScreenViewerRequest[] }
+/** Without profiles, the main profile alone (a series: the profile following it). */
+export interface ScreenAbandonRequest { day: string | null, reason: string | null, profileIds: string[] | null }
 export interface ScreenPastViewingRequest {
   outcome: 'watched' | 'abandoned'
   startedOn: string | null
   finishedOn: string | null
-  rating: number | null
-  review: string | null
   reason: string | null
   allEpisodes: boolean
+  viewers: ScreenViewerRequest[]
 }
+/** The viewers replace the previous list. */
 export interface ScreenViewingUpdateRequest {
   startedOn: string | null
   finishedOn: string | null
-  rating: number | null
-  review: string | null
   reason: string | null
+  viewers: ScreenViewerRequest[]
 }
