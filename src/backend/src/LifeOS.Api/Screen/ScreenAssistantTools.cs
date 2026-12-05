@@ -12,6 +12,12 @@ namespace LifeOS.Api.Screen;
 [McpServerToolType]
 public sealed class ScreenAssistantTools
 {
+    public const string ProfilesHelp = "La bibliothèque est celle du foyer : « à voir », « pas pour moi » et « suggéré » valent pour tout " +
+        "le foyer, mais chaque visionnage dit quels profils l'ont vu (memberProfileId, ids de get_household ; le premier profil est " +
+        "l'utilisateur), chacun avec sa note et son avis. L'état d'un titre (state, lastRating, watchCount) est celui de l'utilisateur ; " +
+        "profiles donne l'état, le « vu » et la dernière note de chaque profil. Une série se suit pour l'utilisateur seulement.";
+    public const string ViewersHelp = "Qui l'a vu, chacun avec sa note de 0 à 10 et son avis facultatifs (memberProfileId parmi les " +
+        "profils de get_household) ; vide = l'utilisateur seul, avec rating et review.";
     public const string StateHelp = "États : suggested (suggéré par Claude, en attente de réponse), towatch (à voir), watching (en cours), " +
         "uptodate (série à jour : tous les épisodes connus sont vus, la série est en production), watched (vu), abandoned (l'utilisateur a " +
         "arrêté de regarder), notwanted (pas pour moi : connu et écarté exprès, à ne plus proposer). L'état se déduit des visionnages : " +
@@ -27,11 +33,13 @@ public sealed class ScreenAssistantTools
 
     [McpServerTool(Name = "search_screen_titles", ReadOnly = true, Title = "Chercher des films et séries")]
     [Description("Cherche dans la bibliothèque de films et de séries du foyer (titre et genres, sans tenir compte des accents ni des " +
-        "majuscules ; chaque mot doit être trouvé). Chaque titre vient avec ses visionnages (dates, note, avis, notes de saison), ses " +
-        "saisons (épisodes vus sur le total) et l'épisode suivant. " + StateHelp)]
+        "majuscules ; chaque mot doit être trouvé). Chaque titre vient avec ses visionnages (dates, profils, notes et avis de chacun, notes " +
+        "de saison), l'état de chaque profil, ses saisons (épisodes vus sur le total) et l'épisode suivant. " + StateHelp + " " + ProfilesHelp)]
     public static async Task<List<ScreenTitleDto>> SearchScreenTitles(IHttpContextAccessor accessor, ScreenLibrary library,
         [Description("Texte cherché ; vide = tous.")] string? query = null,
-        [Description("all (par défaut : tous sauf suggérés et pas pour moi), any (tous), inprogress (en cours et à jour), ou un état.")] string? state = null,
+        [Description("État de l'utilisateur : all (par défaut : tous sauf suggérés et pas pour moi), any (tous), inprogress (en cours et " +
+            "à jour), ou un état ; kids = les films que les autres profils (les enfants) n'ont pas encore vus, même si l'utilisateur les a vus.")]
+        string? state = null,
         [Description("film ou series ; vide = les deux.")] string? kind = null,
         string? genre = null,
         [Description(ProductionHelp)] string? production = null,
@@ -60,8 +68,9 @@ public sealed class ScreenAssistantTools
     }
 
     [McpServerTool(Name = "create_screen_title", Title = "Ajouter un film ou une série")]
-    [Description("Ajoute un film ou une série à la bibliothèque du profil principal, à voir par défaut. Pour un titre déjà vu, donnez " +
-        "state = watched avec, si vous les connaissez, finishedOn, rating et review (« vu en 2020, 8/10 » : finishedOn = 2020-01-01). " +
+    [Description("Ajoute un film ou une série à la bibliothèque du foyer, à voir par défaut. Pour un titre déjà vu, donnez " +
+        "state = watched avec, si vous les connaissez, finishedOn, rating et review (« vu en 2020, 8/10 » : finishedOn = 2020-01-01), " +
+        "et viewers si d'autres profils l'ont vu. " +
         "Pour une série, ajoutez ensuite ses saisons avec set_screen_episodes. Pour importer une liste collée par l'utilisateur " +
         "(Letterboxd, SensCritique, TV Time…), appelez cet outil une fois par titre. Pour proposer un titre, utilisez plutôt " +
         "suggest_screen_title. " + DuplicateHelp)]
@@ -77,18 +86,19 @@ public sealed class ScreenAssistantTools
         [Description("Pour state = watched : jour de fin (aaaa-mm-jj), jamais dans le futur.")] DateOnly? finishedOn = null,
         [Description("Pour state = watched : " + RatingHelp)] int? rating = null,
         [Description("Pour state = watched : l'avis de l'utilisateur.")] string? review = null,
+        [Description("Pour state = watched : " + ViewersHelp)] List<ScreenViewerRequest>? viewers = null,
         [Description(PosterHelp)] string? posterUrl = null,
         CancellationToken ct = default)
     {
         var household = await AssistantRequest.HouseholdAsync(accessor);
         var code = string.IsNullOrWhiteSpace(state) ? "towatch" : state.Trim();
         if (code == "suggested") throw new ArgumentException("Pour proposer un titre, utilisez suggest_screen_title.");
-        var pastWatched = code == "watched" && (finishedOn is not null || rating is not null || !string.IsNullOrWhiteSpace(review));
+        var pastWatched = code == "watched";
         var created = await library.CreateAsync(household.HouseholdId, AssistantRequest.Validated(new ScreenTitleCreateRequest(
             kind, title, year, durationMinutes, production, genres, notes, pastWatched ? "towatch" : code)), ct);
         if (pastWatched)
             created = (await library.AddPastViewingAsync(household.HouseholdId, created.Id, AssistantRequest.Validated(
-                new ScreenPastViewingRequest("watched", null, finishedOn, rating, review, null)), ct)).OrNotFound("Titre");
+                new ScreenPastViewingRequest("watched", null, finishedOn, rating, review, null, false, Validated(viewers))), ct)).OrNotFound("Titre");
         if (string.IsNullOrWhiteSpace(posterUrl)) return created;
         return (await library.ReplaceImageFromUrlAsync(household.HouseholdId, created.Id, posterUrl, ct)).OrNotFound("Titre");
     }
@@ -96,11 +106,13 @@ public sealed class ScreenAssistantTools
     [McpServerTool(Name = "suggest_screen_title", Title = "Suggérer un film ou une série")]
     [Description("Range une suggestion dans la liste « Suggérés » de l'appli, avec sa raison, que l'utilisateur accepte (le titre passe " +
         "à voir) ou refuse (pas pour moi). Lisez d'abord la bibliothèque (notes par visionnage et par saison, avis, titres « pas pour " +
-        "moi » et abandonnés, séries annulées) : ne suggérez jamais un titre déjà présent, ni un titre écarté. Donnez titleId pour " +
-        "suggérer un titre déjà dans la bibliothèque, jamais commencé (à voir) ; sinon kind et title créent le titre suggéré. " +
+        "moi » et abandonnés, séries annulées) : ne suggérez jamais un titre déjà présent, ni un titre écarté. Dites pour qui est la " +
+        "suggestion (forProfileIds : l'utilisateur, les enfants…) ; pour les enfants, un film qu'ils n'ont pas vu et de leur âge. Donnez " +
+        "titleId pour suggérer un titre déjà dans la bibliothèque, jamais commencé (à voir) ; sinon kind et title créent le titre suggéré. " +
         DuplicateHelp)]
     public static async Task<ScreenTitleDto> SuggestScreenTitle(IHttpContextAccessor accessor, ScreenLibrary library,
         [Description("Pourquoi ce titre, en une ou deux phrases adressées à l'utilisateur (tutoiement), à partir de ses goûts.")] string reason,
+        [Description("Les profils pour qui est la suggestion (ids de get_household) ; vide = l'utilisateur.")] List<Guid>? forProfileIds = null,
         [Description("Un titre de la bibliothèque à voir ; vide = créer le titre suggéré.")] Guid? titleId = null,
         [Description("film ou series (création).")] string? kind = null,
         [Description("Le titre (création).")] string? title = null,
@@ -116,14 +128,14 @@ public sealed class ScreenAssistantTools
         if (titleId is { } id)
         {
             suggested = (await library.SuggestAsync(household.HouseholdId, id,
-                AssistantRequest.Validated(new ScreenSuggestionRequest(reason)).Reason, ct)).OrNotFound("Titre");
+                AssistantRequest.Validated(new ScreenSuggestionRequest(reason, forProfileIds)), ct)).OrNotFound("Titre");
         }
         else
         {
             if (string.IsNullOrWhiteSpace(kind) || string.IsNullOrWhiteSpace(title))
                 throw new ArgumentException("Donnez titleId, ou kind et title pour créer le titre suggéré.");
             suggested = await library.CreateAsync(household.HouseholdId, AssistantRequest.Validated(new ScreenTitleCreateRequest(
-                kind, title, year, durationMinutes, production, genres, null, "suggested", reason)), ct);
+                kind, title, year, durationMinutes, production, genres, null, "suggested", reason, forProfileIds)), ct);
         }
         if (string.IsNullOrWhiteSpace(posterUrl)) return suggested;
         return (await library.ReplaceImageFromUrlAsync(household.HouseholdId, suggested.Id, posterUrl, ct)).OrNotFound("Titre");
@@ -210,26 +222,29 @@ public sealed class ScreenAssistantTools
     }
 
     [McpServerTool(Name = "finish_screen_title", Title = "Vu en entier")]
-    [Description("Marque un titre vu en entier, avec une note et un avis facultatifs : un film reçoit un visionnage de ce jour, une série " +
-        "termine son visionnage en cours. " + RatingHelp)]
+    [Description("Marque un titre vu en entier, avec une note et un avis facultatifs : un film reçoit un visionnage de ce jour (vu " +
+        "ensemble : un seul visionnage avec tous les profils, chacun sa note), une série termine son visionnage en cours. " + RatingHelp)]
     public static async Task<ScreenTitleDto> FinishScreenTitle(IHttpContextAccessor accessor, ScreenLibrary library, Guid titleId,
         [Description("Jour vu ; aujourd'hui par défaut.")] DateOnly? day = null,
-        [Description(RatingHelp)] int? rating = null, string? review = null, CancellationToken ct = default)
+        [Description("Note de l'utilisateur quand viewers est vide. " + RatingHelp)] int? rating = null, string? review = null,
+        [Description(ViewersHelp)] List<ScreenViewerRequest>? viewers = null, CancellationToken ct = default)
     {
         var household = await AssistantRequest.HouseholdAsync(accessor);
-        return (await library.FinishAsync(household.HouseholdId, titleId, AssistantRequest.Validated(new ScreenFinishRequest(day, rating, review)), ct))
-            .OrNotFound("Titre");
+        return (await library.FinishAsync(household.HouseholdId, titleId,
+            AssistantRequest.Validated(new ScreenFinishRequest(day, rating, review, Validated(viewers))), ct)).OrNotFound("Titre");
     }
 
     [McpServerTool(Name = "abandon_screen_title", Title = "Abandonner un film ou une série")]
     [Description("L'utilisateur arrête de regarder (abandonné), avec une raison facultative : une série clôt son visionnage en cours (il " +
         "pourra être repris), un film reçoit un visionnage abandonné.")]
     public static async Task<ScreenTitleDto> AbandonScreenTitle(IHttpContextAccessor accessor, ScreenLibrary library, Guid titleId,
-        DateOnly? day = null, string? reason = null, CancellationToken ct = default)
+        DateOnly? day = null, string? reason = null,
+        [Description("Pour un film : les profils qui ont arrêté ; vide = l'utilisateur.")] List<Guid>? profileIds = null,
+        CancellationToken ct = default)
     {
         var household = await AssistantRequest.HouseholdAsync(accessor);
-        return (await library.AbandonAsync(household.HouseholdId, titleId, AssistantRequest.Validated(new ScreenAbandonRequest(day, reason)), ct))
-            .OrNotFound("Titre");
+        return (await library.AbandonAsync(household.HouseholdId, titleId,
+            AssistantRequest.Validated(new ScreenAbandonRequest(day, reason, profileIds)), ct)).OrNotFound("Titre");
     }
 
     [McpServerTool(Name = "resume_screen_title", Title = "Reprendre une série")]
@@ -258,21 +273,27 @@ public sealed class ScreenAssistantTools
         [Description("watched ou abandoned.")] string outcome, DateOnly? startedOn = null, DateOnly? finishedOn = null,
         [Description(RatingHelp)] int? rating = null, string? review = null,
         [Description("Pour abandoned : la raison.")] string? reason = null,
-        [Description("Pour une série : cocher tous les épisodes connus.")] bool allEpisodes = false, CancellationToken ct = default)
+        [Description("Pour une série : cocher tous les épisodes connus.")] bool allEpisodes = false,
+        [Description(ViewersHelp + " Un visionnage abandonné n'a ni note ni avis.")] List<ScreenViewerRequest>? viewers = null,
+        CancellationToken ct = default)
     {
         var household = await AssistantRequest.HouseholdAsync(accessor);
-        var request = AssistantRequest.Validated(new ScreenPastViewingRequest(outcome, startedOn, finishedOn, rating, review, reason, allEpisodes));
+        var request = AssistantRequest.Validated(new ScreenPastViewingRequest(outcome, startedOn, finishedOn, rating, review, reason, allEpisodes,
+            Validated(viewers)));
         return (await library.AddPastViewingAsync(household.HouseholdId, titleId, request, ct)).OrNotFound("Titre");
     }
 
     [McpServerTool(Name = "update_screen_viewing", Idempotent = true, Title = "Corriger un visionnage")]
-    [Description("Corrige les dates, la note, l'avis ou la raison d'un visionnage (un champ omis devient vide) ; son issue ne change pas.")]
+    [Description("Corrige les dates ou la raison d'un visionnage (un champ omis devient vide) et, si viewers est donné, qui l'a vu avec " +
+        "les notes et avis de chacun (la liste remplace la précédente : redonnez chaque profil) ; son issue ne change pas.")]
     public static async Task<ScreenTitleDto> UpdateScreenViewing(IHttpContextAccessor accessor, ScreenLibrary library, Guid titleId, Guid viewingId,
-        DateOnly? startedOn = null, DateOnly? finishedOn = null, [Description(RatingHelp)] int? rating = null, string? review = null,
-        string? reason = null, CancellationToken ct = default)
+        DateOnly? startedOn = null, DateOnly? finishedOn = null, string? reason = null,
+        [Description("Qui l'a vu, chacun avec sa note de 0 à 10 et son avis ; vide = inchangé.")] List<ScreenViewerRequest>? viewers = null,
+        CancellationToken ct = default)
     {
         var household = await AssistantRequest.HouseholdAsync(accessor);
-        var request = AssistantRequest.Validated(new ScreenViewingUpdateRequest(startedOn, finishedOn, rating, review, reason));
+        var request = AssistantRequest.Validated(new ScreenViewingUpdateRequest(startedOn, finishedOn, reason,
+            viewers is { Count: > 0 } ? Validated(viewers) : null));
         return (await library.UpdateViewingAsync(household.HouseholdId, titleId, viewingId, request, ct)).OrNotFound("Titre");
     }
 
@@ -329,6 +350,9 @@ public sealed class ScreenAssistantTools
         var household = await AssistantRequest.HouseholdAsync(accessor);
         return (await library.RemoveImageAsync(household.HouseholdId, titleId, ct)).OrNotFound("Titre");
     }
+
+    private static List<ScreenViewerRequest>? Validated(List<ScreenViewerRequest>? viewers) =>
+        viewers?.Select(AssistantRequest.Validated).ToList();
 
     private static async Task<Guid> EpisodeIdAsync(ScreenLibrary library, Guid householdId, Guid titleId, int season, int episode, CancellationToken ct)
     {

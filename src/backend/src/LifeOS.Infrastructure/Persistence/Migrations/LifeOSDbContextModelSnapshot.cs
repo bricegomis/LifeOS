@@ -2187,9 +2187,6 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                         .HasMaxLength(10)
                         .HasColumnType("character varying(10)");
 
-                    b.Property<Guid>("MemberProfileId")
-                        .HasColumnType("uuid");
-
                     b.Property<int?>("Metacritic")
                         .HasColumnType("integer");
 
@@ -2213,6 +2210,11 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
 
                     b.Property<int?>("RottenTomatoes")
                         .HasColumnType("integer");
+
+                    b.PrimitiveCollection<List<Guid>>("SuggestedFor")
+                        .IsRequired()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("suggested_for");
 
                     b.Property<DateOnly?>("SuggestedOn")
                         .HasColumnType("date");
@@ -2249,8 +2251,6 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                     b.HasIndex("RatingsCheckedAt");
 
                     b.HasIndex("HouseholdId", "Title");
-
-                    b.HasIndex("MemberProfileId", "HouseholdId");
 
                     b.ToTable("titles", "screen", t =>
                         {
@@ -4438,13 +4438,6 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("LifeOS.Domain.Households.MemberProfile", null)
-                        .WithMany()
-                        .HasForeignKey("MemberProfileId", "HouseholdId")
-                        .HasPrincipalKey("Id", "HouseholdId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
                     b.OwnsMany("LifeOS.Domain.Screen.ScreenEpisode", "Episodes", b1 =>
                         {
                             b1.Property<Guid>("Id")
@@ -4500,13 +4493,6 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                             b1.Property<int>("Position")
                                 .HasColumnType("integer");
 
-                            b1.Property<int?>("Rating")
-                                .HasColumnType("integer");
-
-                            b1.Property<string>("Review")
-                                .HasMaxLength(4000)
-                                .HasColumnType("character varying(4000)");
-
                             b1.Property<DateOnly?>("StartedOn")
                                 .HasColumnType("date");
 
@@ -4528,8 +4514,6 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                                     t.HasCheckConstraint("ck_screen_viewing_dates", "\"StartedOn\" IS NULL OR \"FinishedOn\" IS NULL OR \"FinishedOn\" >= \"StartedOn\"");
 
                                     t.HasCheckConstraint("ck_screen_viewing_outcome", "\"Outcome\" IN ('watching', 'watched', 'abandoned')");
-
-                                    t.HasCheckConstraint("ck_screen_viewing_rating", "\"Rating\" IS NULL OR (\"Rating\" >= 0 AND \"Rating\" <= 10)");
                                 });
 
                             b1.WithOwner()
@@ -4558,6 +4542,50 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
 
                                     b2.WithOwner()
                                         .HasForeignKey("ViewingId");
+                                });
+
+                            b1.OwnsMany("LifeOS.Domain.Screen.ScreenViewer", "Viewers", b2 =>
+                                {
+                                    b2.Property<Guid>("Id")
+                                        .HasColumnType("uuid");
+
+                                    b2.Property<Guid>("HouseholdId")
+                                        .HasColumnType("uuid");
+
+                                    b2.Property<Guid>("MemberProfileId")
+                                        .HasColumnType("uuid");
+
+                                    b2.Property<int?>("Rating")
+                                        .HasColumnType("integer");
+
+                                    b2.Property<string>("Review")
+                                        .HasMaxLength(4000)
+                                        .HasColumnType("character varying(4000)");
+
+                                    b2.Property<Guid>("ViewingId")
+                                        .HasColumnType("uuid");
+
+                                    b2.HasKey("Id");
+
+                                    b2.HasIndex("MemberProfileId", "HouseholdId");
+
+                                    b2.HasIndex("ViewingId", "MemberProfileId")
+                                        .IsUnique();
+
+                                    b2.ToTable("viewers", "screen", t =>
+                                        {
+                                            t.HasCheckConstraint("ck_screen_viewer_rating", "\"Rating\" IS NULL OR (\"Rating\" >= 0 AND \"Rating\" <= 10)");
+                                        });
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("ViewingId");
+
+                                    b2.HasOne("LifeOS.Domain.Households.MemberProfile", null)
+                                        .WithMany()
+                                        .HasForeignKey("MemberProfileId", "HouseholdId")
+                                        .HasPrincipalKey("Id", "HouseholdId")
+                                        .OnDelete(DeleteBehavior.Cascade)
+                                        .IsRequired();
                                 });
 
                             b1.OwnsMany("LifeOS.Domain.Screen.SeasonRating", "SeasonRatings", b2 =>
@@ -4591,6 +4619,8 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                             b1.Navigation("SeasonRatings");
 
                             b1.Navigation("Ticks");
+
+                            b1.Navigation("Viewers");
                         });
 
                     b.Navigation("Episodes");

@@ -24,6 +24,7 @@ public sealed record ScreenTitleRequest(
 /// <param name="Kind">film or series, fixed at creation.</param>
 /// <param name="State">How the title enters the library: towatch (default), watched (already seen, without dates), notwanted,
 /// or suggested (by the assistant, with <paramref name="SuggestionReason"/>).</param>
+/// <param name="ProfileIds">For watched: who saw it; for suggested: for whom. Empty = the main profile.</param>
 public sealed record ScreenTitleCreateRequest(
     [property: Required] string Kind,
     [property: Required, StringLength(ScreenTitle.MaxTitleLength)] string Title,
@@ -34,7 +35,7 @@ public sealed record ScreenTitleCreateRequest(
     [property: StringLength(ScreenTitle.MaxNotesLength)] string? Notes = null,
     string? State = null,
     [property: StringLength(ScreenTitle.MaxSuggestionLength)] string? SuggestionReason = null,
-    Guid? MemberProfileId = null);
+    List<Guid>? ProfileIds = null);
 
 public sealed record ScreenSeasonCreateRequest([property: Range(1, ScreenTitle.MaxEpisodesPerSeason)] int EpisodeCount);
 
@@ -54,13 +55,26 @@ public sealed record ScreenSeasonRatingRequest([property: Range(0, 10)] int? Rat
 
 public sealed record ScreenDayRequest(DateOnly? Day);
 
-public sealed record ScreenFinishRequest(DateOnly? Day, [property: Range(0, 10)] int? Rating,
-    [property: StringLength(ScreenViewing.MaxReviewLength)] string? Review);
+/// <summary>A profile who saw a viewing, with their own rating 0..10 and review (only for a viewing watched to the end).</summary>
+public sealed record ScreenViewerRequest(Guid MemberProfileId, [property: Range(0, 10)] int? Rating = null,
+    [property: StringLength(ScreenViewing.MaxReviewLength)] string? Review = null);
 
-public sealed record ScreenAbandonRequest(DateOnly? Day, [property: StringLength(ScreenTitle.MaxReasonLength)] string? Reason);
+/// <param name="Viewers">Who saw it, each with a rating and a review; empty = the main profile with
+/// <paramref name="Rating"/> and <paramref name="Review"/>. A series is followed by one profile.</param>
+public sealed record ScreenFinishRequest(DateOnly? Day, [property: Range(0, 10)] int? Rating = null,
+    [property: StringLength(ScreenViewing.MaxReviewLength)] string? Review = null, List<ScreenViewerRequest>? Viewers = null);
+
+/// <param name="ProfileIds">For a film: who stopped watching; empty = the main profile.</param>
+public sealed record ScreenAbandonRequest(DateOnly? Day, [property: StringLength(ScreenTitle.MaxReasonLength)] string? Reason,
+    List<Guid>? ProfileIds = null);
+
+/// <param name="ProfileIds">Empty = the main profile.</param>
+public sealed record ScreenProfilesRequest(List<Guid>? ProfileIds = null);
 
 /// <param name="Outcome">watched or abandoned (a viewing already over).</param>
 /// <param name="AllEpisodes">For a series: tick every known episode in this viewing.</param>
+/// <param name="Viewers">Who saw it, each with a rating and a review; empty = the main profile with
+/// <paramref name="Rating"/> and <paramref name="Review"/>.</param>
 public sealed record ScreenPastViewingRequest(
     [property: Required] string Outcome,
     DateOnly? StartedOn,
@@ -68,14 +82,15 @@ public sealed record ScreenPastViewingRequest(
     [property: Range(0, 10)] int? Rating,
     [property: StringLength(ScreenViewing.MaxReviewLength)] string? Review,
     [property: StringLength(ScreenTitle.MaxReasonLength)] string? Reason,
-    bool AllEpisodes = false);
+    bool AllEpisodes = false,
+    List<ScreenViewerRequest>? Viewers = null);
 
+/// <param name="Viewers">Who saw it, with their ratings and reviews, replacing the previous list; null = unchanged.</param>
 public sealed record ScreenViewingUpdateRequest(
     DateOnly? StartedOn,
     DateOnly? FinishedOn,
-    [property: Range(0, 10)] int? Rating,
-    [property: StringLength(ScreenViewing.MaxReviewLength)] string? Review,
-    [property: StringLength(ScreenTitle.MaxReasonLength)] string? Reason);
+    [property: StringLength(ScreenTitle.MaxReasonLength)] string? Reason,
+    List<ScreenViewerRequest>? Viewers = null);
 
 public sealed record ScreenReasonRequest([property: StringLength(ScreenTitle.MaxReasonLength)] string? Reason);
 
@@ -87,7 +102,9 @@ public sealed record ScreenRatingsRefreshRequest([property: Range(1, int.MaxValu
 public sealed record ScreenPublicRatingsDto(int? TmdbId, string? ImdbId, decimal? Tmdb, int? TmdbVotes, decimal? Imdb, int? ImdbVotes,
     int? RottenTomatoes, int? Metacritic, DateTimeOffset? CheckedAt);
 
-public sealed record ScreenSuggestionRequest([property: Required, StringLength(ScreenTitle.MaxSuggestionLength)] string Reason);
+/// <param name="ForProfiles">The profiles the suggestion is for; empty = the main profile.</param>
+public sealed record ScreenSuggestionRequest([property: Required, StringLength(ScreenTitle.MaxSuggestionLength)] string Reason,
+    List<Guid>? ForProfiles = null);
 
 /// <param name="Seen">Ticked in the viewing shown (in progress, else the last one).</param>
 public sealed record ScreenEpisodeDto(Guid Id, int Season, int Number, string? Title, DateOnly? AiredOn, bool Seen, DateOnly? WatchedOn);
@@ -98,18 +115,31 @@ public sealed record ScreenSeasonDto(int Number, int EpisodeCount, int Seen, int
 
 public sealed record ScreenSeasonRatingDto(int Season, int Rating);
 
-public sealed record ScreenViewingDto(Guid Id, string Outcome, DateOnly? StartedOn, DateOnly? FinishedOn, int? Rating, string? Review,
+public sealed record ScreenViewerDto(Guid MemberProfileId, int? Rating, string? Review);
+
+/// <param name="Viewers">Who saw it, the main profile first, each with their rating and review.</param>
+public sealed record ScreenViewingDto(Guid Id, string Outcome, DateOnly? StartedOn, DateOnly? FinishedOn, List<ScreenViewerDto> Viewers,
     string? AbandonReason, int EpisodesSeen, List<ScreenSeasonRatingDto> SeasonRatings);
 
-/// <param name="State">suggested, towatch, watching, uptodate, watched, abandoned or notwanted, computed from the viewings.</param>
+/// <summary>Where a profile of the household stands with the title.</summary>
+/// <param name="State">The profile's state: their last viewing decides, else the household's marks.</param>
+/// <param name="Seen">Seen to the end at least once.</param>
+public sealed record ScreenProfileStateDto(Guid MemberProfileId, string State, bool Seen, int WatchCount, int? LastRating,
+    DateOnly? LastFinishedOn);
+
+/// <param name="State">The main profile's state (the user's): suggested, towatch, watching, uptodate, watched, abandoned or
+/// notwanted, computed from their viewings; suggested and notwanted apply to the whole household. Each profile's own state is
+/// in <paramref name="Profiles"/>.</param>
 /// <param name="SuggestionReason">Why the assistant suggested it (kept once accepted).</param>
-/// <param name="WatchCount">Viewings seen to the end.</param>
+/// <param name="SuggestedFor">The profiles the suggestion was made for.</param>
+/// <param name="LastRating">The main profile's latest rating.</param>
+/// <param name="WatchCount">Viewings the main profile saw to the end.</param>
+/// <param name="Profiles">Every profile of the household, the main one first.</param>
 /// <param name="EpisodesSeen">Episodes ticked in the viewing shown (in progress, else the last one).</param>
 /// <param name="NextEpisode">The next episode to watch in the viewing in progress, or the first one of a series never started.</param>
 /// <param name="Viewings">Oldest first.</param>
 public sealed record ScreenTitleDto(
     Guid Id,
-    Guid MemberProfileId,
     string Kind,
     string Title,
     int? Year,
@@ -121,6 +151,7 @@ public sealed record ScreenTitleDto(
     string? NotWantedReason,
     DateOnly? SuggestedOn,
     string? SuggestionReason,
+    List<Guid> SuggestedFor,
     int? LastRating,
     int WatchCount,
     int EpisodesTotal,
@@ -132,9 +163,10 @@ public sealed record ScreenTitleDto(
     ScreenPublicRatingsDto PublicRatings,
     List<ScreenSeasonDto> Seasons,
     List<ScreenViewingDto> Viewings,
+    List<ScreenProfileStateDto> Profiles,
     DateTimeOffset UpdatedAt)
 {
-    public static ScreenTitleDto From(ScreenTitle t, bool withEpisodes)
+    public static ScreenTitleDto From(ScreenTitle t, bool withEpisodes, HouseholdProfiles profiles)
     {
         var shown = t.ShownViewing;
         ScreenEpisodeDto Episode(ScreenEpisode e)
@@ -150,17 +182,27 @@ public sealed record ScreenTitleDto(
                 withEpisodes ? episodes.Select(Episode).ToList() : null);
         }).ToList();
         var episodeIds = t.Episodes.Select(e => e.Id).ToHashSet();
+        var states = profiles.Ids.Select(p =>
+        {
+            var watched = t.ViewingsOf(p).Where(v => v.Outcome == "watched").ToList();
+            return new ScreenProfileStateDto(p, t.StateFor(p), watched.Count > 0, watched.Count, t.LastRatingOf(p),
+                watched.Max(v => v.FinishedOn));
+        }).ToList();
+        var main = states.FirstOrDefault() ?? new ScreenProfileStateDto(Guid.Empty, t.State, false, 0, null, null);
+        int Rank(Guid profileId) => profiles.Ids.IndexOf(profileId) is var i and >= 0 ? i : int.MaxValue;
         return new ScreenTitleDto(
-            t.Id, t.MemberProfileId, t.Kind, t.Title, t.Year, t.DurationMinutes, t.Production, t.Genres.ToList(), t.Notes, t.State,
-            t.NotWantedReason, t.SuggestedOn, t.SuggestionReason, t.LastRating, t.Viewings.Count(v => v.Outcome == "watched"),
+            t.Id, t.Kind, t.Title, t.Year, t.DurationMinutes, t.Production, t.Genres.ToList(), t.Notes, main.State,
+            t.NotWantedReason, t.SuggestedOn, t.SuggestionReason, t.SuggestedFor.OrderBy(Rank).ToList(), main.LastRating, main.WatchCount,
             t.Episodes.Count, seasons.Sum(s => s.Seen), t.NextEpisode is { } next ? Episode(next) : null, t.CurrentViewing?.StartedOn,
-            t.Viewings.Where(v => v.Outcome == "watched").Max(v => v.FinishedOn), t.HasImage,
+            main.LastFinishedOn, t.HasImage,
             new ScreenPublicRatingsDto(t.TmdbId, t.ImdbId, t.TmdbRating, t.TmdbVotes, t.ImdbRating, t.ImdbVotes, t.RottenTomatoes, t.Metacritic,
                 t.RatingsCheckedAt),
             seasons,
-            t.OrderedViewings.Select(v => new ScreenViewingDto(v.Id, v.Outcome, v.StartedOn, v.FinishedOn, v.Rating, v.Review, v.AbandonReason,
-                v.Ticks.Count(k => episodeIds.Contains(k.EpisodeId)),
+            t.OrderedViewings.Select(v => new ScreenViewingDto(v.Id, v.Outcome, v.StartedOn, v.FinishedOn,
+                v.Viewers.OrderBy(r => Rank(r.MemberProfileId)).Select(r => new ScreenViewerDto(r.MemberProfileId, r.Rating, r.Review)).ToList(),
+                v.AbandonReason, v.Ticks.Count(k => episodeIds.Contains(k.EpisodeId)),
                 v.SeasonRatings.OrderBy(r => r.Season).Select(r => new ScreenSeasonRatingDto(r.Season, r.Rating)).ToList())).ToList(),
+            states,
             t.UpdatedAt);
     }
 }
@@ -173,26 +215,29 @@ public sealed class ScreenLibrary(LifeOSDbContext db, ScreenImageStorage images,
     IPublicRatingsSource publicRatings, TimeProvider clock, ILogger<ScreenLibrary> logger)
 {
     /// <summary>
-    /// Titles filtered by state (all = every state but suggested and notwanted; inprogress = watching and uptodate;
-    /// any = every title), text (title and genres, ignoring case and accents, every word found), kind, genre and production;
+    /// Titles filtered by the main profile's state (all = every state but suggested and notwanted; inprogress = watching and
+    /// uptodate; any = every title; kids = films « à voir » for at least one other profile, whatever the main one did, by title), text (title and genres, ignoring case and accents, every word found), kind, genre and production;
     /// suggested first, then in progress, to watch, watched, abandoned and not for me, by title.
     /// </summary>
     public async Task<List<ScreenTitleDto>> SearchAsync(Guid householdId, string? state, string? query, string? kind, string? genre,
         string? production, CancellationToken ct)
     {
         var code = string.IsNullOrWhiteSpace(state) ? "all" : state.Trim();
-        if (code is not ("all" or "any" or "inprogress") && !ScreenTitle.States.ContainsKey(code))
-            throw new ArgumentException("État : all, any, inprogress, suggested, towatch, watching, uptodate, watched, abandoned ou notwanted.");
+        if (code is not ("all" or "any" or "inprogress" or "kids") && !ScreenTitle.States.ContainsKey(code))
+            throw new ArgumentException("État : all, any, inprogress, kids, suggested, towatch, watching, uptodate, watched, abandoned ou notwanted.");
+        var household = await profiles.AllAsync(householdId, ct);
+        var main = household.Main;
         var titles = await db.ScreenTitles.Where(t => t.HouseholdId == householdId
             && (kind == null || t.Kind == kind) && (production == null || t.Production == production)).ToListAsync(ct);
         var words = Normalize(query ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        return Ordered(titles
+        var found = titles
                 .Where(t => code switch
                 {
                     "any" => true,
-                    "all" => t.State is not ("notwanted" or "suggested"),
-                    "inprogress" => t.State is "watching" or "uptodate",
-                    _ => t.State == code,
+                    "all" => t.StateFor(main) is not ("notwanted" or "suggested"),
+                    "inprogress" => t.StateFor(main) is "watching" or "uptodate",
+                    "kids" => !t.IsSeries && household.Others.Any(p => t.StateFor(p) == "towatch"),
+                    _ => t.StateFor(main) == code,
                 })
                 .Where(t => string.IsNullOrWhiteSpace(genre) || t.Genres.Contains(genre.Trim(), StringComparer.OrdinalIgnoreCase))
                 .Where(t =>
@@ -200,12 +245,14 @@ public sealed class ScreenLibrary(LifeOSDbContext db, ScreenImageStorage images,
                     if (words.Length == 0) return true;
                     var text = Normalize(string.Join(' ', [t.Title, .. t.Genres]));
                     return words.All(text.Contains);
-                }))
-            .Select(t => ScreenTitleDto.From(t, false)).ToList();
+                });
+        // « À voir enfants » is a plain list by title; the other tabs follow the main profile's state.
+        return (code == "kids" ? found.OrderBy(t => t.Title, StringComparer.CurrentCultureIgnoreCase) : Ordered(found, main))
+            .Select(t => ScreenTitleDto.From(t, false, household)).ToList();
     }
 
     public async Task<ScreenTitleDto?> GetAsync(Guid householdId, Guid id, CancellationToken ct) =>
-        await FindAsync(householdId, id, ct) is { } title ? ScreenTitleDto.From(title, true) : null;
+        await FindAsync(householdId, id, ct) is { } title ? ScreenTitleDto.From(title, true, await profiles.AllAsync(householdId, ct)) : null;
 
     /// <summary>The genres already used by the household's titles, in alphabetical order.</summary>
     public async Task<List<string>> GenresAsync(Guid householdId, CancellationToken ct) =>
@@ -215,21 +262,24 @@ public sealed class ScreenLibrary(LifeOSDbContext db, ScreenImageStorage images,
     public async Task<ScreenTitleDto> CreateAsync(Guid householdId, ScreenTitleCreateRequest r, CancellationToken ct)
     {
         var now = clock.GetUtcNow();
-        var profileId = await profiles.ResolveAsync(householdId, r.MemberProfileId, ct);
-        var title = ScreenTitle.Create(householdId, profileId, r.Kind, r.Title, r.Year, r.DurationMinutes, r.Production, r.Genres, r.Notes, now);
+        var household = await profiles.AllAsync(householdId, ct);
+        var title = ScreenTitle.Create(householdId, r.Kind, r.Title, r.Year, r.DurationMinutes, r.Production, r.Genres, r.Notes, now);
         var today = ScreenClock.Today(clock);
         switch (string.IsNullOrWhiteSpace(r.State) ? "towatch" : r.State.Trim())
         {
             case "towatch": break;
-            case "watched": title.AddPastViewing("watched", null, null, null, null, null, false, today, now); break;
+            case "watched":
+                title.AddPastViewing("watched", null, null, household.Pick(r.ProfileIds).Select(p => new ViewerInput(p, null, null)).ToList(),
+                    null, false, today, now);
+                break;
             case "notwanted": title.MarkNotWanted(null, now); break;
-            case "suggested": title.Suggest(r.SuggestionReason ?? "", today, now); break;
+            case "suggested": title.Suggest(r.SuggestionReason ?? "", household.Pick(r.ProfileIds), today, now); break;
             default: throw new ArgumentException("État de départ : towatch, watched, notwanted ou suggested.");
         }
         db.ScreenTitles.Add(title);
         await db.SaveChangesAsync(ct);
         await TryLookUpRatingsAsync(title, ct);
-        return ScreenTitleDto.From(title, true);
+        return ScreenTitleDto.From(title, true, household);
     }
 
     /// <summary>A new title or year is matched again on the rating sites.</summary>
@@ -240,7 +290,7 @@ public sealed class ScreenLibrary(LifeOSDbContext db, ScreenImageStorage images,
         title.Update(r.Title, r.Year, r.DurationMinutes, r.Production, r.Genres, r.Notes, clock.GetUtcNow());
         await db.SaveChangesAsync(ct);
         if (title.RatingsCheckedAt is null) await TryLookUpRatingsAsync(title, ct);
-        return ScreenTitleDto.From(title, true);
+        return ScreenTitleDto.From(title, true, await profiles.AllAsync(householdId, ct));
     }
 
     // Public ratings (ADR 0027)
@@ -256,7 +306,7 @@ public sealed class ScreenLibrary(LifeOSDbContext db, ScreenImageStorage images,
         var result = await LookUpRatingsAsync(title, ct);
         if (result.Tmdb is null && result.Omdb is null)
             throw new ArgumentException("Les sites de notes n'ont pas répondu ; réessaie plus tard.");
-        return ScreenTitleDto.From(title, true);
+        return ScreenTitleDto.From(title, true, await profiles.AllAsync(householdId, ct));
     }
 
     /// <summary>
@@ -343,35 +393,44 @@ public sealed class ScreenLibrary(LifeOSDbContext db, ScreenImageStorage images,
     public Task<ScreenTitleDto?> RemoveEpisodeAsync(Guid householdId, Guid id, Guid episodeId, CancellationToken ct) =>
         ChangeAsync(householdId, id, t => t.RemoveEpisode(episodeId, clock.GetUtcNow()), ct);
 
+    /// <summary>A series is followed by the main profile: a tick that starts a viewing starts it for them.</summary>
     public Task<ScreenTitleDto?> TickAsync(Guid householdId, Guid id, Guid episodeId, ScreenTickRequest r, CancellationToken ct) =>
-        ChangeAsync(householdId, id, t =>
+        ChangeAsync(householdId, id, (t, p) =>
         {
-            if (r.UpTo) t.TickUpTo(episodeId, r.Day, ScreenClock.Today(clock), clock.GetUtcNow());
-            else t.Tick([episodeId], r.Day, ScreenClock.Today(clock), clock.GetUtcNow());
+            if (r.UpTo) t.TickUpTo(episodeId, r.Day, p.Main, ScreenClock.Today(clock), clock.GetUtcNow());
+            else t.Tick([episodeId], r.Day, p.Main, ScreenClock.Today(clock), clock.GetUtcNow());
         }, ct);
 
     public Task<ScreenTitleDto?> UntickAsync(Guid householdId, Guid id, Guid episodeId, CancellationToken ct) =>
         ChangeAsync(householdId, id, t => t.Untick(episodeId, clock.GetUtcNow()), ct);
 
     public Task<ScreenTitleDto?> FinishAsync(Guid householdId, Guid id, ScreenFinishRequest r, CancellationToken ct) =>
-        ChangeAsync(householdId, id, t => t.Finish(r.Day, r.Rating, r.Review, ScreenClock.Today(clock), clock.GetUtcNow()), ct);
+        ChangeAsync(householdId, id, (t, p) =>
+            t.Finish(r.Day, Viewers(p, r.Viewers, r.Rating, r.Review), ScreenClock.Today(clock), clock.GetUtcNow()), ct);
 
     public Task<ScreenTitleDto?> AbandonAsync(Guid householdId, Guid id, ScreenAbandonRequest r, CancellationToken ct) =>
-        ChangeAsync(householdId, id, t => t.Abandon(r.Day, r.Reason, ScreenClock.Today(clock), clock.GetUtcNow()), ct);
+        ChangeAsync(householdId, id, (t, p) => t.Abandon(r.Day, p.Pick(r.ProfileIds), r.Reason, ScreenClock.Today(clock), clock.GetUtcNow()), ct);
+
+    /// <summary>The library's quick « Vu » of a film, for the profiles given who have not seen it yet.</summary>
+    public Task<ScreenTitleDto?> MarkSeenAsync(Guid householdId, Guid id, List<Guid>? profileIds, CancellationToken ct) =>
+        ChangeAsync(householdId, id, (t, p) => t.MarkSeen(p.Pick(profileIds), ScreenClock.Today(clock), clock.GetUtcNow()), ct);
+
+    public Task<ScreenTitleDto?> UnmarkSeenAsync(Guid householdId, Guid id, List<Guid>? profileIds, CancellationToken ct) =>
+        ChangeAsync(householdId, id, (t, p) => t.UnmarkSeen(p.Pick(profileIds), clock.GetUtcNow()), ct);
 
     public Task<ScreenTitleDto?> ResumeAsync(Guid householdId, Guid id, CancellationToken ct) =>
         ChangeAsync(householdId, id, t => t.Resume(clock.GetUtcNow()), ct);
 
     public Task<ScreenTitleDto?> RewatchAsync(Guid householdId, Guid id, DateOnly? day, CancellationToken ct) =>
-        ChangeAsync(householdId, id, t => t.StartViewing(day, ScreenClock.Today(clock), clock.GetUtcNow()), ct);
+        ChangeAsync(householdId, id, (t, p) => t.StartViewing(day, p.Main, ScreenClock.Today(clock), clock.GetUtcNow()), ct);
 
     public Task<ScreenTitleDto?> AddPastViewingAsync(Guid householdId, Guid id, ScreenPastViewingRequest r, CancellationToken ct) =>
-        ChangeAsync(householdId, id, t => t.AddPastViewing(r.Outcome.Trim(), r.StartedOn, r.FinishedOn, r.Rating, r.Review, r.Reason,
-            r.AllEpisodes, ScreenClock.Today(clock), clock.GetUtcNow()), ct);
+        ChangeAsync(householdId, id, (t, p) => t.AddPastViewing(r.Outcome.Trim(), r.StartedOn, r.FinishedOn,
+            Viewers(p, r.Viewers, r.Rating, r.Review), r.Reason, r.AllEpisodes, ScreenClock.Today(clock), clock.GetUtcNow()), ct);
 
     public Task<ScreenTitleDto?> UpdateViewingAsync(Guid householdId, Guid id, Guid viewingId, ScreenViewingUpdateRequest r, CancellationToken ct) =>
-        ChangeAsync(householdId, id, t => t.UpdateViewing(viewingId, r.StartedOn, r.FinishedOn, r.Rating, r.Review, r.Reason,
-            ScreenClock.Today(clock), clock.GetUtcNow()), ct);
+        ChangeAsync(householdId, id, (t, p) => t.UpdateViewing(viewingId, r.StartedOn, r.FinishedOn, r.Reason,
+            r.Viewers is null ? null : Viewers(p, r.Viewers, null, null), ScreenClock.Today(clock), clock.GetUtcNow()), ct);
 
     public Task<ScreenTitleDto?> RemoveViewingAsync(Guid householdId, Guid id, Guid viewingId, CancellationToken ct) =>
         ChangeAsync(householdId, id, t => t.RemoveViewing(viewingId, clock.GetUtcNow()), ct);
@@ -382,11 +441,19 @@ public sealed class ScreenLibrary(LifeOSDbContext db, ScreenImageStorage images,
     public Task<ScreenTitleDto?> ClearNotWantedAsync(Guid householdId, Guid id, CancellationToken ct) =>
         ChangeAsync(householdId, id, t => t.ClearNotWanted(clock.GetUtcNow()), ct);
 
-    public Task<ScreenTitleDto?> SuggestAsync(Guid householdId, Guid id, string reason, CancellationToken ct) =>
-        ChangeAsync(householdId, id, t => t.Suggest(reason, ScreenClock.Today(clock), clock.GetUtcNow()), ct);
+    public Task<ScreenTitleDto?> SuggestAsync(Guid householdId, Guid id, ScreenSuggestionRequest r, CancellationToken ct) =>
+        ChangeAsync(householdId, id, (t, p) => t.Suggest(r.Reason, p.Pick(r.ForProfiles), ScreenClock.Today(clock), clock.GetUtcNow()), ct);
 
     public Task<ScreenTitleDto?> AcceptSuggestionAsync(Guid householdId, Guid id, CancellationToken ct) =>
         ChangeAsync(householdId, id, t => t.AcceptSuggestion(clock.GetUtcNow()), ct);
+
+    /// <summary>The viewers given, each a profile of the household; none = the main profile with the rating and review given.</summary>
+    private static List<ViewerInput> Viewers(HouseholdProfiles profiles, List<ScreenViewerRequest>? viewers, int? rating, string? review)
+    {
+        if (viewers is not { Count: > 0 }) return [new ViewerInput(profiles.Main, rating, review)];
+        profiles.Pick(viewers.Select(v => v.MemberProfileId));
+        return viewers.Select(v => new ViewerInput(v.MemberProfileId, v.Rating, v.Review)).ToList();
+    }
 
     public async Task<(string? Path, string? ContentType)> ImageAsync(Guid householdId, Guid id, CancellationToken ct)
     {
@@ -401,7 +468,7 @@ public sealed class ScreenLibrary(LifeOSDbContext db, ScreenImageStorage images,
         if (title is null) return null;
         await images.ReplaceImageAsync(content, length, contentType, title.ImagePath,
             stored => title.SetImage(stored.FileName, stored.ContentType), () => db.SaveChangesAsync(ct), logger, ct);
-        return ScreenTitleDto.From(title, true);
+        return ScreenTitleDto.From(title, true, await profiles.AllAsync(householdId, ct));
     }
 
     /// <summary>Downloads a poster found by the assistant, then stores it like an upload.</summary>
@@ -421,12 +488,15 @@ public sealed class ScreenLibrary(LifeOSDbContext db, ScreenImageStorage images,
         title.RemoveImage();
         await db.SaveChangesAsync(ct);
         images.DeleteQuietly(oldPath, e => logger.LogError(e, "Unable to remove title poster"));
-        return ScreenTitleDto.From(title, true);
+        return ScreenTitleDto.From(title, true, await profiles.AllAsync(householdId, ct));
     }
 
-    /// <summary>Suggested first, then in progress, up to date, to watch, watched, abandoned and not for me; by title.</summary>
-    public static IEnumerable<ScreenTitle> Ordered(IEnumerable<ScreenTitle> titles) => titles
-        .OrderBy(t => t.State switch
+    /// <summary>
+    /// By the main profile's state: suggested first, then in progress, up to date, to watch, watched, abandoned and not for me;
+    /// by title.
+    /// </summary>
+    public static IEnumerable<ScreenTitle> Ordered(IEnumerable<ScreenTitle> titles, Guid main) => titles
+        .OrderBy(t => t.StateFor(main) switch
         {
             "suggested" => 0, "watching" => 1, "uptodate" => 2, "towatch" => 3, "watched" => 4, "abandoned" => 5, _ => 6,
         })
@@ -444,13 +514,17 @@ public sealed class ScreenLibrary(LifeOSDbContext db, ScreenImageStorage images,
         return builder.ToString();
     }
 
-    private async Task<ScreenTitleDto?> ChangeAsync(Guid householdId, Guid id, Action<ScreenTitle> change, CancellationToken ct)
+    private Task<ScreenTitleDto?> ChangeAsync(Guid householdId, Guid id, Action<ScreenTitle> change, CancellationToken ct) =>
+        ChangeAsync(householdId, id, (t, _) => change(t), ct);
+
+    private async Task<ScreenTitleDto?> ChangeAsync(Guid householdId, Guid id, Action<ScreenTitle, HouseholdProfiles> change, CancellationToken ct)
     {
         var title = await FindAsync(householdId, id, ct);
         if (title is null) return null;
-        change(title);
+        var household = await profiles.AllAsync(householdId, ct);
+        change(title, household);
         await db.SaveChangesAsync(ct);
-        return ScreenTitleDto.From(title, true);
+        return ScreenTitleDto.From(title, true, household);
     }
 
     private Task<ScreenTitle?> FindAsync(Guid householdId, Guid id, CancellationToken ct) =>

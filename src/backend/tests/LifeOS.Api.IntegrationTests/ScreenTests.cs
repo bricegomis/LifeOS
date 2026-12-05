@@ -244,8 +244,14 @@ public sealed class ScreenTests(PostgresContainerFixture postgres)
         Assert.Empty((await other.GetFromJsonAsync<List<string>>($"{Titles}/genres"))!);
 
         // A profile of another household is rejected.
+        var mine = show.Profiles[0].MemberProfileId;
         Assert.Equal(HttpStatusCode.BadRequest, (await other.PostAsJsonAsync(Titles,
-            new ScreenTitleCreateRequest("film", "Ailleurs", MemberProfileId: show.MemberProfileId))).StatusCode);
+            new ScreenTitleCreateRequest("film", "Ailleurs", State: "watched", ProfileIds: [mine]))).StatusCode);
+        var theirs = await Read<ScreenTitleDto>(await Create(other, "film", "Chez eux"));
+        Assert.Equal(HttpStatusCode.BadRequest, (await other.PostAsJsonAsync($"{Titles}/{theirs.Id}/finish",
+            new ScreenFinishRequest(null, Viewers: [new ScreenViewerRequest(mine, 5)]))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await other.PostAsJsonAsync($"{Titles}/{theirs.Id}/seen",
+            new ScreenProfilesRequest([mine]))).StatusCode);
 
         Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync($"{Titles}/{show.Id}/image")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"{Titles}/{show.Id}/image")).StatusCode);
@@ -326,11 +332,67 @@ public sealed class ScreenTests(PostgresContainerFixture postgres)
         Assert.Equal((show.Id, 1, 3, 2, 10), (series.TitleId, series.NextSeason!.Value, series.NextEpisode!.Value, series.EpisodesSeen, series.EpisodesTotal));
         var toWatch = Assert.Single(await contract.FilmsToWatchAsync(household, CancellationToken.None));
         Assert.Equal((film.Id, 124), (toWatch.TitleId, toWatch.DurationMinutes!.Value));
+        Assert.Equal([film.Profiles[0].MemberProfileId], toWatch.ToWatchBy);
         var day = await contract.SeenAsync(household, today, today, CancellationToken.None);
         Assert.Equal(3, day.Count);
         var viewing = day.Single(s => s.Kind == "viewing");
         Assert.Equal((seen.Id, "watched", 7), (viewing.TitleId, viewing.Outcome, viewing.Rating!.Value));
         Assert.Equal([1, 2], day.Where(s => s.Kind == "episode").Select(s => s.Episode!.Value));
+    }
+
+    private static async Task<Guid> Profile(HttpClient client, string name) =>
+        (await Read<JsonElement>(await client.PostAsJsonAsync("/api/households/profiles/", new { displayName = name, portionCoefficient = 0.5m })))
+            .GetProperty("id").GetGuid();
+
+    [Fact]
+    public async Task Each_profile_sees_films_with_its_own_rating_and_the_kids_tab_lists_what_the_children_have_not_seen()
+    {
+        await using var factory = new LifeOSApiFactory(postgres.ConnectionString);
+        using var client = factory.CreateClient().AsUser(Guid.NewGuid());
+        var dune = await Read<ScreenTitleDto>(await Create(client, "film", "Dune"));
+        var me = dune.Profiles.Single().MemberProfileId;
+        var mia = await Profile(client, "Mia");
+        var leo = await Profile(client, "Léo");
+        var coco = await Read<ScreenTitleDto>(await Create(client, "film", "Coco"));
+        var nemo = await Read<ScreenTitleDto>(await Create(client, "film", "Le Monde de Nemo"));
+        await Read<ScreenTitleDto>(await Create(client, "series", "Bluey"));
+        await Read<ScreenTitleDto>(await Create(client, "film", "Saw", "notwanted"));
+
+        // Seen together: one viewing, each profile with their own rating and review.
+        coco = await Read<ScreenTitleDto>(await client.PostAsJsonAsync($"{Titles}/{coco.Id}/finish", new ScreenFinishRequest(null,
+            Viewers: [new ScreenViewerRequest(me, 8), new ScreenViewerRequest(mia, 10, "Trop bien")])));
+        Assert.Equal(("watched", 8), (coco.State, coco.LastRating!.Value));
+        Assert.Equal([(me, 8), (mia, 10)], coco.Viewings.Single().Viewers.Select(v => (v.MemberProfileId, v.Rating!.Value)));
+        Assert.Equal([(me, "watched", true), (mia, "watched", true), (leo, "towatch", false)],
+            coco.Profiles.Select(p => (p.MemberProfileId, p.State, p.Seen)));
+
+        // The children watched Nemo without me: my state does not change.
+        nemo = await Read<ScreenTitleDto>(await client.PostAsJsonAsync($"{Titles}/{nemo.Id}/seen", new ScreenProfilesRequest([mia, leo])));
+        Assert.Equal(("towatch", 0), (nemo.State, nemo.WatchCount));
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync($"{Titles}/{nemo.Id}/seen",
+            new ScreenProfilesRequest([mia]))).StatusCode);
+
+        async Task<List<string>> Names(string query) =>
+            (await client.GetFromJsonAsync<List<ScreenTitleDto>>($"{Titles}{query}"))!.Select(t => t.Title).ToList();
+        Assert.Equal(["Coco", "Dune"], await Names("?state=kids"));
+        Assert.Equal(["Bluey", "Dune", "Le Monde de Nemo"], await Names("?state=towatch"));
+        Assert.Equal(["Coco"], await Names("?state=watched"));
+
+        // Undoing Léo's « Vu » puts Nemo back in the kids tab; Léo then sees Coco too.
+        nemo = await Read<ScreenTitleDto>(await client.PostAsJsonAsync($"{Titles}/{nemo.Id}/unseen", new ScreenProfilesRequest([leo])));
+        Assert.Equal([mia], nemo.Viewings.Single().Viewers.Select(v => v.MemberProfileId));
+        await Read<ScreenTitleDto>(await client.PostAsJsonAsync($"{Titles}/{coco.Id}/seen", new ScreenProfilesRequest([leo])));
+        Assert.Equal(["Dune", "Le Monde de Nemo"], await Names("?state=kids"));
+
+        // A viewing's viewers are corrected as a whole; a suggestion names its profiles.
+        var viewing = coco.Viewings.Single();
+        coco = await Read<ScreenTitleDto>(await client.PutAsJsonAsync($"{Titles}/{coco.Id}/viewings/{viewing.Id}",
+            new ScreenViewingUpdateRequest(viewing.StartedOn, viewing.FinishedOn, null, [new ScreenViewerRequest(me, 9)])));
+        Assert.Equal((9, false), (coco.LastRating!.Value, coco.Profiles.Single(p => p.MemberProfileId == mia).Seen));
+        var cars = await Read<ScreenTitleDto>(await client.PostAsJsonAsync(Titles,
+            new ScreenTitleCreateRequest("film", "Cars", State: "suggested", SuggestionReason: "Pour les enfants.", ProfileIds: [leo, mia])));
+        Assert.Equal([mia, leo], cars.SuggestedFor);
+        Assert.DoesNotContain("Cars", await Names("?state=kids"));
     }
 
     private static async Task<JsonElement> Call(McpClient mcp, string tool, Dictionary<string, object?> arguments)

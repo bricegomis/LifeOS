@@ -8,7 +8,7 @@ public sealed class ScreenPublicRatingsTests
     private static readonly DateTimeOffset Now = new(2026, 11, 29, 9, 0, 0, TimeSpan.Zero);
 
     private static ScreenTitle Film() =>
-        ScreenTitle.Create(Guid.NewGuid(), Guid.NewGuid(), "film", "Perfect Days", 2023, 124, null, ["Drame"], null, Now);
+        ScreenTitle.Create(Guid.NewGuid(), "film", "Perfect Days", 2023, 124, null, ["Drame"], null, Now);
 
     [Fact]
     public void Each_site_fills_its_own_ratings_and_the_title_is_checked_only_when_asked()
