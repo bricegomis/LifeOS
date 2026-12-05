@@ -72,6 +72,11 @@ code, identifiers and code comments are English.
 - Genotype (delivered 2026-11-30): ADR 0026 (health: followed genetic variants with rsID, gene, watched allele, texts and
   linked markers; the API reads their genotype in the account's one raw SelfDecode .txt and interprets nothing; ApoE
   computed from rs429358 and rs7412; Génotype tab in Analyses; the base list is added by the assistant).
+- Step 10 target (accepted 2026-12-05, mockup validated, compose first then code): ADR 0029 (board games: the household's
+  game library with states suggested / at home / wanted / no longer at home / not wanted, one current 0-10 rating and
+  comment per household profile (the user and each child), extensions tied to their base game, players, duration, age,
+  categories, BoardGameGeek rating fetched by the API with `PublicRatings__BggApiToken`, Claude's suggestions; no plays
+  in V1; menu domain « Loisirs »; new volume `lifeos_game_images`).
 - Step 1 bis target: ADR 0011 (conversational assistant through an MCP endpoint in the
   API; Supabase removed, the API signs users in with Google and becomes the OAuth
   server; the assistant acts with the account's rights, writes libraries directly
@@ -174,7 +179,7 @@ code, identifiers and code comments are English.
 - Never run migrations against a shared/production database by hand, reset user data, or
   touch the VPS (a merged migration is applied by the API at startup). Once the app holds
   critical data, the user backs up PostgreSQL **and** the `lifeos_receipts`,
-  `lifeos_food_images`, `lifeos_sport_images`, `lifeos_task_images`, `lifeos_book_images`, `lifeos_screen_images`, `lifeos_health_files`, `lifeos_dataprotection_keys` and `lifeos_garmin_tokens` volumes, plus the
+  `lifeos_food_images`, `lifeos_sport_images`, `lifeos_task_images`, `lifeos_book_images`, `lifeos_screen_images`, `lifeos_game_images`, `lifeos_health_files`, `lifeos_dataprotection_keys` and `lifeos_garmin_tokens` volumes, plus the
   `HEALTH_FILES_KEY` encryption key kept apart, then refreshes the containers themselves. A change that needs the compose
   (a new volume, variable or service) ships in two PRs: first one touching only `docker-compose.yaml`
   (harmless for the running image), merged, then the user runs « Pull and redeploy » in Portainer; only

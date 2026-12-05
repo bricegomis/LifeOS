@@ -39,6 +39,9 @@ services:
       # Durable storage for optional film and series posters
       ScreenImages__StoragePath: /data/screen
       ScreenImages__MaxFileBytes: 10485760
+      # Durable storage for optional board game boxes
+      GameImages__StoragePath: /data/games
+      GameImages__MaxFileBytes: 10485760
       # Health files (documents, photos), encrypted at rest. The key (32 bytes, base64:
       # `openssl rand -base64 32`) is backed up apart: without it the files are unreadable.
       HealthFiles__StoragePath: /data/health
@@ -49,6 +52,8 @@ services:
       # Public ratings of films and series (ADR 0027): TMDB key (v3) or read token (v4), and OMDb key; empty = not looked up.
       PublicRatings__TmdbApiKey: ${TMDB_API_KEY:-}
       PublicRatings__OmdbApiKey: ${OMDB_API_KEY:-}
+      # BoardGameGeek rating of board games (ADR 0029): application token from boardgamegeek.com; empty = not looked up.
+      PublicRatings__BggApiToken: ${BGG_API_TOKEN:-}
       # Web Push reminders (ADR 0024): VAPID keys from `npx web-push generate-vapid-keys`; without them, no notification.
       WebPush__PublicKey: ${WEBPUSH_PUBLIC_KEY:-}
       WebPush__PrivateKey: ${WEBPUSH_PRIVATE_KEY:-}
@@ -69,6 +74,7 @@ services:
       - task_images:/data/tasks
       - book_images:/data/books
       - screen_images:/data/screen
+      - game_images:/data/games
       - health_files:/data/health
       - dataprotection_keys:/data/dataprotection
   web:
@@ -121,6 +127,8 @@ volumes:
     name: lifeos_book_images
   screen_images:
     name: lifeos_screen_images
+  game_images:
+    name: lifeos_game_images
   health_files:
     name: lifeos_health_files
   dataprotection_keys:
