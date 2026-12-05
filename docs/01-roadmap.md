@@ -435,7 +435,7 @@ chaque série, et laisser Claude proposer la prochaine chose à regarder.
 5. **Outils de l'assistant** pour tout le module. Fait.
 6. **Contrat de lecture** pour le semainier. Fait.
 7. **Vu par profil** (révision de l'ADR 0025 cadrée le 2026-12-05) : catalogue du foyer, visionnages de films par
-   profil avec note et avis de chacun, filtre « Pas encore vu par », suggestions pour un profil. Maquette à valider.
+   profil avec note et avis de chacun, onglet « À voir enfants », suggestions pour un profil. Maquette à valider.
 
 **Terminé quand.** La bibliothèque est remplie (avec l'aide de Claude) et tenue à jour au fil des
 épisodes, et Claude remplit « Suggérés » à partir des notes et des titres écartés.
