@@ -312,11 +312,11 @@ public sealed class RoutineLibrary(LifeOSDbContext db, SportProfiles profiles, S
         return days.Aggregate(0, (bits, day) => bits | (1 << (day - 1)));
     }
 
-    /// <summary>Exercises are read in the caller's household; archived ones are refused.</summary>
+    /// <summary>Exercises are the caller's household's own or shared ones; archived ones are refused.</summary>
     private async Task<List<RoutineLineInput>> LinesAsync(Guid householdId, IReadOnlyList<RoutineLineRequest>? lines, CancellationToken ct)
     {
         var ids = (lines ?? []).Select(line => line.ExerciseId).ToList();
-        var exercises = await db.Exercises.Where(e => e.HouseholdId == householdId && ids.Contains(e.Id)).ToDictionaryAsync(e => e.Id, ct);
+        var exercises = await db.Exercises.Where(e => (e.HouseholdId == householdId || e.HouseholdId == null) && ids.Contains(e.Id)).ToDictionaryAsync(e => e.Id, ct);
         return (lines ?? []).Select(line =>
         {
             if (!exercises.TryGetValue(line.ExerciseId, out var exercise)) throw new ArgumentException("Exercice introuvable dans ton foyer.");

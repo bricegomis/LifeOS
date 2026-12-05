@@ -30,16 +30,13 @@ internal sealed class ExerciseProposalConfiguration : IEntityTypeConfiguration<E
         builder.HasIndex(p => p.HouseholdId);
         builder.OwnsMany(p => p.Lines, lines =>
         {
-            lines.ToTable("exercise_proposal_lines", SportsSchema.Name, t =>
-                t.HasCheckConstraint("ck_exercise_proposal_line_source", "(\"ExerciseId\" IS NULL) <> (\"CatalogId\" IS NULL)"));
+            lines.ToTable("exercise_proposal_lines", SportsSchema.Name);
             lines.WithOwner().HasForeignKey("ProposalId");
             lines.HasKey("ProposalId", nameof(ExerciseProposalLine.Position));
             lines.Property(l => l.Position).ValueGeneratedNever();
-            lines.Property(l => l.CatalogId).HasMaxLength(100);
             lines.Property(l => l.LoadKg).HasPrecision(5, 1);
             lines.Property(l => l.Why).HasMaxLength(300);
-            lines.HasOne<Exercise>().WithMany().HasForeignKey(l => new { l.ExerciseId, l.HouseholdId })
-                .HasPrincipalKey(e => new { e.Id, e.HouseholdId }).OnDelete(DeleteBehavior.NoAction);
+            lines.HasOne<Exercise>().WithMany().HasForeignKey(l => l.ExerciseId).OnDelete(DeleteBehavior.NoAction);
         });
         builder.Navigation(p => p.Lines).HasField("_lines").UsePropertyAccessMode(PropertyAccessMode.Field);
         builder.Ignore(p => p.OrderedLines);

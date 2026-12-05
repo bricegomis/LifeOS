@@ -50,8 +50,9 @@ internal sealed class EfSportReadData(LifeOSDbContext db) : ISportReadData
             .OrderBy(r => r.StartedOn).ThenBy(r => r.Name)
             .ToListAsync(ct);
 
-    public async Task<IReadOnlyDictionary<Guid, Exercise>> ExercisesAsync(Guid householdId, CancellationToken ct) =>
-        await db.Exercises.AsNoTracking().Where(e => e.HouseholdId == householdId).ToDictionaryAsync(e => e.Id, ct);
+    public async Task<IReadOnlyDictionary<Guid, Exercise>> ExercisesAsync(Guid householdId, IReadOnlyCollection<Guid> ids, CancellationToken ct) =>
+        await db.Exercises.AsNoTracking().Where(e => (e.HouseholdId == householdId || e.HouseholdId == null) && ids.Contains(e.Id))
+            .ToDictionaryAsync(e => e.Id, ct);
 
     public async Task<IReadOnlyList<ExerciseCompletion>> CompletionsAsync(Guid householdId, IReadOnlyCollection<Guid> routineIds, CancellationToken ct) =>
         await db.ExerciseCompletions.AsNoTracking()

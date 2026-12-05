@@ -5,8 +5,7 @@ namespace LifeOS.Domain.Sports;
 /// <summary>
 /// A proposal from the assistant (ADR 0028): a new routine for a profile, or exercises to add to an existing routine,
 /// with the general reason and a reason per exercise. Nothing changes until the user accepts it; accepting creates or
-/// changes the routine (copying catalogue exercises into the library first), refusing deletes it. An exercise is
-/// either one of the household's library or one of the shared catalogue.
+/// changes the routine, refusing deletes it. An exercise is one the household sees: its own or a shared one.
 /// </summary>
 public sealed class ExerciseProposal : Entity
 {
@@ -60,7 +59,7 @@ public sealed class ExerciseProposal : Entity
         for (var i = 0; i < lines.Count; i++)
         {
             var line = ExerciseProposalLine.Create(householdId, lines[i], i);
-            if (!seen.Add(line.ExerciseId?.ToString() ?? line.CatalogId!)) throw new ArgumentException("Un exercice figure deux fois dans la proposition.");
+            if (!seen.Add(line.ExerciseId.ToString())) throw new ArgumentException("Un exercice figure deux fois dans la proposition.");
             proposal._lines.Add(line);
         }
         return proposal;
@@ -81,20 +80,17 @@ public sealed class ExerciseProposal : Entity
     }
 }
 
-/// <param name="ExerciseId">An exercise of the household's library, or null with <paramref name="CatalogId"/>.</param>
-/// <param name="CatalogId">A shared catalogue exercise, copied into the library when the proposal is accepted.</param>
+/// <param name="ExerciseId">An exercise of the household or a shared one.</param>
 /// <param name="Target">Seconds or repetitions per set (per side for a per-side exercise).</param>
 /// <param name="LoadKg">Null or 0 means bodyweight.</param>
 /// <param name="Why">Why this exercise, in a sentence.</param>
-public sealed record ExerciseProposalLineInput(Guid? ExerciseId, string? CatalogId, int Sets, int Target, decimal? LoadKg, string? Why);
+public sealed record ExerciseProposalLineInput(Guid ExerciseId, int Sets, int Target, decimal? LoadKg, string? Why);
 
 public sealed class ExerciseProposalLine
 {
     public int Position { get; private set; }
-    /// <summary>The proposal's household, so a library exercise is checked by a composite foreign key.</summary>
     public Guid HouseholdId { get; private set; }
-    public Guid? ExerciseId { get; private set; }
-    public string? CatalogId { get; private set; }
+    public Guid ExerciseId { get; private set; }
     public int Sets { get; private set; }
     public int Target { get; private set; }
     public decimal? LoadKg { get; private set; }
@@ -104,16 +100,13 @@ public sealed class ExerciseProposalLine
 
     internal static ExerciseProposalLine Create(Guid householdId, ExerciseProposalLineInput input, int position)
     {
-        var catalogId = string.IsNullOrWhiteSpace(input.CatalogId) ? null : input.CatalogId.Trim();
-        if ((input.ExerciseId is null) == (catalogId is null))
-            throw new ArgumentException("Chaque exercice proposé vient de la bibliothèque (exerciseId) ou du catalogue (catalogId).");
-        if (catalogId?.Length > 100) throw new ArgumentException("Identifiant du catalogue trop long.");
+        if (input.ExerciseId == Guid.Empty) throw new ArgumentException("Chaque exercice proposé a un exerciseId.");
         if (input.Sets is < 1 or > 20) throw new ArgumentException("Séries : 1 à 20.");
         var why = string.IsNullOrWhiteSpace(input.Why) ? null : input.Why.Trim();
         if (why?.Length > 300) throw new ArgumentException("Raison d'un exercice : 300 caractères maximum.");
         return new ExerciseProposalLine
         {
-            Position = position, HouseholdId = householdId, ExerciseId = input.ExerciseId, CatalogId = catalogId, Sets = input.Sets,
+            Position = position, HouseholdId = householdId, ExerciseId = input.ExerciseId, Sets = input.Sets,
             Target = RoutineLine.CheckTarget(input.Target), LoadKg = RoutineLine.NormalizeLoad(input.LoadKg), Why = why,
         };
     }

@@ -8,24 +8,17 @@ import { firstValueFrom } from 'rxjs'
 import { apiErrorMessage } from '@/app/core/api/lifeos-api.service'
 import { openEditor } from '@/app/shared/ui/editor-dialog'
 import { EditorFrameComponent } from '@/app/shared/ui/editor-frame.component'
-import { CatalogPhotoComponent } from './catalog-photo.component'
 import { ExerciseImageComponent } from './exercise-image.component'
 import { proposalEffect, proposalTarget } from './exercise-muscles'
 import { SportsApiService } from './sports-api.service'
 import type { ExerciseProposalDto, ExerciseProposalLineDto } from './sports.models'
 
-/** The picture of a proposed exercise: the library photo, or the catalogue's first photo. */
+/** The picture of a proposed exercise, the household's own or a shared one. */
 @Component({
   selector: 'app-proposal-thumb',
   standalone: true,
-  imports: [CatalogPhotoComponent, ExerciseImageComponent],
-  template: `
-    @if (line().exerciseId; as id) {
-      <app-exercise-image [exerciseId]="id" [hasImage]="line().hasImage" [size]="size()" [alt]="line().name" />
-    } @else {
-      <app-catalog-photo [catalogId]="line().catalogId ?? ''" [count]="line().photos" [size]="size()" [alt]="line().name" />
-    }
-  `,
+  imports: [ExerciseImageComponent],
+  template: `<app-exercise-image [exerciseId]="line().exerciseId" [hasImage]="line().hasImage" [size]="size()" [alt]="line().name" />`,
 })
 export class ProposalThumbComponent {
   readonly line = input.required<ExerciseProposalLineDto>()
@@ -48,16 +41,11 @@ type ProposalAnswer = 'accept' | 'refuse'
             <app-proposal-thumb [line]="line" />
             <div class="text">
               <strong>{{ line.name }}</strong>
-              @if (line.catalogId) { <span class="lo-tag">Catalogue</span> }
               @if (line.atGym && !line.atHome) { <span class="lo-tag">Salle</span> }
               <span class="lo-muted">{{ target(line) }}</span>
               @if (line.why) { <span class="why">{{ line.why }}</span> }
             </div>
-            @if (line.exerciseId) {
-              <a mat-icon-button [routerLink]="['/sports/exercise', line.exerciseId]" (click)="ref.close()" aria-label="Voir la fiche"><mat-icon svgIcon="chevron_right" /></a>
-            } @else if (line.catalogId) {
-              <a mat-icon-button [routerLink]="['/sports/catalog', line.catalogId]" (click)="ref.close()" aria-label="Voir la fiche"><mat-icon svgIcon="chevron_right" /></a>
-            }
+            <a mat-icon-button [routerLink]="['/sports/exercise', line.exerciseId]" (click)="ref.close()" aria-label="Voir la fiche"><mat-icon svgIcon="chevron_right" /></a>
           </div>
         }
       </div>
@@ -89,7 +77,7 @@ export class ExerciseProposalDialogComponent {
 
 /**
  * Claude's proposals (ADR 0028): one card per proposal with its reason, its exercises' pictures and what accepting
- * does. Accepting creates the routine or adds the exercises (catalogue ones are copied first) and opens the routine;
+ * does. Accepting creates the routine or adds the exercises and opens the routine;
  * refusing deletes the proposal. Nothing changes without an answer.
  */
 @Component({

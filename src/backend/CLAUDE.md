@@ -62,14 +62,20 @@
   feeling: effort and discomfort were removed on 2026-11-27), ticked in a pass or done alone
   (`CreateAlone`, no routine nor pass). An `Exercise` (ADR 0028) also carries the physiotherapist's card set by
   `Describe` (`ExerciseDescription`): codes of `ExerciseCatalog` (36 muscles in 16 zones, kinds, contractions, levels,
-  equipment) in `text[]` columns, primary and secondary muscles disjoint, variants in the household (composite FKs),
+  equipment) in `text[]` columns, primary and secondary muscles disjoint, variants among the exercises the household sees,
   https video link; and up to six owned `ExercisePhoto`s (table `exercise_photos`, ordered, the first is the thumbnail
-  served by `/image`). The shared catalogue (ADR 0028) is a file shipped with the API, not a table:
-  `Api/Sports/Catalog/exercises.json` (876 `CatalogExercise`s, free-exercise-db translated) and `photos/{id}_{n}.jpg`,
-  read once by the singleton `ExerciseCatalogData`; `ExerciseCatalogLibrary` copies one into a household
-  (`Exercise.CopyOf`, `CatalogId`, photos saved to the sport storage), endpoints `/api/sport/exercise-catalog/*`. An `ExerciseProposal` (ADR 0028, Claude's proposal: a new routine or lines
-  to add to a routine, each line a library `ExerciseId` or a `CatalogId`) changes nothing until `ExerciseProposalLibrary.AcceptAsync`
-  copies the catalogue lines and creates or updates the routine in one transaction; accepted or refused, it is deleted. A routine is never stopped, only deleted: its passes go,
+  served by `/image`). An exercise is the household's own or **shared** (ADR 0028 as amended on 2026-12-05): `HouseholdId`
+  null and `CatalogId` set, one row per entry of the catalogue shipped with the API (`Api/Sports/Catalog/exercises.json`,
+  876 `CatalogExercise`s, free-exercise-db translated, and `photos/{id}_{n}.jpg`, read once by the singleton
+  `ExerciseCatalogData`), kept in step at startup after the migrations by `ExerciseCatalogSync` (`Exercise.Shared`,
+  `SyncFrom`: stable id `CatalogExercise.ExerciseIdOf`, never its measure; an entry gone is archived). A shared exercise's
+  photo paths start with `catalog/` and are served from the shipped files. Shared exercises are read-only for households
+  (`CheckEditable`); routine lines, completions, variants and proposal lines point to either kind through a plain FK, and the
+  application checks `IsVisibleTo(household)` (no composite key can tie a row without household). `GET /api/sport/exercises`
+  lists the household's own and the shared ones it uses (routines, history, proposals), `all=true` every shared one too.
+  An `ExerciseProposal` (ADR 0028, Claude's proposal: a new routine or lines to add to a routine, each line an `ExerciseId`
+  own or shared) changes nothing until `ExerciseProposalLibrary.AcceptAsync` creates or updates the routine in one
+  transaction; accepted or refused, it is deleted. A routine is never stopped, only deleted: its passes go,
   its completions stay as the exercises' history (routine and pass set to null first). A pass is finished, never stored, when every line of that
   day has all its sets; a finished pass is not reopened. A day is done once one pass is
   finished. Days that are not planned are skipped by the streak.
