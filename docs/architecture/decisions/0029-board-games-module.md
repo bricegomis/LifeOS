@@ -102,7 +102,8 @@ Pas envie (et retour à Envie) ; Suggéré → Envie (« Accepter »). Un jeu aj
 - **Suggérés** : une carte par suggestion (boîte, nom, joueurs, durée, âge, raison de Claude) avec « Accepter » et
   « Pas envie ».
 - **Fiche jeu** : boîte, état et actions selon l'état, infos (joueurs, durée, âge, année, auteurs, éditeur, catégories),
-  pastille BoardGameGeek, **notes du foyer** (une ligne par profil avec sa note, son commentaire et « Noter »),
+  pastille BoardGameGeek, **notes du foyer** (une ligne par profil avec dix étoiles et la note sur 10 : toucher une étoile
+  note directement, toucher la même étoile retire la note ; le commentaire et la note 0 se règlent dans une popup),
   extensions (avec leur état et leur moyenne, « Ajouter une extension »), notes libres. Une extension montre
   « Extension de … » avec un lien vers son jeu de base. Modifications en popups, plein écran sur téléphone.
 
