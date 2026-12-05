@@ -16,8 +16,8 @@ public interface ISportReadData
     Task<IReadOnlyDictionary<Guid, Dictionary<DateOnly, int>>> DayTotalsAsync(Guid householdId, IReadOnlyCollection<Guid> challengeIds, CancellationToken ct);
     Task<IReadOnlyList<ChallengeEntry>> EntriesAsync(Guid householdId, IReadOnlyCollection<Guid> challengeIds, DateOnly day, CancellationToken ct);
     Task<IReadOnlyList<Routine>> RoutinesAsync(Guid householdId, Guid profileId, CancellationToken ct);
-    /// <summary>Every exercise of the household by id, archived ones included.</summary>
-    Task<IReadOnlyDictionary<Guid, Exercise>> ExercisesAsync(Guid householdId, CancellationToken ct);
+    /// <summary>The asked exercises the household sees (its own and shared ones) by id, archived ones included.</summary>
+    Task<IReadOnlyDictionary<Guid, Exercise>> ExercisesAsync(Guid householdId, IReadOnlyCollection<Guid> ids, CancellationToken ct);
     Task<IReadOnlyList<ExerciseCompletion>> CompletionsAsync(Guid householdId, IReadOnlyCollection<Guid> routineIds, CancellationToken ct);
     /// <summary>Passes of the given routines, all days.</summary>
     Task<IReadOnlyList<RoutineSession>> RoutineSessionsAsync(Guid householdId, IReadOnlyCollection<Guid> routineIds, CancellationToken ct);
@@ -70,7 +70,8 @@ public sealed class SportReadContract(ISportReadData data, TimeProvider clock)
         if (calendarWeeks is < 0 or > 53) throw new ArgumentException("Calendrier : 0 à 53 semaines.");
         var today = Today();
         var routines = await data.RoutinesAsync(householdId, profileId, ct);
-        var exercises = await data.ExercisesAsync(householdId, ct);
+        var exercises = await data.ExercisesAsync(householdId,
+            routines.SelectMany(r => r.Versions).SelectMany(v => v.Lines).Select(l => l.ExerciseId).Distinct().ToList(), ct);
         var ids = routines.Select(r => r.Id).ToList();
         var completions = (await data.CompletionsAsync(householdId, ids, ct)).ToLookup(c => c.SessionId);
         var sessions = (await data.RoutineSessionsAsync(householdId, ids, ct)).ToLookup(s => s.RoutineId);

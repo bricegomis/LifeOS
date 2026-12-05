@@ -81,11 +81,11 @@ export class RoutinesPageComponent implements OnInit {
   }
 
   async open(routine: RoutineDto | null): Promise<void> {
-    let exercises
-    try { exercises = await firstValueFrom(this.api.exercises(true)) }
+    let exercises, mine
+    try { [exercises, mine] = await Promise.all([firstValueFrom(this.api.exercises(true, true)), firstValueFrom(this.api.exercises(true))]) }
     catch (error) { this.snack.open(apiErrorMessage(error), 'OK', { duration: 6000 }); return }
     const result = await firstValueFrom(openEditor<RoutineDialogComponent, RoutineDialogData, RoutineDialogResult>(
-      this.dialog, RoutineDialogComponent, { routine, exercises }).afterClosed())
+      this.dialog, RoutineDialogComponent, { routine, exercises, mine: new Set(mine.map(e => e.id)) }).afterClosed())
     if (!result) return
     this.snack.open(result.message, undefined, { duration: 4000 })
     await this.load()

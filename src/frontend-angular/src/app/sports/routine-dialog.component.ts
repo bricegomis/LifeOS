@@ -5,28 +5,30 @@ import { MatButtonToggleModule } from '@angular/material/button-toggle'
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog'
 import { MatFormFieldModule } from '@angular/material/form-field'
 import { MatIconModule } from '@angular/material/icon'
+import { MatAutocompleteModule, type MatAutocompleteSelectedEvent } from '@angular/material/autocomplete'
 import { MatInputModule } from '@angular/material/input'
-import { MatSelectModule } from '@angular/material/select'
 import { firstValueFrom } from 'rxjs'
 import { apiErrorMessage } from '@/app/core/api/lifeos-api.service'
 import { formSnapshot, hasChanges } from '@/app/shared/dialog/dialog-guard'
 import { EditorFrameComponent } from '@/app/shared/ui/editor-frame.component'
 import { ExerciseImageComponent } from './exercise-image.component'
+import { pickExercises } from './exercise-muscles'
 import {
   DAY_LETTERS, DAY_NAMES, draftFromRoutine, emptyRoutineDraft, moveLine, newLine, routineRequest, type RoutineDraft,
 } from './routine-format'
 import { SportsApiService } from './sports-api.service'
 import type { ExerciseDto, RoutineDto } from './sports.models'
 
-export interface RoutineDialogData { routine: RoutineDto | null, exercises: ExerciseDto[] }
+/** `exercises`: every exercise the household may use (its own and the shared ones); `mine`: its own and the shared ones it uses. */
+export interface RoutineDialogData { routine: RoutineDto | null, exercises: ExerciseDto[], mine?: ReadonlySet<string> }
 export interface RoutineDialogResult { routineId: string, message: string, deleted?: boolean }
 
 /** Creates or edits a routine (ADR 0014): days, jokers and its exercises with their targets. */
 @Component({
   selector: 'app-routine-dialog',
   standalone: true,
-  imports: [EditorFrameComponent, ExerciseImageComponent, FormsModule, MatButtonModule, MatButtonToggleModule, MatFormFieldModule,
-    MatIconModule, MatInputModule, MatSelectModule],
+  imports: [EditorFrameComponent, ExerciseImageComponent, FormsModule, MatAutocompleteModule, MatButtonModule, MatButtonToggleModule, MatFormFieldModule,
+    MatIconModule, MatInputModule],
   template: `
     <app-editor-frame [heading]="routine ? 'Modifier la routine' : 'Nouvelle routine'" formId="routine-form" [saveLabel]="routine ? 'Enregistrer' : 'Ajouter'"
       [busy]="busy()" [dirty]="dirty()" [error]="error()" [dangerLabel]="routine ? 'Supprimer' : ''" dangerIcon="delete" (danger)="remove()">
@@ -91,19 +93,24 @@ export interface RoutineDialogResult { routineId: string, message: string, delet
               </div>
             }
           }
-          @if (addable().length) {
-            <div class="add-row">
-              <mat-form-field appearance="outline" subscriptSizing="dynamic" class="add-select">
-                <mat-label>Exercice à ajouter</mat-label>
-                <mat-select name="add" [(ngModel)]="addId">
-                  @for (exercise of addable(); track exercise.id) { <mat-option [value]="exercise.id">{{ exercise.name }}</mat-option> }
-                </mat-select>
-              </mat-form-field>
-              <button mat-flat-button type="button" class="tonal" (click)="addLine()"><mat-icon svgIcon="add" />Ajouter</button>
-            </div>
-          } @else if (!exercises.length) {
-            <p class="lo-help">Crée d’abord un exercice, sur la page Exercices.</p>
-          }
+          <div class="add-row">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="add-select">
+              <mat-label>Ajouter un exercice</mat-label>
+              <mat-icon matPrefix svgIcon="search" />
+              <input matInput name="add" autocomplete="off" placeholder="Tape un nom : planche, rotation…" [ngModel]="addQuery()"
+                (ngModelChange)="addQuery.set($event)" [matAutocomplete]="pick" />
+              <mat-autocomplete #pick="matAutocomplete" (optionSelected)="addLine($event)">
+                @for (exercise of addable(); track exercise.id) {
+                  <mat-option [value]="exercise.id">
+                    <span class="option">
+                      <app-exercise-image [exerciseId]="exercise.id" [hasImage]="exercise.hasImage" [size]="32" />
+                      {{ exercise.name }}@if (!exercise.shared) { <span class="lo-tag is-ok">Du foyer</span> }
+                    </span>
+                  </mat-option>
+                }
+              </mat-autocomplete>
+            </mat-form-field>
+          </div>
           <p class="lo-help">Charge vide ou 0 : au poids du corps.@if (routine) { Les changements valent à partir d’aujourd’hui ; les jours passés restent jugés avec la routine d’alors.}</p>
         </div>
       </form>
@@ -120,7 +127,7 @@ export interface RoutineDialogResult { routineId: string, message: string, delet
     .remove { color: var(--mat-sys-error); }
     .add-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 8px; }
     .add-select { min-width: 0; flex: 1 1 220px; }
-    .tonal { --mat-button-filled-container-color: var(--mat-sys-secondary-container); --mat-button-filled-label-text-color: var(--mat-sys-on-secondary-container); }
+    .option { display: inline-flex; align-items: center; gap: 8px; }
     @media (max-width: 760px) {
       .line { flex-wrap: wrap; }
       .line-body { flex-basis: calc(100% - 96px); }
@@ -142,25 +149,25 @@ export class RoutineDialogComponent {
   readonly draft: RoutineDraft = this.routine ? draftFromRoutine(this.routine) : emptyRoutineDraft()
   private readonly initial = formSnapshot(this.draft)
   private readonly revision = signal(0)
-  addId = ''
+  readonly mine = this.data.mine ?? new Set(this.exercises.filter(exercise => !exercise.shared).map(exercise => exercise.id))
+  readonly addQuery = signal('')
   readonly addable = computed(() => {
     this.revision()
-    return this.exercises.filter(exercise => !exercise.isArchived && !this.draft.lines.some(line => line.exerciseId === exercise.id))
+    return pickExercises(this.exercises, this.addQuery(), this.mine, new Set(this.draft.lines.map(line => line.exerciseId)))
   })
-
-  constructor() { this.addId = this.addable()[0]?.id ?? '' }
 
   dirty(): boolean { return hasChanges(this.initial, this.draft) }
   exerciseOf(id: string): ExerciseDto | undefined { return this.exercises.find(exercise => exercise.id === id) }
 
   move(index: number, direction: 1 | -1): void { this.draft.lines = moveLine(this.draft.lines, index, direction) }
 
-  addLine(): void {
-    const exercise = this.exercises.find(item => item.id === this.addId)
+  addLine(event: MatAutocompleteSelectedEvent): void {
+    const exercise = this.exercises.find(item => item.id === event.option.value)
+    event.option.deselect()
+    this.addQuery.set('')
     if (!exercise) return
     this.draft.lines.push(newLine(exercise))
     this.revision.update(value => value + 1)
-    this.addId = this.addable()[0]?.id ?? ''
   }
 
   async save(): Promise<void> {

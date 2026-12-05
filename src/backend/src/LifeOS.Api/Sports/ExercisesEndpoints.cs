@@ -83,9 +83,13 @@ public static class ExercisesEndpoints
     public static IEndpointRouteBuilder MapExercisesEndpoints(this IEndpointRouteBuilder app)
     {
         var g = app.MapGroup("/api/sport/exercises").RequireAuthorization().WithTags("Sport").AddRequestValidation();
-        g.MapGet("/", async (bool? includeArchived, HouseholdContext household, ExerciseLibrary exercises, CancellationToken ct) =>
-            Results.Ok(await exercises.ListAsync(household.HouseholdId, includeArchived ?? false, ct)))
+        // Without all: the household's own exercises and the shared ones it uses; with all, every shared exercise too.
+        g.MapGet("/", async (bool? includeArchived, bool? all, HouseholdContext household, ExerciseLibrary exercises, CancellationToken ct) =>
+            Results.Ok(await exercises.ListAsync(household.HouseholdId, includeArchived ?? false, all ?? false, ct)))
             .Produces<List<ExerciseDto>>();
+        g.MapGet("/{id:guid}", async (Guid id, HouseholdContext household, ExerciseLibrary exercises, CancellationToken ct) =>
+            await exercises.GetAsync(household.HouseholdId, id, ct) is { } exercise ? Results.Ok(exercise) : Results.NotFound())
+            .Produces<ExerciseDto>().ProducesProblem(StatusCodes.Status404NotFound);
         g.MapPost("/", async (ExerciseRequest request, HouseholdContext household, ExerciseLibrary exercises, CancellationToken ct) =>
         {
             var exercise = await exercises.CreateAsync(household.HouseholdId, request, ct);
@@ -102,17 +106,11 @@ public static class ExercisesEndpoints
             Results.Ok(await exercises.WeekSetsAsync(household.HouseholdId, profileId, ct)))
             .Produces<List<ExerciseWeekSetsDto>>();
         g.MapGet("/{id:guid}/image", async (Guid id, HouseholdContext household, HttpContext context, ExerciseLibrary exercises,
-            SportImageStorage storage, CancellationToken ct) =>
-        {
-            var photo = await exercises.PhotoAsync(household.HouseholdId, id, null, ct);
-            return storage.Serve(context, photo?.ImagePath, photo?.ImageContentType);
-        });
+            SportImageStorage storage, ExerciseCatalogData catalog, CancellationToken ct) =>
+            ServePhoto(context, await exercises.PhotoAsync(household.HouseholdId, id, null, ct), storage, catalog));
         g.MapGet("/{id:guid}/photos/{photoId:guid}", async (Guid id, Guid photoId, HouseholdContext household, HttpContext context,
-            ExerciseLibrary exercises, SportImageStorage storage, CancellationToken ct) =>
-        {
-            var photo = await exercises.PhotoAsync(household.HouseholdId, id, photoId, ct);
-            return storage.Serve(context, photo?.ImagePath, photo?.ImageContentType);
-        });
+            ExerciseLibrary exercises, SportImageStorage storage, ExerciseCatalogData catalog, CancellationToken ct) =>
+            ServePhoto(context, await exercises.PhotoAsync(household.HouseholdId, id, photoId, ct), storage, catalog));
         g.MapPost("/{id:guid}/photos", async (Guid id, HttpRequest request, HouseholdContext household, ExerciseLibrary exercises, CancellationToken ct) =>
         {
             var file = await request.ReadFileAsync("image", "Sélectionnez une image.", ct);
@@ -146,6 +144,16 @@ public static class ExercisesEndpoints
             .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status404NotFound);
         return app;
     }
+
+    /// <summary>A shared exercise's photo comes from the catalogue shipped with the API, the same for everyone and never changed.</summary>
+    private static IResult ServePhoto(HttpContext context, ExercisePhoto? photo, SportImageStorage storage, ExerciseCatalogData catalog)
+    {
+        if (photo?.ImagePath.StartsWith(CatalogExercise.PhotoPrefix, StringComparison.Ordinal) != true)
+            return storage.Serve(context, photo?.ImagePath, photo?.ImageContentType);
+        if (catalog.PhotoFile(photo.ImagePath) is not { } file) return Results.NotFound();
+        context.Response.Headers.CacheControl = "private, max-age=2592000, immutable";
+        return Results.File(file, "image/jpeg");
+    }
 }
 
 /// <summary>
@@ -155,19 +163,22 @@ public static class ExercisesEndpoints
 public sealed class ExerciseLibrary(LifeOSDbContext db, SportImageStorage images, IRemoteImageSource remoteImages,
     SportProfiles profiles, SportReadContract contract, TimeProvider clock, ILogger<ExerciseLibrary> logger)
 {
-    public async Task<List<ExerciseDto>> ListAsync(Guid householdId, bool includeArchived, CancellationToken ct)
+    /// <param name="all">Every shared exercise too; otherwise only the shared ones the household uses (routines, history, proposals).</param>
+    public async Task<List<ExerciseDto>> ListAsync(Guid householdId, bool includeArchived, bool all, CancellationToken ct)
     {
-        var exercises = await db.Exercises.AsNoTracking()
-            .Where(e => e.HouseholdId == householdId && (includeArchived || !e.IsArchived))
-            .OrderBy(e => e.Name).ToListAsync(ct);
         var done = await db.ExerciseCompletions.Where(c => c.HouseholdId == householdId).Select(c => c.ExerciseId).Distinct().ToListAsync(ct);
+        var used = all ? [] : await UsedSharedAsync(householdId, done, ct);
+        var exercises = await db.Exercises.AsNoTracking()
+            .Where(e => e.HouseholdId == householdId || (e.HouseholdId == null && (all || used.Contains(e.Id))))
+            .Where(e => includeArchived || !e.IsArchived || used.Contains(e.Id))
+            .OrderBy(e => e.Name).ToListAsync(ct);
         return exercises.Select(e => ExerciseDto.From(e, done.Contains(e.Id))).ToList();
     }
 
     public async Task<ExerciseDto?> GetAsync(Guid householdId, Guid id, CancellationToken ct)
     {
         var exercise = await FindAsync(householdId, id, ct);
-        return exercise is null ? null : ExerciseDto.From(exercise, await IsDoneAsync(exercise, ct));
+        return exercise is null ? null : ExerciseDto.From(exercise, await IsDoneAsync(householdId, exercise, ct));
     }
 
     public async Task<ExerciseDto> CreateAsync(Guid householdId, ExerciseRequest r, CancellationToken ct)
@@ -182,9 +193,9 @@ public sealed class ExerciseLibrary(LifeOSDbContext db, SportImageStorage images
 
     public async Task<ExerciseDto?> UpdateAsync(Guid householdId, Guid id, ExerciseRequest r, CancellationToken ct)
     {
-        var exercise = await FindAsync(householdId, id, ct);
+        var exercise = await FindEditableAsync(householdId, id, ct);
         if (exercise is null) return null;
-        var done = await IsDoneAsync(exercise, ct);
+        var done = await IsDoneAsync(householdId, exercise, ct);
         exercise.Update(r.Name, r.Instructions, r.Measure, r.DefaultLoadKg, done, r.PerSide);
         await CheckVariantsAsync(householdId, r.Description, ct);
         exercise.Describe(r.Description);
@@ -195,7 +206,7 @@ public sealed class ExerciseLibrary(LifeOSDbContext db, SportImageStorage images
     /// <summary>Archives an exercise no routine uses today; its history stays.</summary>
     public async Task<bool> ArchiveAsync(Guid householdId, Guid id, CancellationToken ct)
     {
-        var exercise = await FindAsync(householdId, id, ct);
+        var exercise = await FindEditableAsync(householdId, id, ct);
         if (exercise is null) return false;
         var today = SportClock.Today(clock);
         var running = await db.Routines.Where(r => r.HouseholdId == householdId).ToListAsync(ct);
@@ -209,7 +220,7 @@ public sealed class ExerciseLibrary(LifeOSDbContext db, SportImageStorage images
     /// <summary>The photo asked, or the thumbnail (first photo) when <paramref name="photoId"/> is null.</summary>
     public async Task<ExercisePhoto?> PhotoAsync(Guid householdId, Guid id, Guid? photoId, CancellationToken ct)
     {
-        var exercise = await db.Exercises.AsNoTracking().SingleOrDefaultAsync(e => e.Id == id && e.HouseholdId == householdId, ct);
+        var exercise = await db.Exercises.AsNoTracking().SingleOrDefaultAsync(e => e.Id == id && (e.HouseholdId == householdId || e.HouseholdId == null), ct);
         return photoId is null ? exercise?.Thumbnail : exercise?.Photos.SingleOrDefault(p => p.Id == photoId);
     }
 
@@ -217,18 +228,18 @@ public sealed class ExerciseLibrary(LifeOSDbContext db, SportImageStorage images
     public async Task<ExerciseDto?> AddPhotoAsync(Guid householdId, Guid id, Stream content, long length, string? contentType, string? caption,
         CancellationToken ct)
     {
-        var exercise = await FindAsync(householdId, id, ct);
+        var exercise = await FindEditableAsync(householdId, id, ct);
         if (exercise is null) return null;
         if (exercise.Photos.Count >= Exercise.MaxPhotos) throw new ArgumentException($"{Exercise.MaxPhotos} photos au plus par exercice.");
         await images.ReplaceImageAsync(content, length, contentType, null,
             stored => exercise.AddPhoto(stored.FileName, stored.ContentType, caption), () => db.SaveChangesAsync(ct), logger, ct);
-        return ExerciseDto.From(exercise, await IsDoneAsync(exercise, ct));
+        return ExerciseDto.From(exercise, await IsDoneAsync(householdId, exercise, ct));
     }
 
     /// <summary>Downloads an image found by the assistant, then adds it like an upload.</summary>
     public async Task<ExerciseDto?> AddPhotoFromUrlAsync(Guid householdId, Guid id, string url, string? caption, CancellationToken ct)
     {
-        if (await FindAsync(householdId, id, ct) is null) return null;
+        if (await FindEditableAsync(householdId, id, ct) is null) return null;
         var image = await remoteImages.DownloadAsync(url, ct);
         using var content = new MemoryStream(image.Bytes);
         return await AddPhotoAsync(householdId, id, content, image.Bytes.Length, image.ContentType, caption, ct);
@@ -236,30 +247,30 @@ public sealed class ExerciseLibrary(LifeOSDbContext db, SportImageStorage images
 
     public async Task<ExerciseDto?> RemovePhotoAsync(Guid householdId, Guid id, Guid photoId, CancellationToken ct)
     {
-        var exercise = await FindAsync(householdId, id, ct);
+        var exercise = await FindEditableAsync(householdId, id, ct);
         if (exercise is null) return null;
         var oldPath = exercise.RemovePhoto(photoId);
         if (oldPath is null) return null;
         await db.SaveChangesAsync(ct);
         images.DeleteQuietly(oldPath, e => logger.LogError(e, "Unable to remove a deleted exercise photo"));
-        return ExerciseDto.From(exercise, await IsDoneAsync(exercise, ct));
+        return ExerciseDto.From(exercise, await IsDoneAsync(householdId, exercise, ct));
     }
 
     public async Task<ExerciseDto?> CaptionPhotoAsync(Guid householdId, Guid id, Guid photoId, string? caption, CancellationToken ct)
     {
-        var exercise = await FindAsync(householdId, id, ct);
+        var exercise = await FindEditableAsync(householdId, id, ct);
         if (exercise is null || !exercise.CaptionPhoto(photoId, caption)) return null;
         await db.SaveChangesAsync(ct);
-        return ExerciseDto.From(exercise, await IsDoneAsync(exercise, ct));
+        return ExerciseDto.From(exercise, await IsDoneAsync(householdId, exercise, ct));
     }
 
     public async Task<ExerciseDto?> ReorderPhotosAsync(Guid householdId, Guid id, IReadOnlyList<Guid> photoIds, CancellationToken ct)
     {
-        var exercise = await FindAsync(householdId, id, ct);
+        var exercise = await FindEditableAsync(householdId, id, ct);
         if (exercise is null) return null;
         exercise.ReorderPhotos(photoIds);
         await db.SaveChangesAsync(ct);
-        return ExerciseDto.From(exercise, await IsDoneAsync(exercise, ct));
+        return ExerciseDto.From(exercise, await IsDoneAsync(householdId, exercise, ct));
     }
 
     /// <summary>Sets done by a profile (the main one by default) over the last 7 days, today included, per exercise.</summary>
@@ -277,7 +288,7 @@ public sealed class ExerciseLibrary(LifeOSDbContext db, SportImageStorage images
 
     public async Task<ExerciseProgressDto?> ProgressAsync(Guid householdId, Guid id, Guid? profileId, int weeks, CancellationToken ct)
     {
-        if (!await db.Exercises.AnyAsync(e => e.Id == id && e.HouseholdId == householdId, ct)) return null;
+        if (await FindAsync(householdId, id, ct) is null) return null;
         var profile = await profiles.ResolveAsync(householdId, profileId, ct);
         return await contract.ExerciseProgressAsync(householdId, profile, id, weeks, ct);
     }
@@ -289,7 +300,7 @@ public sealed class ExerciseLibrary(LifeOSDbContext db, SportImageStorage images
         if (exercise is null) return null;
         var profile = await profiles.ResolveAsync(householdId, r.ProfileId, ct);
         var today = SportClock.Today(clock);
-        var log = ExerciseCompletion.CreateAlone(exercise, profile, r.Date ?? today, r.SetsDone, r.Value, r.LoadKg, today, clock.GetUtcNow());
+        var log = ExerciseCompletion.CreateAlone(householdId, exercise, profile, r.Date ?? today, r.SetsDone, r.Value, r.LoadKg, today, clock.GetUtcNow());
         db.ExerciseCompletions.Add(log);
         await db.SaveChangesAsync(ct);
         return ExerciseCompletionDto.From(log);
@@ -309,13 +320,33 @@ public sealed class ExerciseLibrary(LifeOSDbContext db, SportImageStorage images
     private async Task CheckVariantsAsync(Guid householdId, ExerciseDescription d, CancellationToken ct)
     {
         foreach (var variant in new[] { d.EasierExerciseId, d.HarderExerciseId }.OfType<Guid>())
-            if (!await db.Exercises.AnyAsync(e => e.Id == variant && e.HouseholdId == householdId, ct))
-                throw new ArgumentException("Variante introuvable dans la bibliothèque du foyer.");
+            if (!await db.Exercises.AnyAsync(e => e.Id == variant && (e.HouseholdId == householdId || e.HouseholdId == null), ct))
+                throw new ArgumentException("Variante introuvable parmi les exercices du foyer.");
     }
 
-    private Task<Exercise?> FindAsync(Guid householdId, Guid id, CancellationToken ct) =>
-        db.Exercises.SingleOrDefaultAsync(e => e.Id == id && e.HouseholdId == householdId, ct);
+    /// <summary>The shared exercises a household uses: in its routines, its history or its pending proposals.</summary>
+    private async Task<List<Guid>> UsedSharedAsync(Guid householdId, List<Guid> done, CancellationToken ct)
+    {
+        var inRoutines = (await db.Routines.AsNoTracking().Where(r => r.HouseholdId == householdId).ToListAsync(ct))
+            .SelectMany(r => r.Versions).SelectMany(v => v.Lines).Select(l => l.ExerciseId);
+        var proposed = (await db.ExerciseProposals.AsNoTracking().Where(p => p.HouseholdId == householdId).ToListAsync(ct))
+            .SelectMany(p => p.Lines).Select(l => l.ExerciseId);
+        var ids = inRoutines.Concat(proposed).Concat(done).Distinct().ToList();
+        return await db.Exercises.Where(e => e.HouseholdId == null && ids.Contains(e.Id)).Select(e => e.Id).ToListAsync(ct);
+    }
 
-    private Task<bool> IsDoneAsync(Exercise exercise, CancellationToken ct) =>
-        db.ExerciseCompletions.AnyAsync(c => c.ExerciseId == exercise.Id && c.HouseholdId == exercise.HouseholdId, ct);
+    /// <summary>An exercise the household sees: its own or a shared one.</summary>
+    private Task<Exercise?> FindAsync(Guid householdId, Guid id, CancellationToken ct) =>
+        db.Exercises.SingleOrDefaultAsync(e => e.Id == id && (e.HouseholdId == householdId || e.HouseholdId == null), ct);
+
+    /// <summary>An exercise the household may change: refused with a reason for a shared one.</summary>
+    private async Task<Exercise?> FindEditableAsync(Guid householdId, Guid id, CancellationToken ct)
+    {
+        var exercise = await FindAsync(householdId, id, ct);
+        exercise?.CheckEditable();
+        return exercise;
+    }
+
+    private Task<bool> IsDoneAsync(Guid householdId, Exercise exercise, CancellationToken ct) =>
+        db.ExerciseCompletions.AnyAsync(c => c.ExerciseId == exercise.Id && c.HouseholdId == householdId, ct);
 }

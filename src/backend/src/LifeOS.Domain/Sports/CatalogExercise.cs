@@ -2,8 +2,8 @@ namespace LifeOS.Domain.Sports;
 
 /// <summary>
 /// One exercise of the shared, read-only catalogue (ADR 0028): free-exercise-db translated once into French and filed
-/// with the codes of <see cref="ExerciseCatalog"/>. It belongs to no household; a household gets its own copy
-/// (<see cref="Exercise.CopyOf"/>), which it can then change.
+/// with the codes of <see cref="ExerciseCatalog"/>. Each entry is a shared <see cref="Exercise"/> (no household), kept in
+/// step with the file at startup; households use it as is.
 /// </summary>
 /// <param name="Id">The free-exercise-db identifier, e.g. <c>External_Rotation_with_Band</c>.</param>
 /// <param name="Instructions">Steps, one per line.</param>
@@ -14,6 +14,19 @@ public sealed record CatalogExercise(
 {
     /// <summary>Holds and stretches are timed; everything else is counted in repetitions.</summary>
     public string Measure => Kind == "cardio" || Contraction is "isometric" or "static_stretch" ? "hold" : "reps";
+
+    /// <summary>The stable id of the shared exercise of a catalogue entry, the same in every database.</summary>
+    public static Guid ExerciseIdOf(string catalogId) => StableId($"exercise:{catalogId}");
+
+    public static Guid PhotoIdOf(string catalogId, int index) => StableId($"photo:{catalogId}:{index}");
+
+    /// <summary>Where a shared exercise's photo is: in the catalogue shipped with the API, not in the household storage.</summary>
+    public static string PhotoPath(string catalogId, int index) => $"{PhotoPrefix}{catalogId}_{index}.jpg";
+
+    public const string PhotoPrefix = "catalog/";
+
+    private static Guid StableId(string key) =>
+        new(System.Security.Cryptography.MD5.HashData(System.Text.Encoding.UTF8.GetBytes("lifeos-exercise-catalog:" + key)));
 
     /// <summary>The problems of this entry against the fixed lists; empty when it is valid.</summary>
     public IEnumerable<string> Problems()

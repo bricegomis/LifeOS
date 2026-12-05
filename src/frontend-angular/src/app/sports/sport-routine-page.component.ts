@@ -52,10 +52,14 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
             @for (line of report.routine.lines; track line.exerciseId) {
               @let button = buttonOf(line);
               <article class="lo-card lo-media-card exercise" [class.is-done]="button.full">
-                <app-exercise-image [exerciseId]="line.exerciseId" [hasImage]="line.hasImage" [size]="photoSize" [fill]="true" [alt]="'Photo : ' + line.exerciseName" />
+                <a class="exercise-photo" [routerLink]="['/sports/exercise', line.exerciseId]" [attr.aria-label]="'Fiche de ' + line.exerciseName" tabindex="-1">
+                  <app-exercise-image [exerciseId]="line.exerciseId" [hasImage]="line.hasImage" [size]="photoSize" [fill]="true" [alt]="'Photo : ' + line.exerciseName" />
+                </a>
                 <div class="exercise-body">
                   <div class="exercise-text">
-                    <strong class="exercise-name">{{ line.exerciseName }}</strong>
+                    <a class="exercise-name" [routerLink]="['/sports/exercise', line.exerciseId]" [attr.title]="'Voir la fiche de ' + line.exerciseName">
+                      {{ line.exerciseName }}<mat-icon svgIcon="chevron_right" aria-hidden="true" />
+                    </a>
                     <span class="exercise-target">{{ targetText(line) }}</span>
                     @if (line.instructions) { <span class="lo-muted">{{ line.instructions }}</span> }
                   </div>
@@ -124,7 +128,10 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
     .exercise.is-done { border-color: var(--mat-sys-primary); }
     .exercise-body { display: flex; min-width: 0; flex: 1 1 auto; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 16px; }
     .exercise-text { display: flex; min-width: 0; flex: 1 1 220px; flex-direction: column; gap: 2px; }
-    .exercise-name { font: var(--mat-sys-title-medium); }
+    .exercise-name { display: inline-flex; align-items: center; align-self: flex-start; font: var(--mat-sys-title-medium); color: inherit; text-decoration: none; }
+    .exercise-name mat-icon { width: 20px; height: 20px; color: var(--mat-sys-on-surface-variant); }
+    .exercise-name:hover { text-decoration: underline; }
+    .exercise-photo { display: flex; flex: 0 0 auto; align-self: stretch; }
     .exercise-target { color: var(--mat-sys-primary); font: var(--mat-sys-label-large); }
     .exercise-actions { display: flex; flex: 1 1 260px; align-items: center; justify-content: flex-end; gap: 4px; }
     .set-button {
@@ -212,11 +219,11 @@ export class SportRoutinePageComponent implements OnInit {
   }
 
   async editRoutine(report: RoutineReportDto): Promise<void> {
-    let exercises
-    try { exercises = await firstValueFrom(this.api.exercises(true)) }
+    let exercises, mine
+    try { [exercises, mine] = await Promise.all([firstValueFrom(this.api.exercises(true, true)), firstValueFrom(this.api.exercises(true))]) }
     catch (error) { this.snack.open(apiErrorMessage(error), 'OK', { duration: 6000 }); return }
     const result = await firstValueFrom(openEditor<RoutineDialogComponent, RoutineDialogData, RoutineDialogResult>(
-      this.dialog, RoutineDialogComponent, { routine: report.routine, exercises }).afterClosed())
+      this.dialog, RoutineDialogComponent, { routine: report.routine, exercises, mine: new Set(mine.map(e => e.id)) }).afterClosed())
     if (!result) return
     this.snack.open(result.message, undefined, { duration: 4000 })
     if (result.deleted) await this.router.navigate(['/sports/routines'])

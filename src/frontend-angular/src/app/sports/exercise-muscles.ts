@@ -150,6 +150,20 @@ export function matchesFilters(exercise: ExerciseCard, f: ExerciseFilters): bool
     && (!f.level || exercise.level === f.level)
 }
 
+/**
+ * Exercises to add to a routine, found by words of their name (accents and case ignored): the household's own and the
+ * shared ones it uses first, then the other shared ones, by name; archived and excluded ones left out.
+ */
+export function pickExercises<T extends Pick<ExerciseDto, 'id' | 'name' | 'isArchived'>>(
+  exercises: readonly T[], query: string, mine: ReadonlySet<string>, excluded: ReadonlySet<string>, limit = 40,
+): T[] {
+  const words = plain(query).split(/\s+/).filter(Boolean)
+  return exercises
+    .filter(e => !e.isArchived && !excluded.has(e.id) && words.every(w => plain(e.name).includes(w)))
+    .sort((a, b) => Number(mine.has(b.id)) - Number(mine.has(a.id)) || a.name.localeCompare(b.name, 'fr'))
+    .slice(0, limit)
+}
+
 /** Exercises where a selected muscle is primary, then those where one is only secondary, each sorted by name. */
 export function byMuscles<T extends ExerciseCard>(exercises: readonly T[], selected: ReadonlySet<string>): { primary: T[], secondary: T[] } {
   const sorted = [...exercises].sort((a, b) => a.name.localeCompare(b.name, 'fr'))

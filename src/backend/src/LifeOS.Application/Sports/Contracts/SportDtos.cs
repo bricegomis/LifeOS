@@ -85,16 +85,26 @@ public sealed record ExerciseDto(Guid Id, string Name, string? Instructions, str
     bool IsArchived, bool MeasureLocked, bool PerSide, string? Kind, string? Contraction, string? Level, bool AtHome, bool AtGym,
     IReadOnlyList<string> Equipment, IReadOnlyList<string> PrimaryMuscles, IReadOnlyList<string> SecondaryMuscles,
     string? Indications, string? Precautions, string? HomeAlternative, string? VideoUrl, Guid? EasierExerciseId, Guid? HarderExerciseId,
-    IReadOnlyList<ExercisePhotoDto> Photos, string? CatalogId = null)
+    IReadOnlyList<ExercisePhotoDto> Photos, string? CatalogId = null, bool Shared = false)
 {
+    /// <param name="measureLocked">The household did it already; a shared exercise's measure never changes.</param>
     public static ExerciseDto From(Exercise e, bool measureLocked) =>
-        new(e.Id, e.Name, e.Instructions, e.Measure, e.DefaultLoadKg, e.HasImage, e.IsArchived, measureLocked, e.PerSide,
+        new(e.Id, e.Name, e.Instructions, e.Measure, e.DefaultLoadKg, e.HasImage, e.IsArchived, measureLocked || e.IsShared, e.PerSide,
             e.Kind, e.Contraction, e.Level, e.AtHome, e.AtGym, e.Equipment, e.PrimaryMuscles, e.SecondaryMuscles,
             e.Indications, e.Precautions, e.HomeAlternative, e.VideoUrl, e.EasierExerciseId, e.HarderExerciseId,
-            e.OrderedPhotos.Select(p => new ExercisePhotoDto(p.Id, p.Caption)).ToList(), e.CatalogId);
+            e.OrderedPhotos.Select(p => new ExercisePhotoDto(p.Id, p.Caption)).ToList(), e.CatalogId, e.IsShared);
 }
 
 public sealed record ExercisePhotoDto(Guid Id, string? Caption);
+
+/// <summary>An exercise in a search, without its instructions and notes.</summary>
+public sealed record ExerciseSummaryDto(Guid Id, string Name, bool Shared, string Measure, string? Kind, string? Contraction, string? Level,
+    bool AtHome, bool AtGym, IReadOnlyList<string> Equipment, IReadOnlyList<string> PrimaryMuscles, IReadOnlyList<string> SecondaryMuscles,
+    bool HasImage)
+{
+    public static ExerciseSummaryDto From(ExerciseDto e) => new(e.Id, e.Name, e.Shared, e.Measure, e.Kind, e.Contraction, e.Level, e.AtHome,
+        e.AtGym, e.Equipment, e.PrimaryMuscles, e.SecondaryMuscles, e.HasImage);
+}
 
 /// <summary>Sets done by a profile over the last 7 days, per exercise (routines and exercises done alone).</summary>
 public sealed record ExerciseWeekSetsDto(Guid ExerciseId, int Sets);

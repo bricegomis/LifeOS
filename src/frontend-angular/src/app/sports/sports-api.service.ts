@@ -3,7 +3,7 @@ import { from, switchMap, type Observable } from 'rxjs'
 import { LifeosApiService } from '@/app/core/api/lifeos-api.service'
 import { LIBRARY_IMAGE, reduceImage } from '@/app/shared/image-reduction'
 import type {
-  ChallengeReportDto, DailyChallengeDto, DailyChallengeRequest, ExerciseCompletionDto, ExerciseDto, ExerciseLogRequest, ExerciseProgressDto, ExerciseRequest, ExerciseWeekSetsDto, CatalogExerciseDto, CatalogExerciseSummaryDto, ExerciseProposalDto,
+  ChallengeReportDto, DailyChallengeDto, DailyChallengeRequest, ExerciseCompletionDto, ExerciseDto, ExerciseLogRequest, ExerciseProgressDto, ExerciseRequest, ExerciseWeekSetsDto, ExerciseProposalDto,
   CreatedImportTokenDto, GarminStatusDto, ImportTokenDto, RoutineReportDto, RoutineRequest, SportCatalog, SportSessionDto, Vo2MaxDto, SportSessionRequest,
   SportTemplateDto, SportTemplateRequest, WeekReportDto, WeeklyGoalDto, WeeklyGoalRequest,
 } from './sports.models'
@@ -70,7 +70,11 @@ export class SportsApiService {
     return this.api.delete<ChallengeReportDto>(`/sport/challenges/${id(challengeId)}/entries/${id(entryId)}`)
   }
 
-  exercises(includeArchived = false): Observable<ExerciseDto[]> { return this.api.get<ExerciseDto[]>('/sport/exercises', { includeArchived }) }
+  /** The household's own exercises and the shared ones it uses; with `all`, every shared exercise too (ADR 0028). */
+  exercises(includeArchived = false, all = false): Observable<ExerciseDto[]> {
+    return this.api.get<ExerciseDto[]>('/sport/exercises', all ? { includeArchived, all } : { includeArchived })
+  }
+  exercise(exerciseId: string): Observable<ExerciseDto> { return this.api.get<ExerciseDto>(`/sport/exercises/${id(exerciseId)}`) }
   createExercise(request: ExerciseRequest): Observable<ExerciseDto> { return this.api.post<ExerciseDto>('/sport/exercises', request) }
   updateExercise(exerciseId: string, request: ExerciseRequest): Observable<ExerciseDto> {
     return this.api.put<ExerciseDto>(`/sport/exercises/${id(exerciseId)}`, request)
@@ -93,13 +97,6 @@ export class SportsApiService {
   }
   reorderExercisePhotos(exerciseId: string, photoIds: string[]): Observable<ExerciseDto> {
     return this.api.put<ExerciseDto>(`/sport/exercises/${id(exerciseId)}/photos/order`, { photoIds })
-  }
-  /** The shared exercise catalogue (ADR 0028), with the household's copies. */
-  exerciseCatalog(): Observable<CatalogExerciseSummaryDto[]> { return this.api.get<CatalogExerciseSummaryDto[]>('/sport/exercise-catalog') }
-  catalogExercise(catalogId: string): Observable<CatalogExerciseDto> { return this.api.get<CatalogExerciseDto>(`/sport/exercise-catalog/${id(catalogId)}`) }
-  /** Copies a catalogue exercise with its photos into the household's library; returns the copy (the existing one if any). */
-  copyCatalogExercise(catalogId: string): Observable<ExerciseDto> {
-    return this.api.post<ExerciseDto>(`/sport/exercise-catalog/${id(catalogId)}/copy`, {})
   }
   /** Claude's proposals waiting for an answer (ADR 0028). */
   exerciseProposals(): Observable<ExerciseProposalDto[]> { return this.api.get<ExerciseProposalDto[]>('/sport/proposals') }
