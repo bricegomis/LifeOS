@@ -1,14 +1,25 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import type { RecipeDto } from './recipe.models.ts'
-import { buildIngredientRequest, buildRecipeRequest, parseTags, recipeSteps, recipeTags, visibleRecipes } from './recipe-form.ts'
+import { addRecipeTag, buildIngredientRequest, buildRecipeRequest, cleanTags, recipeSteps, recipeTags, tagChoices, visibleRecipes } from './recipe-form.ts'
 
-const values = { name: ' Dhal ', servings: 4, durationMinutes: 35, tagsText: 'plat, Plat, , batch', instructions: ' Cuire. ' }
+const values = { name: ' Dhal ', servings: 4, durationMinutes: 35, tags: ['plat', 'Plat', ' ', 'batch'], instructions: ' Cuire. ' }
 
 describe('recipe form rules', () => {
   it('trims, deduplicates and drops blank categories', () => {
-    assert.deepEqual(parseTags('plat, Plat, , batch'), ['plat', 'batch'])
-    assert.deepEqual(parseTags(''), [])
+    assert.deepEqual(cleanTags([' plat ', 'Plat', '', 'batch']), ['plat', 'batch'])
+    assert.deepEqual(cleanTags([]), [])
+  })
+
+  it('reuses the household spelling of a typed category and ignores a duplicate', () => {
+    assert.deepEqual(addRecipeTag(['batch'], ' Plat ', ['plat', 'dessert']), ['batch', 'plat'])
+    assert.deepEqual(addRecipeTag(['plat'], 'PLAT', ['plat']), ['plat'])
+    assert.deepEqual(addRecipeTag(['plat'], 'apéro', ['plat']), ['plat', 'apéro'])
+    assert.deepEqual(addRecipeTag(['plat'], '  ', ['plat']), ['plat'])
+  })
+
+  it('offers the household categories plus the recipe ones, once each, sorted', () => {
+    assert.deepEqual(tagChoices(['plat', 'dessert'], ['Plat', 'été']), ['dessert', 'été', 'Plat'])
   })
 
   it('builds a clean request and sends an empty string to clear the instructions', () => {
@@ -27,9 +38,9 @@ describe('recipe form rules', () => {
   })
 
   it('rejects categories the API cannot store', () => {
-    assert.equal(buildRecipeRequest({ ...values, tagsText: 'plat|four' }).ok, false)
-    assert.equal(buildRecipeRequest({ ...values, tagsText: 'x'.repeat(51) }).ok, false)
-    assert.equal(buildRecipeRequest({ ...values, tagsText: Array.from({ length: 21 }, (_, i) => `t${i}`).join(',') }).ok, false)
+    assert.equal(buildRecipeRequest({ ...values, tags: ['plat|four'] }).ok, false)
+    assert.equal(buildRecipeRequest({ ...values, tags: ['x'.repeat(51)] }).ok, false)
+    assert.equal(buildRecipeRequest({ ...values, tags: Array.from({ length: 21 }, (_, i) => `t${i}`) }).ok, false)
   })
 
   it('accepts g, ml or pièce with a decimal comma and converts nothing', () => {
