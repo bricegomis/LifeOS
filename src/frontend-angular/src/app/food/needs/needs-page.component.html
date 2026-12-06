@@ -1,0 +1,157 @@
+<div class="lo-page">
+  <header class="lo-page-head" [class.is-phone]="handset()">
+    <div class="lo-page-title">
+      <h1 class="lo-bar-title">Besoins</h1>
+      <p class="lo-intro">Ce que chacun évite, limite ou réintroduit, et la cuisine du foyer. Claude les lit avant de suggérer, de créer ou de planifier une recette.</p>
+    </div>
+    @if (!handset() && data()) {
+      <div class="lo-actions">
+        <button mat-flat-button type="button" (click)="add()"><mat-icon svgIcon="add" />{{ isKitchen() ? 'Ajouter du matériel' : 'Ajouter une règle' }}</button>
+      </div>
+    }
+  </header>
+
+  @if (error()) { <p class="lo-error" role="alert">{{ error() }}</p> }
+
+  @if (data(); as d) {
+    <div class="tabs" role="tablist" aria-label="Profil">
+      @for (p of d.profiles; track p.profileId) {
+        <button type="button" role="tab" class="tab" [class.is-on]="profile()?.profileId === p.profileId" [attr.aria-selected]="profile()?.profileId === p.profileId"
+          (click)="select(p.profileId)"><span class="avatar" aria-hidden="true">{{ initial(p.profileName) }}</span>{{ p.profileName }}</button>
+      }
+      <button type="button" role="tab" class="tab" [class.is-on]="isKitchen()" [attr.aria-selected]="isKitchen()" (click)="select(kitchen)">
+        <mat-icon svgIcon="kitchen" />Cuisine du foyer</button>
+    </div>
+
+    @if (profile(); as p) {
+      @if (!p.rules.length) {
+        <div class="empty">
+          <mat-icon svgIcon="checklist" />
+          <strong>Aucune règle pour {{ p.profileName }}</strong>
+          <span>Ajoute ce qui est à éviter, à limiter ou à réintroduire peu à peu. Tu peux aussi le dire à Claude.</span>
+        </div>
+      }
+      <div class="columns">
+        @if (split().reintroduce.length) {
+          <div class="column">
+            @for (r of split().reintroduce; track r.id) {
+              <article class="card" [attr.aria-label]="'Réintroduire ' + r.subject">
+                <div class="card-head">
+                  <span class="level-pill"><mat-icon svgIcon="trending_up" />Réintroduire</span>
+                  <span class="card-title"><strong>{{ r.subject }}</strong>@if (r.detail) { <span class="lo-muted">{{ r.detail }}</span> }</span>
+                  <button mat-icon-button type="button" (click)="editRule(r)" [attr.aria-label]="'Modifier ' + r.subject" title="Modifier la règle"><mat-icon svgIcon="edit" /></button>
+                </div>
+                <div class="step">
+                  <span class="lo-field-label">Palier actuel</span>
+                  <strong>{{ r.step }}</strong>
+                  @if (r.stepSince) { <span class="lo-muted">Depuis le {{ date(r.stepSince) }}</span> }
+                </div>
+                <div class="counts">
+                  <span class="lo-muted">{{ summary(r) }}</span>
+                  @for (c of counts(r); track c.verdict) { <span class="lo-tag" [class]="c.tag"><mat-icon [svgIcon]="c.icon" />{{ c.label }}</span> }
+                </div>
+                @if (last(r); as t) {
+                  <p class="last"><span class="lo-muted">Dernier essai : </span>
+                    @if (t.foodId) { <a [routerLink]="['/foods', t.foodId]">{{ t.foodName }}</a> }
+                    {{ (t.foodId && trialText(t) ? ' · ' : '') + trialText(t) }} — {{ verdict(t.verdict).label.toLowerCase() }}, le {{ date(t.date) }}</p>
+                }
+                <div class="lo-actions">
+                  <button mat-flat-button type="button" (click)="trial(r, null)"><mat-icon svgIcon="add_task" />Noter un essai</button>
+                  <button mat-stroked-button type="button" (click)="changeStep(r)"><mat-icon svgIcon="stairs" />Changer de palier</button>
+                  @if (r.journal.length) {
+                    <button mat-button type="button" [attr.aria-expanded]="isOpen(r)" (click)="toggle(r)">
+                      <mat-icon [svgIcon]="isOpen(r) ? 'keyboard_arrow_up' : 'keyboard_arrow_down'" />Journal ({{ r.journal.length }})</button>
+                  }
+                </div>
+                @if (isOpen(r)) {
+                  <ol class="journal" [attr.aria-label]="'Journal de ' + r.subject">
+                    @for (j of r.journal; track j.id) {
+                      <li>
+                        @if (j.kind === 'trial') {
+                          <mat-icon [svgIcon]="verdict(j.verdict).icon" [class]="'v-' + j.verdict" />
+                          <span class="entry">
+                            <span>@if (j.foodId) { <a [routerLink]="['/foods', j.foodId]">{{ j.foodName }}</a>@if (j.foodArchived) { <span class="lo-muted"> (archivé)</span> } }
+                              {{ (j.foodId && trialText(j) ? ' · ' : '') + trialText(j) }}</span>
+                            <span class="lo-muted">{{ verdict(j.verdict).label }}{{ j.note ? ' — ' + j.note : '' }}</span>
+                          </span>
+                          <span class="lo-muted when">{{ date(j.date) }}</span>
+                          <button mat-icon-button type="button" (click)="trial(r, j)" aria-label="Modifier l’essai" title="Modifier l’essai"><mat-icon svgIcon="edit" /></button>
+                        } @else {
+                          <mat-icon svgIcon="stairs" class="v-step" />
+                          <span class="entry"><span>Palier changé</span><span class="lo-muted">{{ j.fromStep }} → {{ j.toStep }}</span></span>
+                          <span class="lo-muted when">{{ date(j.date) }}</span>
+                          <button mat-icon-button type="button" (click)="removeStep(r, j)" aria-label="Retirer du journal" title="Retirer du journal"><mat-icon svgIcon="delete" /></button>
+                        }
+                      </li>
+                    }
+                  </ol>
+                }
+              </article>
+            }
+          </div>
+        }
+        <div class="column">
+          @for (g of split().groups; track g.level) {
+            <section class="group" [attr.aria-label]="g.label">
+              <h2 class="group-title"><mat-icon [svgIcon]="g.icon" [class]="'l-' + g.level" />{{ g.label }}</h2>
+              <div class="lo-card">
+                @for (x of g.rules; track x.id) {
+                  <button type="button" class="rule" (click)="editRule(x)" [attr.aria-label]="'Modifier ' + x.subject">
+                    <span class="dot" [class]="'d-' + g.level" aria-hidden="true"></span>
+                    <span class="card-title"><strong>{{ x.subject }}</strong>@if (x.detail) { <span class="lo-muted">{{ x.detail }}</span> }</span>
+                    <mat-icon svgIcon="chevron_right" />
+                  </button>
+                }
+              </div>
+            </section>
+          }
+          <section class="group" aria-labelledby="notes-title">
+            <div class="group-head"><h2 class="group-title" id="notes-title">Notes</h2>
+              <button mat-button type="button" (click)="editNotes()"><mat-icon svgIcon="edit" />Modifier</button></div>
+            <p class="text" [class.is-empty]="!p.notes">{{ p.notes || 'Goûts, aliments pas aimés, contexte…' }}</p>
+          </section>
+        </div>
+      </div>
+    }
+
+    @if (isKitchen()) {
+      <div class="columns">
+        <section class="column" aria-labelledby="equipment-title">
+          <div class="group-head"><h2 class="group-title" id="equipment-title">Matériel</h2></div>
+          @for (g of equipment(); track g.has) {
+            <h3 class="sub-title">{{ g.label }}</h3>
+            <div class="lo-card">
+              @for (e of g.items; track e.id) {
+                <button type="button" class="rule" (click)="editEquipment(e)" [attr.aria-label]="'Modifier ' + e.name">
+                  <mat-icon [svgIcon]="e.has ? 'check_circle' : 'block'" [class]="e.has ? 'v-good' : 'v-bad'" />
+                  <span class="card-title"><strong [class.struck]="!e.has">{{ e.name }}</strong>@if (e.detail) { <span class="lo-muted">{{ e.detail }}</span> }</span>
+                  <mat-icon svgIcon="chevron_right" />
+                </button>
+              }
+            </div>
+          } @empty {
+            <p class="text is-empty">Four, congélateur, ce qui manque aussi (pas de micro-ondes…).</p>
+          }
+        </section>
+        <section class="column" aria-labelledby="habits-title">
+          <div class="group-head"><h2 class="group-title" id="habits-title">Habitudes</h2>
+            <button mat-button type="button" (click)="editHabits()"><mat-icon svgIcon="edit" />Modifier</button></div>
+          <p class="text" [class.is-empty]="!d.habits">{{ d.habits || 'Ex. je cuisine en lot le dimanche, 30 minutes au plus en semaine.' }}</p>
+          <p class="lo-help">Le matériel et les habitudes valent pour tout le foyer. Claude en tient compte pour la cuisson, la conservation et le temps de préparation.</p>
+        </section>
+      </div>
+    }
+
+    @if (!isKitchen()) {
+      <p class="lo-help">Tu peux aussi dire à Claude « j’ai mangé 40 g de lentilles corail ce midi, ça a bien passé » : il note l’essai, relié à l’aliment.
+        Touche un aliment du journal pour voir tous ses essais.</p>
+    }
+  } @else if (!error()) {
+    <app-skeleton />
+  }
+
+  @if (handset() && data()) {
+    <button mat-fab type="button" class="lo-fab" (click)="add()" [attr.aria-label]="isKitchen() ? 'Ajouter du matériel' : 'Ajouter une règle'"
+      [title]="isKitchen() ? 'Ajouter du matériel' : 'Ajouter une règle'"><mat-icon svgIcon="add" /></button>
+  }
+</div>

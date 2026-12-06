@@ -38,6 +38,7 @@ export const NAVIGATION_BLOCKS: NavigationBlock[] = [
     items: [
       { path: '/recipes', label: 'Recettes' },
       { path: '/foods', label: 'Aliments' },
+      { path: '/needs', label: 'Besoins' },
       { path: '/products', label: 'Produits et prix', short: 'Produits' },
       { path: '/stores', label: 'Magasins' },
       { path: '/tickets', label: 'Tickets', receiptsBadge: true },

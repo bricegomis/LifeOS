@@ -12,7 +12,9 @@
   `more-sheet.component.ts`, page chips `phoneChips`, top bar with the page title and a back arrow on detail pages; computer side panel = named outlet
   `panel` routed in `app.routes.ts` (`todo/:id`, `routine/:id`, `supplement/:id`, opened by `app-check-row`'s `panel` input, lists
   reload through `shared/ui/panel-events.ts`); Ctrl K palette `command-palette.component.ts` with rules in `palette.ts`), `login`, and one folder per module: `food` (recipes, foods, products and prices,
-  stores, tickets), `sports` (today, history, progress, one page per element —
+  stores, tickets, and the needs page `/needs`, ADR 0030: `food/needs` with a tab per profile and « Cuisine du foyer », the
+  trial, step, rule, equipment and text windows, the food page's trials `food/needs/food-trials.component.ts`; rules in
+  `food/needs/needs-rules.ts`), `sports` (today, history, progress, one page per element —
   routines, exercises, challenges, goals, templates — with their windows, and the
   routine page `sports/routine/:id` with its passes and its guided run `sports/routine/:id/run`, the chrono of an exercise done alone `sports/exercise/:id/run`; the exercises page by muscle (tabs Exercices, one list of the household's own and the shared exercises with « Les miens », and Propositions, `sports/exercise-proposals.component.ts`) and one page per exercise `sports/exercise/:id`, read-only for a shared one
   (ADR 0028; the routine page links each exercise to it, the routine window searches every exercise), the silhouette `sports/muscle-map.component.ts` (paths of body-muscles, Apache 2.0, in `sports/exercise-muscle-paths.ts`);

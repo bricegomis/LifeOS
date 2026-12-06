@@ -157,6 +157,11 @@ import ExtensionIcon from '@material-symbols/svg-400/rounded/extension.svg'
 import ChildCareIcon from '@material-symbols/svg-400/rounded/child_care.svg'
 import TableRowsIcon from '@material-symbols/svg-400/rounded/table_rows.svg'
 import SortIcon from '@material-symbols/svg-400/rounded/sort.svg'
+import StairsIcon from '@material-symbols/svg-400/rounded/stairs.svg'
+import AddTaskIcon from '@material-symbols/svg-400/rounded/add_task.svg'
+import KitchenIcon from '@material-symbols/svg-400/rounded/kitchen.svg'
+import SentimentNeutralIcon from '@material-symbols/svg-400/rounded/sentiment_neutral.svg'
+import ScienceIcon from '@material-symbols/svg-400/rounded/science.svg'
 
 /**
  * Material Symbols used by the app (ADR 0016), bundled as SVG so only these icons ship and nothing is
@@ -319,6 +324,11 @@ export const ICONS: Record<string, string> = {
   child_care: ChildCareIcon,
   table_rows: TableRowsIcon,
   sort: SortIcon,
+  stairs: StairsIcon,
+  add_task: AddTaskIcon,
+  kitchen: KitchenIcon,
+  sentiment_neutral: SentimentNeutralIcon,
+  science: ScienceIcon,
 }
 
 export function provideLifeosIcons() {

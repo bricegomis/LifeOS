@@ -1,5 +1,6 @@
 using LifeOS.Application.Food.Contracts;
 using LifeOS.Domain.Food.Foods;
+using LifeOS.Domain.Food.Needs;
 using LifeOS.Domain.Food.Products;
 using LifeOS.Domain.Food.Recipes;
 using LifeOS.Infrastructure.Persistence;
@@ -23,4 +24,13 @@ internal sealed class EfFoodReadData(LifeOSDbContext db) : IFoodReadData
         await db.Products.AsNoTracking().Include(p => p.Prices)
             .Where(p => p.HouseholdId == householdId && foodIds.Contains(p.FoodItemId))
             .ToListAsync(ct);
+
+    public async Task<IReadOnlyList<NeedRule>> NeedRulesAsync(Guid householdId, CancellationToken ct) =>
+        await db.NeedRules.AsNoTracking().Where(r => r.HouseholdId == householdId).ToListAsync(ct);
+
+    public async Task<IReadOnlyList<KitchenEquipment>> KitchenEquipmentAsync(Guid householdId, CancellationToken ct) =>
+        await db.KitchenEquipment.AsNoTracking().Where(e => e.HouseholdId == householdId).ToListAsync(ct);
+
+    public async Task<IReadOnlyList<FoodNeedsNote>> NeedsNotesAsync(Guid householdId, CancellationToken ct) =>
+        await db.FoodNeedsNotes.AsNoTracking().Where(n => n.HouseholdId == householdId).ToListAsync(ct);
 }

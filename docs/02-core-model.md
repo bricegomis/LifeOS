@@ -19,6 +19,9 @@ l'API et PostgreSQL stockent les données.
 | Produit | Référence commerciale liée à un aliment, avec une contenance obligatoire (masse, volume ou nombre de pièces) ; marque et code-barres facultatifs. | Sachet d'emmental de 400 g d'une marque donnée. |
 | Prix observé | Prix d'un produit dans un magasin à une date, saisi à la main, sur une base explicite. Jamais un prix actuel garanti. | 5,95 € le sachet de 400 g, soit 14,875 €/kg. |
 | Ticket | Photo d'un ticket de caisse, conservée telle quelle, à traiter ou traitée. | Photo du 11 avril 2026, Biocoop. |
+| Besoin | Règle d'un profil du foyer ([ADR 0030](architecture/decisions/0030-food-needs-and-suggested-recipes.md)) : sujet libre, niveau Éviter, Limiter ou Réintroduire, précision facultative. | Gluten : éviter ; Caséine A1 : limiter, préférer chèvre et brebis. |
+| Essai | Ligne du journal d'une réintroduction : date, aliment de la bibliothèque (vrai lien) ou plat, portion, verdict Bien passé / Gêne légère / Mal passé, note. | 40 g de lentilles corail en dhal, bien passé. |
+| Cuisine du foyer | Matériel que le foyer a ou n'a pas, avec une précision, et habitudes en texte libre. | Four à gaz qui chauffe par le bas ; pas de micro-ondes. |
 | Coût de recette | Fourchette minimum–maximum calculée à la lecture, tous magasins confondus. Jamais stockée. | Dhal : de 4,40 € à 7,20 €. |
 
 Un aliment a zéro à plusieurs produits ; chaque produit appartient à un aliment.
@@ -80,3 +83,14 @@ minimums d'un côté, les maximums de l'autre. Un ingrédient sans prix comparab
 reste inconnu et rend les deux totaux incomplets. La fourchette ne reflète que les
 produits enregistrés : n'enregistrer que des produits bio donne un minimum bio.
 Le calcul est informatif : il ne choisit jamais un produit pour la recette.
+
+## Besoins
+
+Chaque profil du foyer a des règles (un sujet une fois par profil) et des notes ; le foyer a son matériel et ses
+habitudes ([ADR 0030](architecture/decisions/0030-food-needs-and-suggested-recipes.md)). Ce ne sont pas des données de
+santé privées : le foyer les partage et le contrat de lecture de l'Alimentation les publie au futur semainier. Une règle
+à réintroduire a un palier actuel (portion et rythme, en texte) ; changer de palier écrit l'ancien et le nouveau dans
+son journal, à côté des essais. Le bilan du palier compte tous les essais tant que le premier palier dure, puis ceux du
+jour du dernier changement et après. Un essai relié à un aliment apparaît sur la fiche de l'aliment ; l'aliment est
+choisi, jamais déduit du texte, et un aliment relié à un essai s'archive, il ne se supprime pas. Rien ne vérifie une
+recette contre les besoins : Claude les lit et raisonne.

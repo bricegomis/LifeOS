@@ -1,5 +1,6 @@
 using LifeOS.Domain.Food.Costs;
 using LifeOS.Domain.Food.Foods;
+using LifeOS.Domain.Food.Needs;
 using LifeOS.Domain.Food.Products;
 using LifeOS.Domain.Food.Recipes;
 
@@ -14,6 +15,12 @@ public interface IFoodReadData
     Task<IReadOnlyList<FoodItem>> FoodsAsync(Guid householdId, IReadOnlyCollection<Guid> foodIds, CancellationToken ct);
     /// <summary>The household's products of these foods, with their prices.</summary>
     Task<IReadOnlyList<Product>> ProductsOfFoodsAsync(Guid householdId, IReadOnlyCollection<Guid> foodIds, CancellationToken ct);
+    /// <summary>The household's food needs with their journal (ADR 0030).</summary>
+    Task<IReadOnlyList<NeedRule>> NeedRulesAsync(Guid householdId, CancellationToken ct);
+    /// <summary>The household's kitchen equipment.</summary>
+    Task<IReadOnlyList<KitchenEquipment>> KitchenEquipmentAsync(Guid householdId, CancellationToken ct);
+    /// <summary>The household's profile notes and cooking habits.</summary>
+    Task<IReadOnlyList<FoodNeedsNote>> NeedsNotesAsync(Guid householdId, CancellationToken ct);
 }
 
 /// <param name="InSeason">In season this month (Paris); null for a food that is not seasonal.</param>
@@ -34,9 +41,20 @@ public sealed record FoodRecipeDto(Guid Id, string Name, int Servings, int Durat
     IReadOnlyList<FoodRecipeIngredientDto> Ingredients, IReadOnlyList<FoodNutrientDto> NutritionPerServing, bool NutritionComplete,
     decimal? MinCostPerServing, decimal? MaxCostPerServing, bool CostComplete, int OutOfSeason);
 
+/// <summary>A food need of one profile as the planner follows it (ADR 0030); the step and its trials only while reintroducing.</summary>
+public sealed record FoodNeedRuleDto(Guid ProfileId, string Subject, string Level, string? Detail, string? Step, DateOnly? StepSince,
+    int GoodTrialsOfStep, int MildTrialsOfStep, int BadTrialsOfStep);
+
+public sealed record FoodKitchenEquipmentDto(string Name, bool Has, string? Detail);
+
+/// <summary>What the planner reads before choosing recipes: needs per profile, profile notes, equipment and habits.</summary>
+public sealed record FoodNeedsSummaryDto(IReadOnlyList<FoodNeedRuleDto> Rules, IReadOnlyDictionary<Guid, string> ProfileNotes,
+    IReadOnlyList<FoodKitchenEquipmentDto> Equipment, string? Habits);
+
 /// <summary>
 /// Published read contract of the Food module (ADR 0009, ADR 0010, ADR 0012), for the future planner: the
-/// active recipes with what a planned meal keeps (ingredients, nutrition, cost, season).
+/// active recipes with what a planned meal keeps (ingredients, nutrition, cost, season), and the household's food needs
+/// (ADR 0030).
 /// </summary>
 public sealed class FoodReadContract(IFoodReadData data, TimeProvider clock)
 {
@@ -67,5 +85,26 @@ public sealed class FoodReadContract(IFoodReadData data, TimeProvider clock)
                 priced ? cost.MinPerServing : null, priced ? cost.MaxPerServing : null, cost.IsComplete,
                 ingredients.Count(i => i.InSeason == false));
         }).ToList();
+    }
+
+    /// <summary>The household's food needs, profile notes, kitchen equipment and cooking habits.</summary>
+    public async Task<FoodNeedsSummaryDto> NeedsAsync(Guid householdId, CancellationToken ct)
+    {
+        var rules = await data.NeedRulesAsync(householdId, ct);
+        var notes = await data.NeedsNotesAsync(householdId, ct);
+        var equipment = await data.KitchenEquipmentAsync(householdId, ct);
+        return new FoodNeedsSummaryDto(
+            rules.OrderBy(r => r.MemberProfileId).ThenBy(r => r.Subject, StringComparer.OrdinalIgnoreCase).Select(r =>
+            {
+                var reintroducing = r.Level == "reintroduce";
+                var trials = reintroducing ? r.TrialsOfCurrentStep().ToList() : [];
+                return new FoodNeedRuleDto(r.MemberProfileId, r.Subject, r.Level, r.Detail, reintroducing ? r.Step : null,
+                    reintroducing ? r.StepSince : null, trials.Count(t => t.Verdict == "good"), trials.Count(t => t.Verdict == "mild"),
+                    trials.Count(t => t.Verdict == "bad"));
+            }).ToList(),
+            notes.Where(n => n.MemberProfileId is not null).ToDictionary(n => n.MemberProfileId!.Value, n => n.Text),
+            equipment.OrderByDescending(e => e.Has).ThenBy(e => e.Name, StringComparer.OrdinalIgnoreCase)
+                .Select(e => new FoodKitchenEquipmentDto(e.Name, e.Has, e.Detail)).ToList(),
+            notes.SingleOrDefault(n => n.MemberProfileId is null)?.Text);
     }
 }

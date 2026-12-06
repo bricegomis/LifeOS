@@ -382,6 +382,132 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("LifeOS.Domain.Food.Needs.FoodNeedsNote", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("HouseholdId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("MemberProfileId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HouseholdId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_needs_notes_household_habits")
+                        .HasFilter("\"MemberProfileId\" IS NULL");
+
+                    b.HasIndex("MemberProfileId")
+                        .IsUnique()
+                        .HasFilter("\"MemberProfileId\" IS NOT NULL");
+
+                    b.HasIndex("MemberProfileId", "HouseholdId");
+
+                    b.ToTable("needs_notes", "food");
+                });
+
+            modelBuilder.Entity("LifeOS.Domain.Food.Needs.KitchenEquipment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Detail")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<bool>("Has")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("HouseholdId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HouseholdId", "Name")
+                        .IsUnique();
+
+                    b.ToTable("kitchen_equipment", "food");
+                });
+
+            modelBuilder.Entity("LifeOS.Domain.Food.Needs.NeedRule", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Detail")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<Guid>("HouseholdId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Level")
+                        .IsRequired()
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)");
+
+                    b.Property<Guid>("MemberProfileId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Step")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<DateOnly?>("StepSince")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasAlternateKey("Id", "HouseholdId");
+
+                    b.HasIndex("HouseholdId");
+
+                    b.HasIndex("MemberProfileId", "HouseholdId");
+
+                    b.HasIndex("MemberProfileId", "Subject")
+                        .IsUnique();
+
+                    b.ToTable("need_rules", "food", t =>
+                        {
+                            t.HasCheckConstraint("ck_need_rule_level", "\"Level\" IN ('avoid', 'limit', 'reintroduce')");
+
+                            t.HasCheckConstraint("ck_need_rule_step", "\"Level\" <> 'reintroduce' OR \"Step\" IS NOT NULL");
+                        });
+                });
+
             modelBuilder.Entity("LifeOS.Domain.Food.Products.Product", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3588,6 +3714,124 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                         });
 
                     b.Navigation("Nutrition");
+                });
+
+            modelBuilder.Entity("LifeOS.Domain.Food.Needs.FoodNeedsNote", b =>
+                {
+                    b.HasOne("LifeOS.Domain.Households.Household", null)
+                        .WithMany()
+                        .HasForeignKey("HouseholdId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("LifeOS.Domain.Households.MemberProfile", null)
+                        .WithMany()
+                        .HasForeignKey("MemberProfileId", "HouseholdId")
+                        .HasPrincipalKey("Id", "HouseholdId")
+                        .OnDelete(DeleteBehavior.Cascade);
+                });
+
+            modelBuilder.Entity("LifeOS.Domain.Food.Needs.KitchenEquipment", b =>
+                {
+                    b.HasOne("LifeOS.Domain.Households.Household", null)
+                        .WithMany()
+                        .HasForeignKey("HouseholdId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LifeOS.Domain.Food.Needs.NeedRule", b =>
+                {
+                    b.HasOne("LifeOS.Domain.Households.Household", null)
+                        .WithMany()
+                        .HasForeignKey("HouseholdId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("LifeOS.Domain.Households.MemberProfile", null)
+                        .WithMany()
+                        .HasForeignKey("MemberProfileId", "HouseholdId")
+                        .HasPrincipalKey("Id", "HouseholdId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.OwnsMany("LifeOS.Domain.Food.Needs.NeedEntry", "Entries", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("uuid");
+
+                            b1.Property<DateTimeOffset>("CreatedAt")
+                                .HasColumnType("timestamp with time zone");
+
+                            b1.Property<DateOnly>("Date")
+                                .HasColumnType("date");
+
+                            b1.Property<Guid?>("FoodItemId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<string>("FromStep")
+                                .HasMaxLength(300)
+                                .HasColumnType("character varying(300)");
+
+                            b1.Property<Guid>("HouseholdId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<string>("Kind")
+                                .IsRequired()
+                                .HasMaxLength(5)
+                                .HasColumnType("character varying(5)");
+
+                            b1.Property<string>("Note")
+                                .HasMaxLength(500)
+                                .HasColumnType("character varying(500)");
+
+                            b1.Property<string>("Portion")
+                                .HasMaxLength(100)
+                                .HasColumnType("character varying(100)");
+
+                            b1.Property<Guid>("RuleId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<string>("ToStep")
+                                .HasMaxLength(300)
+                                .HasColumnType("character varying(300)");
+
+                            b1.Property<string>("Verdict")
+                                .HasMaxLength(4)
+                                .HasColumnType("character varying(4)");
+
+                            b1.Property<string>("What")
+                                .HasMaxLength(200)
+                                .HasColumnType("character varying(200)");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("FoodItemId");
+
+                            b1.HasIndex("RuleId");
+
+                            b1.HasIndex("FoodItemId", "HouseholdId");
+
+                            b1.ToTable("need_entries", "food", t =>
+                                {
+                                    t.HasCheckConstraint("ck_need_entry_kind", "\"Kind\" IN ('trial', 'step')");
+
+                                    t.HasCheckConstraint("ck_need_entry_step", "\"Kind\" <> 'step' OR \"ToStep\" IS NOT NULL");
+
+                                    t.HasCheckConstraint("ck_need_entry_trial", "\"Kind\" <> 'trial' OR (\"Verdict\" IN ('good', 'mild', 'bad') AND (\"FoodItemId\" IS NOT NULL OR \"What\" IS NOT NULL))");
+                                });
+
+                            b1.WithOwner()
+                                .HasForeignKey("RuleId");
+
+                            b1.HasOne("LifeOS.Domain.Food.Foods.FoodItem", null)
+                                .WithMany()
+                                .HasForeignKey("FoodItemId", "HouseholdId")
+                                .HasPrincipalKey("Id", "HouseholdId")
+                                .OnDelete(DeleteBehavior.Restrict);
+                        });
+
+                    b.Navigation("Entries");
                 });
 
             modelBuilder.Entity("LifeOS.Domain.Food.Products.Product", b =>

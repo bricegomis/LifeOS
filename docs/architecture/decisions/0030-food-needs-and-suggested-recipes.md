@@ -1,7 +1,8 @@
 # ADR 0030 — Alimentation : besoins de chacun, cuisine du foyer et recettes suggérées par Claude
 
-Statut : proposé, 2026-12-06 (cadrage). Maquette à valider sur le canevas des maquettes (« Besoins et recettes
-suggérées — ordinateur » et « — smartphone »). Étend l'[ADR 0010](0010-simplified-food-module.md) (module Alimentation),
+Statut : accepté, 2026-12-06. Maquette validée le 2026-12-06 sur le canevas des maquettes (« Besoins et recettes
+suggérées — ordinateur » et « — smartphone »). Lot 1 (page Besoins, essais, outils) livré le 2026-12-06 ; lot 2
+(recettes suggérées) à venir. Étend l'[ADR 0010](0010-simplified-food-module.md) (module Alimentation),
 l'[ADR 0011](0011-conversational-assistant-mcp.md) (outils de l'assistant) et suit l'[ADR 0016](0016-angular-material-ui-kit.md)
 (UI kit). Reprend la forme des suggestions des Films et séries ([ADR 0025](0025-films-and-series-module.md)) et des
 Jeux de société ([ADR 0029](0029-board-games-module.md)).
@@ -54,8 +55,9 @@ de santé privées, et le futur agent de planification les lit.
 | Réintroduire | en remettre peu à peu, au palier actuel (ci-dessous) |
 
 - **Précision** facultative en texte libre (« préférer chèvre et brebis », « pas plus d'un repas sur deux »).
-- Les règles sont rangées par niveau, dans l'ordre du tableau, puis par sujet. Elles se créent, se modifient et se
-  suppriment dans une popup ; aucun aliment n'est relié à une règle (pas de rapprochement par le nom).
+- Les règles sont rangées par niveau, dans l'ordre du tableau, puis par sujet ; un sujet n'existe qu'une fois par
+  profil. Elles se créent, se modifient et se suppriment dans une popup ; aucun aliment n'est relié à une règle (pas de
+  rapprochement par le nom).
 
 **Réintroduction** (règle au niveau Réintroduire) :
 
@@ -68,7 +70,8 @@ de santé privées, et le futur agent de planification les lit.
 - L'aliment est un vrai lien (clé étrangère du foyer), jamais déduit du texte. Un aliment archivé garde ses essais ;
   un aliment relié à un essai ne se supprime pas, il s'archive.
 - La règle affiche le palier, le dernier essai et le bilan des essais du palier actuel (« 3 essais : 2 bien passés,
-  1 gêne légère »).
+  1 gêne légère ») : tous les essais tant que le premier palier dure (un essai noté après coup peut précéder la
+  règle), puis ceux du jour du dernier changement de palier et après.
 - Quand la réintroduction est finie, l'utilisateur passe la règle à Limiter ou la supprime ;
   le journal est gardé tant que la règle existe.
 - La **fiche d'un aliment** gagne une section **« Essais de réintroduction »** : le bilan par profil (« Moi : 3 essais,
@@ -124,24 +127,29 @@ de santé privées, et le futur agent de planification les lit.
 
 ### Assistant (outils MCP)
 
-- **Lire les besoins** : un outil rend la cuisine du foyer (matériel, habitudes) et, par profil, les règles, les
-  paliers, les essais récents et les notes.
-- **Écrire les besoins** : ajouter, modifier et supprimer une règle ou du matériel ; changer les habitudes et les notes ;
-  changer un palier ; noter un essai (« j'ai mangé 40 g de lentilles corail, ça a bien passé »), relié à l'aliment de
-  la bibliothèque que l'utilisateur nomme (cherché, jamais créé pour l'occasion). Montrer d'abord ce qui va changer.
+- **Lire les besoins** : `get_food_needs` rend la cuisine du foyer (matériel, habitudes) et, par profil, les règles,
+  les paliers, le bilan du palier, le journal et les notes.
+- **Écrire les besoins** : `save_food_need` (ajouter ou modifier une règle), `delete_food_need`,
+  `change_reintroduction_step`, `log_reintroduction_trial` (noter ou remplacer un essai : « j'ai mangé 40 g de
+  lentilles corail, ça a bien passé », relié à l'aliment de la bibliothèque que l'utilisateur nomme, cherché avec
+  `search_foods`, jamais créé pour l'occasion), `remove_reintroduction_entry`, `set_food_needs_notes`,
+  `set_kitchen_habits`, `save_kitchen_equipment`, `delete_kitchen_equipment`. Montrer d'abord ce qui va changer.
 - `get_food` rend aussi les essais de réintroduction de l'aliment.
 - **Suggérer une recette** : comme la création d'une recette, avec la raison et les profils ; refusée si un ingrédient
   n'est pas un aliment actif du foyer. La raison dit en une ou deux phrases comment la recette suit les besoins et le
   matériel (« sans gluten ni lait de vache ; 40 g de lentilles corail par portion, ton palier ; se congèle »).
 - **Lister** les recettes par état ; **accepter** ou **écarter** une suggestion quand l'utilisateur le demande.
-- Les consignes du serveur MCP disent de lire les besoins avant de suggérer, de créer ou de planifier une recette, de
-  n'utiliser que les aliments de la bibliothèque dans une suggestion, et de signaler un ingrédient manquant dans la
-  discussion. `create_recipe` reste pour une recette que l'utilisateur dicte ou demande d'ajouter telle quelle.
+- L'API ne porte pas de consignes pour Claude en dehors des descriptions de ses outils : celles de `get_food_needs`,
+  de `create_recipe` et de l'outil de suggestion disent de lire les besoins avant de suggérer, de créer ou de planifier
+  une recette, de n'utiliser que les aliments de la bibliothèque dans une suggestion, et de signaler un ingrédient
+  manquant dans la discussion. `create_recipe` reste pour une recette que l'utilisateur dicte ou demande d'ajouter telle
+  quelle.
 
 ## Conséquences
 
 - Nouvelles tables du module Alimentation (schéma `food`, filtrées par foyer, profils et aliments du foyer vérifiés par
-  clés composites) : règles, essais (aliment facultatif), notes de profil, matériel, habitudes ; la recette gagne un état, la raison, la date, les profils et la raison
+  clés composites) : `need_rules`, `need_entries` (essais, aliment facultatif, et changements de palier),
+  `needs_notes` (notes de profil et habitudes du foyer), `kitchen_equipment` ; routes `/api/food-needs/*`. La recette gagne un état, la raison, la date, les profils et la raison
   d'écart. Migration additive : les recettes existantes passent « Dans la bibliothèque ». Pas de nouveau volume.
 - Le contrat de lecture de l'Alimentation publie les besoins et la cuisine du foyer pour le futur semainier, et ne
   publie que les recettes de la bibliothèque.

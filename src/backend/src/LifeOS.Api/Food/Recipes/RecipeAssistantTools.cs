@@ -63,7 +63,8 @@ public sealed class RecipeAssistantTools
     [McpServerTool(Name = "create_recipe", Title = "Créer une recette")]
     [Description("Crée une recette avec ses ingrédients en une fois ; rien n'est créé si un ingrédient est invalide. " +
         "Les ingrédients sont des aliments du foyer (créez d'abord ceux qui manquent avec create_food), jamais des produits. " +
-        "Les quantités sont pour tout le rendement (servings). Montrez d'abord la recette à l'utilisateur.")]
+        "Les quantités sont pour tout le rendement (servings). Lisez d'abord les besoins du foyer (get_food_needs) : niveaux " +
+        "de chaque profil, paliers de réintroduction, matériel que le foyer a ou n'a pas. Montrez d'abord la recette à l'utilisateur.")]
     public static async Task<AssistantRecipe> CreateRecipe(IHttpContextAccessor accessor, RecipeLibrary recipes,
         RecipeCosts costs, ReviewLibrary reviews,
         string name,

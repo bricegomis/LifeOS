@@ -3,6 +3,7 @@ using LifeOS.Api.Authentication;
 using LifeOS.Api.ErrorHandling;
 using LifeOS.Api.Food;
 using LifeOS.Api.Food.Foods;
+using LifeOS.Api.Food.Needs;
 using LifeOS.Api.Food.Products;
 using LifeOS.Api.Food.Receipts;
 using LifeOS.Api.Food.Recipes;
@@ -146,6 +147,7 @@ app.MapRecipesEndpoints();
 app.MapRecipeCostEndpoints();
 app.MapReviewsEndpoints();
 app.MapStoresEndpoints();
+app.MapFoodNeedsEndpoints();
 app.MapProductsEndpoints();
 app.MapReceiptsEndpoints();
 // Sports module

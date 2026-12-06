@@ -188,8 +188,9 @@ reste hors de l'API. Stock et liste de courses restent hors périmètre.
 - Les documents (ordonnances, analyses) sont stockés sur un volume durable dédié,
   servi uniquement par des routes authentifiées. Ce volume s'ajoute aux sauvegardes.
 - Le module Santé publie au Planning un résumé limité : objectif calorique,
-  contraintes alimentaires, créneaux de rendez-vous et de prises. L'agent ne voit
-  que ce résumé.
+  créneaux de rendez-vous et de prises. L'agent ne voit que ce résumé. Les besoins
+  alimentaires de chacun sont dans l'Alimentation, qui les publie elle-même
+  ([ADR 0030](0030-food-needs-and-suggested-recipes.md)).
 - Pas de chiffrement applicatif pour l'instant. À réexaminer avant d'ouvrir le
   foyer à un autre compte ou d'importer des documents en volume.
 - Chaque mesure porte sa source (manuelle ou importée).

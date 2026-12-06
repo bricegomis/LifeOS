@@ -1,4 +1,5 @@
 using LifeOS.Api.Food.Foods;
+using LifeOS.Api.Food.Needs;
 using LifeOS.Api.Food.Products;
 using LifeOS.Api.Food.Recipes;
 using LifeOS.Api.Food.Reviews;
@@ -14,5 +15,6 @@ public static class FoodModule
         .AddScoped<RecipeLibrary>()
         .AddScoped<StoreLibrary>()
         .AddScoped<ProductLibrary>()
-        .AddScoped<ReviewLibrary>();
+        .AddScoped<ReviewLibrary>()
+        .AddScoped<FoodNeedsLibrary>();
 }
