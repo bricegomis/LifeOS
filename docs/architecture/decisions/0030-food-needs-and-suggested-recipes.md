@@ -61,13 +61,19 @@ de santé privées, et le futur agent de planification les lit.
 
 - Un **palier actuel** en texte libre : la portion et le rythme à tenir (« lentilles corail, 40 g crues par repas,
   2 fois par semaine »). Changer de palier ajoute au journal une ligne « Palier changé » avec l'ancien et le nouveau.
-- Un **journal d'essais** : date, ce qui a été mangé (texte libre : « dhal de lentilles corail »), portion facultative
-  (texte : « 40 g crues »), **verdict** parmi Bien passé, Gêne légère, Mal passé, et une note facultative. Un essai se
-  modifie et se supprime.
+- Un **journal d'essais** : date, **aliment testé** (un aliment de la bibliothèque, choisi dans une liste filtrable),
+  plat ou précision en texte libre (« dhal », « soupe »), portion facultative (texte : « 40 g crues »), **verdict** parmi
+  Bien passé, Gêne légère, Mal passé, et une note facultative. Il faut l'aliment ou le plat : un essai sans aliment
+  (un plat mélangé, un aliment absent de la bibliothèque) reste possible. Un essai se modifie et se supprime.
+- L'aliment est un vrai lien (clé étrangère du foyer), jamais déduit du texte. Un aliment archivé garde ses essais ;
+  un aliment relié à un essai ne se supprime pas, il s'archive.
 - La règle affiche le palier, le dernier essai et le bilan des essais du palier actuel (« 3 essais : 2 bien passés,
   1 gêne légère »).
 - Quand la réintroduction est finie, l'utilisateur passe la règle à Limiter ou la supprime ;
   le journal est gardé tant que la règle existe.
+- La **fiche d'un aliment** gagne une section **« Essais de réintroduction »** : le bilan par profil (« Moi : 3 essais,
+  2 bien passés, 1 gêne légère ») et la liste des essais avec cet aliment, tous profils et toutes règles confondus
+  (date, plat, portion, verdict, note, règle, profil). Rien ne s'y saisit : les essais se notent dans Besoins.
 - Claude propose le palier suivant dans la conversation, d'après les essais, et ne le change qu'avec l'accord de
   l'utilisateur. Le journal des symptômes de la Santé reste à part : Claude peut le lire dans la conversation, la page
   Besoins ne le lit pas.
@@ -105,7 +111,7 @@ de santé privées, et le futur agent de planification les lit.
 - **Besoins** : onglets par profil (Moi, Mia, Léo) et **Cuisine du foyer**.
   - Onglet d'un profil : règles groupées par niveau (pastille de couleur, sujet, précision) ; les règles à
     réintroduire en carte, avec le palier actuel, le dernier essai, le bilan, « Noter un essai » et « Changer de
-    palier », et le journal complet en dépliant ; puis les notes. Bouton « Ajouter une règle ». Un profil sans règle
+    palier », et le journal complet en dépliant (l'aliment de chaque essai ouvre sa fiche) ; puis les notes. Bouton « Ajouter une règle ». Un profil sans règle
     l'indique, avec le même bouton.
   - Onglet Cuisine du foyer : le matériel (J'ai, puis Je n'ai pas) et les habitudes ; bouton « Ajouter du matériel ».
   - Modifications en popups, plein écran sur téléphone.
@@ -121,8 +127,9 @@ de santé privées, et le futur agent de planification les lit.
 - **Lire les besoins** : un outil rend la cuisine du foyer (matériel, habitudes) et, par profil, les règles, les
   paliers, les essais récents et les notes.
 - **Écrire les besoins** : ajouter, modifier et supprimer une règle ou du matériel ; changer les habitudes et les notes ;
-  changer un palier ; noter un essai (« j'ai mangé 40 g de lentilles corail, ça a bien passé »). Montrer d'abord ce qui
-  va changer.
+  changer un palier ; noter un essai (« j'ai mangé 40 g de lentilles corail, ça a bien passé »), relié à l'aliment de
+  la bibliothèque que l'utilisateur nomme (cherché, jamais créé pour l'occasion). Montrer d'abord ce qui va changer.
+- `get_food` rend aussi les essais de réintroduction de l'aliment.
 - **Suggérer une recette** : comme la création d'une recette, avec la raison et les profils ; refusée si un ingrédient
   n'est pas un aliment actif du foyer. La raison dit en une ou deux phrases comment la recette suit les besoins et le
   matériel (« sans gluten ni lait de vache ; 40 g de lentilles corail par portion, ton palier ; se congèle »).
@@ -133,8 +140,8 @@ de santé privées, et le futur agent de planification les lit.
 
 ## Conséquences
 
-- Nouvelles tables du module Alimentation (schéma `food`, filtrées par foyer, profils du foyer vérifiés) : règles,
-  essais, notes de profil, matériel, habitudes ; la recette gagne un état, la raison, la date, les profils et la raison
+- Nouvelles tables du module Alimentation (schéma `food`, filtrées par foyer, profils et aliments du foyer vérifiés par
+  clés composites) : règles, essais (aliment facultatif), notes de profil, matériel, habitudes ; la recette gagne un état, la raison, la date, les profils et la raison
   d'écart. Migration additive : les recettes existantes passent « Dans la bibliothèque ». Pas de nouveau volume.
 - Le contrat de lecture de l'Alimentation publie les besoins et la cuisine du foyer pour le futur semainier, et ne
   publie que les recettes de la bibliothèque.
