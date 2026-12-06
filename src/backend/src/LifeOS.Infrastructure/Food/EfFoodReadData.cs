@@ -12,7 +12,7 @@ internal sealed class EfFoodReadData(LifeOSDbContext db) : IFoodReadData
 {
     public async Task<IReadOnlyList<Recipe>> RecipesAsync(Guid householdId, IReadOnlyCollection<Guid>? recipeIds, CancellationToken ct)
     {
-        var query = db.Recipes.AsNoTracking().Include(r => r.Ingredients).Where(r => r.HouseholdId == householdId && !r.IsArchived);
+        var query = db.Recipes.AsNoTracking().Include(r => r.Ingredients).Where(r => r.HouseholdId == householdId && !r.IsArchived && r.State == Recipe.LibraryState);
         if (recipeIds is not null) query = query.Where(r => recipeIds.Contains(r.Id));
         return await query.ToListAsync(ct);
     }

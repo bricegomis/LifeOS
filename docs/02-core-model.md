@@ -94,3 +94,10 @@ son journal, à côté des essais. Le bilan du palier compte tous les essais tan
 jour du dernier changement et après. Un essai relié à un aliment apparaît sur la fiche de l'aliment ; l'aliment est
 choisi, jamais déduit du texte, et un aliment relié à un essai s'archive, il ne se supprime pas. Rien ne vérifie une
 recette contre les besoins : Claude les lit et raisonne.
+
+Une recette est **dans la bibliothèque** (toutes celles qu'on crée), **suggérée** par Claude ou **écartée**. Une
+suggestion est une recette complète faite des seuls aliments actifs du foyer, avec la raison de Claude, sa date et les
+profils pour qui elle est pensée ; elle se modifie comme toute recette, puis s'accepte (elle rejoint la bibliothèque et
+garde la mention de Claude) ou s'écarte avec une raison facultative, que Claude relit pour ne pas reproposer la même
+idée. Seule une recette de la bibliothèque reçoit des avis, s'archive et sort dans le contrat de lecture ; une
+suggestion ou une recette écartée se supprime.

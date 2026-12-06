@@ -79,8 +79,8 @@ code, identifiers and code comments are English.
   comment per household profile (the user and each child), extensions tied to their base game, players, duration, age,
   categories, BoardGameGeek rating fetched by the API with `PublicRatings__BggApiToken`, Claude's suggestions; no plays
   in V1; menu domain « Loisirs »; new volume `lifeos_game_images`).
-- Food needs and suggested recipes (accepted 2026-12-06, mockup validated; lot 1 — needs page, trials, tools — delivered,
-  lot 2 — suggested recipes — to come): ADR 0030 (a « Besoins » page in Food:
+- Food needs and suggested recipes (accepted 2026-12-06, mockup validated, delivered 2026-12-06 in two lots — needs page,
+  trials, tools; then suggested recipes): ADR 0030 (a « Besoins » page in Food:
   rules per household profile (avoid / limit / reintroduce, free subject and detail), a current step and a
   dated trial journal for each reintroduction (each trial linked to a library food, listed on the food page), profile notes, household kitchen equipment (have / don't have) and habits;
   recipes get a state in library / suggested / rejected: Claude suggests recipes made only of library foods, with a

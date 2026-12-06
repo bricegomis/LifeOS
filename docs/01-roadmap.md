@@ -97,9 +97,9 @@ proposé (chaque point commence par un cadrage, puis une maquette validée) :
    passer avant ou après lui.
 5. **Besoins alimentaires et recettes suggérées**
    ([ADR 0030](architecture/decisions/0030-food-needs-and-suggested-recipes.md)) : maquette validée le 2026-12-06 ;
-   lot 1 livré le 2026-12-06 (page « Besoins » de l'Alimentation : règles par profil, paliers et essais de
-   réintroduction reliés aux aliments, matériel et habitudes du foyer, outils de Claude). Reste le lot 2 : recettes
-   suggérées par Claude, à accepter, modifier ou écarter ; puis remplir les besoins avec l'utilisateur.
+   livré le 2026-12-06 en deux lots : page « Besoins » de l'Alimentation (règles par profil, paliers et essais de
+   réintroduction reliés aux aliments, matériel et habitudes du foyer), puis recettes suggérées par Claude, à
+   accepter, modifier ou écarter, et leurs outils. Reste à remplir les besoins avec l'utilisateur.
 
 ## Étape 1 — Alimentation saine
 

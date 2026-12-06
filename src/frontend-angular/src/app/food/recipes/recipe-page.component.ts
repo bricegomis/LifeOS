@@ -13,18 +13,24 @@ import { FoodApiService } from '../food-api.service'
 import type { FoodDto, StoreDto } from '../food.models'
 import { currentMonth, offSeasonNotice, seasonStatus, seasonTagClass } from '../shared/classification'
 import { FoodImageComponent } from '../shared/food-image.component'
-import { fodmapLabel, formatNumber, formatQuantity } from '../shared/format'
+import { fodmapLabel, formatDate, formatNumber, formatQuantity } from '../shared/format'
 import { costView } from './recipe-cost'
 import { RecipeEditorComponent } from './recipe-editor.component'
 import { recipeSteps } from './recipe-form'
 import { type RecipeIngredientsData, RecipeIngredientsDialogComponent } from './recipe-ingredients-dialog.component'
 import { recipeNutrition } from './recipe-nutrition'
+import { suggestedForLabel } from './recipe-suggestions'
 import type { RecipeCostDto, RecipeDto, RecipeIngredientDto } from './recipe.models'
 import { RecipesApiService } from './recipes-api.service'
+import { RejectRecipeDialogComponent } from './reject-recipe-dialog.component'
+import { MatSnackBar } from '@angular/material/snack-bar'
 import { ConfirmService } from '@/app/shared/ui/confirm'
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
 
-/** A recipe: photo, ingredients with their season, preparation, reviews, nutrition per portion and cost range. */
+/**
+ * A recipe: photo, ingredients with their season, preparation, reviews, nutrition per portion and cost range. A recipe
+ * suggested by Claude (ADR 0030) shows its reason with Accepter / Écarter, and has no reviews until accepted.
+ */
 @Component({
   selector: 'app-recipe-page',
   standalone: true,
@@ -39,6 +45,7 @@ export class RecipePageComponent implements OnInit {
   private readonly dialog = inject(MatDialog)
   private readonly router = inject(Router)
   private readonly reviewDrafts = inject(ReviewDraftsService)
+  private readonly snack = inject(MatSnackBar)
   /** Route parameter. */
   readonly id = input.required<string>()
 
@@ -54,6 +61,13 @@ export class RecipePageComponent implements OnInit {
   readonly busy = signal(false)
 
   readonly fodmapLabel = fodmapLabel
+  readonly date = formatDate
+  readonly forLabel = computed(() => suggestedForLabel(this.recipe()?.suggestion ?? null))
+  /** Back to the tab the recipe belongs to. */
+  readonly backTab = computed(() => {
+    const state = this.recipe()?.state
+    return state && state !== 'library' ? { tab: state } : {}
+  })
   readonly seasonTagClass = seasonTagClass
   readonly steps = computed(() => recipeSteps(this.recipe()?.instructions ?? null))
   readonly nutrition = computed(() => {
@@ -159,6 +173,31 @@ export class RecipePageComponent implements OnInit {
     await this.run(async () => {
       await firstValueFrom(this.recipesApi.archive(recipe.id))
       await this.router.navigate(['/recipes'])
+    })
+  }
+
+  async accept(): Promise<void> {
+    const recipe = this.recipe()
+    if (!recipe) return
+    await this.run(async () => {
+      this.recipe.set(await firstValueFrom(this.recipesApi.accept(recipe.id)))
+      this.snack.open(`« ${recipe.name} » rangée dans tes recettes`, undefined, { duration: 4000 })
+    })
+  }
+
+  async reject(): Promise<void> {
+    const recipe = this.recipe()
+    if (!recipe) return
+    const rejected = await firstValueFrom(openEditor<RejectRecipeDialogComponent, RecipeDto, RecipeDto>(this.dialog, RejectRecipeDialogComponent, recipe).afterClosed())
+    if (rejected) this.recipe.set(rejected)
+  }
+
+  async deleteSuggestion(): Promise<void> {
+    const recipe = this.recipe()
+    if (!recipe || !await this.confirm.ask({ message: `Supprimer « ${recipe.name} » ?`, confirmLabel: 'Supprimer', danger: true })) return
+    await this.run(async () => {
+      await firstValueFrom(this.recipesApi.deleteSuggestion(recipe.id))
+      await this.router.navigate(['/recipes'], { queryParams: { tab: 'rejected' } })
     })
   }
 

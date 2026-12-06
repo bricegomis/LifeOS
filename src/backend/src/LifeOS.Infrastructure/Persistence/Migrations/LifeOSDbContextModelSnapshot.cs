@@ -719,8 +719,35 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<string>("RejectReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateOnly?>("RejectedOn")
+                        .HasColumnType("date");
+
                     b.Property<int>("Servings")
                         .HasColumnType("integer");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasDefaultValue("library");
+
+                    b.PrimitiveCollection<List<Guid>>("SuggestedFor")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid[]")
+                        .HasDefaultValueSql("'{}'::uuid[]");
+
+                    b.Property<DateOnly?>("SuggestedOn")
+                        .HasColumnType("date");
+
+                    b.Property<string>("SuggestionReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
 
                     b.Property<string>("Tags")
                         .IsRequired()
@@ -734,7 +761,14 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("HouseholdId");
 
-                    b.ToTable("recipes", "food");
+                    b.HasIndex("HouseholdId", "State");
+
+                    b.ToTable("recipes", "food", t =>
+                        {
+                            t.HasCheckConstraint("ck_recipe_archived_in_library", "NOT \"IsArchived\" OR \"State\" = 'library'");
+
+                            t.HasCheckConstraint("ck_recipe_state", "\"State\" IN ('library', 'suggested', 'rejected')");
+                        });
                 });
 
             modelBuilder.Entity("LifeOS.Domain.Food.Recipes.RecipeIngredient", b =>

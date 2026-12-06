@@ -48,6 +48,13 @@
   the household's cooking habits; `KitchenEquipment` (name unique per household, `Has`, detail). Management code is
   `FoodNeedsLibrary` (`Api/Food/Needs`, endpoints `/api/food-needs/*`, tools in `FoodNeedsAssistantTools`; `get_food`
   returns the food's trials).
+- Suggested recipes (ADR 0030): a `Recipe` has a `State` `library` (default, every recipe created by hand or
+  `create_recipe`), `suggested` or `rejected`, with `SuggestionReason`, `SuggestedOn`, `SuggestedFor` (profile ids, `uuid[]`,
+  unknown ids left out on read), `RejectReason` and `RejectedOn`. `Suggest` needs ingredients and a reason (active foods of
+  the household only, checked by `RecipeLibrary.SuggestAsync`), `Accept` moves a suggested or rejected recipe to the library
+  (the reason stays), `Reject` only a suggested one; only a library recipe is archived, a suggested or rejected one is deleted
+  (`DeleteSuggestionAsync`). Reviews (`ReviewsEndpoints.TargetExists`), the read contract and the default list take library
+  recipes only. Tools `suggest_recipe`, `accept_recipe_suggestion`, `reject_recipe_suggestion`, `search_recipes` with `state`.
 - Sport (ADR 0013): every row carries a household profile (`SportProfiles` resolves the
   main one, the household's first profile, when none is given). Reports are computed on
   read by the published contract `Application/Sports/Contracts/SportReadContract`

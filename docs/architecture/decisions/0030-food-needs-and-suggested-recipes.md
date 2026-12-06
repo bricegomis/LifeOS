@@ -1,8 +1,8 @@
 # ADR 0030 — Alimentation : besoins de chacun, cuisine du foyer et recettes suggérées par Claude
 
 Statut : accepté, 2026-12-06. Maquette validée le 2026-12-06 sur le canevas des maquettes (« Besoins et recettes
-suggérées — ordinateur » et « — smartphone »). Lot 1 (page Besoins, essais, outils) livré le 2026-12-06 ; lot 2
-(recettes suggérées) à venir. Étend l'[ADR 0010](0010-simplified-food-module.md) (module Alimentation),
+suggérées — ordinateur » et « — smartphone »). Lot 1 (page Besoins, essais, outils) et lot 2 (recettes suggérées)
+livrés le 2026-12-06. Étend l'[ADR 0010](0010-simplified-food-module.md) (module Alimentation),
 l'[ADR 0011](0011-conversational-assistant-mcp.md) (outils de l'assistant) et suit l'[ADR 0016](0016-angular-material-ui-kit.md)
 (UI kit). Reprend la forme des suggestions des Films et séries ([ADR 0025](0025-films-and-series-module.md)) et des
 Jeux de société ([ADR 0029](0029-board-games-module.md)).
@@ -139,6 +139,11 @@ de santé privées, et le futur agent de planification les lit.
   n'est pas un aliment actif du foyer. La raison dit en une ou deux phrases comment la recette suit les besoins et le
   matériel (« sans gluten ni lait de vache ; 40 g de lentilles corail par portion, ton palier ; se congèle »).
 - **Lister** les recettes par état ; **accepter** ou **écarter** une suggestion quand l'utilisateur le demande.
+- Outils : `suggest_recipe` (nom, rendement, durée, catégories, étapes, ingrédients, raison, profils facultatifs),
+  `search_recipes` avec `state` (`library`, `suggested`, `rejected` ; raison et raison d'écart comprises),
+  `accept_recipe_suggestion`, `reject_recipe_suggestion` ; une suggestion se modifie avec les outils habituels des
+  recettes. Routes : `GET /api/recipes?state=`, `GET /api/recipes/suggested/count`, `POST /api/recipes/{id}/accept`,
+  `POST /api/recipes/{id}/reject`, `DELETE /api/recipes/{id}/suggestion` (suggestion ou recette écartée seulement).
 - L'API ne porte pas de consignes pour Claude en dehors des descriptions de ses outils : celles de `get_food_needs`,
   de `create_recipe` et de l'outil de suggestion disent de lire les besoins avant de suggérer, de créer ou de planifier
   une recette, de n'utiliser que les aliments de la bibliothèque dans une suggestion, et de signaler un ingrédient
