@@ -1,4 +1,5 @@
 using LifeOS.Api.Files;
+using LifeOS.Application.Food;
 using LifeOS.Infrastructure.Files;
 using LifeOS.Api.Food.Foods;
 using LifeOS.Domain.Food.Foods;
@@ -15,16 +16,80 @@ namespace LifeOS.Api.Food.Recipes;
 /// household; a null result means "not in this household".
 /// </summary>
 public sealed class RecipeLibrary(LifeOSDbContext db, FoodImageStorage images, IRemoteImageSource remoteImages,
-    ILogger<RecipeLibrary> logger)
+    TimeProvider clock, ILogger<RecipeLibrary> logger)
 {
+    /// <summary>The household's recipes in one state (library by default; suggested or rejected for ADR 0030).</summary>
     public async Task<List<Recipe>> ListAsync(Guid householdId, string? search = null, bool includeArchived = true,
-        CancellationToken ct = default)
+        CancellationToken ct = default, string state = Recipe.LibraryState)
     {
-        var query = db.Recipes.AsNoTracking().Include(recipe => recipe.Ingredients).Where(recipe => recipe.HouseholdId == householdId);
+        if (!Recipe.States.Contains(state)) throw new ArgumentException("L'état doit être library, suggested ou rejected.");
+        var query = db.Recipes.AsNoTracking().Include(recipe => recipe.Ingredients)
+            .Where(recipe => recipe.HouseholdId == householdId && recipe.State == state);
         if (!includeArchived) query = query.Where(recipe => !recipe.IsArchived);
         if (!string.IsNullOrWhiteSpace(search))
             query = query.Where(recipe => EF.Functions.ILike(recipe.Name, $"%{FoodLibrary.EscapeLike(search.Trim())}%", "\\"));
-        return await query.OrderBy(recipe => recipe.Name).ThenBy(recipe => recipe.Id).ToListAsync(ct);
+        return state == Recipe.LibraryState
+            ? await query.OrderBy(recipe => recipe.Name).ThenBy(recipe => recipe.Id).ToListAsync(ct)
+            : await query.OrderByDescending(recipe => recipe.UpdatedAt).ThenBy(recipe => recipe.Id).ToListAsync(ct);
+    }
+
+    /// <summary>How many suggestions wait for an answer, for the tab's badge.</summary>
+    public Task<int> CountSuggestedAsync(Guid householdId, CancellationToken ct) =>
+        db.Recipes.CountAsync(recipe => recipe.HouseholdId == householdId && recipe.State == Recipe.SuggestedState, ct);
+
+    /// <summary>Names of the household's profiles, to show who a suggestion is for (unknown ids are left out).</summary>
+    public Task<Dictionary<Guid, string>> ProfileNamesAsync(Guid householdId, CancellationToken ct) =>
+        db.MemberProfiles.AsNoTracking().Where(profile => profile.HouseholdId == householdId)
+            .ToDictionaryAsync(profile => profile.Id, profile => profile.DisplayName, ct);
+
+    /// <summary>
+    /// Creates Claude's suggestion (ADR 0030) with its ingredients in one save: only active foods of the household, at
+    /// least one ingredient, profiles of the household.
+    /// </summary>
+    public async Task<Recipe> SuggestAsync(Guid householdId, CreateRecipeRequest request,
+        IReadOnlyList<AddRecipeIngredientRequest> ingredients, string reason, IReadOnlyCollection<Guid>? profiles, CancellationToken ct)
+    {
+        var wanted = (profiles ?? []).Distinct().ToList();
+        if (wanted.Count > 0 && await db.MemberProfiles.CountAsync(p => p.HouseholdId == householdId && wanted.Contains(p.Id), ct) != wanted.Count)
+            throw new ArgumentException("Les profils doivent appartenir à ton foyer.");
+        var recipe = Recipe.Create(householdId, request.Name, request.Servings, request.DurationMinutes, request.Tags, request.Instructions);
+        foreach (var line in ingredients)
+        {
+            await RequireActiveFood(householdId, line.FoodItemId, ct);
+            recipe.AddIngredient(line.FoodItemId, line.Quantity, line.Unit);
+        }
+        recipe.Suggest(reason, wanted, FoodClock.Today(clock));
+        db.Recipes.Add(recipe);
+        await db.SaveChangesAsync(ct);
+        return recipe;
+    }
+
+    public Task<Recipe?> AcceptAsync(Guid householdId, Guid recipeId, CancellationToken ct) =>
+        ChangeAsync(householdId, recipeId, recipe => recipe.Accept(), ct);
+
+    public Task<Recipe?> RejectAsync(Guid householdId, Guid recipeId, string? reason, CancellationToken ct) =>
+        ChangeAsync(householdId, recipeId, recipe => recipe.Reject(reason, FoodClock.Today(clock)), ct);
+
+    /// <summary>Deletes a suggested or rejected recipe for good (a library recipe is archived instead).</summary>
+    public async Task<bool> DeleteSuggestionAsync(Guid householdId, Guid recipeId, CancellationToken ct)
+    {
+        var recipe = await FindAsync(householdId, recipeId, ct);
+        if (recipe is null) return false;
+        if (recipe.IsInLibrary) throw new ArgumentException("Une recette de la bibliothèque s'archive, elle ne se supprime pas.");
+        var oldPath = recipe.ImagePath;
+        db.Recipes.Remove(recipe);
+        await db.SaveChangesAsync(ct);
+        images.DeleteQuietly(oldPath, e => logger.LogError(e, "Unable to remove a deleted recipe image"));
+        return true;
+    }
+
+    private async Task<Recipe?> ChangeAsync(Guid householdId, Guid recipeId, Action<Recipe> change, CancellationToken ct)
+    {
+        var recipe = await FindAsync(householdId, recipeId, ct);
+        if (recipe is null) return null;
+        change(recipe);
+        await db.SaveChangesAsync(ct);
+        return recipe;
     }
 
     public Task<Recipe?> FindAsync(Guid householdId, Guid recipeId, CancellationToken ct) =>

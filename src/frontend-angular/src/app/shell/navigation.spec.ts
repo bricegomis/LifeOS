@@ -9,7 +9,7 @@ describe('navigation', () => {
   it('groups every page in one block per domain', () => {
     assert.deepEqual(NAVIGATION_BLOCKS.map(block => block.title), ['Aujourd’hui', 'Alimentation', 'Sport', 'Tâches', 'Santé', 'Budget', 'Loisirs'])
     assert.deepEqual(NAVIGATION_BLOCKS[0]!.items.map(item => item.path), ['/today'])
-    assert.deepEqual(NAVIGATION_BLOCKS[1]!.items.map(item => item.path), ['/recipes', '/foods', '/products', '/stores', '/tickets'])
+    assert.deepEqual(NAVIGATION_BLOCKS[1]!.items.map(item => item.path), ['/recipes', '/foods', '/needs', '/products', '/stores', '/tickets'])
     assert.deepEqual(NAVIGATION_BLOCKS[2]!.items.map(item => item.label),
       ['Aujourd’hui', 'Séances', 'Progression', 'VO2max', 'Routines', 'Exercices', 'Défis', 'Objectifs', 'Séances types', 'Garmin'])
     assert.equal(NAVIGATION_BLOCKS[2]!.items[0]!.exact, true)
@@ -94,7 +94,7 @@ describe('navigation', () => {
     assert.deepEqual(labels('/sports/garmin')[0], ['Aujourd’hui', 'Séances', 'Routines', 'Défis', 'Garmin'])
     assert.deepEqual(labels('/health/sleep')[0], ['Aujourd’hui', 'Compléments', 'Symptômes', 'Analyses', 'Sommeil'])
     assert.deepEqual(labels('/tasks'), [['Aujourd’hui', 'Toutes', 'Routines', 'Projets'], []])
-    assert.deepEqual(labels('/recipes'), [['Recettes', 'Aliments', 'Produits', 'Magasins', 'Tickets'], []])
+    assert.deepEqual(labels('/recipes'), [['Recettes', 'Aliments', 'Besoins', 'Produits', 'Magasins', 'Tickets'], []])
     assert.equal(phoneChips('/today'), null)
     assert.equal(phoneChips('/tasks/todo/7'), null)
     assert.equal(phoneChips('/settings'), null)

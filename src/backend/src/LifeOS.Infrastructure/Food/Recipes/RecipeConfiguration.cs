@@ -11,7 +11,12 @@ internal sealed class RecipeConfiguration : IEntityTypeConfiguration<Recipe>
 {
     public void Configure(EntityTypeBuilder<Recipe> builder)
     {
-        builder.ToTable("recipes", FoodSchema.Name);
+        builder.ToTable("recipes", FoodSchema.Name, t =>
+        {
+            t.HasCheckConstraint("ck_recipe_state", "\"State\" IN ('library', 'suggested', 'rejected')");
+            // Only a library recipe is archived (ADR 0030).
+            t.HasCheckConstraint("ck_recipe_archived_in_library", "NOT \"IsArchived\" OR \"State\" = 'library'");
+        });
         builder.HasKey(recipe => recipe.Id);
         builder.Property(recipe => recipe.Id).ValueGeneratedNever();
         builder.Property(recipe => recipe.HouseholdId).IsRequired();
@@ -33,6 +38,13 @@ internal sealed class RecipeConfiguration : IEntityTypeConfiguration<Recipe>
         builder.Property(recipe => recipe.ImagePath).HasMaxLength(500);
         builder.Property(recipe => recipe.ImageContentType).HasMaxLength(100);
         builder.Ignore(recipe => recipe.HasImage);
+        builder.Ignore(recipe => recipe.IsInLibrary);
+        // Existing recipes are library recipes; a suggestion is never reviewed nor planned.
+        builder.Property(recipe => recipe.State).HasMaxLength(10).IsRequired().HasDefaultValue(Recipe.LibraryState);
+        builder.Property(recipe => recipe.SuggestionReason).HasMaxLength(Recipe.MaxReasonLength);
+        builder.Property(recipe => recipe.SuggestedFor).IsRequired().HasDefaultValueSql("'{}'::uuid[]");
+        builder.Property(recipe => recipe.RejectReason).HasMaxLength(Recipe.MaxRejectReasonLength);
+        builder.HasIndex(recipe => new { recipe.HouseholdId, recipe.State });
         builder.Property(recipe => recipe.CreatedAt).IsRequired();
         builder.Property(recipe => recipe.UpdatedAt).IsRequired();
 

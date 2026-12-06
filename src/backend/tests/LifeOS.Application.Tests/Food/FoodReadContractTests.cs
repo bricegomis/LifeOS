@@ -1,5 +1,6 @@
 using LifeOS.Application.Food.Contracts;
 using LifeOS.Domain.Food.Foods;
+using LifeOS.Domain.Food.Needs;
 using LifeOS.Domain.Food.Products;
 using LifeOS.Domain.Food.Recipes;
 
@@ -24,6 +25,15 @@ public sealed class FoodReadContractTests
             Task.FromResult<IReadOnlyList<FoodItem>>(Foods.Where(f => f.HouseholdId == householdId && foodIds.Contains(f.Id)).ToList());
         public Task<IReadOnlyList<Product>> ProductsOfFoodsAsync(Guid householdId, IReadOnlyCollection<Guid> foodIds, CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<Product>>(Products.Where(p => p.HouseholdId == householdId && foodIds.Contains(p.FoodItemId)).ToList());
+        public List<NeedRule> Rules { get; } = [];
+        public List<KitchenEquipment> Equipment { get; } = [];
+        public List<FoodNeedsNote> Notes { get; } = [];
+        public Task<IReadOnlyList<NeedRule>> NeedRulesAsync(Guid householdId, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<NeedRule>>(Rules.Where(r => r.HouseholdId == householdId).ToList());
+        public Task<IReadOnlyList<KitchenEquipment>> KitchenEquipmentAsync(Guid householdId, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<KitchenEquipment>>(Equipment.Where(e => e.HouseholdId == householdId).ToList());
+        public Task<IReadOnlyList<FoodNeedsNote>> NeedsNotesAsync(Guid householdId, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<FoodNeedsNote>>(Notes.Where(n => n.HouseholdId == householdId).ToList());
     }
 
     private static FoodItem Food(string name, Nutrition nutrition, params int[] season)
@@ -81,5 +91,35 @@ public sealed class FoodReadContractTests
 
         Assert.Equal(["A recette", "B recette"], recipes.Select(r => r.Name));
         Assert.All(recipes, r => Assert.Equal(((decimal?)null, false, false), (r.MinCostPerServing, r.CostComplete, r.NutritionComplete)));
+    }
+
+    [Fact]
+    public async Task Needs_give_each_rule_with_the_trials_of_its_current_step_equipment_notes_and_habits()
+    {
+        var profile = Guid.NewGuid();
+        var day = new DateOnly(2026, 11, 20);
+        var data = new FakeData();
+        var legumes = NeedRule.Create(Household, profile, "Légumineuses", "reintroduce", null, "40 g", day);
+        legumes.AddTrial(day, Guid.NewGuid(), null, null, "bad", null);
+        legumes.ChangeStep("30 g", day.AddDays(1));
+        legumes.AddTrial(day.AddDays(2), null, "dhal", null, "good", null);
+        legumes.AddTrial(day.AddDays(3), null, "soupe", null, "mild", null);
+        var lactose = NeedRule.Create(Household, profile, "Lactose", "reintroduce", null, "Yaourt", day);
+        lactose.Update("Lactose", "limit", "Fromages affinés", null, day);
+        data.Rules.AddRange([legumes, lactose, NeedRule.Create(Guid.NewGuid(), profile, "Autre foyer", "avoid", null, null, day)]);
+        data.Equipment.AddRange([KitchenEquipment.Create(Household, "Micro-ondes", false, null),
+            KitchenEquipment.Create(Household, "Congélateur", true, null)]);
+        data.Notes.AddRange([FoodNeedsNote.Create(Household, profile, "N'aime pas la coriandre"),
+            FoodNeedsNote.Create(Household, null, "Batch le dimanche")]);
+
+        var needs = await new FoodReadContract(data, LastNight).NeedsAsync(Household, CancellationToken.None);
+
+        Assert.Equal(["Lactose", "Légumineuses"], needs.Rules.Select(r => r.Subject));
+        Assert.Equal(("30 g", 1, 1, 0), (needs.Rules[1].Step, needs.Rules[1].GoodTrialsOfStep, needs.Rules[1].MildTrialsOfStep,
+            needs.Rules[1].BadTrialsOfStep));
+        Assert.Equal(("limit", (string?)null), (needs.Rules[0].Level, needs.Rules[0].Step));
+        Assert.Equal(["Congélateur", "Micro-ondes"], needs.Equipment.Select(e => e.Name));
+        Assert.Equal("N'aime pas la coriandre", needs.ProfileNotes[profile]);
+        Assert.Equal("Batch le dimanche", needs.Habits);
     }
 }

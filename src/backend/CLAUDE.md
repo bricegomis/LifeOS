@@ -39,6 +39,22 @@
   volume `lifeos_dataprotection_keys`, each key encrypted with AES-GCM under a key derived from `Auth:EncryptionKey`
   (`Api/Authentication/DataProtectionKeys`); in Development and Testing it stays in memory/default.
 - A receipt is only a stored photo (ADR 0010): no OCR, no lines, no purchases.
+- Food needs (ADR 0030, `Domain/Food/Needs`): a `NeedRule` belongs to a household profile (composite FK, cascade; subject
+  unique per profile), level `avoid`, `limit` or `reintroduce`; a reintroduction has a current `Step` (text) and owns
+  `NeedEntry`s (table `need_entries`): trials (day, optional `FoodItemId` with a composite FK to a food of the household,
+  restrict, or a dish `What`, portion, verdict good/mild/bad, note) and step changes (from, to), written by `ChangeStep`. The
+  step's trials (`TrialsOfCurrentStep`) are every trial until the first step change, then those from its day. A trial takes
+  an active food only (an archived one stays when unchanged). `FoodNeedsNote` holds a profile's notes or, with no profile,
+  the household's cooking habits; `KitchenEquipment` (name unique per household, `Has`, detail). Management code is
+  `FoodNeedsLibrary` (`Api/Food/Needs`, endpoints `/api/food-needs/*`, tools in `FoodNeedsAssistantTools`; `get_food`
+  returns the food's trials).
+- Suggested recipes (ADR 0030): a `Recipe` has a `State` `library` (default, every recipe created by hand or
+  `create_recipe`), `suggested` or `rejected`, with `SuggestionReason`, `SuggestedOn`, `SuggestedFor` (profile ids, `uuid[]`,
+  unknown ids left out on read), `RejectReason` and `RejectedOn`. `Suggest` needs ingredients and a reason (active foods of
+  the household only, checked by `RecipeLibrary.SuggestAsync`), `Accept` moves a suggested or rejected recipe to the library
+  (the reason stays), `Reject` only a suggested one; only a library recipe is archived, a suggested or rejected one is deleted
+  (`DeleteSuggestionAsync`). Reviews (`ReviewsEndpoints.TargetExists`), the read contract and the default list take library
+  recipes only. Tools `suggest_recipe`, `accept_recipe_suggestion`, `reject_recipe_suggestion`, `search_recipes` with `state`.
 - Sport (ADR 0013): every row carries a household profile (`SportProfiles` resolves the
   main one, the household's first profile, when none is given). Reports are computed on
   read by the published contract `Application/Sports/Contracts/SportReadContract`
@@ -97,7 +113,8 @@
   `Application/Tasks/Contracts/TaskReadContract` (open todos, routine due days projected by
   `RoutineSchedule.DueDays`, done todos and passes per day and profile).
 - Read contracts for the future planner (ADR 0009): `Application/Food/Contracts/FoodReadContract`
-  (active recipes with ingredients, nutrition and min-max cost per serving, season of the Paris month)
+  (active recipes with ingredients, nutrition and min-max cost per serving, season of the Paris month; `NeedsAsync`: food
+  needs per profile with the step's trial counts, profile notes, kitchen equipment and habits, ADR 0030)
   and `Application/Health/Contracts/HealthReadContract` (Garmin sleep and recovery only, per account;
   the rest of health stays out until the planner is scoped).
 - Health (ADR 0018): private to an account, not only a household. Every row carries

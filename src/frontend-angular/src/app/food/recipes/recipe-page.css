@@ -31,3 +31,12 @@
 @media (max-width: 760px) {
   .recipe-hero-text h1 { font: var(--mat-sys-headline-small); }
 }
+.suggestion {
+  display: flex; gap: 16px; padding: 16px; border-radius: var(--mat-sys-corner-large);
+  background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container);
+}
+.suggestion > mat-icon { flex: 0 0 auto; }
+.suggestion-text { display: flex; min-width: 0; flex-direction: column; gap: 6px; }
+.suggestion-text h2 { margin: 0; font: var(--mat-sys-title-medium); }
+.suggestion-text p { margin: 0; }
+.suggestion .lo-muted { color: inherit; opacity: .8; }

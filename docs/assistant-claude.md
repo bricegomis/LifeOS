@@ -44,8 +44,9 @@ créer, tu valides dans la discussion. Il cherche lui-même les valeurs nutritio
 | Domaine | Outils |
 | --- | --- |
 | Foyer | `get_household` (profils, pour les avis) |
-| Aliments | `search_foods` (filtres famille, rôle, conservation, étiquette, mois de saison), `get_food` (avec produits et avis), `create_food` (famille obligatoire), `update_food` (remplace toute la fiche, classement compris), `archive_food`, `set_food_image_from_url`, `remove_food_image` |
-| Recettes | `search_recipes`, `get_recipe` (ingrédients, nutrition par portion, coût min–max, avis), `create_recipe` (avec ses ingrédients), `update_recipe`, `add_recipe_ingredient`, `update_recipe_ingredient`, `remove_recipe_ingredient`, `archive_recipe`, `set_recipe_image_from_url`, `remove_recipe_image` |
+| Aliments | `search_foods` (filtres famille, rôle, conservation, étiquette, mois de saison), `get_food` (avec produits, avis et essais de réintroduction), `create_food` (famille obligatoire), `update_food` (remplace toute la fiche, classement compris), `archive_food`, `set_food_image_from_url`, `remove_food_image` |
+| Besoins (ADR 0030) | `get_food_needs` (règles par profil, paliers, journal d'essais, notes, matériel et habitudes ; à lire avant de créer une recette), `save_food_need`, `delete_food_need`, `change_reintroduction_step`, `log_reintroduction_trial` (« j'ai mangé 40 g de lentilles corail, ça a bien passé », relié à l'aliment), `remove_reintroduction_entry`, `set_food_needs_notes`, `set_kitchen_habits`, `save_kitchen_equipment`, `delete_kitchen_equipment` |
+| Recettes | `search_recipes` (`state` : bibliothèque, suggérées ou écartées), `suggest_recipe` (ADR 0030 : seulement des aliments de la bibliothèque, avec la raison et pour qui), `accept_recipe_suggestion`, `reject_recipe_suggestion`, `get_recipe` (ingrédients, nutrition par portion, coût min–max, avis), `create_recipe` (avec ses ingrédients), `update_recipe`, `add_recipe_ingredient`, `update_recipe_ingredient`, `remove_recipe_ingredient`, `archive_recipe`, `set_recipe_image_from_url`, `remove_recipe_image` |
 | Magasins | `list_stores`, `create_store`, `update_store`, `delete_store` |
 | Produits et prix | `search_products`, `create_product`, `update_product`, `archive_product`, `add_price`, `remove_price` |
 | Avis | `list_reviews`, `save_review` (crée ou remplace l'avis d'un profil), `delete_review` |
@@ -68,6 +69,11 @@ créer, tu valides dans la discussion. Il cherche lui-même les valeurs nutritio
 
 Images par URL : `https` uniquement, adresse publique (jamais le réseau local), JPEG,
 PNG ou WebP de 10 Mo au plus, téléchargées en 20 secondes au plus.
+
+Recettes suggérées : par exemple « Propose-moi trois recettes pour la semaine » : Claude lit les besoins de chacun, la
+cuisine du foyer, les aliments de la bibliothèque et les recettes écartées, puis range ses idées dans l'onglet
+« Suggérées » de la page Recettes ; s'il manque un ingrédient important, il le dit dans la discussion sans créer
+l'aliment. Tu acceptes, modifies ou écartes chaque idée dans l'appli, ou en le lui disant.
 
 Lecture : par exemple « Voici ma liste Babelio, ajoute ces livres comme lus avec leur note » (en collant la liste ou une
 capture), ou « Qu'est-ce que je pourrais lire ensuite ? » : Claude lit la bibliothèque, les notes et les « pas envie »,

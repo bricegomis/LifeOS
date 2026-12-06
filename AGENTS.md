@@ -43,6 +43,7 @@
   ADR 0027 (public ratings of films and series from TMDB then OMDb, fetched by the API),
   ADR 0028 (exercises by muscle: physiotherapist's card, silhouette, catalogue, Claude's proposals),
   ADR 0029 (step 10 board games: game library, ratings per profile, extensions, BGG rating, suggestions),
+  ADR 0030 (food needs per profile with reintroduction steps and trials, kitchen equipment, recipes suggested by Claude),
   ADR 0009 (target architecture and module boundary rules).
 - Prefer simple implementations; no unnecessary dependencies or speculative features.
 - Preserve household isolation and historical snapshots, IDs, aliases, sources and prices.

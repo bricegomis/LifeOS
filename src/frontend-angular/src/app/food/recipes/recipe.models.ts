@@ -19,6 +19,20 @@ export interface RecipeDto {
   hasImage: boolean
   createdAt: string
   updatedAt: string
+  /** library, suggested (by Claude, waiting for an answer) or rejected (ADR 0030). */
+  state: RecipeState
+  /** Claude's suggestion, kept once accepted; null for a recipe the user added. */
+  suggestion: RecipeSuggestionDto | null
+}
+
+export type RecipeState = 'library' | 'suggested' | 'rejected'
+
+export interface RecipeSuggestionDto {
+  reason: string
+  suggestedOn: string | null
+  for: { id: string, name: string }[]
+  rejectReason: string | null
+  rejectedOn: string | null
 }
 
 export interface RecipeRequest {

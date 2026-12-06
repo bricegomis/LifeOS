@@ -5,6 +5,8 @@ namespace LifeOS.Domain.Food.Recipes;
 /// <summary>
 /// A library preparation: ingredients picked among the household's foods, a yield in
 /// servings, optional instructions, duration, tags and image. It never references a product or brand.
+/// A recipe suggested by Claude (ADR 0030) waits in <see cref="SuggestedState"/> until the user accepts it into the
+/// library or rejects it with a reason; only a library recipe is archived, reviewed or published to the planner.
 /// </summary>
 public sealed class Recipe : Entity
 {
@@ -14,6 +16,13 @@ public sealed class Recipe : Entity
     public const int MaxTagLength = 50;
     /// <summary>Tags are stored joined by this character, so a tag cannot contain it.</summary>
     public const char TagSeparator = '|';
+    public const int MaxReasonLength = 1000;
+    public const int MaxRejectReasonLength = 500;
+    public const int MaxSuggestedFor = 20;
+    public const string LibraryState = "library";
+    public const string SuggestedState = "suggested";
+    public const string RejectedState = "rejected";
+    public static readonly IReadOnlyList<string> States = [LibraryState, SuggestedState, RejectedState];
 
     public Guid HouseholdId { get; private set; }
     public bool IsArchived { get; private set; }
@@ -28,6 +37,16 @@ public sealed class Recipe : Entity
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset UpdatedAt { get; private set; }
     public List<RecipeIngredient> Ingredients { get; private set; } = [];
+    /// <summary>library, suggested or rejected.</summary>
+    public string State { get; private set; } = LibraryState;
+    /// <summary>Why Claude suggests it; kept once accepted (« Proposée par Claude le … »).</summary>
+    public string? SuggestionReason { get; private set; }
+    public DateOnly? SuggestedOn { get; private set; }
+    /// <summary>The household profiles the suggestion is meant for, checked by the caller.</summary>
+    public List<Guid> SuggestedFor { get; private set; } = [];
+    public string? RejectReason { get; private set; }
+    public DateOnly? RejectedOn { get; private set; }
+    public bool IsInLibrary => State == LibraryState;
 
     private Recipe() { }
 
@@ -90,8 +109,49 @@ public sealed class Recipe : Entity
         UpdatedAt = DateTimeOffset.UtcNow;
     }
 
+    /// <summary>Marks a new recipe as Claude's suggestion, waiting for the user's answer.</summary>
+    public void Suggest(string reason, IEnumerable<Guid>? profiles, DateOnly today, DateTimeOffset? now = null)
+    {
+        if (Ingredients.Count == 0) throw new ArgumentException("Une recette suggérée a ses ingrédients.");
+        var cleanReason = reason?.Trim();
+        if (string.IsNullOrEmpty(cleanReason)) throw new ArgumentException("Une suggestion dit pourquoi elle est proposée.");
+        if (cleanReason.Length > MaxReasonLength)
+            throw new ArgumentException($"La raison ne peut pas dépasser {MaxReasonLength} caractères.");
+        var cleanProfiles = (profiles ?? []).Where(id => id != Guid.Empty).Distinct().ToList();
+        if (cleanProfiles.Count > MaxSuggestedFor) throw new ArgumentException($"Une suggestion vise {MaxSuggestedFor} profils au plus.");
+        State = SuggestedState;
+        SuggestionReason = cleanReason;
+        SuggestedOn = today;
+        SuggestedFor = cleanProfiles;
+        UpdatedAt = now ?? DateTimeOffset.UtcNow;
+    }
+
+    /// <summary>Puts a suggested or rejected recipe in the library; the reason and day of the suggestion stay.</summary>
+    public void Accept(DateTimeOffset? now = null)
+    {
+        if (IsInLibrary) throw new ArgumentException("Cette recette est déjà dans la bibliothèque.");
+        State = LibraryState;
+        RejectReason = null;
+        RejectedOn = null;
+        UpdatedAt = now ?? DateTimeOffset.UtcNow;
+    }
+
+    /// <summary>Rejects a suggestion, with an optional reason Claude reads before suggesting again.</summary>
+    public void Reject(string? reason, DateOnly today, DateTimeOffset? now = null)
+    {
+        if (State != SuggestedState) throw new ArgumentException("Seule une recette suggérée s'écarte.");
+        var cleanReason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
+        if (cleanReason?.Length > MaxRejectReasonLength)
+            throw new ArgumentException($"La raison ne peut pas dépasser {MaxRejectReasonLength} caractères.");
+        State = RejectedState;
+        RejectReason = cleanReason;
+        RejectedOn = today;
+        UpdatedAt = now ?? DateTimeOffset.UtcNow;
+    }
+
     public void Archive(DateTimeOffset? now = null)
     {
+        if (!IsInLibrary) throw new ArgumentException("Seule une recette de la bibliothèque s'archive ; une suggestion s'écarte.");
         IsArchived = true;
         UpdatedAt = now ?? DateTimeOffset.UtcNow;
     }

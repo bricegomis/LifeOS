@@ -18,6 +18,7 @@ import {
   addTag, CONSERVATION_LABELS, conservationOptions, currentMonth, familyLabel, familyOptions, householdTags, MAX_TAG_LENGTH,
   MONTH_NAMES, MONTH_SHORT, ROLE_LABELS, roleOptions, seasonRangeLabel, seasonStatus, seasonTagClass,
 } from '../shared/classification'
+import { FoodTrialsComponent } from '../needs/food-trials.component'
 import { FoodImageComponent } from '../shared/food-image.component'
 import { FODMAP_LABELS, NOVA_LABELS } from '../shared/format'
 import { buildFoodRequest, emptyFoodForm, foodFormFrom, foodPriceSummary, type FoodFormValues, NUTRITION_FIELDS } from './food-form'
@@ -28,7 +29,7 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
   selector: 'app-food-page',
   standalone: true,
   imports: [SkeletonComponent, 
-    FoodImageComponent, FormsModule, HouseholdReviewsComponent, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule,
+    FoodImageComponent, FoodTrialsComponent, FormsModule, HouseholdReviewsComponent, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule,
     MatSelectModule, RouterLink,
   ],
   templateUrl: './food-page.component.html',

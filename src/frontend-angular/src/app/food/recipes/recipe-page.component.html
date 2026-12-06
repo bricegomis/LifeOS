@@ -1,9 +1,32 @@
 <div class="lo-page is-wide">
-  <a mat-button class="lo-back" routerLink="/recipes"><mat-icon svgIcon="arrow_back" />Recettes</a>
+  <a mat-button class="lo-back" routerLink="/recipes" [queryParams]="backTab()"><mat-icon svgIcon="arrow_back" />Recettes</a>
   @if (error()) { <p class="lo-error" role="alert">{{ error() }}</p> }
   @if (loading()) { <app-skeleton variant="page" /> }
 
   @if (recipe(); as recipe) {
+    @if (recipe.state !== 'library' && recipe.suggestion; as suggestion) {
+      <section class="suggestion" aria-labelledby="suggestion-title">
+        <mat-icon svgIcon="smart_toy" aria-hidden="true" />
+        <div class="suggestion-text">
+          <h2 id="suggestion-title">{{ recipe.state === 'suggested' ? 'Suggérée par Claude' : 'Écartée' }}</h2>
+          <p>{{ suggestion.reason }}</p>
+          @if (forLabel(); as who) { <p class="lo-muted lo-small">{{ who }}</p> }
+          @if (recipe.state === 'rejected') {
+            <p class="lo-muted lo-small">Écartée{{ suggestion.rejectedOn ? ' le ' + date(suggestion.rejectedOn) : '' }}{{ suggestion.rejectReason ? ' — ' + suggestion.rejectReason : '' }}</p>
+          } @else {
+            <p class="lo-muted lo-small">Modifie-la à ta guise, puis accepte-la pour la ranger dans tes recettes.</p>
+          }
+          <div class="lo-actions">
+            <button mat-flat-button type="button" [disabled]="busy()" (click)="accept()"><mat-icon svgIcon="check" />{{ recipe.state === 'rejected' ? 'Accepter quand même' : 'Accepter' }}</button>
+            @if (recipe.state === 'suggested') {
+              <button mat-stroked-button type="button" [disabled]="busy()" (click)="reject()">Écarter</button>
+            } @else {
+              <button mat-button type="button" class="danger" [disabled]="busy()" (click)="deleteSuggestion()"><mat-icon svgIcon="delete" />Supprimer</button>
+            }
+          </div>
+        </div>
+      </section>
+    }
     <div class="recipe-hero">
       <div class="recipe-hero-photo">
         <app-food-image [path]="'/recipes/' + recipe.id + '/image'" [hasImage]="recipe.hasImage" [version]="recipe.updatedAt"
@@ -12,6 +35,9 @@
       <div class="recipe-hero-text">
         <h1>{{ recipe.name }}</h1>
         <p class="lo-muted">{{ meta(recipe) }}</p>
+        @if (recipe.state === 'library' && recipe.suggestion?.suggestedOn) {
+          <p class="lo-muted lo-small">Proposée par Claude le {{ date(recipe.suggestion!.suggestedOn!) }}</p>
+        }
         @if (recipe.tags.length) {
           <div class="lo-tags">@for (item of recipe.tags; track item) { <span class="lo-tag">{{ item }}</span> }</div>
         }
@@ -78,9 +104,11 @@
           }
         </section>
 
-        <section class="lo-panel">
-          <app-household-reviews targetType="recipe" [targetId]="recipe.id" [profiles]="profiles()" />
-        </section>
+        @if (recipe.state === 'library') {
+          <section class="lo-panel">
+            <app-household-reviews targetType="recipe" [targetId]="recipe.id" [profiles]="profiles()" />
+          </section>
+        }
       </div>
 
       <div class="lo-column-side">
@@ -133,6 +161,8 @@
       </div>
     </div>
 
-    <div><button mat-button type="button" class="danger" [disabled]="busy()" (click)="archive()"><mat-icon svgIcon="archive" />Archiver la recette</button></div>
+    @if (recipe.state === 'library') {
+      <div><button mat-button type="button" class="danger" [disabled]="busy()" (click)="archive()"><mat-icon svgIcon="archive" />Archiver la recette</button></div>
+    }
   }
 </div>

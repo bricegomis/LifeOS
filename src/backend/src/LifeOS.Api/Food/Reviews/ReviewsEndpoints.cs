@@ -170,7 +170,8 @@ public sealed class ReviewLibrary(LifeOSDbContext db)
     private Task<bool> TargetExists(Guid householdId, ReviewTarget target, bool activeOnly, CancellationToken ct) =>
         target.FoodId is { } foodId
             ? db.FoodItems.AnyAsync(f => f.Id == foodId && f.HouseholdId == householdId && (!activeOnly || !f.IsArchived), ct)
-            : db.Recipes.AnyAsync(r => r.Id == target.RecipeId && r.HouseholdId == householdId && (!activeOnly || !r.IsArchived), ct);
+            : db.Recipes.AnyAsync(r => r.Id == target.RecipeId && r.HouseholdId == householdId
+                && (!activeOnly || (!r.IsArchived && r.State == LifeOS.Domain.Food.Recipes.Recipe.LibraryState)), ct);
 
     private async Task RequireProfile(Guid householdId, Guid profileId, CancellationToken ct)
     {

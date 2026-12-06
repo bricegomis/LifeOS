@@ -14,13 +14,31 @@ public sealed record RecipeDto(
     DateTimeOffset UpdatedAt,
     bool IsArchived,
     string? Instructions,
-    bool HasImage)
+    bool HasImage,
+    string State,
+    RecipeSuggestionDto? Suggestion)
 {
-    public static RecipeDto From(Recipe recipe) => new(
+    /// <param name="profileNames">The household's profiles by id, to name who a suggestion is for.</param>
+    public static RecipeDto From(Recipe recipe, IReadOnlyDictionary<Guid, string>? profileNames = null) => new(
         recipe.Id, recipe.Name, recipe.Servings, recipe.DurationMinutes, recipe.Tags,
         recipe.Ingredients.Select(i => new RecipeIngredientDto(i.Id, i.FoodItemId, i.Quantity, i.Unit)).ToList(),
-        recipe.CreatedAt, recipe.UpdatedAt, recipe.IsArchived, recipe.Instructions, recipe.HasImage);
+        recipe.CreatedAt, recipe.UpdatedAt, recipe.IsArchived, recipe.Instructions, recipe.HasImage, recipe.State,
+        RecipeSuggestionDto.From(recipe, profileNames));
 }
+
+/// <summary>Claude's suggestion (ADR 0030): its reason and day, who it is for, and the reject reason; kept once accepted.</summary>
+public sealed record RecipeSuggestionDto(string Reason, DateOnly? SuggestedOn, List<RecipeProfileDto> For, string? RejectReason,
+    DateOnly? RejectedOn)
+{
+    public static RecipeSuggestionDto? From(Recipe recipe, IReadOnlyDictionary<Guid, string>? profileNames) =>
+        recipe.SuggestionReason is null ? null : new(recipe.SuggestionReason, recipe.SuggestedOn,
+            recipe.SuggestedFor.Where(id => profileNames?.ContainsKey(id) ?? false).Select(id => new RecipeProfileDto(id, profileNames![id])).ToList(),
+            recipe.RejectReason, recipe.RejectedOn);
+}
+
+public sealed record RecipeProfileDto(Guid Id, string Name);
+
+public sealed record RejectRecipeRequest([property: StringLength(Recipe.MaxRejectReasonLength)] string? Reason = null);
 
 public sealed record RecipeIngredientDto(Guid Id, Guid FoodItemId, decimal Quantity, string Unit);
 

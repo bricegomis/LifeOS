@@ -1,6 +1,7 @@
 using LifeOS.Domain.Budget;
 using LifeOS.Domain.Reminders;
 using LifeOS.Domain.Food.Foods;
+using LifeOS.Domain.Food.Needs;
 using LifeOS.Domain.Food.Products;
 using LifeOS.Domain.Food.Receipts;
 using LifeOS.Domain.Food.Recipes;
@@ -42,6 +43,9 @@ public sealed class LifeOSDbContext(DbContextOptions<LifeOSDbContext> options) :
     public DbSet<Product> Products => Set<Product>();
     public DbSet<ProductPrice> ProductPrices => Set<ProductPrice>();
     public DbSet<Receipt> Receipts => Set<Receipt>();
+    public DbSet<NeedRule> NeedRules => Set<NeedRule>();
+    public DbSet<KitchenEquipment> KitchenEquipment => Set<KitchenEquipment>();
+    public DbSet<FoodNeedsNote> FoodNeedsNotes => Set<FoodNeedsNote>();
 
     // Sports module
     public DbSet<SportTemplate> SportTemplates => Set<SportTemplate>();

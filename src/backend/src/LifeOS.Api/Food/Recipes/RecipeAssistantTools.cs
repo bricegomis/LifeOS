@@ -8,8 +8,13 @@ using ModelContextProtocol.Server;
 
 namespace LifeOS.Api.Food.Recipes;
 
+/// <param name="State">library, suggested or rejected (ADR 0030).</param>
 public sealed record AssistantRecipeSummary(Guid Id, string Name, int Servings, int DurationMinutes, List<string> Tags,
-    int IngredientCount, bool HasImage, bool IsArchived);
+    int IngredientCount, bool HasImage, bool IsArchived, string State, string? SuggestionReason, string? RejectReason)
+{
+    public static AssistantRecipeSummary From(Recipe r) => new(r.Id, r.Name, r.Servings, r.DurationMinutes, r.Tags,
+        r.Ingredients.Count, r.HasImage, r.IsArchived, r.State, r.SuggestionReason, r.RejectReason);
+}
 
 public sealed record AssistantIngredient(Guid Id, Guid FoodId, string FoodName, decimal Quantity, string Unit);
 
@@ -23,8 +28,8 @@ public sealed record AssistantRecipeNutrition(List<NutrientPerServing> PerServin
 
 /// <summary>A recipe with its ingredients, nutrition and min–max cost, for the assistant.</summary>
 public sealed record AssistantRecipe(Guid Id, string Name, int Servings, int DurationMinutes, List<string> Tags,
-    string? Instructions, bool HasImage, bool IsArchived, List<AssistantIngredient> Ingredients,
-    AssistantRecipeNutrition Nutrition, RecipeCostDto? Cost, List<ReviewDto> Reviews);
+    string? Instructions, bool HasImage, bool IsArchived, string State, RecipeSuggestionDto? Suggestion,
+    List<AssistantIngredient> Ingredients, AssistantRecipeNutrition Nutrition, RecipeCostDto? Cost, List<ReviewDto> Reviews);
 
 /// <summary>Recipe tools for the assistant (ADR 0011): same code as the endpoints, through <see cref="RecipeLibrary"/>.</summary>
 [McpServerToolType]
@@ -32,20 +37,23 @@ public sealed class RecipeAssistantTools
 {
     [McpServerTool(Name = "search_recipes", ReadOnly = true, Title = "Chercher des recettes")]
     [Description("Liste les recettes du foyer dont le nom contient le texte donné (toutes si vide), éventuellement " +
-        "filtrées par catégorie. À appeler avant de créer une recette pour éviter les doublons.")]
+        "filtrées par catégorie, dans un état : library (la bibliothèque, par défaut), suggested (vos suggestions en attente) " +
+        "ou rejected (suggestions écartées, avec la raison de l'utilisateur). À appeler avant de créer ou de suggérer une " +
+        "recette pour éviter les doublons ; lisez les écartées pour ne pas reproposer la même idée.")]
     public static async Task<List<AssistantRecipeSummary>> SearchRecipes(IHttpContextAccessor accessor, RecipeLibrary recipes,
         [Description("Texte cherché dans le nom, sans tenir compte de la casse.")] string? query = null,
         [Description("Catégorie exacte (par exemple « plat »).")] string? tag = null,
         [Description("Inclure les recettes archivées.")] bool includeArchived = false,
         [Description("Nombre maximum de résultats.")] int limit = 50,
+        [Description("library (par défaut), suggested ou rejected.")] string state = Recipe.LibraryState,
         CancellationToken ct = default)
     {
         var household = await AssistantRequest.HouseholdAsync(accessor);
-        var found = await recipes.ListAsync(household.HouseholdId, query, includeArchived, ct);
+        var found = await recipes.ListAsync(household.HouseholdId, query, includeArchived, ct, state.Trim().ToLowerInvariant());
         return found
             .Where(r => string.IsNullOrWhiteSpace(tag) || r.Tags.Contains(tag.Trim(), StringComparer.OrdinalIgnoreCase))
             .Take(Math.Clamp(limit, 1, 500))
-            .Select(r => new AssistantRecipeSummary(r.Id, r.Name, r.Servings, r.DurationMinutes, r.Tags, r.Ingredients.Count, r.HasImage, r.IsArchived))
+            .Select(AssistantRecipeSummary.From)
             .ToList();
     }
 
@@ -63,7 +71,10 @@ public sealed class RecipeAssistantTools
     [McpServerTool(Name = "create_recipe", Title = "Créer une recette")]
     [Description("Crée une recette avec ses ingrédients en une fois ; rien n'est créé si un ingrédient est invalide. " +
         "Les ingrédients sont des aliments du foyer (créez d'abord ceux qui manquent avec create_food), jamais des produits. " +
-        "Les quantités sont pour tout le rendement (servings). Montrez d'abord la recette à l'utilisateur.")]
+        "Les quantités sont pour tout le rendement (servings). Lisez d'abord les besoins du foyer (get_food_needs) : niveaux " +
+        "de chaque profil, paliers de réintroduction, matériel que le foyer a ou n'a pas. Pour une recette que vous proposez " +
+        "vous-même, utilisez suggest_recipe ; create_recipe sert à une recette que l'utilisateur dicte ou demande d'ajouter " +
+        "telle quelle. Montrez d'abord la recette à l'utilisateur.")]
     public static async Task<AssistantRecipe> CreateRecipe(IHttpContextAccessor accessor, RecipeLibrary recipes,
         RecipeCosts costs, ReviewLibrary reviews,
         string name,
@@ -79,6 +90,55 @@ public sealed class RecipeAssistantTools
         var lines = (ingredients ?? []).Select(i => AssistantRequest.Validated(new AddRecipeIngredientRequest(i.FoodId, i.Quantity, i.Unit))).ToList();
         var recipe = await recipes.CreateAsync(household.HouseholdId, request, lines, ct);
         return await Sheet(household.HouseholdId, recipe, recipes, costs, reviews, ct);
+    }
+
+    [McpServerTool(Name = "suggest_recipe", Title = "Suggérer une recette")]
+    [Description("Propose une recette à l'utilisateur (ADR 0030) : elle attend dans « Suggérées » de la page Recettes, où " +
+        "il l'accepte, la modifie ou l'écarte ; rien n'entre dans la bibliothèque sans lui. Avant : lisez les besoins " +
+        "(get_food_needs : niveaux de chaque profil, paliers de réintroduction, matériel que le foyer a ou n'a pas, " +
+        "habitudes) et les recettes écartées (search_recipes avec state = rejected) pour ne pas reproposer une idée refusée. " +
+        "Uniquement des aliments actifs de la bibliothèque (search_foods) : ne créez jamais d'aliment pour une suggestion ; " +
+        "s'il manque un ingrédient important, dites-le dans la discussion. Les quantités sont pour tout le rendement. " +
+        "reason dit en une ou deux phrases comment la recette suit les besoins et le matériel (« sans gluten ni lait de " +
+        "vache ; 40 g de lentilles corail par portion, ton palier ; se congèle »).")]
+    public static async Task<AssistantRecipe> SuggestRecipe(IHttpContextAccessor accessor, RecipeLibrary recipes,
+        RecipeCosts costs, ReviewLibrary reviews,
+        string name,
+        [Description("Rendement en portions (au moins 1).")] int servings,
+        [Description("Pourquoi cette recette, en une ou deux phrases.")] string reason,
+        [Description("Au moins un ingrédient, chacun un aliment actif du foyer.")] List<AssistantIngredientInput> ingredients,
+        [Description("Durée totale en minutes.")] int durationMinutes = 0,
+        [Description("Catégories, par exemple « plat », « dessert ».")] List<string>? tags = null,
+        [Description("Étapes de préparation, adaptées au matériel du foyer.")] string? instructions = null,
+        [Description("Profils du foyer pour qui elle est pensée (get_household) ; vide pour tout le foyer.")] List<Guid>? profileIds = null,
+        CancellationToken ct = default)
+    {
+        var household = await AssistantRequest.HouseholdAsync(accessor);
+        var request = AssistantRequest.Validated(new CreateRecipeRequest(name, servings, durationMinutes, tags, instructions));
+        var lines = (ingredients ?? []).Select(i => AssistantRequest.Validated(new AddRecipeIngredientRequest(i.FoodId, i.Quantity, i.Unit))).ToList();
+        var recipe = await recipes.SuggestAsync(household.HouseholdId, request, lines, reason, profileIds, ct);
+        return await Sheet(household.HouseholdId, recipe, recipes, costs, reviews, ct);
+    }
+
+    [McpServerTool(Name = "accept_recipe_suggestion", Title = "Accepter une suggestion")]
+    [Description("Range une recette suggérée (ou écartée) dans la bibliothèque, quand l'utilisateur le demande ; elle garde " +
+        "la raison de la suggestion.")]
+    public static async Task<AssistantRecipeSummary> AcceptRecipeSuggestion(IHttpContextAccessor accessor, RecipeLibrary recipes,
+        Guid recipeId, CancellationToken ct = default)
+    {
+        var household = await AssistantRequest.HouseholdAsync(accessor);
+        return AssistantRecipeSummary.From((await recipes.AcceptAsync(household.HouseholdId, recipeId, ct)).OrNotFound("Recette"));
+    }
+
+    [McpServerTool(Name = "reject_recipe_suggestion", Title = "Écarter une suggestion")]
+    [Description("Écarte une recette suggérée, quand l'utilisateur le demande, avec sa raison (« trop long », « pas aimé le " +
+        "fenouil ») : elle passe dans « Écartées » et vous la relirez avant de suggérer à nouveau.")]
+    public static async Task<AssistantRecipeSummary> RejectRecipeSuggestion(IHttpContextAccessor accessor, RecipeLibrary recipes,
+        Guid recipeId, [Description("La raison donnée par l'utilisateur.")] string? reason = null, CancellationToken ct = default)
+    {
+        var household = await AssistantRequest.HouseholdAsync(accessor);
+        AssistantRequest.Validated(new RejectRecipeRequest(reason));
+        return AssistantRecipeSummary.From((await recipes.RejectAsync(household.HouseholdId, recipeId, reason, ct)).OrNotFound("Recette"));
     }
 
     [McpServerTool(Name = "update_recipe", Idempotent = true, Title = "Modifier une recette")]
@@ -139,7 +199,7 @@ public sealed class RecipeAssistantTools
     {
         var household = await AssistantRequest.HouseholdAsync(accessor);
         var r = (await recipes.ArchiveAsync(household.HouseholdId, recipeId, ct)).OrNotFound("Recette");
-        return new AssistantRecipeSummary(r.Id, r.Name, r.Servings, r.DurationMinutes, r.Tags, r.Ingredients.Count, r.HasImage, r.IsArchived);
+        return AssistantRecipeSummary.From(r);
     }
 
     [McpServerTool(Name = "set_recipe_image_from_url", Idempotent = true, Title = "Image d'une recette")]
@@ -151,7 +211,7 @@ public sealed class RecipeAssistantTools
     {
         var household = await AssistantRequest.HouseholdAsync(accessor);
         var r = (await recipes.ReplaceImageFromUrlAsync(household.HouseholdId, recipeId, url, ct)).OrNotFound("Recette");
-        return new AssistantRecipeSummary(r.Id, r.Name, r.Servings, r.DurationMinutes, r.Tags, r.Ingredients.Count, r.HasImage, r.IsArchived);
+        return AssistantRecipeSummary.From(r);
     }
 
     [McpServerTool(Name = "remove_recipe_image", Idempotent = true, Title = "Retirer l'image d'une recette")]
@@ -161,7 +221,7 @@ public sealed class RecipeAssistantTools
     {
         var household = await AssistantRequest.HouseholdAsync(accessor);
         var r = (await recipes.RemoveImageAsync(household.HouseholdId, recipeId, ct)).OrNotFound("Recette");
-        return new AssistantRecipeSummary(r.Id, r.Name, r.Servings, r.DurationMinutes, r.Tags, r.Ingredients.Count, r.HasImage, r.IsArchived);
+        return AssistantRecipeSummary.From(r);
     }
 
     private static async Task<AssistantRecipe> Sheet(Guid householdId, Recipe recipe, RecipeLibrary recipes, RecipeCosts costs,
@@ -172,7 +232,8 @@ public sealed class RecipeAssistantTools
         var nutrition = RecipeNutritionCalculator.Compute(recipe, foods);
         var cost = await costs.OfRecipeAsync(householdId, recipe.Id, ct);
         return new AssistantRecipe(recipe.Id, recipe.Name, recipe.Servings, recipe.DurationMinutes, recipe.Tags,
-            recipe.Instructions, recipe.HasImage, recipe.IsArchived,
+            recipe.Instructions, recipe.HasImage, recipe.IsArchived, recipe.State,
+            RecipeSuggestionDto.From(recipe, recipe.SuggestionReason is null ? null : await recipes.ProfileNamesAsync(householdId, ct)),
             recipe.Ingredients.Select(i => new AssistantIngredient(i.Id, i.FoodItemId, NameOf(i.FoodItemId), i.Quantity, i.Unit)).ToList(),
             new AssistantRecipeNutrition(
                 nutrition.PerServing.Select(n => n with { Value = Math.Round(n.Value, 1) }).ToList(),

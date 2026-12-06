@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using LifeOS.Api.Assistant;
+using LifeOS.Api.Food.Needs;
 using LifeOS.Api.Food.Products;
 using LifeOS.Api.Food.Reviews;
 using LifeOS.Domain.Food.Foods;
@@ -7,8 +8,8 @@ using ModelContextProtocol.Server;
 
 namespace LifeOS.Api.Food.Foods;
 
-/// <summary>A food with its products and the household's reviews, for the assistant.</summary>
-public sealed record AssistantFoodSheet(FoodItemDto Food, List<ProductDto> Products, List<ReviewDto> Reviews);
+/// <summary>A food with its products, the household's reviews and its reintroduction trials (ADR 0030), for the assistant.</summary>
+public sealed record AssistantFoodSheet(FoodItemDto Food, List<ProductDto> Products, List<ReviewDto> Reviews, List<FoodTrialDto> Trials);
 
 /// <summary>Food tools for the assistant (ADR 0011): same code as the endpoints, through <see cref="FoodLibrary"/>.</summary>
 [McpServerToolType]
@@ -57,15 +58,17 @@ public sealed class FoodAssistantTools
     }
 
     [McpServerTool(Name = "get_food", ReadOnly = true, Title = "Fiche d'un aliment")]
-    [Description("Renvoie un aliment avec ses produits (prix par magasin) et les avis des profils du foyer.")]
+    [Description("Renvoie un aliment avec ses produits (prix par magasin), les avis des profils du foyer et ses essais de " +
+        "réintroduction (date, profil, besoin, plat, portion, verdict).")]
     public static async Task<AssistantFoodSheet> GetFood(IHttpContextAccessor accessor, FoodLibrary foods,
-        ProductLibrary products, ReviewLibrary reviews, Guid foodId, CancellationToken ct = default)
+        ProductLibrary products, ReviewLibrary reviews, FoodNeedsLibrary needs, Guid foodId, CancellationToken ct = default)
     {
         var household = await AssistantRequest.HouseholdAsync(accessor);
         var food = (await foods.FindAsync(household.HouseholdId, foodId, ct)).OrNotFound("Aliment");
         return new AssistantFoodSheet(FoodItemDto.From(food),
             (await products.ListAsync(household.HouseholdId, foodId, ct: ct)).Select(ProductDto.From).ToList(),
-            await reviews.ListAsync(household.HouseholdId, ReviewTarget.Food(foodId), ct) ?? []);
+            await reviews.ListAsync(household.HouseholdId, ReviewTarget.Food(foodId), ct) ?? [],
+            await needs.TrialsOfFoodAsync(household.HouseholdId, foodId, ct) ?? []);
     }
 
     [McpServerTool(Name = "create_food", Title = "Créer un aliment")]

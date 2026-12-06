@@ -95,6 +95,11 @@ proposé (chaque point commence par un cadrage, puis une maquette validée) :
 4. **Budget** (étape 7), **Lecture** (étape 8) et **Films et séries** (étape 9), livrés.
    Les étapes 7 à 9 sont des domaines indépendants du semainier ; elles peuvent
    passer avant ou après lui.
+5. **Besoins alimentaires et recettes suggérées**
+   ([ADR 0030](architecture/decisions/0030-food-needs-and-suggested-recipes.md)) : maquette validée le 2026-12-06 ;
+   livré le 2026-12-06 en deux lots : page « Besoins » de l'Alimentation (règles par profil, paliers et essais de
+   réintroduction reliés aux aliments, matériel et habitudes du foyer), puis recettes suggérées par Claude, à
+   accepter, modifier ou écarter, et leurs outils. Reste à remplir les besoins avec l'utilisateur.
 
 ## Étape 1 — Alimentation saine
 

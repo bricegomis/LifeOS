@@ -33,7 +33,7 @@ export const routes: Routes = [
       { path: 'now', loadComponent: () => import('@/app/today/now-page.component').then(module => module.NowPageComponent) },
       // The day at a glance, read from the Sport and Health endpoints (ADR 0019); the planner's future home.
       { path: 'today', loadComponent: () => import('@/app/today/today-page.component').then(module => module.TodayPageComponent) },
-      // Food module: recipes, foods, products and prices, stores, tickets.
+      // Food module: recipes, foods, needs, products and prices, stores, tickets.
       { path: '', loadChildren: () => import('@/app/food/food.routes').then(module => module.FOOD_ROUTES) },
       // Sport module: today, history, progress, settings (ADR 0013).
       { path: 'sports', loadChildren: () => import('@/app/sports/sports.routes').then(module => module.SPORT_ROUTES) },
