@@ -44,7 +44,7 @@ de santé privées, et le futur agent de planification les lit.
 **Règle** :
 
 - **Sujet** en texte libre, obligatoire : « Gluten », « Caséine A1 (lait de vache) », « Lactose », « FODMAP »,
-  « Fructanes (ail, oignon) », « Légumineuses », « Protéines »…
+  « Fructanes (ail, oignon) », « Légumineuses »…
 - **Niveau**, un parmi :
 
 | Niveau | Sens pour Claude |
@@ -52,7 +52,6 @@ de santé privées, et le futur agent de planification les lit.
 | Éviter | ne pas en mettre, sauf si l'utilisateur le demande |
 | Limiter | en petite quantité ; la précision dit combien ou quoi préférer |
 | Réintroduire | en remettre peu à peu, au palier actuel (ci-dessous) |
-| Privilégier | en mettre souvent |
 
 - **Précision** facultative en texte libre (« préférer chèvre et brebis », « pas plus d'un repas sur deux »).
 - Les règles sont rangées par niveau, dans l'ordre du tableau, puis par sujet. Elles se créent, se modifient et se
@@ -67,7 +66,7 @@ de santé privées, et le futur agent de planification les lit.
   modifie et se supprime.
 - La règle affiche le palier, le dernier essai et le bilan des essais du palier actuel (« 3 essais : 2 bien passés,
   1 gêne légère »).
-- Quand la réintroduction est finie, l'utilisateur change le niveau (Limiter ou Privilégier) ou supprime la règle ;
+- Quand la réintroduction est finie, l'utilisateur passe la règle à Limiter ou la supprime ;
   le journal est gardé tant que la règle existe.
 - Claude propose le palier suivant dans la conversation, d'après les essais, et ne le change qu'avec l'accord de
   l'utilisateur. Le journal des symptômes de la Santé reste à part : Claude peut le lire dans la conversation, la page

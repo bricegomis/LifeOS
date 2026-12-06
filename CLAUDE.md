@@ -80,7 +80,7 @@ code, identifiers and code comments are English.
   categories, BoardGameGeek rating fetched by the API with `PublicRatings__BggApiToken`, Claude's suggestions; no plays
   in V1; menu domain « Loisirs »; new volume `lifeos_game_images`).
 - Food needs and suggested recipes (proposed 2026-12-06, mockup to validate): ADR 0030 (a « Besoins » page in Food:
-  rules per household profile (avoid / limit / reintroduce / favour, free subject and detail), a current step and a
+  rules per household profile (avoid / limit / reintroduce, free subject and detail), a current step and a
   dated trial journal for each reintroduction, profile notes, household kitchen equipment (have / don't have) and habits;
   recipes get a state in library / suggested / rejected: Claude suggests recipes made only of library foods, with a
   reason, the user accepts, edits or rejects them with a reason; Claude reads the needs before suggesting or planning).
