@@ -1,4 +1,5 @@
 import type { IngredientUnit } from '../food.models'
+import { addTag } from '../shared/classification.ts'
 import { matches } from '../shared/format.ts'
 import type { RecipeDto, RecipeIngredientRequest, RecipeRequest } from './recipe.models'
 
@@ -12,21 +13,25 @@ export interface RecipeFormValues {
   name: string
   servings: number
   durationMinutes: number
-  tagsText: string
+  tags: string[]
   instructions: string
 }
 
 export type FormResult<T> = { ok: true; value: T } | { ok: false; error: string }
 
-/** Comma-separated categories: trimmed, blank ones dropped, duplicates removed ignoring case. */
-export function parseTags(text: string): string[] {
-  const seen = new Set<string>()
-  return text.split(',').map(tag => tag.trim()).filter(tag => {
-    const key = tag.toLocaleLowerCase('fr')
-    if (!tag || seen.has(key)) return false
-    seen.add(key)
-    return true
-  })
+/** Categories trimmed, blank ones dropped, duplicates removed ignoring case (first spelling kept). */
+export function cleanTags(tags: readonly string[]): string[] {
+  return tags.reduce<string[]>((kept, tag) => addTag(kept, tag, []), [])
+}
+
+/** Adds a typed category, reusing the household's spelling when it already exists ("Plat" becomes "plat"). */
+export function addRecipeTag(tags: readonly string[], typed: string, known: readonly string[]): string[] {
+  return addTag(tags, typed, known)
+}
+
+/** The categories offered in the editor: those of the household plus the recipe's own (whose spelling wins), once each, sorted. */
+export function tagChoices(known: readonly string[], selected: readonly string[]): string[] {
+  return cleanTags([...selected, ...known]).sort((a, b) => a.localeCompare(b, 'fr'))
 }
 
 /** Mirrors the rules of the Recipe entity so the user gets the message before the round trip. */
@@ -38,7 +43,7 @@ export function buildRecipeRequest(values: RecipeFormValues): FormResult<RecipeR
     || !Number.isInteger(durationMinutes) || durationMinutes < 0) {
     return { ok: false, error: 'Vérifie le nom (200 caractères maximum), les portions (au moins 1) et la durée (0 minute ou plus).' }
   }
-  const tags = parseTags(values.tagsText)
+  const tags = cleanTags(values.tags)
   if (tags.length > MAX_TAGS || tags.some(tag => tag.length > MAX_TAG_LENGTH || tag.includes('|'))) {
     return { ok: false, error: 'Vingt catégories au plus, de 50 caractères maximum, sans le caractère « | ».' }
   }
