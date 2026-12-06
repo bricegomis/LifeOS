@@ -142,6 +142,25 @@ def activity_request(a: dict[str, Any]) -> dict[str, Any] | None:
     }
 
 
+# Appended to the stored digest: activities synced before the detail was read are sent again once.
+DETAIL_MARK = "+detail1"
+DETAIL_WINDOW = 14  # days during which the detail is read again at each sync
+
+
+def merge_detail(a: dict[str, Any], garmin: Garmin, activity_id: int) -> None:
+    """Copy the perceived effort and feeling from the activity detail into the list entry."""
+    try:
+        detail = garmin.get_activity(activity_id) or {}
+    except Exception as e:
+        log.warning("activity %s detail: %s", activity_id, e)
+        return
+    summary = detail.get("summaryDTO") or {}
+    for key in ("directWorkoutRpe", "directWorkoutFeel"):
+        value = summary.get(key, detail.get(key))
+        if value is not None:
+            a[key] = value
+
+
 def vo2_measures(data: Any, sport: str) -> list[dict[str, Any]]:
     entries = data if isinstance(data, list) else ((data or {}).get("maxMetrics") or [])
     out = []
@@ -254,7 +273,14 @@ def sync(garmin: Garmin, lifeos: LifeOS, progress: Progress) -> str:
         activity_id = a.get("activityId")
         if body is None or not isinstance(activity_id, int):
             continue
-        digest = hashlib.sha256(json.dumps(a, sort_keys=True, default=str).encode()).hexdigest()
+        # The activity list never carries the perceived effort and the feeling: they live in the
+        # activity's detail (summaryDTO). Read it for recent activities, since the user fills them in
+        # on the watch or in Garmin Connect after the activity, and for those never sent with it.
+        start = gmt(a.get("startTimeGMT"))
+        recent = start is not None and (datetime.now(timezone.utc) - start) < timedelta(days=DETAIL_WINDOW)
+        if recent or not progress.activity_hashes.get(str(activity_id), "").endswith(DETAIL_MARK):
+            merge_detail(a, garmin, activity_id)
+        digest = hashlib.sha256(json.dumps(a, sort_keys=True, default=str).encode()).hexdigest() + DETAIL_MARK
         if progress.activity_hashes.get(str(activity_id)) == digest:
             continue
         try:
