@@ -79,6 +79,11 @@ code, identifiers and code comments are English.
   comment per household profile (the user and each child), extensions tied to their base game, players, duration, age,
   categories, BoardGameGeek rating fetched by the API with `PublicRatings__BggApiToken`, Claude's suggestions; no plays
   in V1; menu domain « Loisirs »; new volume `lifeos_game_images`).
+- Food needs and suggested recipes (proposed 2026-12-06, mockup to validate): ADR 0030 (a « Besoins » page in Food:
+  rules per household profile (avoid / limit / reintroduce / favour, free subject and detail), a current step and a
+  dated trial journal for each reintroduction, profile notes, household kitchen equipment (have / don't have) and habits;
+  recipes get a state in library / suggested / rejected: Claude suggests recipes made only of library foods, with a
+  reason, the user accepts, edits or rejects them with a reason; Claude reads the needs before suggesting or planning).
 - Step 1 bis target: ADR 0011 (conversational assistant through an MCP endpoint in the
   API; Supabase removed, the API signs users in with Google and becomes the OAuth
   server; the assistant acts with the account's rights, writes libraries directly
