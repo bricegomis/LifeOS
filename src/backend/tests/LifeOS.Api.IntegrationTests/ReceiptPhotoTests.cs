@@ -140,11 +140,11 @@ public sealed class ReceiptPhotoTests(PostgresContainerFixture postgres)
     }
 
     [Theory]
-    [InlineData("POST", "/api/food/receipts")]
-    [InlineData("GET", "/api/food/receipts/00000000-0000-0000-0000-000000000001")]
-    [InlineData("PUT", "/api/food/receipts/00000000-0000-0000-0000-000000000001/context")]
-    [InlineData("POST", "/api/food/receipts/00000000-0000-0000-0000-000000000001/lines")]
-    [InlineData("POST", "/api/food/receipts/00000000-0000-0000-0000-000000000001/finalize")]
+    [InlineData("POST", "/api/receipts")]
+    [InlineData("GET", "/api/receipts/00000000-0000-0000-0000-000000000001")]
+    [InlineData("PUT", "/api/receipts/00000000-0000-0000-0000-000000000001/context")]
+    [InlineData("POST", "/api/receipts/00000000-0000-0000-0000-000000000001/lines")]
+    [InlineData("POST", "/api/receipts/00000000-0000-0000-0000-000000000001/finalize")]
     public async Task Json_import_lines_and_validation_routes_are_gone(string method, string path)
     {
         await using var factory = new LifeOSApiFactory(postgres.ConnectionString);
