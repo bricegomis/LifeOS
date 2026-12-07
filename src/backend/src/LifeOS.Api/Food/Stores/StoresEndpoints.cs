@@ -24,7 +24,7 @@ public static class StoresEndpoints
 {
     public static IEndpointRouteBuilder MapStoresEndpoints(this IEndpointRouteBuilder app)
     {
-        var g = app.MapGroup("/api/stores").WithTags("Magasins").RequireAuthorization().AddRequestValidation();
+        var g = app.MapGroup("/api/food/stores").WithTags("Magasins").RequireAuthorization().AddRequestValidation();
         g.MapGet("/", List).WithName("GetStores").Produces<List<StoreDto>>();
         g.MapGet("/{storeId:guid}", Get).WithName("GetStore").Produces<StoreDto>().ProducesProblem(StatusCodes.Status404NotFound);
         g.MapPost("/", Create).WithName("CreateStore").Produces<StoreDto>(StatusCodes.Status201Created).ProducesValidationProblem();
@@ -42,7 +42,7 @@ public static class StoresEndpoints
     private static async Task<IResult> Create(StoreRequest request, HouseholdContext household, StoreLibrary stores, CancellationToken ct)
     {
         var store = await stores.CreateAsync(household.HouseholdId, request, ct);
-        return Results.Created($"/api/stores/{store.Id}", StoreDto.From(store));
+        return Results.Created($"/api/food/stores/{store.Id}", StoreDto.From(store));
     }
 
     private static async Task<IResult> Update(Guid storeId, StoreRequest request, HouseholdContext household, StoreLibrary stores, CancellationToken ct) =>

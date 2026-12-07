@@ -14,20 +14,21 @@ public static class GamesModule
 
     public static IEndpointRouteBuilder MapGamesEndpoints(this IEndpointRouteBuilder app)
     {
-        var games = app.MapGroup("/api/games").RequireAuthorization().WithTags("Jeux de société").AddRequestValidation();
+        var games = app.MapGroup("/api/games/board-games").RequireAuthorization().WithTags("Jeux de société").AddRequestValidation();
         games.MapGet("/", async (string? state, string? q, int? players, int? maxMinutes, int? age, string? category, bool? loved,
                 HouseholdContext household, GameLibrary library, CancellationToken ct) =>
             Results.Ok(await library.SearchAsync(household.HouseholdId, state, q, players, maxMinutes, age, category, loved == true, ct)))
             .Produces<List<BoardGameDto>>().ProducesValidationProblem();
-        games.MapGet("/categories", async (HouseholdContext household, GameLibrary library, CancellationToken ct) =>
-            Results.Ok(await library.CategoriesAsync(household.HouseholdId, ct))).Produces<List<string>>();
+        app.MapGet("/api/games/categories", async (HouseholdContext household, GameLibrary library, CancellationToken ct) =>
+            Results.Ok(await library.CategoriesAsync(household.HouseholdId, ct)))
+            .RequireAuthorization().WithTags("Jeux de société").Produces<List<string>>();
         games.MapGet("/{id:guid}", async (Guid id, HouseholdContext household, GameLibrary library, CancellationToken ct) =>
             Found(await library.GetAsync(household.HouseholdId, id, ct)))
             .Produces<BoardGameDto>().ProducesProblem(StatusCodes.Status404NotFound);
         games.MapPost("/", async (BoardGameCreateRequest request, HouseholdContext household, GameLibrary library, CancellationToken ct) =>
         {
             var game = await library.CreateAsync(household.HouseholdId, request, ct);
-            return Results.Created($"/api/games/{game.Id}", game);
+            return Results.Created($"/api/games/board-games/{game.Id}", game);
         }).Produces<BoardGameDto>(StatusCodes.Status201Created).ProducesValidationProblem();
         games.MapPut("/{id:guid}", async (Guid id, BoardGameRequest request, HouseholdContext household, GameLibrary library, CancellationToken ct) =>
             Found(await library.UpdateAsync(household.HouseholdId, id, request, ct)))

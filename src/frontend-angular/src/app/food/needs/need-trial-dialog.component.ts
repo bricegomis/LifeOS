@@ -42,7 +42,7 @@ export interface NeedTrialDialogData { rule: NeedRuleDto, entry: NeedEntryDto | 
           @if (picked(); as food) {
             <div class="lo-row picked">
               <span class="lo-row-main">
-                <app-food-image [path]="'/foods/' + food.id + '/image'" [hasImage]="food.hasImage" [version]="food.updatedAt" [name]="food.name" width="40px" height="40px" />
+                <app-food-image [path]="'/food/foods/' + food.id + '/image'" [hasImage]="food.hasImage" [version]="food.updatedAt" [name]="food.name" width="40px" height="40px" />
                 <span class="lo-row-text"><span class="lo-row-title">{{ food.name }}</span>
                   @if (food.isArchived) { <span class="lo-row-sub">Archivé</span> }</span>
               </span>
@@ -59,7 +59,7 @@ export interface NeedTrialDialogData { rule: NeedRuleDto, entry: NeedEntryDto | 
                 @for (food of matches(); track food.id) {
                   <div class="lo-row">
                     <button type="button" class="lo-row-main" (click)="pick(food)">
-                      <app-food-image [path]="'/foods/' + food.id + '/image'" [hasImage]="food.hasImage" [version]="food.updatedAt" [name]="food.name" width="40px" height="40px" />
+                      <app-food-image [path]="'/food/foods/' + food.id + '/image'" [hasImage]="food.hasImage" [version]="food.updatedAt" [name]="food.name" width="40px" height="40px" />
                       <span class="lo-row-text"><span class="lo-row-title">{{ food.name }}</span></span>
                     </button>
                   </div>

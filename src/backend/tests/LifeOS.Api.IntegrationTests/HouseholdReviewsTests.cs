@@ -33,30 +33,30 @@ public sealed class HouseholdReviewsTests(PostgresContainerFixture postgres)
         var otherProfileId = (await Post<JsonElement>(client, "/api/households/profiles/",
             new { displayName = "Parent", portionCoefficient = 1m })).GetProperty("id").GetGuid();
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync("/api/household-groups/")).StatusCode);
-        var food = await Post<FoodItemDto>(client, "/api/foods",
+        var food = await Post<FoodItemDto>(client, "/api/food/foods",
             new { name = "Mozzarella", family = "other", referenceUnit = "1 pièce", nutrition = (object?)null });
 
-        await Post<ReviewDto>(client, $"/api/reviews/foods/{food.Id}",
+        await Post<ReviewDto>(client, $"/api/food/foods/{food.Id}/reviews",
             new { memberProfileId = profileId, score = 0, comment = (string?)null });
-        await Post<ReviewDto>(client, $"/api/reviews/foods/{food.Id}",
+        await Post<ReviewDto>(client, $"/api/food/foods/{food.Id}/reviews",
             new { memberProfileId = otherProfileId, score = (int?)null, comment = "Appréciée" });
-        Assert.Equal(HttpStatusCode.Conflict, (await client.PostAsJsonAsync($"/api/reviews/foods/{food.Id}",
+        Assert.Equal(HttpStatusCode.Conflict, (await client.PostAsJsonAsync($"/api/food/foods/{food.Id}/reviews",
             new { memberProfileId = profileId, score = 5, comment = (string?)null })).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync($"/api/reviews/foods/{food.Id}",
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync($"/api/food/foods/{food.Id}/reviews",
             new { memberProfileId = Guid.NewGuid(), score = 5, comment = (string?)null })).StatusCode);
-        var foodReviews = await client.GetFromJsonAsync<List<ReviewDto>>($"/api/reviews/foods/{food.Id}");
+        var foodReviews = await client.GetFromJsonAsync<List<ReviewDto>>($"/api/food/foods/{food.Id}/reviews");
         Assert.Equal(2, foodReviews!.Count);
         Assert.Contains(foodReviews, review => review.Score == 0 && review.MemberProfileId == profileId);
         Assert.Contains(foodReviews, review => review.Comment == "Appréciée" && review.MemberProfileId == otherProfileId && review.ProfileName == "Parent");
-        Assert.Equal(HttpStatusCode.NotFound, (await otherHousehold.GetAsync($"/api/reviews/foods/{food.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await otherHousehold.GetAsync($"/api/food/foods/{food.Id}/reviews")).StatusCode);
 
-        var recipe = await Post<RecipeDto>(client, "/api/recipes",
+        var recipe = await Post<RecipeDto>(client, "/api/food/recipes",
             new { name = "Salade", servings = 2, durationMinutes = 0 });
-        await Post<ReviewDto>(client, $"/api/reviews/recipes/{recipe.Id}",
+        await Post<ReviewDto>(client, $"/api/food/recipes/{recipe.Id}/reviews",
             new { memberProfileId = profileId, score = 8, comment = (string?)null });
-        var recipeReviews = await client.GetFromJsonAsync<List<ReviewDto>>($"/api/reviews/recipes/{recipe.Id}");
+        var recipeReviews = await client.GetFromJsonAsync<List<ReviewDto>>($"/api/food/recipes/{recipe.Id}/reviews");
         Assert.Equal(8, Assert.Single(recipeReviews!).Score);
-        Assert.Equal(HttpStatusCode.NotFound, (await otherHousehold.GetAsync($"/api/reviews/recipes/{recipe.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await otherHousehold.GetAsync($"/api/food/recipes/{recipe.Id}/reviews")).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, (await client.DeleteAsync($"/api/households/profiles/{profileId}")).StatusCode);
     }
 }

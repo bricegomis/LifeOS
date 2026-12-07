@@ -17,29 +17,29 @@ public sealed class RecipeImagesTests(PostgresContainerFixture postgres)
             await using var factory = new LifeOSApiFactory(postgres.ConnectionString, foodImageStoragePath: storagePath);
             using var client = factory.CreateClient().AsUser(Guid.NewGuid());
             using var other = factory.CreateClient().AsUser(Guid.NewGuid());
-            using var create = await client.PostAsJsonAsync("/api/recipes", new CreateRecipeRequest("Dhal", 4, 35));
+            using var create = await client.PostAsJsonAsync("/api/food/recipes", new CreateRecipeRequest("Dhal", 4, 35));
             var recipe = (await create.Content.ReadFromJsonAsync<RecipeDto>())!;
             Assert.False(recipe.HasImage);
 
-            using var upload = await client.PutAsync($"/api/recipes/{recipe.Id}/image", ImageForm([0xFF, 0xD8, 0xFF, 1]));
+            using var upload = await client.PutAsync($"/api/food/recipes/{recipe.Id}/image", ImageForm([0xFF, 0xD8, 0xFF, 1]));
             Assert.Equal(HttpStatusCode.OK, upload.StatusCode);
             Assert.True((await upload.Content.ReadFromJsonAsync<RecipeDto>())!.HasImage);
-            Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync($"/api/recipes/{recipe.Id}/image")).StatusCode);
-            Assert.Equal(HttpStatusCode.NotFound, (await other.PutAsync($"/api/recipes/{recipe.Id}/image", ImageForm([0xFF, 0xD8, 0xFF, 3]))).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync($"/api/food/recipes/{recipe.Id}/image")).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, (await other.PutAsync($"/api/food/recipes/{recipe.Id}/image", ImageForm([0xFF, 0xD8, 0xFF, 3]))).StatusCode);
 
-            using var replace = await client.PutAsync($"/api/recipes/{recipe.Id}/image", ImageForm([0xFF, 0xD8, 0xFF, 2]));
+            using var replace = await client.PutAsync($"/api/food/recipes/{recipe.Id}/image", ImageForm([0xFF, 0xD8, 0xFF, 2]));
             replace.EnsureSuccessStatusCode();
             Assert.Single(Directory.GetFiles(storagePath));
-            using var read = await client.GetAsync($"/api/recipes/{recipe.Id}/image");
+            using var read = await client.GetAsync($"/api/food/recipes/{recipe.Id}/image");
             Assert.Equal(new byte[] { 0xFF, 0xD8, 0xFF, 2 }, await read.Content.ReadAsByteArrayAsync());
             Assert.True(read.Headers.CacheControl is { Private: true, NoCache: true });
-            using var revalidate = new HttpRequestMessage(HttpMethod.Get, $"/api/recipes/{recipe.Id}/image");
+            using var revalidate = new HttpRequestMessage(HttpMethod.Get, $"/api/food/recipes/{recipe.Id}/image");
             revalidate.Headers.IfNoneMatch.Add(read.Headers.ETag!);
             Assert.Equal(HttpStatusCode.NotModified, (await client.SendAsync(revalidate)).StatusCode);
 
-            Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync($"/api/recipes/{recipe.Id}/image")).StatusCode);
+            Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync($"/api/food/recipes/{recipe.Id}/image")).StatusCode);
             Assert.Empty(Directory.GetFiles(storagePath));
-            Assert.False((await client.GetFromJsonAsync<RecipeDto>($"/api/recipes/{recipe.Id}"))!.HasImage);
+            Assert.False((await client.GetFromJsonAsync<RecipeDto>($"/api/food/recipes/{recipe.Id}"))!.HasImage);
         }
         finally
         {

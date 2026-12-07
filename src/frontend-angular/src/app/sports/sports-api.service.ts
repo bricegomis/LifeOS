@@ -17,24 +17,24 @@ export class SportsApiService {
 
   catalog(): Observable<SportCatalog> { return this.api.get<SportCatalog>('/sport/catalog') }
 
-  templates(): Observable<SportTemplateDto[]> { return this.api.get<SportTemplateDto[]>('/sport-templates') }
-  createTemplate(request: SportTemplateRequest): Observable<SportTemplateDto> { return this.api.post<SportTemplateDto>('/sport-templates', request) }
+  templates(): Observable<SportTemplateDto[]> { return this.api.get<SportTemplateDto[]>('/sport/templates') }
+  createTemplate(request: SportTemplateRequest): Observable<SportTemplateDto> { return this.api.post<SportTemplateDto>('/sport/templates', request) }
   updateTemplate(templateId: string, request: SportTemplateRequest): Observable<SportTemplateDto> {
-    return this.api.put<SportTemplateDto>(`/sport-templates/${id(templateId)}`, request)
+    return this.api.put<SportTemplateDto>(`/sport/templates/${id(templateId)}`, request)
   }
-  archiveTemplate(templateId: string): Observable<void> { return this.api.delete(`/sport-templates/${id(templateId)}`) }
+  archiveTemplate(templateId: string): Observable<void> { return this.api.delete(`/sport/templates/${id(templateId)}`) }
 
   session(sessionId: string): Observable<SportSessionDto> { return this.api.get<SportSessionDto>(`/sport/sessions/${id(sessionId)}`) }
   sessions(from: string, to: string): Observable<SportSessionDto[]> { return this.api.get<SportSessionDto[]>('/sport/sessions', { from, to }) }
   vo2max(from: string, to: string): Observable<Vo2MaxDto[]> { return this.api.get<Vo2MaxDto[]>('/sport/vo2max', { from, to }) }
 
-  garmin(): Observable<GarminStatusDto> { return this.api.get<GarminStatusDto>('/garmin') }
-  requestGarminSync(): Observable<GarminStatusDto> { return this.api.post<GarminStatusDto>('/garmin/sync', {}) }
-  reconnectGarmin(): Observable<GarminStatusDto> { return this.api.post<GarminStatusDto>('/garmin/reconnect', {}) }
-  sendGarminCode(code: string): Observable<GarminStatusDto> { return this.api.post<GarminStatusDto>('/garmin/code', { code }) }
-  importTokens(): Observable<ImportTokenDto[]> { return this.api.get<ImportTokenDto[]>('/import-tokens') }
-  createImportToken(): Observable<CreatedImportTokenDto> { return this.api.post<CreatedImportTokenDto>('/import-tokens', { name: 'garmin-sync' }) }
-  revokeImportToken(tokenId: string): Observable<void> { return this.api.delete(`/import-tokens/${id(tokenId)}`) }
+  garmin(): Observable<GarminStatusDto> { return this.api.get<GarminStatusDto>('/account/garmin') }
+  requestGarminSync(): Observable<GarminStatusDto> { return this.api.post<GarminStatusDto>('/account/garmin/sync', {}) }
+  reconnectGarmin(): Observable<GarminStatusDto> { return this.api.post<GarminStatusDto>('/account/garmin/reconnect', {}) }
+  sendGarminCode(code: string): Observable<GarminStatusDto> { return this.api.post<GarminStatusDto>('/account/garmin/code', { code }) }
+  importTokens(): Observable<ImportTokenDto[]> { return this.api.get<ImportTokenDto[]>('/account/import-tokens') }
+  createImportToken(): Observable<CreatedImportTokenDto> { return this.api.post<CreatedImportTokenDto>('/account/import-tokens', { name: 'garmin-sync' }) }
+  revokeImportToken(tokenId: string): Observable<void> { return this.api.delete(`/account/import-tokens/${id(tokenId)}`) }
 
   createSession(request: SportSessionRequest): Observable<SportSessionDto> { return this.api.post<SportSessionDto>('/sport/sessions', request) }
   updateSession(sessionId: string, request: SportSessionRequest): Observable<SportSessionDto> {

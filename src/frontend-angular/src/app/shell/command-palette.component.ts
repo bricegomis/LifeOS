@@ -11,11 +11,11 @@ interface Named { id: string, name?: string, title?: string, isArchived?: boolea
 const SOURCES: { kind: string, label: string, icon: string, path: string, query?: Record<string, string | boolean>, pick?: (body: unknown) => Named[], link: (id: string) => string }[] = [
   { kind: 'todo', label: 'Todo', icon: 'task_alt', path: '/tasks/todos', query: { state: 'open' }, link: id => `/tasks/todo/${id}` },
   { kind: 'task-routine', label: 'Routine du foyer', icon: 'event_repeat', path: '/tasks/routines', link: id => `/tasks/routine/${id}` },
-  { kind: 'recipe', label: 'Recette', icon: 'restaurant', path: '/recipes', link: id => `/recipes/${id}` },
-  { kind: 'food', label: 'Aliment', icon: 'nutrition', path: '/foods', link: id => `/foods/${id}` },
+  { kind: 'recipe', label: 'Recette', icon: 'restaurant', path: '/food/recipes', link: id => `/recipes/${id}` },
+  { kind: 'food', label: 'Aliment', icon: 'nutrition', path: '/food/foods', link: id => `/foods/${id}` },
   { kind: 'book', label: 'Livre', icon: 'menu_book', path: '/reading/books', link: id => `/reading/book/${id}` },
   { kind: 'screen', label: 'Film ou série', icon: 'movie', path: '/screen/titles', link: id => `/screen/title/${id}` },
-  { kind: 'game', label: 'Jeu de société', icon: 'casino', path: '/games', query: { state: 'any' }, link: id => `/games/game/${id}` },
+  { kind: 'game', label: 'Jeu de société', icon: 'casino', path: '/games/board-games', query: { state: 'any' }, link: id => `/games/game/${id}` },
   {
     kind: 'supplement', label: 'Complément', icon: 'medication', path: '/health/supplements', query: { includeStopped: false },
     pick: body => (body as { supplements: Named[] }).supplements, link: id => `/health/supplement/${id}`,

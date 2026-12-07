@@ -10,22 +10,26 @@ name and build provenance.
 
 ## Endpoints and model
 
+Routes follow `/api/{module}/{resource}` (ADR 0031): one prefix per module, kebab-case, no CRUD verb in the path,
+imports under `/api/{module}/import/{source}`; `RouteConventionTests` enforces it.
+
 | Area | API | Notes |
 | --- | --- | --- |
-| Foods | GET/POST /api/foods, GET/PUT/DELETE /api/foods/{id} | Generic culinary references; manual nullable base/macros/FODMAP/NOVA/notes, partial saves, archival. |
-| Products | GET/POST /api/products, GET/PUT/DELETE /api/products/{id}, POST /price-entries | Commercial food link required on creation; purchase unit/package confirmations and observed prices. |
-| Comparable prices | GET /api/foods/prices | Last price per product/store then minimum per safe base, with date; no recipe product selection. |
-| Receipts | GET /api/receipts, POST /photo, GET /{id}/photo, PUT /{id} | A receipt is a stored photo with optional store and purchase date and a pending/processed status; exact duplicate detection per household. Nothing is read from the image. |
-| Stores | GET/POST /api/stores, PUT/DELETE /{id} | Household stores; optional on a receipt. |
-| Food images | GET/PUT/DELETE /api/foods/{id}/image | Optional image stored on a durable volume. |
-| Recipes | /api/recipes, /api/recipes/{id}/ingredients | Food ingredients, yield, steps, duration, categories. |
-| Reviews | /api/reviews/foods/{id}, /api/reviews/recipes/{id} | Optional 0..10 score and/or comment, per member profile. |
+| Foods | /api/food/foods, /{id}, /{id}/image | Generic culinary references; manual nullable base/macros/fibres/FODMAP/NOVA, classification, archival; optional image on a durable volume. |
+| Products | /api/food/products, /{id}, /{id}/prices/{priceId} | Commercial reference linked to one food with its package contents; prices typed by hand per package. |
+| Stores | /api/food/stores, /{id} | Household stores; optional on a receipt. |
+| Receipts | /api/food/receipts, /{id}, /{id}/photo | A receipt is a stored photo with optional store and purchase date and a pending/processed status; exact duplicate detection per household. Nothing is read from the image. |
+| Recipes | /api/food/recipes, /{id}/ingredients, /{id}/image, /{id}/cost, /costs | Food ingredients, yield, steps, duration, categories; library, suggested or rejected. |
+| Reviews | /api/food/foods/{id}/reviews, /api/food/recipes/{id}/reviews | Optional 0..10 score and/or comment, per member profile. |
+| Food needs | /api/food/needs, /rules, /equipment, /habits | Needs per profile, reintroduction trials, kitchen equipment (ADR 0030). |
 | Household | /api/households/current, /members, /profiles | Household auto-provisioned on first request; member profiles. |
-| Sport templates | /api/sport-templates | Session templates (name, sport from a fixed list, duration, distance for endurance sports, suggested calories); archived, never deleted. |
-| Sport sessions | /api/sport/sessions | Sessions done on a date by a profile (main profile by default): typed calories (null = unknown), distance, feeling 1..10, heart rates, notes, source. |
+| Account | /api/account/connections, /import-tokens, /garmin | Assistant connections, import tokens and the Garmin link of the account. |
+| Sport templates | /api/sport/templates | Session templates (name, sport from a fixed list, duration, distance for endurance sports, suggested calories); archived, never deleted. |
+| Sport sessions | /api/sport/sessions | Sessions done on a date by a profile (main profile by default): typed calories (null = unknown), distance, heart rates, notes, source. |
 | Weekly goals | /api/sport/goals | Per template, per sport, number of sessions or volume (kcal, km, hours); valid from a Monday, stopped or replaced from the current week. |
 | Daily challenges | /api/sport/challenges, /{id}/entries | Reps or minutes per day with jokers per week; cumulated sets; reports with streak, record, calendar, totals and milestones. |
-| Sport reports | /api/sport/catalog, /weeks, /days | Sport list and today (Europe/Paris), week reports with goal progress, sport days (published read contract). |
+| Sport reports | /api/sport/catalog, /weeks, /vo2max | Sport list and today (Europe/Paris), week reports with goal progress, VO2max. |
+| Garmin import | /api/{sport,health,account}/import/garmin/* | Import token only, called by `src/garmin-sync` (ADR 0019). |
 | Version | /api/version | Public, no-store build provenance. |
 
 All data is household-scoped. Recipes refer to generic foods; commercial products
@@ -34,14 +38,14 @@ configuration) may still exist in the database but are not mapped.
 
 ### Receipt photos
 
-`POST /api/receipts/photo` accepts multipart field `photo` (JPEG, PNG or WebP, 10 MiB
+`POST /api/food/receipts` accepts multipart field `photo` (JPEG, PNG or WebP, 10 MiB
 by default, signature checked) plus optional `storeId` and `purchaseDate`
 (`yyyy-MM-dd`). The API stores the file under a server-generated name, keeps its SHA-256
 to refuse an exact duplicate in the same household, and creates a `pending` receipt.
-Nothing else is created: no product, no price, no OCR (ADR 0010). `PUT /api/receipts/{id}`
+Nothing else is created: no product, no price, no OCR (ADR 0010). `PUT /api/food/receipts/{id}`
 sets or clears the store and date and switches between `pending` and `processed`.
 Images are only served by the authenticated, household-checked
-`GET /api/receipts/{id}/photo`.
+`GET /api/food/receipts/{id}/photo`.
 
 Configure `Receipts:StoragePath` (`Receipts__StoragePath` in the container) to a durable
 directory. The Docker image creates `/data/receipts` (no `VOLUME` instruction, so a missing

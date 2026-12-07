@@ -60,12 +60,12 @@ class LifeOS:
         return response.json() if response.content else None
 
     def commands(self) -> dict[str, Any]:
-        return self._call("POST", "/api/import/garmin/commands") or {}
+        return self._call("POST", "/api/account/import/garmin/commands") or {}
 
     def report(self, state: str, message: str | None = None, summary: str | None = None,
                next_sync: datetime | None = None) -> None:
         try:
-            self._call("POST", "/api/import/garmin/status", {
+            self._call("POST", "/api/account/import/garmin/status", {
                 "state": state, "message": message, "summary": summary,
                 "nextSyncAt": next_sync.astimezone(timezone.utc).isoformat() if next_sync else None,
             })
@@ -73,18 +73,18 @@ class LifeOS:
             log.warning("status report failed: %s", e)
 
     def put_activity(self, activity_id: int, body: dict[str, Any]) -> None:
-        self._call("PUT", f"/api/import/garmin/activities/{activity_id}", body)
+        self._call("PUT", f"/api/sport/import/garmin/activities/{activity_id}", body)
 
     def reconcile(self, ids: list[int]) -> int:
-        return (self._call("POST", "/api/import/garmin/activities/reconcile", {"activityIds": ids}) or {}).get("deleted", 0)
+        return (self._call("POST", "/api/sport/import/garmin/activities/reconcile", {"activityIds": ids}) or {}).get("deleted", 0)
 
     def vo2max(self, measures: list[dict[str, Any]]) -> None:
         for i in range(0, len(measures), 500):
-            self._call("POST", "/api/import/garmin/vo2max", {"measures": measures[i:i + 500]})
+            self._call("POST", "/api/sport/import/garmin/vo2max", {"measures": measures[i:i + 500]})
 
     def wellness(self, days: list[dict[str, Any]]) -> None:
         for i in range(0, len(days), 50):
-            self._call("POST", "/api/import/garmin/wellness", {"days": days[i:i + 50]})
+            self._call("POST", "/api/health/import/garmin/wellness", {"days": days[i:i + 50]})
 
 
 class LifeOSError(Exception):

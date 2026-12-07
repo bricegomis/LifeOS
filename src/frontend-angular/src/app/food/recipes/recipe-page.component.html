@@ -29,7 +29,7 @@
     }
     <div class="recipe-hero">
       <div class="recipe-hero-photo">
-        <app-food-image [path]="'/recipes/' + recipe.id + '/image'" [hasImage]="recipe.hasImage" [version]="recipe.updatedAt"
+        <app-food-image [path]="'/food/recipes/' + recipe.id + '/image'" [hasImage]="recipe.hasImage" [version]="recipe.updatedAt"
           [name]="recipe.name" [alt]="'Photo de ' + recipe.name" label="Photo de la recette" width="100%" height="240px" />
       </div>
       <div class="recipe-hero-text">
@@ -74,7 +74,7 @@
                 @let food = this.food(ingredient.foodItemId);
                 @let status = season(food);
                 <a class="ingredient-row lo-table-row" [routerLink]="['/foods', ingredient.foodItemId]" [queryParams]="{ from: 'recipe', recipe: recipe.id }">
-                  <app-food-image [path]="'/foods/' + ingredient.foodItemId + '/image'" [hasImage]="food?.hasImage ?? false"
+                  <app-food-image [path]="'/food/foods/' + ingredient.foodItemId + '/image'" [hasImage]="food?.hasImage ?? false"
                     [version]="food?.updatedAt ?? ''" [name]="food?.name ?? ''" width="44px" height="44px" />
                   <span class="ingredient-name-cell">
                     <span class="ingredient-name">{{ food?.name ?? 'Aliment indisponible' }}</span>

@@ -75,7 +75,7 @@ export class MoreSheetComponent implements OnInit {
       read<{ unclassifiedCount: number }>('/budget/operations', { month: this.data.month, filter: 'unclassified' }),
       read<unknown[]>('/reading/books', { state: 'reading' }),
       read<{ kind: string }[]>('/screen/titles', { state: 'inprogress', kind: 'series' }),
-      read<unknown[]>('/games', { state: 'suggested' }),
+      read<unknown[]>('/games/board-games', { state: 'suggested' }),
     ])
     this.summaries.set(moreSummaries(supplements?.supplements ?? null, operations?.unclassifiedCount ?? null, books?.length ?? null, series?.length ?? null,
       suggestions?.length ?? null))

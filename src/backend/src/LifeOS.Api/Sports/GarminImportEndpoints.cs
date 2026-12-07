@@ -59,7 +59,7 @@ public static class GarminImportEndpoints
 {
     public static IEndpointRouteBuilder MapGarminImportEndpoints(this IEndpointRouteBuilder app)
     {
-        var import = app.MapGroup("/api/import/garmin").RequireAuthorization(ImportTokenAuthentication.Policy).WithTags("Import").AddRequestValidation();
+        var import = app.MapGroup("/api/sport/import/garmin").RequireAuthorization(ImportTokenAuthentication.Policy).WithTags("Import").AddRequestValidation();
         import.MapPut("/activities/{activityId:long}", async (long activityId, GarminActivityRequest request, HttpContext http,
                 HouseholdContext household, GarminSportImport importer, CancellationToken ct) =>
             Results.Ok(await importer.UpsertActivityAsync(household.HouseholdId, http.User.ImportProfile(), activityId, request, ct)))

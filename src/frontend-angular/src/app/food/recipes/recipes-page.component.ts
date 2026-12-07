@@ -49,7 +49,7 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
             @for (recipe of shownOther(); track recipe.id) {
               <article class="lo-card recipe-card">
                 <a class="card-link" [routerLink]="['/recipes', recipe.id]">
-                  <app-food-image [path]="'/recipes/' + recipe.id + '/image'" [hasImage]="recipe.hasImage" [version]="recipe.updatedAt"
+                  <app-food-image [path]="'/food/recipes/' + recipe.id + '/image'" [hasImage]="recipe.hasImage" [version]="recipe.updatedAt"
                     [name]="recipe.name" width="100%" height="150px" />
                   <span class="recipe-card-body">
                     <span class="recipe-card-title">{{ recipe.name }}</span>
@@ -76,7 +76,7 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
             @for (recipe of shownOther(); track recipe.id) {
               <div class="lo-row rejected-row">
                 <a class="lo-row-main" [routerLink]="['/recipes', recipe.id]">
-                  <app-food-image [path]="'/recipes/' + recipe.id + '/image'" [hasImage]="recipe.hasImage" [version]="recipe.updatedAt"
+                  <app-food-image [path]="'/food/recipes/' + recipe.id + '/image'" [hasImage]="recipe.hasImage" [version]="recipe.updatedAt"
                     [name]="recipe.name" width="48px" height="48px" />
                   <span class="lo-row-text"><span class="lo-row-title">{{ recipe.name }}</span>
                     <span class="lo-row-sub">Écartée{{ recipe.suggestion?.rejectedOn ? ' le ' + date(recipe.suggestion!.rejectedOn!) : '' }}{{ recipe.suggestion?.rejectReason ? ' — ' + recipe.suggestion!.rejectReason : '' }}</span></span>
@@ -112,7 +112,7 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
         <div class="recipe-cards">
           @for (recipe of visible(); track recipe.id) {
             <a class="lo-card recipe-card" [routerLink]="['/recipes', recipe.id]">
-              <app-food-image [path]="'/recipes/' + recipe.id + '/image'" [hasImage]="recipe.hasImage" [version]="recipe.updatedAt"
+              <app-food-image [path]="'/food/recipes/' + recipe.id + '/image'" [hasImage]="recipe.hasImage" [version]="recipe.updatedAt"
                 [name]="recipe.name" width="100%" height="170px" />
               <span class="recipe-card-body">
                 <span class="recipe-card-title">{{ recipe.name }}</span>

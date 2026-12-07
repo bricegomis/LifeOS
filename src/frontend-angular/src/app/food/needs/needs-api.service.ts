@@ -7,7 +7,7 @@ import type {
 } from './needs.models'
 
 const id = (value: string) => encodeURIComponent(value)
-const base = '/food-needs'
+const base = '/food/needs'
 
 /** Every HTTP call of the food needs page (ADR 0030). Journal calls return the whole need. */
 @Injectable({ providedIn: 'root' })

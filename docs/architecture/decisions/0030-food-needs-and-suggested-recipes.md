@@ -142,8 +142,8 @@ de santé privées, et le futur agent de planification les lit.
 - Outils : `suggest_recipe` (nom, rendement, durée, catégories, étapes, ingrédients, raison, profils facultatifs),
   `search_recipes` avec `state` (`library`, `suggested`, `rejected` ; raison et raison d'écart comprises),
   `accept_recipe_suggestion`, `reject_recipe_suggestion` ; une suggestion se modifie avec les outils habituels des
-  recettes. Routes : `GET /api/recipes?state=`, `GET /api/recipes/suggested/count`, `POST /api/recipes/{id}/accept`,
-  `POST /api/recipes/{id}/reject`, `DELETE /api/recipes/{id}/suggestion` (suggestion ou recette écartée seulement).
+  recettes. Routes : `GET /api/food/recipes?state=`, `GET /api/food/recipes/suggested/count`, `POST /api/food/recipes/{id}/accept`,
+  `POST /api/food/recipes/{id}/reject`, `DELETE /api/food/recipes/{id}/suggestion` (suggestion ou recette écartée seulement).
 - L'API ne porte pas de consignes pour Claude en dehors des descriptions de ses outils : celles de `get_food_needs`,
   de `create_recipe` et de l'outil de suggestion disent de lire les besoins avant de suggérer, de créer ou de planifier
   une recette, de n'utiliser que les aliments de la bibliothèque dans une suggestion, et de signaler un ingrédient
@@ -154,7 +154,7 @@ de santé privées, et le futur agent de planification les lit.
 
 - Nouvelles tables du module Alimentation (schéma `food`, filtrées par foyer, profils et aliments du foyer vérifiés par
   clés composites) : `need_rules`, `need_entries` (essais, aliment facultatif, et changements de palier),
-  `needs_notes` (notes de profil et habitudes du foyer), `kitchen_equipment` ; routes `/api/food-needs/*`. La recette gagne un état, la raison, la date, les profils et la raison
+  `needs_notes` (notes de profil et habitudes du foyer), `kitchen_equipment` ; routes `/api/food/needs/*`. La recette gagne un état, la raison, la date, les profils et la raison
   d'écart. Migration additive : les recettes existantes passent « Dans la bibliothèque ». Pas de nouveau volume.
 - Le contrat de lecture de l'Alimentation publie les besoins et la cuisine du foyer pour le futur semainier, et ne
   publie que les recettes de la bibliothèque.

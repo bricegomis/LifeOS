@@ -20,7 +20,7 @@ public sealed class SportModuleTests(PostgresContainerFixture postgres)
         var catalog = (await client.GetFromJsonAsync<SportCatalogDto>("/api/sport/catalog"))!;
         Assert.Contains(catalog.Sports, s => s.Code == "crossfit" && !s.HasDistance);
 
-        var footing = await (await client.PostAsJsonAsync("/api/sport-templates", new SportTemplateRequest("Footing 45 min", "running", 45, 8, 500)))
+        var footing = await (await client.PostAsJsonAsync("/api/sport/templates", new SportTemplateRequest("Footing 45 min", "running", 45, 8, 500)))
             .Content.ReadFromJsonAsync<SportTemplateDto>();
         (await client.PostAsJsonAsync("/api/sport/goals", new WeeklyGoalRequest(null, "template", footing!.Id, null, null, 2))).EnsureSuccessStatusCode();
         (await client.PostAsJsonAsync("/api/sport/goals", new WeeklyGoalRequest(null, "volume", null, null, "kcal", 1500))).EnsureSuccessStatusCode();
@@ -82,7 +82,7 @@ public sealed class SportModuleTests(PostgresContainerFixture postgres)
         await using var factory = new LifeOSApiFactory(postgres.ConnectionString);
         using var client = factory.CreateClient().AsUser(Guid.NewGuid());
         using var other = factory.CreateClient().AsUser(Guid.NewGuid());
-        var template = (await (await client.PostAsJsonAsync("/api/sport-templates", new SportTemplateRequest("Footing", "running", 45, 8, 500)))
+        var template = (await (await client.PostAsJsonAsync("/api/sport/templates", new SportTemplateRequest("Footing", "running", 45, 8, 500)))
             .Content.ReadFromJsonAsync<SportTemplateDto>())!;
         var session = (await (await client.PostAsJsonAsync("/api/sport/sessions", Run(template.Id))).Content.ReadFromJsonAsync<SportSessionDto>())!;
         var goal = (await (await client.PostAsJsonAsync("/api/sport/goals", new WeeklyGoalRequest(null, "sessions", null, null, null, 3)))
@@ -94,7 +94,6 @@ public sealed class SportModuleTests(PostgresContainerFixture postgres)
         Assert.Empty((await other.GetFromJsonAsync<List<SportSessionDto>>($"/api/sport/sessions?from={today.AddDays(-7):yyyy-MM-dd}&to={today.AddDays(1):yyyy-MM-dd}"))!);
         Assert.Empty((await other.GetFromJsonAsync<List<WeeklyGoalDto>>("/api/sport/goals"))!);
         Assert.Empty((await other.GetFromJsonAsync<List<ChallengeReportDto>>("/api/sport/challenges"))!);
-        Assert.Empty((await other.GetFromJsonAsync<List<SportDayDto>>($"/api/sport/days?from={today.AddDays(-7):yyyy-MM-dd}&to={today.AddDays(1):yyyy-MM-dd}"))!);
         Assert.Equal(0, Assert.Single((await other.GetFromJsonAsync<List<WeekReportDto>>("/api/sport/weeks"))!).SessionCount);
 
         Assert.Equal(HttpStatusCode.NotFound, (await other.PutAsJsonAsync($"/api/sport/sessions/{session.Id}", Run())).StatusCode);

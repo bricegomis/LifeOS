@@ -48,7 +48,7 @@ public static class GarminEndpoints
 {
     public static IEndpointRouteBuilder MapGarminEndpoints(this IEndpointRouteBuilder app)
     {
-        var tokens = app.MapGroup("/api/import-tokens").RequireAuthorization().WithTags("Import").AddRequestValidation();
+        var tokens = app.MapGroup("/api/account/import-tokens").RequireAuthorization().WithTags("Import").AddRequestValidation();
         tokens.MapGet("/", async (HouseholdContext household, LifeOSDbContext db, CancellationToken ct) =>
             Results.Ok((await db.ImportTokens.AsNoTracking()
                 .Where(t => t.HouseholdId == household.HouseholdId && t.UserId == household.UserId && t.RevokedAt == null)
@@ -64,7 +64,7 @@ public static class GarminEndpoints
             var (token, secret) = ImportToken.Create(household.HouseholdId, household.UserId, profile, request.Name, clock.GetUtcNow());
             db.ImportTokens.Add(token);
             await db.SaveChangesAsync(ct);
-            return Results.Created($"/api/import-tokens/{token.Id}", new CreatedImportTokenDto(ImportTokenDto.From(token), secret));
+            return Results.Created($"/api/account/import-tokens/{token.Id}", new CreatedImportTokenDto(ImportTokenDto.From(token), secret));
         }).Produces<CreatedImportTokenDto>(StatusCodes.Status201Created).ProducesValidationProblem();
         tokens.MapDelete("/{id:guid}", async (Guid id, HouseholdContext household, LifeOSDbContext db, TimeProvider clock, CancellationToken ct) =>
         {
@@ -75,7 +75,7 @@ public static class GarminEndpoints
             return Results.NoContent();
         }).Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status404NotFound);
 
-        var garmin = app.MapGroup("/api/garmin").RequireAuthorization().WithTags("Import").AddRequestValidation();
+        var garmin = app.MapGroup("/api/account/garmin").RequireAuthorization().WithTags("Import").AddRequestValidation();
         garmin.MapGet("/", async (HouseholdContext household, GarminLinks links, TimeProvider clock, CancellationToken ct) =>
             Results.Ok(GarminStatusDto.From(await links.FindAsync(household, ct), clock.GetUtcNow()))).Produces<GarminStatusDto>();
         garmin.MapPost("/sync", async (HouseholdContext household, GarminLinks links, CancellationToken ct) =>
@@ -86,7 +86,7 @@ public static class GarminEndpoints
             Results.Ok(await links.ChangeAsync(household, (l, now) => l.SubmitCode(request.Code, now), ct)))
             .Produces<GarminStatusDto>().ProducesValidationProblem();
 
-        var service = app.MapGroup("/api/import/garmin").RequireAuthorization(ImportTokenAuthentication.Policy).WithTags("Import").AddRequestValidation();
+        var service = app.MapGroup("/api/account/import/garmin").RequireAuthorization(ImportTokenAuthentication.Policy).WithTags("Import").AddRequestValidation();
         service.MapPost("/commands", async (HouseholdContext household, GarminLinks links, CancellationToken ct) =>
             Results.Ok(await links.TakeCommandsAsync(household, ct))).Produces<GarminCommands>();
         service.MapPost("/status", async (GarminReportRequest request, HouseholdContext household, GarminLinks links, CancellationToken ct) =>

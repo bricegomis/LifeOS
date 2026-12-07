@@ -15,7 +15,7 @@ namespace LifeOS.Api.IntegrationTests;
 [Collection(PostgresCollection.Name)]
 public sealed class FoodNeedsTests(PostgresContainerFixture postgres)
 {
-    private const string Needs = "/api/food-needs";
+    private const string Needs = "/api/food/needs";
 
     private static async Task<T> Read<T>(HttpResponseMessage response)
     {
@@ -24,7 +24,7 @@ public sealed class FoodNeedsTests(PostgresContainerFixture postgres)
     }
 
     private static async Task<Guid> Food(HttpClient client, string name) =>
-        (await Read<FoodItemDto>(await client.PostAsJsonAsync("/api/foods", new FoodRequest(name, "100 g", null, Family: "legume")))).Id;
+        (await Read<FoodItemDto>(await client.PostAsJsonAsync("/api/food/foods", new FoodRequest(name, "100 g", null, Family: "legume")))).Id;
 
     private static Task<FoodNeedsDto> Page(HttpClient client) => client.GetFromJsonAsync<FoodNeedsDto>(Needs)!;
 
@@ -65,7 +65,7 @@ public sealed class FoodNeedsTests(PostgresContainerFixture postgres)
         var lentilTrials = await client.GetFromJsonAsync<List<FoodTrialDto>>($"{Needs}/foods/{lentils}/trials");
         Assert.Equal(("Légumineuses", "dhal", "good"), (Assert.Single(lentilTrials!).RuleSubject, lentilTrials![0].What, lentilTrials[0].Verdict));
 
-        (await client.DeleteAsync($"/api/foods/{chickpeas}")).EnsureSuccessStatusCode();
+        (await client.DeleteAsync($"/api/food/foods/{chickpeas}")).EnsureSuccessStatusCode();
         Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync($"{Needs}/rules/{legumes.Id}/trials",
             new NeedTrialRequest(day, chickpeas, null, null, "good"))).StatusCode);
         var archivedTrial = legumes.Journal[0];

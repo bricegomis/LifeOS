@@ -342,9 +342,7 @@ calorique) se fait quand le semainier existe.
 notifications, widgets du semainier. Hors ligne de l'accueil, notifications et onglet « Maintenant » passent
 d'abord par la web app, sans Capacitor ([ADR 0024](architecture/decisions/0024-iphone-web-app.md), 2026-11-29). Retrait du code Swift du widget « prochain
 événement » et de la Live Activity de cuisine (session de cuisine supprimée par
-l'ADR 0010). Harmonisation des routes de l'API (`/api/food/...`, `/api/sport/templates`
-au lieu de `/api/foods`, `/api/sport-templates`…) : l'app iPhone embarque son propre
-front, elle doit être recompilée en même temps.
+l'ADR 0010).
 Demande macOS et Xcode ; l'installation réelle reste une vérification humaine.
 
 Cette étape ne dépend pas de l'étape 5 : elle peut passer avant la santé si

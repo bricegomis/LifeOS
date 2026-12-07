@@ -44,6 +44,7 @@
   ADR 0028 (exercises by muscle: physiotherapist's card, silhouette, catalogue, Claude's proposals),
   ADR 0029 (step 10 board games: game library, ratings per profile, extensions, BGG rating, suggestions),
   ADR 0030 (food needs per profile with reintroduction steps and trials, kitchen equipment, recipes suggested by Claude),
+  ADR 0031 (API routes: `/api/{module}/{resource}`, kebab-case, imports under `/api/{module}/import/{source}`),
   ADR 0009 (target architecture and module boundary rules).
 - Prefer simple implementations; no unnecessary dependencies or speculative features.
 - Preserve household isolation and historical snapshots, IDs, aliases, sources and prices.
@@ -54,6 +55,8 @@
   `src/backend/src/LifeOS.Infrastructure/Files/StorageVolumes.cs`, the Dockerfile folders and
   `docker-compose.yaml` (path, mount, `name: lifeos_*` volume); no `VOLUME` in the Dockerfile.
   Tests check it and the API refuses to start in a container when a storage is not mounted.
+- API routes follow ADR 0031: `/api/{module}/{resource-plural-kebab}[/{id}[/{sub-resource or action}]]`, one prefix
+  per module, no CRUD verb in the path; a new module adds its prefix to `RouteConventionTests`, which fails otherwise.
 - Update directly affected docs for significant changes; do not rewrite historical migrations.
 - While the project is in test (2026-11-28), a PR is merged as soon as its CI is green, migrations included,
   without asking nor waiting for a backup; this changes once the app holds critical data.

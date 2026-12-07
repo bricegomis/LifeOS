@@ -14,7 +14,6 @@ public static class HouseholdEndpoints
         var group = app.MapGroup("/api/households").WithTags("Foyer").RequireAuthorization();
         group.MapGet("/current", GetCurrent).WithName("GetCurrentHousehold").Produces<HouseholdDto>();
         group.MapGet("/members", GetMembers).WithName("GetHouseholdMembers").Produces<HouseholdMembersResponse>();
-        group.MapPost("/", GetCurrent).WithName("CreateOrGetCurrentHousehold").Produces<HouseholdDto>();
         return app;
     }
 

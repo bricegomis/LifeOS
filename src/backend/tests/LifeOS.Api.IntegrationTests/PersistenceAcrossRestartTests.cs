@@ -24,7 +24,7 @@ public sealed class PersistenceAcrossRestartTests(PostgresContainerFixture postg
             using var client = firstRun.CreateClient().AsUser(userId);
 
             var createResponse = await client.PostAsJsonAsync(
-                "/api/foods",
+                "/api/food/foods",
                 new FoodRequest("Riz", "100 g", null, Family: "grain"));
 
             createResponse.EnsureSuccessStatusCode();
@@ -37,7 +37,7 @@ public sealed class PersistenceAcrossRestartTests(PostgresContainerFixture postg
         await using var secondRun = new LifeOSApiFactory(postgres.ConnectionString);
         using var reconnectedClient = secondRun.CreateClient().AsUser(userId);
 
-        var articles = await reconnectedClient.GetFromJsonAsync<List<FoodItemDto>>("/api/foods");
+        var articles = await reconnectedClient.GetFromJsonAsync<List<FoodItemDto>>("/api/food/foods");
 
         Assert.Contains(articles!, a => a.Id == articleId && a.Name == "Riz");
     }
@@ -51,7 +51,7 @@ public sealed class PersistenceAcrossRestartTests(PostgresContainerFixture postg
         await using (var firstRun = new LifeOSApiFactory(postgres.ConnectionString))
         {
             using var client = firstRun.CreateClient().AsUser(userId);
-            await client.GetAsync("/api/stores");
+            await client.GetAsync("/api/food/stores");
 
             await using var dbContext = firstRun.CreateDbContext();
             householdIdAfterFirstRun = dbContext.HouseholdMembers.Single(m => m.UserId == userId).HouseholdId;
@@ -59,7 +59,7 @@ public sealed class PersistenceAcrossRestartTests(PostgresContainerFixture postg
 
         await using var secondRun = new LifeOSApiFactory(postgres.ConnectionString);
         using var reconnectedClient = secondRun.CreateClient().AsUser(userId);
-        await reconnectedClient.GetAsync("/api/stores");
+        await reconnectedClient.GetAsync("/api/food/stores");
 
         await using var secondDbContext = secondRun.CreateDbContext();
         var householdIdAfterSecondRun = secondDbContext.HouseholdMembers

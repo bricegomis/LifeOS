@@ -208,6 +208,6 @@ export class HouseholdReviewsComponent implements OnChanges {
   }
 
   private path(): string {
-    return `/reviews/${this.targetType()}s/${encodeURIComponent(this.targetId())}`
+    return `/food/${this.targetType()}s/${encodeURIComponent(this.targetId())}/reviews`
   }
 }

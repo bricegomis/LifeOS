@@ -35,20 +35,20 @@ public static class ReviewsEndpoints
 
     public static IEndpointRouteBuilder MapReviewsEndpoints(this IEndpointRouteBuilder app)
     {
-        var g = app.MapGroup("/api/reviews").RequireAuthorization().WithTags("Avis").AddRequestValidation();
-        g.MapGet("/foods/{foodId:guid}", (Guid foodId, HouseholdContext h, ReviewLibrary r, CancellationToken ct) => List(ReviewTarget.Food(foodId), h, r, ct));
-        g.MapPost("/foods/{foodId:guid}", (Guid foodId, SaveReviewRequest request, HouseholdContext h, ReviewLibrary r, CancellationToken ct) =>
+        var g = app.MapGroup("/api/food").RequireAuthorization().WithTags("Avis").AddRequestValidation();
+        g.MapGet("/foods/{foodId:guid}/reviews", (Guid foodId, HouseholdContext h, ReviewLibrary r, CancellationToken ct) => List(ReviewTarget.Food(foodId), h, r, ct));
+        g.MapPost("/foods/{foodId:guid}/reviews", (Guid foodId, SaveReviewRequest request, HouseholdContext h, ReviewLibrary r, CancellationToken ct) =>
             Create(ReviewTarget.Food(foodId), request, h, r, ct));
-        g.MapPut("/foods/{foodId:guid}/{reviewId:guid}", (Guid foodId, Guid reviewId, SaveReviewContentRequest request, HouseholdContext h, ReviewLibrary r, CancellationToken ct) =>
+        g.MapPut("/foods/{foodId:guid}/reviews/{reviewId:guid}", (Guid foodId, Guid reviewId, SaveReviewContentRequest request, HouseholdContext h, ReviewLibrary r, CancellationToken ct) =>
             Update(ReviewTarget.Food(foodId), reviewId, request, h, r, ct));
-        g.MapDelete("/foods/{foodId:guid}/{reviewId:guid}", (Guid foodId, Guid reviewId, HouseholdContext h, ReviewLibrary r, CancellationToken ct) =>
+        g.MapDelete("/foods/{foodId:guid}/reviews/{reviewId:guid}", (Guid foodId, Guid reviewId, HouseholdContext h, ReviewLibrary r, CancellationToken ct) =>
             Delete(ReviewTarget.Food(foodId), reviewId, h, r, ct));
-        g.MapGet("/recipes/{recipeId:guid}", (Guid recipeId, HouseholdContext h, ReviewLibrary r, CancellationToken ct) => List(ReviewTarget.Recipe(recipeId), h, r, ct));
-        g.MapPost("/recipes/{recipeId:guid}", (Guid recipeId, SaveReviewRequest request, HouseholdContext h, ReviewLibrary r, CancellationToken ct) =>
+        g.MapGet("/recipes/{recipeId:guid}/reviews", (Guid recipeId, HouseholdContext h, ReviewLibrary r, CancellationToken ct) => List(ReviewTarget.Recipe(recipeId), h, r, ct));
+        g.MapPost("/recipes/{recipeId:guid}/reviews", (Guid recipeId, SaveReviewRequest request, HouseholdContext h, ReviewLibrary r, CancellationToken ct) =>
             Create(ReviewTarget.Recipe(recipeId), request, h, r, ct));
-        g.MapPut("/recipes/{recipeId:guid}/{reviewId:guid}", (Guid recipeId, Guid reviewId, SaveReviewContentRequest request, HouseholdContext h, ReviewLibrary r, CancellationToken ct) =>
+        g.MapPut("/recipes/{recipeId:guid}/reviews/{reviewId:guid}", (Guid recipeId, Guid reviewId, SaveReviewContentRequest request, HouseholdContext h, ReviewLibrary r, CancellationToken ct) =>
             Update(ReviewTarget.Recipe(recipeId), reviewId, request, h, r, ct));
-        g.MapDelete("/recipes/{recipeId:guid}/{reviewId:guid}", (Guid recipeId, Guid reviewId, HouseholdContext h, ReviewLibrary r, CancellationToken ct) =>
+        g.MapDelete("/recipes/{recipeId:guid}/reviews/{reviewId:guid}", (Guid recipeId, Guid reviewId, HouseholdContext h, ReviewLibrary r, CancellationToken ct) =>
             Delete(ReviewTarget.Recipe(recipeId), reviewId, h, r, ct));
         return app;
     }
@@ -63,7 +63,7 @@ public static class ReviewsEndpoints
         if (result is null) return Results.NotFound();
         if (result.AlreadyExists) return Results.Problem(DuplicateMessage, statusCode: StatusCodes.Status409Conflict);
         var path = target.FoodId is { } foodId ? $"foods/{foodId}" : $"recipes/{target.RecipeId}";
-        return Results.Created($"/api/reviews/{path}/{result.Review!.Id}", result.Review);
+        return Results.Created($"/api/food/{path}/reviews/{result.Review!.Id}", result.Review);
     }
 
     private static async Task<IResult> Update(ReviewTarget target, Guid reviewId, SaveReviewContentRequest request,

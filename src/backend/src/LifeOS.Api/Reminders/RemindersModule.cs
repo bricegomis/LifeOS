@@ -31,8 +31,9 @@ public static class RemindersModule
             await reminders.SubscribeAsync(household, request, ct);
             return Results.NoContent();
         }).Produces(StatusCodes.Status204NoContent).ProducesValidationProblem();
-        g.MapPost("/devices/remove", async (PushDeviceRemoveRequest request, HouseholdContext household, ReminderLibrary reminders, CancellationToken ct) =>
-            await reminders.UnsubscribeAsync(household, request.Endpoint, ct) ? Results.NoContent() : Results.NotFound())
+        // The device is named by its Web Push endpoint, a URL, given in the query.
+        g.MapDelete("/devices", async (string endpoint, HouseholdContext household, ReminderLibrary reminders, CancellationToken ct) =>
+            await reminders.UnsubscribeAsync(household, endpoint, ct) ? Results.NoContent() : Results.NotFound())
             .Produces(StatusCodes.Status204NoContent);
         // Sends at once what the next reminder would say (or a short line when nothing is left), to every device of the account.
         g.MapPost("/test", async (HouseholdContext household, ReminderLibrary reminders, ReminderPush push, CancellationToken ct) =>

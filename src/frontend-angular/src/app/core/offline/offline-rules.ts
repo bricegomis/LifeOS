@@ -5,7 +5,7 @@
 
 /** Reads of the home page kept on the device; their last copy is shown without network. */
 const CACHED_READS = ['/tasks/today', '/sport/routines', '/sport/challenges', '/health/supplements', '/health/wellness',
-  '/sport/sessions', '/sport/weeks', '/garmin']
+  '/sport/sessions', '/sport/weeks', '/account/garmin']
 
 export function isCachedRead(path: string): boolean {
   return CACHED_READS.includes(path.split('?')[0] ?? '')

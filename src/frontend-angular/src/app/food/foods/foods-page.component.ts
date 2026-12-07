@@ -91,7 +91,7 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
             @let status = season$(food);
             <div class="lo-row">
               <a class="lo-row-main" [routerLink]="['/foods', food.id]">
-                <app-food-image [path]="'/foods/' + food.id + '/image'" [hasImage]="food.hasImage" [version]="food.updatedAt" [name]="food.name" />
+                <app-food-image [path]="'/food/foods/' + food.id + '/image'" [hasImage]="food.hasImage" [version]="food.updatedAt" [name]="food.name" />
                 <span class="lo-row-text">
                   <span class="lo-row-title">{{ food.name }}</span>
                   <span class="lo-row-sub">{{ details(food) }}</span>

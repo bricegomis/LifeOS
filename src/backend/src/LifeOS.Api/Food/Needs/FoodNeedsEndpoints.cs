@@ -8,7 +8,7 @@ public static class FoodNeedsEndpoints
 {
     public static IEndpointRouteBuilder MapFoodNeedsEndpoints(this IEndpointRouteBuilder app)
     {
-        var g = app.MapGroup("/api/food-needs").RequireAuthorization().WithTags("Besoins alimentaires").AddRequestValidation();
+        var g = app.MapGroup("/api/food/needs").RequireAuthorization().WithTags("Besoins alimentaires").AddRequestValidation();
 
         g.MapGet("/", async (HouseholdContext household, FoodNeedsLibrary needs, CancellationToken ct) =>
             Results.Ok(await needs.ReadAsync(household.HouseholdId, ct))).Produces<FoodNeedsDto>();
@@ -19,7 +19,7 @@ public static class FoodNeedsEndpoints
         g.MapPost("/rules", async (NeedRuleCreateRequest request, HouseholdContext household, FoodNeedsLibrary needs, CancellationToken ct) =>
         {
             var rule = await needs.CreateRuleAsync(household.HouseholdId, request, ct);
-            return Results.Created($"/api/food-needs/rules/{rule.Id}", rule);
+            return Results.Created($"/api/food/needs/rules/{rule.Id}", rule);
         }).Produces<NeedRuleDto>(StatusCodes.Status201Created).ProducesValidationProblem();
         g.MapPut("/rules/{id:guid}", async (Guid id, NeedRuleRequest request, HouseholdContext household, FoodNeedsLibrary needs, CancellationToken ct) =>
             Found(await needs.UpdateRuleAsync(household.HouseholdId, id, request, ct)))
@@ -55,7 +55,7 @@ public static class FoodNeedsEndpoints
         g.MapPost("/equipment", async (KitchenEquipmentRequest request, HouseholdContext household, FoodNeedsLibrary needs, CancellationToken ct) =>
         {
             var equipment = await needs.CreateEquipmentAsync(household.HouseholdId, request, ct);
-            return Results.Created($"/api/food-needs/equipment/{equipment.Id}", equipment);
+            return Results.Created($"/api/food/needs/equipment/{equipment.Id}", equipment);
         }).Produces<KitchenEquipmentDto>(StatusCodes.Status201Created).ProducesValidationProblem();
         g.MapPut("/equipment/{id:guid}", async (Guid id, KitchenEquipmentRequest request, HouseholdContext household,
                 FoodNeedsLibrary needs, CancellationToken ct) =>

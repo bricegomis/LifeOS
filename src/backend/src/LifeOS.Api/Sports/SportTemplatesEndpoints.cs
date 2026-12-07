@@ -25,13 +25,13 @@ public static class SportTemplatesEndpoints
 {
     public static IEndpointRouteBuilder MapSportTemplatesEndpoints(this IEndpointRouteBuilder app)
     {
-        var g = app.MapGroup("/api/sport-templates").RequireAuthorization().WithTags("Sport").AddRequestValidation();
+        var g = app.MapGroup("/api/sport/templates").RequireAuthorization().WithTags("Sport").AddRequestValidation();
         g.MapGet("/", async (HouseholdContext household, SportTemplateLibrary templates, CancellationToken ct) =>
             Results.Ok(await templates.ListAsync(household.HouseholdId, includeArchived: true, ct))).Produces<List<SportTemplateDto>>();
         g.MapPost("/", async (SportTemplateRequest request, HouseholdContext household, SportTemplateLibrary templates, CancellationToken ct) =>
         {
             var template = await templates.CreateAsync(household.HouseholdId, request, ct);
-            return Results.Created($"/api/sport-templates/{template.Id}", template);
+            return Results.Created($"/api/sport/templates/{template.Id}", template);
         }).Produces<SportTemplateDto>(StatusCodes.Status201Created).ProducesValidationProblem();
         g.MapPut("/{id:guid}", async (Guid id, SportTemplateRequest request, HouseholdContext household, SportTemplateLibrary templates, CancellationToken ct) =>
             await templates.UpdateAsync(household.HouseholdId, id, request, ct) is { } template ? Results.Ok(template) : Results.NotFound())

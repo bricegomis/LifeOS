@@ -19,7 +19,7 @@ namespace LifeOS.Api.Sports;
 /// <param name="Contraction">concentric_eccentric, isometric, eccentric, static_stretch, active_mobility or motor_control.</param>
 /// <param name="Level">beginner, intermediate or advanced.</param>
 /// <param name="Equipment">Codes: bodyweight, mat, band, dumbbell, kettlebell, bench, chair, step, barbell, cable, machine, pullup_bar, foam_roller, exercise_ball, medicine_ball.</param>
-/// <param name="PrimaryMuscles">Muscle codes (GET /api/sport/exercises/reference); at least one when any muscle is given.</param>
+/// <param name="PrimaryMuscles">Muscle codes (the assistant tool get_exercise_reference); at least one when any muscle is given.</param>
 /// <param name="EasierExerciseId">Another exercise of the household.</param>
 public sealed record ExerciseRequest(
     [property: Required, StringLength(100)] string Name,
@@ -101,7 +101,6 @@ public static class ExercisesEndpoints
         g.MapDelete("/{id:guid}", async (Guid id, HouseholdContext household, ExerciseLibrary exercises, CancellationToken ct) =>
             await exercises.ArchiveAsync(household.HouseholdId, id, ct) ? Results.NoContent() : Results.NotFound())
             .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status404NotFound);
-        g.MapGet("/reference", () => Results.Ok(ExerciseReferenceDto.Instance)).Produces<ExerciseReferenceDto>();
         g.MapGet("/week", async (Guid? profileId, HouseholdContext household, ExerciseLibrary exercises, CancellationToken ct) =>
             Results.Ok(await exercises.WeekSetsAsync(household.HouseholdId, profileId, ct)))
             .Produces<List<ExerciseWeekSetsDto>>();

@@ -5,7 +5,7 @@ import { LIBRARY_IMAGE, reduceImage } from '@/app/shared/image-reduction'
 import type { BoardGameCreateRequest, BoardGameDto, BoardGameRequest } from './games.models'
 
 const id = (value: string) => encodeURIComponent(value)
-const base = '/games'
+const base = '/games/board-games'
 
 /** Every HTTP call of the Board games screens (ADR 0029). */
 @Injectable({ providedIn: 'root' })
@@ -15,7 +15,7 @@ export class GamesApiService {
   /** Every game and extension of every state; the library filters on the client. */
   games(): Observable<BoardGameDto[]> { return this.api.get<BoardGameDto[]>(base, { state: 'any' }) }
   game(gameId: string): Observable<BoardGameDto> { return this.api.get<BoardGameDto>(`${base}/${id(gameId)}`) }
-  categories(): Observable<string[]> { return this.api.get<string[]>(`${base}/categories`) }
+  categories(): Observable<string[]> { return this.api.get<string[]>('/games/categories') }
   create(request: BoardGameCreateRequest): Observable<BoardGameDto> { return this.api.post<BoardGameDto>(base, request) }
   update(gameId: string, request: BoardGameRequest): Observable<BoardGameDto> { return this.api.put<BoardGameDto>(`${base}/${id(gameId)}`, request) }
   delete(gameId: string): Observable<void> { return this.api.delete(`${base}/${id(gameId)}`) }

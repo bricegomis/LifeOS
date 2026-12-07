@@ -20,42 +20,42 @@ public sealed class FoodImagesTests(PostgresContainerFixture postgres)
             using var client = factory.CreateClient().AsUser(Guid.NewGuid());
             using var other = factory.CreateClient().AsUser(Guid.NewGuid());
 
-            using var create = await client.PostAsJsonAsync("/api/foods", new FoodRequest("Carotte", "", null, Family: "vegetable"));
+            using var create = await client.PostAsJsonAsync("/api/food/foods", new FoodRequest("Carotte", "", null, Family: "vegetable"));
             create.EnsureSuccessStatusCode();
             var food = await create.Content.ReadFromJsonAsync<JsonElement>();
             var foodId = food.GetProperty("id").GetGuid();
             Assert.False(food.GetProperty("hasImage").GetBoolean());
 
             var firstImage = PngBytes(1);
-            using var firstUpload = await client.PutAsync($"/api/foods/{foodId}/image", ImageForm(firstImage));
+            using var firstUpload = await client.PutAsync($"/api/food/foods/{foodId}/image", ImageForm(firstImage));
             Assert.Equal(HttpStatusCode.OK, firstUpload.StatusCode);
             food = await firstUpload.Content.ReadFromJsonAsync<JsonElement>();
             Assert.True(food.GetProperty("hasImage").GetBoolean());
 
-            using var firstRead = await client.GetAsync($"/api/foods/{foodId}/image");
+            using var firstRead = await client.GetAsync($"/api/food/foods/{foodId}/image");
             Assert.Equal(HttpStatusCode.OK, firstRead.StatusCode);
             Assert.Equal("image/png", firstRead.Content.Headers.ContentType?.MediaType);
             Assert.Equal(firstImage, await firstRead.Content.ReadAsByteArrayAsync());
-            Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync($"/api/foods/{foodId}/image")).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync($"/api/food/foods/{foodId}/image")).StatusCode);
 
-            using var update = await client.PutAsJsonAsync($"/api/foods/{foodId}",
+            using var update = await client.PutAsJsonAsync($"/api/food/foods/{foodId}",
                 new FoodRequest("Carotte orange", "", null, Family: "vegetable"));
             update.EnsureSuccessStatusCode();
             Assert.True((await update.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("hasImage").GetBoolean());
 
             var replacement = PngBytes(2);
-            using var secondUpload = await client.PutAsync($"/api/foods/{foodId}/image", ImageForm(replacement));
+            using var secondUpload = await client.PutAsync($"/api/food/foods/{foodId}/image", ImageForm(replacement));
             secondUpload.EnsureSuccessStatusCode();
             Assert.Single(Directory.GetFiles(storagePath));
-            using var secondRead = await client.GetAsync($"/api/foods/{foodId}/image");
+            using var secondRead = await client.GetAsync($"/api/food/foods/{foodId}/image");
             Assert.Equal(replacement, await secondRead.Content.ReadAsByteArrayAsync());
 
-            using var remove = await client.DeleteAsync($"/api/foods/{foodId}/image");
+            using var remove = await client.DeleteAsync($"/api/food/foods/{foodId}/image");
             Assert.Equal(HttpStatusCode.NoContent, remove.StatusCode);
             Assert.Empty(Directory.GetFiles(storagePath));
-            using var missing = await client.GetAsync($"/api/foods/{foodId}/image");
+            using var missing = await client.GetAsync($"/api/food/foods/{foodId}/image");
             Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
-            using var readFood = await client.GetAsync($"/api/foods/{foodId}");
+            using var readFood = await client.GetAsync($"/api/food/foods/{foodId}");
             Assert.False((await readFood.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("hasImage").GetBoolean());
         }
         finally
@@ -72,12 +72,12 @@ public sealed class FoodImagesTests(PostgresContainerFixture postgres)
         {
             await using var factory = new LifeOSApiFactory(postgres.ConnectionString, foodImageStoragePath: storagePath);
             using var client = factory.CreateClient().AsUser(Guid.NewGuid());
-            using var create = await client.PostAsJsonAsync("/api/foods", new FoodRequest("Poire", "", null, Family: "fruit"));
+            using var create = await client.PostAsJsonAsync("/api/food/foods", new FoodRequest("Poire", "", null, Family: "fruit"));
             create.EnsureSuccessStatusCode();
             var food = await create.Content.ReadFromJsonAsync<JsonElement>();
 
             using var response = await client.PutAsync(
-                $"/api/foods/{food.GetProperty("id").GetGuid()}/image", ImageForm(new byte[12]));
+                $"/api/food/foods/{food.GetProperty("id").GetGuid()}/image", ImageForm(new byte[12]));
             Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
             Assert.False(Directory.Exists(storagePath));
         }

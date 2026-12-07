@@ -47,7 +47,7 @@ public static class ProductsEndpoints
 {
     public static IEndpointRouteBuilder MapProductsEndpoints(this IEndpointRouteBuilder app)
     {
-        var g = app.MapGroup("/api/products").RequireAuthorization().WithTags("Produits").AddRequestValidation();
+        var g = app.MapGroup("/api/food/products").RequireAuthorization().WithTags("Produits").AddRequestValidation();
         g.MapGet("/", List).Produces<List<ProductDto>>();
         g.MapPost("/", Create).Produces<ProductDto>(StatusCodes.Status201Created);
         g.MapGet("/{id:guid}", Get).Produces<ProductDto>();
@@ -65,7 +65,7 @@ public static class ProductsEndpoints
     private static async Task<IResult> Create(ProductRequest r, HouseholdContext household, ProductLibrary products, CancellationToken ct)
     {
         var product = await products.CreateAsync(household.HouseholdId, r, ct);
-        return Results.Created($"/api/products/{product.Id}", ProductDto.From(product));
+        return Results.Created($"/api/food/products/{product.Id}", ProductDto.From(product));
     }
 
     private static async Task<IResult> Get(Guid id, HouseholdContext household, ProductLibrary products, CancellationToken ct) =>

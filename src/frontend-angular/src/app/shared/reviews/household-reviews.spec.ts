@@ -155,7 +155,7 @@ describe('shared household review window', () => {
       component.target = 'profile-2'
       component.score = 0
       await component.save()
-      assert.equal(calls[0]?.path, `/reviews/${segment}/target%2F1`)
+      assert.equal(calls[0]?.path, `/food/${segment}/target%2F1/reviews`)
       assert.equal(JSON.stringify(calls[0]?.body), JSON.stringify({
         memberProfileId: 'profile-2', score: 0, comment: null,
       }))
@@ -195,7 +195,7 @@ describe('shared household review window', () => {
     component.comment = ' Modifié '
     await component.save()
     assert.equal(calls[0]?.method, 'put')
-    assert.equal(calls[0]?.path, '/reviews/foods/target%2F1/review-1')
+    assert.equal(calls[0]?.path, '/food/foods/target%2F1/reviews/review-1')
     assert.equal(JSON.stringify(calls[0]?.body), '{"score":0,"comment":"Modifié"}')
     assert.equal(component.reviews()[0]?.comment, 'Modifié')
     confirm(false)

@@ -1,4 +1,4 @@
-/** Food needs (ADR 0030), as the API returns them from /api/food-needs. */
+/** Food needs (ADR 0030), as the API returns them from /api/food/needs. */
 export type NeedLevel = 'avoid' | 'limit' | 'reintroduce'
 export type TrialVerdict = 'good' | 'mild' | 'bad'
 
