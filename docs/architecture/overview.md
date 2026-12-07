@@ -24,10 +24,11 @@ garmin-sync ----- HTTPS / jeton d'import --------->   |   +-- volumes de fichier
   authentifiées ; les fichiers de santé sont chiffrés au repos (`HealthFiles:EncryptionKey`).
 - Modules (ADR 0009) : Foyer, Alimentation, Sport, Tâches, Santé et le module de synthèse
   Budget, chacun avec son schéma PostgreSQL. Santé et Budget sont privés au compte.
+- Routes de l'API : `/api/{module}/{ressource}` en kebab-case, un préfixe par module (ADR 0031).
 - L'endpoint `/mcp` expose les outils de l'assistant Claude (ADR 0011), avec les droits du
   compte connecté.
 - `src/garmin-sync` est un conteneur à part qui lit Garmin Connect et écrit par
-  `/api/import/garmin/*` avec un jeton d'import (ADR 0019).
+  `/api/{sport,health,account}/import/garmin/*` avec un jeton d'import (ADR 0019).
 
 ## Décisions en vigueur
 
@@ -50,6 +51,7 @@ garmin-sync ----- HTTPS / jeton d'import --------->   |   +-- volumes de fichier
 | [0018](decisions/0018-health-module.md) | Module Santé, privé au compte |
 | [0019](decisions/0019-garmin-import.md) | Import Garmin par un service externe |
 | [0020](decisions/0020-budget-module.md) | Module Budget, privé au compte |
+| [0031](decisions/0031-api-route-convention.md) | Convention des routes de l'API : `/api/{module}/{ressource}` |
 
 Les ADR 0004 et 0005, entièrement remplacées, ont été supprimées.
 

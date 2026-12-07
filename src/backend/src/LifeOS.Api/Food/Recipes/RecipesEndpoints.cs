@@ -17,7 +17,7 @@ public static class RecipesEndpoints
 {
     public static IEndpointRouteBuilder MapRecipesEndpoints(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/api/recipes").WithTags("Recettes").RequireAuthorization().AddRequestValidation();
+        var group = app.MapGroup("/api/food/recipes").WithTags("Recettes").RequireAuthorization().AddRequestValidation();
         group.MapGet("/", List).WithName("GetRecipes").Produces<List<RecipeDto>>();
         group.MapGet("/{recipeId:guid}", Get).WithName("GetRecipeById").Produces<RecipeDto>().ProducesProblem(StatusCodes.Status404NotFound);
         group.MapPost("/", Create).WithName("CreateRecipe").Produces<RecipeDto>(StatusCodes.Status201Created).ProducesValidationProblem();
@@ -67,7 +67,7 @@ public static class RecipesEndpoints
     private static async Task<IResult> Create(CreateRecipeRequest request, HouseholdContext household, RecipeLibrary recipes, CancellationToken ct)
     {
         var recipe = await recipes.CreateAsync(household.HouseholdId, request, null, ct);
-        return Results.Created($"/api/recipes/{recipe.Id}", RecipeDto.From(recipe));
+        return Results.Created($"/api/food/recipes/{recipe.Id}", RecipeDto.From(recipe));
     }
 
     private static async Task<IResult> Update(Guid recipeId, UpdateRecipeRequest request, HouseholdContext household,

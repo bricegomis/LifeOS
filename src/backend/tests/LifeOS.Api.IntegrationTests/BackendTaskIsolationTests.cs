@@ -17,14 +17,14 @@ public sealed class BackendTaskIsolationTests(PostgresContainerFixture postgres)
         using var clientB = factory.CreateClient().AsUser(Guid.NewGuid());
 
         var createResponse = await clientA.PostAsJsonAsync(
-            "/api/stores",
+            "/api/food/stores",
             new StoreRequest("Marché A", "1 rue A", IsOrganic: true, IsLocal: true));
         Assert.Equal(HttpStatusCode.Created, createResponse.StatusCode);
         var created = await createResponse.Content.ReadFromJsonAsync<StoreDto>();
         Assert.NotNull(created);
 
         var updateResponse = await clientA.PutAsJsonAsync(
-            $"/api/stores/{created.Id}",
+            $"/api/food/stores/{created.Id}",
             new StoreRequest("Marché A+", "2 rue A", IsOrganic: false, IsLocal: true));
         Assert.Equal(HttpStatusCode.OK, updateResponse.StatusCode);
         var updated = await updateResponse.Content.ReadFromJsonAsync<StoreDto>();
@@ -33,12 +33,12 @@ public sealed class BackendTaskIsolationTests(PostgresContainerFixture postgres)
         Assert.Equal("2 rue A", updated.Address);
         Assert.False(updated.IsOrganic);
 
-        Assert.Equal(HttpStatusCode.NotFound, (await clientB.GetAsync($"/api/stores/{created.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await clientB.GetAsync($"/api/food/stores/{created.Id}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await clientB.PutAsJsonAsync(
-            $"/api/stores/{created.Id}",
+            $"/api/food/stores/{created.Id}",
             new StoreRequest("Intrusion", "N/A", IsOrganic: false, IsLocal: false))).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await clientB.DeleteAsync($"/api/stores/{created.Id}")).StatusCode);
-        Assert.Equal(HttpStatusCode.NoContent, (await clientA.DeleteAsync($"/api/stores/{created.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await clientB.DeleteAsync($"/api/food/stores/{created.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await clientA.DeleteAsync($"/api/food/stores/{created.Id}")).StatusCode);
     }
 
     [Fact]

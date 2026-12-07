@@ -22,9 +22,9 @@ public static class ReceiptsEndpoints
 {
     public static IEndpointRouteBuilder MapReceiptsEndpoints(this IEndpointRouteBuilder app)
     {
-        var g = app.MapGroup("/api/receipts").RequireAuthorization().WithTags("Tickets");
+        var g = app.MapGroup("/api/food/receipts").RequireAuthorization().WithTags("Tickets");
         g.MapGet("/", List);
-        g.MapPost("/photo", UploadPhoto).WithUploadLimit();
+        g.MapPost("/", UploadPhoto).WithUploadLimit();
         g.MapGet("/{id:guid}/photo", GetPhoto);
         g.MapPut("/{id:guid}", Update);
         return app;
@@ -43,7 +43,7 @@ public static class ReceiptsEndpoints
         var result = await receipts.UploadAsync(household.HouseholdId, content, photo.Length, photo.ContentType,
             ParseStore(form["storeId"]), ParseDate(form["purchaseDate"]), ct);
         return result.Receipt is { } receipt
-            ? Results.Created($"/api/receipts/{receipt.Id}", ReceiptDto.From(receipt))
+            ? Results.Created($"/api/food/receipts/{receipt.Id}", ReceiptDto.From(receipt))
             : Results.Problem("Cette photo est déjà enregistrée dans ton foyer.", statusCode: StatusCodes.Status409Conflict);
     }
 

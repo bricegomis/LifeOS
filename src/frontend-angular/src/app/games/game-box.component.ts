@@ -46,6 +46,6 @@ export class GameBoxComponent {
   readonly letter = computed(() => initial(this.name()))
   readonly url = authenticatedImageUrl(() => {
     this.version()
-    return this.hasImage() && this.gameId() ? `/games/${encodeURIComponent(this.gameId())}/image` : null
+    return this.hasImage() && this.gameId() ? `/games/board-games/${encodeURIComponent(this.gameId())}/image` : null
   })
 }

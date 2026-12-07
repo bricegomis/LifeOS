@@ -49,7 +49,7 @@ export class HealthApiService {
     return this.api.put<SymptomEntryDto>(`/health/symptoms/entries/${id(entryId)}`, request)
   }
   removeSymptom(entryId: string): Observable<void> { return this.api.delete(`/health/symptoms/entries/${id(entryId)}`) }
-  checkin(request: CheckinRequest): Observable<SymptomDayDto> { return this.api.post<SymptomDayDto>('/health/symptoms/checkin', request) }
+  checkin(request: CheckinRequest): Observable<SymptomDayDto> { return this.api.post<SymptomDayDto>('/health/symptoms/checkins', request) }
 
   markers(includeArchived = false): Observable<MarkerListDto> { return this.api.get<MarkerListDto>('/health/markers', { includeArchived }) }
   marker(markerId: string): Observable<MarkerDto> { return this.api.get<MarkerDto>(`/health/markers/${id(markerId)}`) }

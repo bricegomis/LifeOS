@@ -1,6 +1,6 @@
 @LifeOS.Api_HostAddress = http://localhost:5292
 
-GET {{LifeOS.Api_HostAddress}}/api/stores
+GET {{LifeOS.Api_HostAddress}}/api/food/stores
 Authorization: ******
 Accept: application/json
 

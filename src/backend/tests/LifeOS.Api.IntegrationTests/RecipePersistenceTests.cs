@@ -16,22 +16,22 @@ public sealed class RecipePersistenceTests(PostgresContainerFixture postgres)
         {
             using var client = factory.CreateClient().AsUser(userA);
             using var otherHousehold = factory.CreateClient().AsUser(Guid.NewGuid());
-            var foodResponse = await client.PostAsJsonAsync("/api/foods",
+            var foodResponse = await client.PostAsJsonAsync("/api/food/foods",
                 new { name = "Lentilles", family = "legume", referenceUnit = "100 g", nutrition = (object?)null });
             foodResponse.EnsureSuccessStatusCode();
             var food = (await foodResponse.Content.ReadFromJsonAsync<FoodItemDto>())!;
-            var recipeResponse = await client.PostAsJsonAsync("/api/recipes",
+            var recipeResponse = await client.PostAsJsonAsync("/api/food/recipes",
                 new CreateRecipeRequest("Dhal", 4, 35, ["plat", "vegan"], Instructions: "Cuire doucement."));
             recipeResponse.EnsureSuccessStatusCode();
             var recipe = (await recipeResponse.Content.ReadFromJsonAsync<RecipeDto>())!;
 
-            var ingredientResponse = await client.PostAsJsonAsync($"/api/recipes/{recipe.Id}/ingredients",
+            var ingredientResponse = await client.PostAsJsonAsync($"/api/food/recipes/{recipe.Id}/ingredients",
                 new AddRecipeIngredientRequest(food.Id, 300, "g"));
             ingredientResponse.EnsureSuccessStatusCode();
             Assert.Equal(HttpStatusCode.NotFound,
-                (await otherHousehold.GetAsync($"/api/recipes/{recipe.Id}")).StatusCode);
+                (await otherHousehold.GetAsync($"/api/food/recipes/{recipe.Id}")).StatusCode);
 
-            var update = await client.PutAsJsonAsync($"/api/recipes/{recipe.Id}",
+            var update = await client.PutAsJsonAsync($"/api/food/recipes/{recipe.Id}",
                 new UpdateRecipeRequest(Servings: 6, Instructions: "Cuire doucement et servir."));
             update.EnsureSuccessStatusCode();
             var updated = (await update.Content.ReadFromJsonAsync<RecipeDto>())!;
@@ -42,7 +42,7 @@ public sealed class RecipePersistenceTests(PostgresContainerFixture postgres)
 
         await using var restarted = new LifeOSApiFactory(postgres.ConnectionString);
         using var reader = restarted.CreateClient().AsUser(userA);
-        var recipes = await reader.GetFromJsonAsync<List<RecipeDto>>("/api/recipes");
+        var recipes = await reader.GetFromJsonAsync<List<RecipeDto>>("/api/food/recipes");
         var persisted = Assert.Single(recipes!);
         Assert.Equal("Dhal", persisted.Name);
         Assert.Equal(6, persisted.Servings);

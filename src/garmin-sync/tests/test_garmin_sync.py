@@ -23,6 +23,29 @@ ACTIVITY = {
 }
 
 
+class LifeOSRoutesTests(unittest.TestCase):
+    """Each import goes to the module it feeds (ADR 0031): /api/{module}/import/garmin/…."""
+
+    def test_calls_the_import_routes_of_each_module(self):
+        lifeos = garmin_sync.LifeOS("https://lifeos.example/", "token")
+        response = mock.Mock(status_code=204, content=b"")
+        with mock.patch.object(lifeos.session, "request", return_value=response) as request:
+            lifeos.commands()
+            lifeos.report("ok")
+            lifeos.put_activity(101, {})
+            lifeos.reconcile([101])
+            lifeos.vo2max([{}])
+            lifeos.wellness([{}])
+        self.assertEqual([(c.args[0], c.args[1]) for c in request.call_args_list], [
+            ("POST", "https://lifeos.example/api/account/import/garmin/commands"),
+            ("POST", "https://lifeos.example/api/account/import/garmin/status"),
+            ("PUT", "https://lifeos.example/api/sport/import/garmin/activities/101"),
+            ("POST", "https://lifeos.example/api/sport/import/garmin/activities/reconcile"),
+            ("POST", "https://lifeos.example/api/sport/import/garmin/vo2max"),
+            ("POST", "https://lifeos.example/api/health/import/garmin/wellness"),
+        ])
+
+
 class MappingTests(unittest.TestCase):
     def test_activity_keeps_garmin_units_and_raw_answer(self):
         body = garmin_sync.activity_request(ACTIVITY)

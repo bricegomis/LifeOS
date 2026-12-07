@@ -31,13 +31,13 @@ public sealed class PlannerReadContractsTests(PostgresContainerFixture postgres)
         await using var factory = new LifeOSApiFactory(postgres.ConnectionString);
         using var a = factory.CreateClient().AsUser(Guid.NewGuid());
         using var b = factory.CreateClient().AsUser(Guid.NewGuid());
-        var store = await Post<StoreDto>(a, "/api/stores", new StoreRequest("Marché", "", false, false));
-        var lentils = await Post<FoodItemDto>(a, "/api/foods", new FoodRequest("Lentilles corail", "100 g", null, Family: "legume"));
-        var pack = await Post<ProductDto>(a, "/api/products", new ProductRequest(lentils.Id, "Lentilles 500 g", 500, "g"));
-        await Post<ProductDto>(a, $"/api/products/{pack.Id}/prices", new PriceRequest(store.Id, 2m, DateOnly.FromDateTime(DateTime.UtcNow)));
-        var dhal = await Post<RecipeDto>(a, "/api/recipes", new CreateRecipeRequest("Dhal", 2, 35));
-        await Post<RecipeDto>(a, $"/api/recipes/{dhal.Id}/ingredients", new AddRecipeIngredientRequest(lentils.Id, 250, "g"));
-        var other = await Post<RecipeDto>(b, "/api/recipes", new CreateRecipeRequest("Autre foyer", 1, 0));
+        var store = await Post<StoreDto>(a, "/api/food/stores", new StoreRequest("Marché", "", false, false));
+        var lentils = await Post<FoodItemDto>(a, "/api/food/foods", new FoodRequest("Lentilles corail", "100 g", null, Family: "legume"));
+        var pack = await Post<ProductDto>(a, "/api/food/products", new ProductRequest(lentils.Id, "Lentilles 500 g", 500, "g"));
+        await Post<ProductDto>(a, $"/api/food/products/{pack.Id}/prices", new PriceRequest(store.Id, 2m, DateOnly.FromDateTime(DateTime.UtcNow)));
+        var dhal = await Post<RecipeDto>(a, "/api/food/recipes", new CreateRecipeRequest("Dhal", 2, 35));
+        await Post<RecipeDto>(a, $"/api/food/recipes/{dhal.Id}/ingredients", new AddRecipeIngredientRequest(lentils.Id, 250, "g"));
+        var other = await Post<RecipeDto>(b, "/api/food/recipes", new CreateRecipeRequest("Autre foyer", 1, 0));
 
         Guid household;
         await using (var db = factory.CreateDbContext())
@@ -60,12 +60,12 @@ public sealed class PlannerReadContractsTests(PostgresContainerFixture postgres)
         var yesterday = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-1);
         foreach (var (client, seconds) in new[] { (user, 25200), (stranger, 30000) })
         {
-            var token = await Post<CreatedImportTokenDto>(client, "/api/import-tokens", new ImportTokenRequest(null, null));
+            var token = await Post<CreatedImportTokenDto>(client, "/api/account/import-tokens", new ImportTokenRequest(null, null));
             using var service = factory.CreateClient();
             service.DefaultRequestHeaders.Add(ImportTokenAuthentication.HeaderName, token.Token);
             var night = new WellnessInput(yesterday, null, null, seconds, null, null, null, null, 75, "good", 50, 60, null, null, null,
                 "BALANCED", null, null, 70, null, null, 20, 6000, JsonDocument.Parse("{}").RootElement);
-            (await service.PostAsJsonAsync("/api/import/garmin/wellness", new WellnessImportRequest([night]))).EnsureSuccessStatusCode();
+            (await service.PostAsJsonAsync("/api/health/import/garmin/wellness", new WellnessImportRequest([night]))).EnsureSuccessStatusCode();
         }
 
         List<(Guid Household, Guid Owner, int? Seconds)> rows;

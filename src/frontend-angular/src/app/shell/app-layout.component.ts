@@ -196,7 +196,7 @@ export class AppLayoutComponent implements OnInit {
   /** Badge of the Tickets entry: receipts still waiting for their prices. */
   private async refreshPendingReceipts(): Promise<void> {
     try {
-      const receipts = await firstValueFrom(this.api.get<{ status: string }[]>('/receipts'))
+      const receipts = await firstValueFrom(this.api.get<{ status: string }[]>('/food/receipts'))
       this.pendingReceipts.set(receipts.filter(receipt => receipt.status === 'pending').length)
     } catch {
       this.pendingReceipts.set(0)

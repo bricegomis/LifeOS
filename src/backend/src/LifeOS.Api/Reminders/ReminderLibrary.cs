@@ -28,7 +28,6 @@ public sealed record PushDeviceRequest(
 
 public sealed record PushDeviceKeys([property: Required, StringLength(200)] string P256dh, [property: Required, StringLength(100)] string Auth);
 
-public sealed record PushDeviceRemoveRequest([property: Required, StringLength(PushDevice.MaxEndpointLength)] string Endpoint);
 
 /// <summary>
 /// Reminders of an account (ADR 0024), a synthesis module: settings and devices are filtered on the household and the

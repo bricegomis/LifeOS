@@ -28,14 +28,14 @@ public sealed class HealthSymptomsTests(PostgresContainerFixture postgres)
         Assert.Equal("mental", fog.Kind);
 
         // Yesterday was calm; today a symptom, then the check-in adds another one.
-        await Read<SymptomDayDto>(await client.PostAsJsonAsync("/api/health/symptoms/checkin", new CheckinRequest(journal.Today.AddDays(-1), true, null)));
+        await Read<SymptomDayDto>(await client.PostAsJsonAsync("/api/health/symptoms/checkins", new CheckinRequest(journal.Today.AddDays(-1), true, null)));
         var entry = await Read<SymptomEntryDto>(await client.PostAsJsonAsync("/api/health/symptoms/entries",
             new SymptomEntryRequest(belly.Id, null, new TimeOnly(14, 10), 6, "Après le déjeuner.")));
         Assert.Equal(("Mal de ventre", 6), (entry.SymptomName, entry.Intensity));
-        var day = await Read<SymptomDayDto>(await client.PostAsJsonAsync("/api/health/symptoms/checkin",
+        var day = await Read<SymptomDayDto>(await client.PostAsJsonAsync("/api/health/symptoms/checkins",
             new CheckinRequest(null, false, [new CheckinSymptomRequest(fog.Id, 4)])));
         Assert.Equal((false, 6, 2), (day.Calm, day.MaxIntensity!.Value, day.Entries.Count));
-        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("/api/health/symptoms/checkin", new CheckinRequest(null, true, null))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("/api/health/symptoms/checkins", new CheckinRequest(null, true, null))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("/api/health/symptoms/entries",
             new SymptomEntryRequest(belly.Id, journal.Today.AddDays(1), null, 5, null))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("/api/health/symptoms/entries",

@@ -23,6 +23,13 @@
   module, when a module endpoint resolves the household by hand, or when
   Domain/Application reference EF or HTTP. Add a new module's name to its list when
   you create the folder.
+- Routes (ADR 0031): `/api/{module}/{resource-plural-kebab}[/{id}[/{sub-resource or action}]]`, one prefix per
+  module (`food`, `sport`, `tasks`, `health`, `reading`, `screen`, `games`, `budget`, `reminders`, `households`,
+  `account`); nest only where the foreign key requires it; CRUD by the HTTP method, never a CRUD verb in the path,
+  other actions after the id (`POST /{id}/archive`); an external service imports through `/api/{module}/import/{source}/…`,
+  the only routes taking the import token. Exceptions (`/mcp`, `/.well-known/*`, `/connect/*`, `/api/version`) are
+  listed in `RouteConventionTests`, which fails on any other route outside the pattern. New module checklist: its
+  folder in every project and in `ModuleBoundaryTests`, its route prefix in `RouteConventionTests`, its schema.
 - Files (receipt photos `/data/receipts`, food and recipe images `/data/foods`, exercise
   images `/data/sports`, todo images `/data/tasks`, book covers `/data/books`, film and series posters `/data/screen`, board game boxes `/data/games`, health files `/data/health`, encrypted at rest with `HealthFiles:EncryptionKey`
   through `EncryptedFileStorage`) live on durable volumes, only served through authenticated,
@@ -46,7 +53,7 @@
   step's trials (`TrialsOfCurrentStep`) are every trial until the first step change, then those from its day. A trial takes
   an active food only (an archived one stays when unchanged). `FoodNeedsNote` holds a profile's notes or, with no profile,
   the household's cooking habits; `KitchenEquipment` (name unique per household, `Has`, detail). Management code is
-  `FoodNeedsLibrary` (`Api/Food/Needs`, endpoints `/api/food-needs/*`, tools in `FoodNeedsAssistantTools`; `get_food`
+  `FoodNeedsLibrary` (`Api/Food/Needs`, endpoints `/api/food/needs/*`, tools in `FoodNeedsAssistantTools`; `get_food`
   returns the food's trials).
 - Suggested recipes (ADR 0030): a `Recipe` has a `State` `library` (default, every recipe created by hand or
   `create_recipe`), `suggested` or `rejected`, with `SuggestionReason`, `SuggestedOn`, `SuggestedFor` (profile ids, `uuid[]`,
@@ -65,7 +72,7 @@
   overwritten by `ApplyGarmin`; notes, template and a sport changed in LifeOS (`SportOverridden`) never are; a manual
   session of the same sport whose times overlap becomes the Garmin one (`MatchesGarmin`). Type mapping and the watch's
   scales live in `GarminActivityMapping`. `Vo2MaxMeasure` (Sport) and `DailyWellness` (Health, with Garmin's raw JSON)
-  are imported by day. The external `src/garmin-sync` service writes through `/api/import/garmin/*` with an
+  are imported by day. The external `src/garmin-sync` service writes through `/api/{sport,health,account}/import/garmin/*` with an
   `ImportToken` (household core, header `X-LifeOS-Import-Token`, policy `Import`; the token acts for the account that
   created it and opens no other endpoint). `GarminLink` (household core) holds the connection state the service
   reports and the user's requests (sync, reconnect, MFA code kept 15 minutes and handed over once). The API never
@@ -186,7 +193,7 @@
   search by name among base games or expansions, exact name else first result, then `thing?stats=1`; bearer token
   `PublicRatings:BggApiToken`, none = disabled; 202 and 429 are failures). `ApplyBgg` fills only empty fields; a new name
   forgets the match, `MatchBgg` fixes it by hand. `GameLibrary` looks up at creation and on a rename (never failing the action),
-  stores BGG's box when there is none, and `POST /api/games/{id}/bgg` (tool `refresh_board_game_bgg`) asks again with an
+  stores BGG's box when there is none, and `POST /api/games/board-games/{id}/bgg` (tool `refresh_board_game_bgg`) asks again with an
   optional BGG page or number; `BggRefresher` (hosted, hourly, 30 games) retries games not checked and refreshes those older
   than 30 days. Search (`GameLibrary.SearchAsync`) runs in memory: a state tab lists base games and the extensions whose state
   differs from their base game's. Endpoints `/api/games/*`, tools in `GamesAssistantTools` (no deletion); read contract

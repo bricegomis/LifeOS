@@ -49,7 +49,7 @@ public static class SymptomsEndpoints
         g.MapDelete("/entries/{id:guid}", async (Guid id, HouseholdContext household, SymptomLibrary symptoms, CancellationToken ct) =>
             await symptoms.RemoveEntryAsync(household, id, ct) ? Results.NoContent() : Results.NotFound())
             .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status404NotFound);
-        g.MapPost("/checkin", async (CheckinRequest request, HouseholdContext household, SymptomLibrary symptoms, CancellationToken ct) =>
+        g.MapPost("/checkins", async (CheckinRequest request, HouseholdContext household, SymptomLibrary symptoms, CancellationToken ct) =>
             Results.Ok(await symptoms.CheckinAsync(household, request, ct)))
             .Produces<SymptomDayDto>().ProducesValidationProblem();
         return app;

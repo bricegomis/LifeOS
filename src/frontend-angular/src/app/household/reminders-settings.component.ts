@@ -141,7 +141,7 @@ export class RemindersSettingsComponent implements OnInit {
     await this.run('Notifications coupées sur cet appareil.', async () => {
       const subscription = await firstValueFrom(this.push.subscription)
       if (subscription) {
-        await firstValueFrom(this.api.post('/reminders/devices/remove', { endpoint: subscription.endpoint })).catch(() => undefined)
+        await firstValueFrom(this.api.delete(`/reminders/devices?endpoint=${encodeURIComponent(subscription.endpoint)}`)).catch(() => undefined)
         await this.push.unsubscribe()
       }
       await this.reload()

@@ -332,7 +332,7 @@ export class TicketsPageComponent implements OnInit, OnDestroy {
     this.photoUrl.set(null)
     this.photoError.set('')
     try {
-      const blob = await firstValueFrom(this.api.getBlob(`/receipts/${encodeURIComponent(receipt.id)}/photo`))
+      const blob = await firstValueFrom(this.api.getBlob(`/food/receipts/${encodeURIComponent(receipt.id)}/photo`))
       if (version !== this.photoVersion) return
       this.photoUrl.set(URL.createObjectURL(blob))
     } catch (error) {

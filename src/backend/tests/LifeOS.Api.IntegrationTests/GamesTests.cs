@@ -19,7 +19,7 @@ namespace LifeOS.Api.IntegrationTests;
 [Collection(PostgresCollection.Name)]
 public sealed class GamesTests(PostgresContainerFixture postgres)
 {
-    private const string Games = "/api/games";
+    private const string Games = "/api/games/board-games";
 
     private static async Task<T> Read<T>(HttpResponseMessage response)
     {
@@ -112,7 +112,7 @@ public sealed class GamesTests(PostgresContainerFixture postgres)
         Assert.Empty(await List(client, "maxMinutes=30"));
         Assert.Empty(await List(client, "age=6"));
         Assert.Single(await List(client, "category=famille"));
-        Assert.Equal(["Famille", "Placement de tuiles"], await client.GetFromJsonAsync<List<string>>($"{Games}/categories"));
+        Assert.Equal(["Famille", "Placement de tuiles"], await client.GetFromJsonAsync<List<string>>("/api/games/categories"));
 
         // Deleting a base game deletes its extensions.
         Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync($"{Games}/{carcassonne.Id}")).StatusCode);
@@ -224,7 +224,7 @@ public sealed class GamesTests(PostgresContainerFixture postgres)
             new BoardGameRatingRequest(1, null))).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await other.DeleteAsync($"{Games}/{azul.Id}")).StatusCode);
         Assert.Empty(await List(other, "state=any"));
-        Assert.Empty((await other.GetFromJsonAsync<List<string>>($"{Games}/categories"))!);
+        Assert.Empty((await other.GetFromJsonAsync<List<string>>("/api/games/categories"))!);
         // A base game of another household is rejected.
         Assert.Equal(HttpStatusCode.BadRequest, (await other.PostAsJsonAsync(Games,
             new BoardGameCreateRequest("Extension pirate", BaseGameId: azul.Id))).StatusCode);

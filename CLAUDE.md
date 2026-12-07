@@ -85,6 +85,10 @@ code, identifiers and code comments are English.
   dated trial journal for each reintroduction (each trial linked to a library food, listed on the food page), profile notes, household kitchen equipment (have / don't have) and habits;
   recipes get a state in library / suggested / rejected: Claude suggests recipes made only of library foods, with a
   reason, the user accepts, edits or rejects them with a reason; Claude reads the needs before suggesting or planning).
+- API routes (accepted 2026-12-07): ADR 0031 (`/api/{module}/{resource-plural-kebab}`, one prefix per module, nesting
+  only when the foreign key requires it, no CRUD verb in the path, actions after the id, external imports under
+  `/api/{module}/import/{source}`; exceptions `/mcp`, `/.well-known`, `/connect`, `/api/version`; `RouteConventionTests`
+  enforces it and a new module adds its prefix there).
 - Step 1 bis target: ADR 0011 (conversational assistant through an MCP endpoint in the
   API; Supabase removed, the API signs users in with Google and becomes the OAuth
   server; the assistant acts with the account's rights, writes libraries directly

@@ -37,9 +37,9 @@ public sealed class ResetMigrationTests
 
         await using var factory = new LifeOSApiFactory(container.GetConnectionString());
         var client = factory.CreateClient().AsUser(Guid.NewGuid());
-        var created = await client.PostAsJsonAsync("/api/foods", new FoodRequest("Lentilles", "100 g", null, Family: "legume"));
+        var created = await client.PostAsJsonAsync("/api/food/foods", new FoodRequest("Lentilles", "100 g", null, Family: "legume"));
         created.EnsureSuccessStatusCode();
-        Assert.Single(await client.GetFromJsonAsync<List<FoodItemDto>>("/api/foods") ?? []);
+        Assert.Single(await client.GetFromJsonAsync<List<FoodItemDto>>("/api/food/foods") ?? []);
 
         await using var db = factory.CreateDbContext();
         var publicTables = await db.Database.SqlQueryRaw<string>(

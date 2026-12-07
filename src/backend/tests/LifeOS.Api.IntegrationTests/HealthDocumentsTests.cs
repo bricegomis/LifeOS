@@ -145,7 +145,7 @@ public sealed class HealthDocumentsTests(PostgresContainerFixture postgres)
 
         var memberId = Guid.NewGuid();
         using var member = factory.CreateClient().AsUser(memberId);
-        await member.GetAsync("/api/stores");
+        await member.GetAsync("/api/food/stores");
         await using (var db = factory.CreateDbContext())
         {
             var household = db.HouseholdMembers.Single(m => m.UserId == ownerId).HouseholdId;

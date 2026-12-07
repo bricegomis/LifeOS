@@ -23,8 +23,6 @@ public static class SportOverviewEndpoints
             Results.Ok(await contract.WeeksAsync(household.HouseholdId, await profiles.ResolveAsync(household.HouseholdId, profileId, ct),
                 until ?? contract.Today(), count ?? 1, ct)))
             .Produces<List<WeekReportDto>>();
-        g.MapGet("/days", async (DateOnly from, DateOnly to, HouseholdContext household, SportReadContract contract, CancellationToken ct) =>
-            Results.Ok(await contract.DaysAsync(household.HouseholdId, from, to, ct))).Produces<List<SportDayDto>>();
         return app;
     }
 }

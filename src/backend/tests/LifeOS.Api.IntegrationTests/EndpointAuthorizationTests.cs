@@ -43,7 +43,7 @@ public sealed class EndpointAuthorizationTests(PostgresContainerFixture postgres
             .ToList();
         Assert.All(anonymous, route => Assert.True(
             route == "/api/version" || route.StartsWith("/connect/", StringComparison.Ordinal)
-                || route.StartsWith("/.well-known/", StringComparison.Ordinal) || route.StartsWith("/account/", StringComparison.Ordinal),
+                || route.StartsWith("/.well-known/", StringComparison.Ordinal),
             $"Unexpected public route {route}"));
     }
 }

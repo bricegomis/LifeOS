@@ -75,18 +75,8 @@ public static class RoutinesEndpoints
         g.MapDelete("/{id:guid}", async (Guid id, HouseholdContext household, RoutineLibrary routines, CancellationToken ct) =>
             await routines.DeleteAsync(household.HouseholdId, id, ct) ? Results.NoContent() : Results.NotFound())
             .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status404NotFound);
-        g.MapPut("/{id:guid}/completions", async (Guid id, ExerciseCompletionRequest request, HouseholdContext household, RoutineLibrary routines, CancellationToken ct) =>
-            await routines.CompleteAsync(household.HouseholdId, id, request, ct) is { } report ? Results.Ok(report) : Results.NotFound())
-            .Produces<RoutineReportDto>().ProducesValidationProblem().ProducesProblem(StatusCodes.Status404NotFound);
-        g.MapDelete("/{id:guid}/completions/{exerciseId:guid}", async (Guid id, Guid exerciseId, Guid? sessionId, DateOnly? date,
-                HouseholdContext household, RoutineLibrary routines, CancellationToken ct) =>
-            await routines.UncompleteAsync(household.HouseholdId, id, exerciseId, sessionId, date, ct) is { } report ? Results.Ok(report) : Results.NotFound())
-            .Produces<RoutineReportDto>().ProducesValidationProblem().ProducesProblem(StatusCodes.Status404NotFound);
         g.MapPost("/{id:guid}/sessions", async (Guid id, RoutineSessionStartRequest request, HouseholdContext household, RoutineLibrary routines, CancellationToken ct) =>
             await routines.StartSessionAsync(household.HouseholdId, id, request.Date, ct) is { } report ? Results.Ok(report) : Results.NotFound())
-            .Produces<RoutineReportDto>().ProducesValidationProblem().ProducesProblem(StatusCodes.Status404NotFound);
-        g.MapPost("/{id:guid}/sessions/log", async (Guid id, RoutineSessionLogRequest request, HouseholdContext household, RoutineLibrary routines, CancellationToken ct) =>
-            await routines.LogSessionAsync(household.HouseholdId, id, request, ct) is { } report ? Results.Ok(report) : Results.NotFound())
             .Produces<RoutineReportDto>().ProducesValidationProblem().ProducesProblem(StatusCodes.Status404NotFound);
         g.MapPut("/{id:guid}/sessions/{sessionId:guid}/exercises/{exerciseId:guid}", async (Guid id, Guid sessionId, Guid exerciseId,
                 ExerciseSetsRequest request, HouseholdContext household, RoutineLibrary routines, CancellationToken ct) =>

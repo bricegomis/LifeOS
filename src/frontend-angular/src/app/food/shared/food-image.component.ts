@@ -25,7 +25,7 @@ import { tintFor } from './tint'
   `],
 })
 export class FoodImageComponent {
-  /** `/foods/{id}/image` or `/recipes/{id}/image`. */
+  /** `/food/foods/{id}/image` or `/food/recipes/{id}/image`. */
   readonly path = input.required<string>()
   readonly hasImage = input(false)
   /** Changes when the image may have changed (updatedAt), to reload it. */

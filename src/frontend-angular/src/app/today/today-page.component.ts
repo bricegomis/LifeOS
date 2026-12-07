@@ -193,7 +193,7 @@ export class TodayPageComponent implements OnInit {
       load(() => firstValueFrom(this.api.get<TodayWellness[]>('/health/wellness', { from: yesterday, to: this.today })), value => this.wellness.set(value)),
       load(() => firstValueFrom(this.api.get<TodaySession[]>('/sport/sessions', { from: this.today, to: this.today })), value => this.sessions.set(value)),
       load(() => firstValueFrom(this.api.get<TodayWeek[]>('/sport/weeks', { count: 1 })), value => this.week.set(value.at(-1) ?? null)),
-      load(() => firstValueFrom(this.api.get<TodayGarmin>('/garmin')), value => this.garmin.set(value)),
+      load(() => firstValueFrom(this.api.get<TodayGarmin>('/account/garmin')), value => this.garmin.set(value)),
     ])
   }
 }

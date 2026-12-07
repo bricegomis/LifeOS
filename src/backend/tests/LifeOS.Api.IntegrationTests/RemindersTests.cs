@@ -55,11 +55,9 @@ public sealed class RemindersTests(PostgresContainerFixture postgres)
         // Another account sees neither the settings nor the device, and cannot remove it.
         var theirs = await Read<ReminderSettingsDto>(await other.GetAsync("/api/reminders/settings"));
         Assert.Equal((null, 0), (theirs.MorningAt, theirs.Devices));
-        Assert.Equal(HttpStatusCode.NotFound, (await other.PostAsJsonAsync("/api/reminders/devices/remove",
-            new PushDeviceRemoveRequest(Device("phone").Endpoint))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.DeleteAsync($"/api/reminders/devices?endpoint={Uri.EscapeDataString(Device("phone").Endpoint)}")).StatusCode);
 
-        Assert.Equal(HttpStatusCode.NoContent, (await mine.PostAsJsonAsync("/api/reminders/devices/remove",
-            new PushDeviceRemoveRequest(Device("phone").Endpoint))).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await mine.DeleteAsync($"/api/reminders/devices?endpoint={Uri.EscapeDataString(Device("phone").Endpoint)}")).StatusCode);
         Assert.Equal(0, (await Read<ReminderSettingsDto>(await mine.GetAsync("/api/reminders/settings"))).Devices);
         Assert.Equal(HttpStatusCode.BadRequest, (await mine.PostAsync("/api/reminders/test", null)).StatusCode);
     }

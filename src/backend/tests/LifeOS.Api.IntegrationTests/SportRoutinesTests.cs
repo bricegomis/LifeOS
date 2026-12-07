@@ -2,7 +2,9 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using LifeOS.Api.Sports;
+using LifeOS.Application.Households;
 using LifeOS.Application.Sports.Contracts;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace LifeOS.Api.IntegrationTests;
 
@@ -13,6 +15,14 @@ public sealed class SportRoutinesTests(PostgresContainerFixture postgres)
     private static async Task<ExerciseDto> Exercise(HttpClient client, string name, string measure, decimal? defaultLoadKg) =>
         (await (await client.PostAsJsonAsync("/api/sport/exercises", new ExerciseRequest(name, "Consigne.", measure, defaultLoadKg)))
             .Content.ReadFromJsonAsync<ExerciseDto>())!;
+
+    /// <summary>Calls the routine library as the assistant's tools do (no route exposes these actions), in the client's household.</summary>
+    private static async Task<RoutineReportDto?> Routines(LifeOSApiFactory factory, HttpClient client, Func<RoutineLibrary, Guid, Task<RoutineReportDto?>> action)
+    {
+        var household = (await client.GetFromJsonAsync<HouseholdDto>("/api/households/current"))!.Id;
+        using var scope = factory.Services.CreateScope();
+        return await action(scope.ServiceProvider.GetRequiredService<RoutineLibrary>(), household);
+    }
 
     private static async Task<RoutineReportDto> Report(HttpResponseMessage response)
     {
@@ -69,20 +79,22 @@ public sealed class SportRoutinesTests(PostgresContainerFixture postgres)
             new RoutineSessionCommentRequest(new string('a', 1001)))).StatusCode);
 
         // The assistant's tick opens a second pass and records what was really done.
-        report = await Report(await client.PutAsJsonAsync($"/api/sport/routines/{id}/completions",
-            new ExerciseCompletionRequest(wallSit.Id, null, 60, 12.5m, null, null)));
+        report = (await Routines(factory, client, (routines, household) => routines.CompleteAsync(household, id,
+            new ExerciseCompletionRequest(wallSit.Id, null, 60, 12.5m, null, null), CancellationToken.None)))!;
         Assert.Equal(2, report.TodaySessions.Count);
         var second = report.TodaySessions[1];
         Assert.Equal((2, 60, 12.5m), (second.Completions[0].SetsDone, second.Completions[0].Value, second.Completions[0].LoadKg));
         Assert.Equal(1, report.PassesToday);
-        report = await Report(await client.DeleteAsync($"/api/sport/routines/{id}/completions/{wallSit.Id}"));
+        report = (await Routines(factory, client, (routines, household) =>
+            routines.UncompleteAsync(household, id, wallSit.Id, null, null, CancellationToken.None)))!;
         Assert.Empty(report.TodaySessions[1].Completions);
         report = await Report(await client.DeleteAsync($"/api/sport/routines/{id}/sessions/{second.Id}"));
         Assert.Single(report.TodaySessions);
 
         // A whole pass in one call.
-        report = await Report(await client.PostAsJsonAsync($"/api/sport/routines/{id}/sessions/log", new RoutineSessionLogRequest(null, new TimeOnly(18, 30), "Le soir.",
-            [new SessionExerciseRequest(wallSit.Id, null, null, 0), new SessionExerciseRequest(bridge.Id, null, 10, null)])));
+        report = (await Routines(factory, client, (routines, household) => routines.LogSessionAsync(household, id,
+            new RoutineSessionLogRequest(null, new TimeOnly(18, 30), "Le soir.",
+                [new SessionExerciseRequest(wallSit.Id, null, null, 0), new SessionExerciseRequest(bridge.Id, null, 10, null)]), CancellationToken.None)))!;
         Assert.Equal(2, report.PassesToday);
         Assert.Null(report.TodaySessions.Single(s => s.Comment == "Le soir.").Completions.Single(c => c.ExerciseId == wallSit.Id).LoadKg);
         Assert.Equal(2, report.Calendar[^1].Passes);
@@ -154,8 +166,8 @@ public sealed class SportRoutinesTests(PostgresContainerFixture postgres)
         var plank = await Exercise(client, "Planche", "hold", null);
         var routine = (await Report(await client.PostAsJsonAsync("/api/sport/routines",
             new RoutineRequest(null, "Dos", null, 0, [new RoutineLineRequest(plank.Id, 1, 30, null)])))).Routine;
-        await Report(await client.PutAsJsonAsync($"/api/sport/routines/{routine.Id}/completions",
-            new ExerciseCompletionRequest(plank.Id, null, null, null, null, null)));
+        Assert.NotNull(await Routines(factory, client, (routines, household) => routines.CompleteAsync(household, routine.Id,
+            new ExerciseCompletionRequest(plank.Id, null, null, null, null, null), CancellationToken.None)));
         var tick = Assert.Single((await client.GetFromJsonAsync<ExerciseProgressDto>($"/api/sport/exercises/{plank.Id}/progress"))!.Recent);
         Assert.NotNull(tick.SessionId);
         Assert.Equal(HttpStatusCode.BadRequest, (await client.DeleteAsync($"/api/sport/exercises/{plank.Id}/logs/{tick.Id}")).StatusCode);
@@ -236,7 +248,7 @@ public sealed class SportRoutinesTests(PostgresContainerFixture postgres)
         Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync($"/api/sport/exercises/{card.Id}",
             request with { VideoUrl = "http://youtu.be/abc" })).StatusCode);
 
-        var reference = (await client.GetFromJsonAsync<ExerciseReferenceDto>("/api/sport/exercises/reference"))!;
+        var reference = ExerciseReferenceDto.Instance;
         Assert.Equal(16, reference.Zones.Count);
         Assert.Equal(36, reference.Zones.Sum(z => z.Muscles.Count));
     }
@@ -279,9 +291,10 @@ public sealed class SportRoutinesTests(PostgresContainerFixture postgres)
         Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync($"/api/sport/exercises/{exercise.Id}/progress")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await other.PutAsJsonAsync($"/api/sport/routines/{routine.Id}", new RoutineRequest(null, "Volée", null, 0, lines))).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await other.DeleteAsync($"/api/sport/routines/{routine.Id}")).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await other.PutAsJsonAsync($"/api/sport/routines/{routine.Id}/completions",
-            new ExerciseCompletionRequest(exercise.Id, null, null, null, null, null))).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await other.DeleteAsync($"/api/sport/routines/{routine.Id}/completions/{exercise.Id}")).StatusCode);
+        Assert.Null(await Routines(factory, other, (routines, household) => routines.CompleteAsync(household, routine.Id,
+            new ExerciseCompletionRequest(exercise.Id, null, null, null, null, null), CancellationToken.None)));
+        Assert.Null(await Routines(factory, other, (routines, household) =>
+            routines.UncompleteAsync(household, routine.Id, exercise.Id, null, null, CancellationToken.None)));
         var pass = Assert.Single((await Report(await client.PostAsJsonAsync($"/api/sport/routines/{routine.Id}/sessions",
             new RoutineSessionStartRequest(null)))).TodaySessions).Id;
         Assert.Equal(HttpStatusCode.NotFound, (await other.PostAsJsonAsync($"/api/sport/routines/{routine.Id}/sessions", new RoutineSessionStartRequest(null))).StatusCode);
@@ -290,8 +303,8 @@ public sealed class SportRoutinesTests(PostgresContainerFixture postgres)
         Assert.Equal(HttpStatusCode.NotFound, (await other.PutAsJsonAsync($"/api/sport/routines/{routine.Id}/sessions/{pass}/comment",
             new RoutineSessionCommentRequest("Volé"))).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await other.DeleteAsync($"/api/sport/routines/{routine.Id}/sessions/{pass}")).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await other.PostAsJsonAsync($"/api/sport/routines/{routine.Id}/sessions/log",
-            new RoutineSessionLogRequest(null, null, null, [new SessionExerciseRequest(exercise.Id, null, null, null)]))).StatusCode);
+        Assert.Null(await Routines(factory, other, (routines, household) => routines.LogSessionAsync(household, routine.Id,
+            new RoutineSessionLogRequest(null, null, null, [new SessionExerciseRequest(exercise.Id, null, null, null)]), CancellationToken.None)));
 
         // Another household's exercise or profile is never accepted.
         Assert.Equal(HttpStatusCode.BadRequest, (await other.PostAsJsonAsync("/api/sport/routines", new RoutineRequest(null, "Dos", null, 0, lines))).StatusCode);

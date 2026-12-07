@@ -22,7 +22,7 @@ Retour d'expérience complet : [semainier-retour-experience.md](../../semainier-
 - Les avis de recette ciblent toujours une recette : la cible « préparation
   ponctuelle » (`PlannedRecipeLineId`, `/api/reviews/planned-lines/*`) disparaît,
   avec les avis qui la visaient.
-- Conserver les séances types (`SportTemplate`, `/api/sport-templates`), déplacées
+- Conserver les séances types (`SportTemplate`, `/api/sport/templates`), déplacées
   dans `Domain/Sports`. Elles serviront de base au sport autonome.
 - La page d'accueil ouvre les recettes ; les anciens liens `/planning`, `/today` et
   `/planner` y redirigent.

@@ -91,7 +91,7 @@ interface IngredientDraft { id: string; quantity: string; unit: IngredientUnit }
             @let status = season(food);
             <div class="lo-row" [class.is-picked]="picked.foodItemId === food.id">
               <button type="button" class="lo-row-main" [attr.aria-pressed]="picked.foodItemId === food.id" (click)="choose(food)">
-                <app-food-image [path]="'/foods/' + food.id + '/image'" [hasImage]="food.hasImage" [version]="food.updatedAt"
+                <app-food-image [path]="'/food/foods/' + food.id + '/image'" [hasImage]="food.hasImage" [version]="food.updatedAt"
                   [name]="food.name" width="40px" height="40px" />
                 <span class="lo-row-text"><span class="lo-row-title">{{ food.name }}</span><span class="lo-row-sub">{{ pickDetail(food) }}</span></span>
                 <span class="lo-tag" [class]="seasonTagClass(status.kind)">{{ status.label }}</span>

@@ -33,8 +33,8 @@ public sealed class HouseholdIsolationTests(PostgresContainerFixture postgres) :
         using var clientB = _factory.CreateClient().AsUser(userB);
 
         // Provisioning happens lazily on first authenticated request to any household-scoped endpoint.
-        await clientA.GetAsync("/api/stores");
-        await clientB.GetAsync("/api/stores");
+        await clientA.GetAsync("/api/food/stores");
+        await clientB.GetAsync("/api/food/stores");
 
         await using var dbContext = _factory.CreateDbContext();
         var householdIdForA = dbContext.HouseholdMembers.Single(m => m.UserId == userA).HouseholdId;
@@ -53,27 +53,27 @@ public sealed class HouseholdIsolationTests(PostgresContainerFixture postgres) :
         using var clientB = _factory.CreateClient().AsUser(userB);
 
         var createResponse = await clientA.PostAsJsonAsync(
-            "/api/foods",
+            "/api/food/foods",
             new FoodRequest("Lait", "100 ml", null, Family: "dairy"));
 
         createResponse.EnsureSuccessStatusCode();
         var createdArticle = await createResponse.Content.ReadFromJsonAsync<FoodItemDto>();
 
         // Household A can read its own article back.
-        var articlesForA = await clientA.GetFromJsonAsync<List<FoodItemDto>>("/api/foods");
+        var articlesForA = await clientA.GetFromJsonAsync<List<FoodItemDto>>("/api/food/foods");
         Assert.Contains(articlesForA!, a => a.Id == createdArticle!.Id);
 
         // Household B must see nothing.
-        var articlesForB = await clientB.GetFromJsonAsync<List<FoodItemDto>>("/api/foods");
+        var articlesForB = await clientB.GetFromJsonAsync<List<FoodItemDto>>("/api/food/foods");
         Assert.Empty(articlesForB!);
 
         // Household B cannot fetch/update/delete household A's article directly by id either.
         var getByIdForB = await clientB.PutAsJsonAsync(
-            $"/api/foods/{createdArticle!.Id}",
+            $"/api/food/foods/{createdArticle!.Id}",
             new FoodRequest("Hack", "", null, Family: "other"));
         Assert.Equal(HttpStatusCode.NotFound, getByIdForB.StatusCode);
 
-        var deleteForB = await clientB.DeleteAsync($"/api/foods/{createdArticle.Id}");
+        var deleteForB = await clientB.DeleteAsync($"/api/food/foods/{createdArticle.Id}");
         Assert.Equal(HttpStatusCode.NotFound, deleteForB.StatusCode);
     }
 
@@ -87,8 +87,8 @@ public sealed class HouseholdIsolationTests(PostgresContainerFixture postgres) :
         using var clientB = _factory.CreateClient().AsUser(userB);
 
         // Provision both households first.
-        await clientA.GetAsync("/api/stores");
-        await clientB.GetAsync("/api/stores");
+        await clientA.GetAsync("/api/food/stores");
+        await clientB.GetAsync("/api/food/stores");
 
         await using (var dbContext = _factory.CreateDbContext())
         {
@@ -98,8 +98,8 @@ public sealed class HouseholdIsolationTests(PostgresContainerFixture postgres) :
             await dbContext.SaveChangesAsync();
         }
 
-        var storesForA = await clientA.GetFromJsonAsync<List<StoreDto>>("/api/stores");
-        var storesForB = await clientB.GetFromJsonAsync<List<StoreDto>>("/api/stores");
+        var storesForA = await clientA.GetFromJsonAsync<List<StoreDto>>("/api/food/stores");
+        var storesForB = await clientB.GetFromJsonAsync<List<StoreDto>>("/api/food/stores");
 
         Assert.Contains(storesForA!, s => s.Name == "Marché de A");
         Assert.DoesNotContain(storesForB!, s => s.Name == "Marché de A");
