@@ -45,6 +45,7 @@
   ADR 0029 (step 10 board games: game library, ratings per profile, extensions, BGG rating, suggestions),
   ADR 0030 (food needs per profile with reintroduction steps and trials, kitchen equipment, recipes suggested by Claude),
   ADR 0031 (API routes: `/api/{module}/{resource}`, kebab-case, imports under `/api/{module}/import/{source}`),
+  ADR 0032 (assistant tips: a floating sparkle with example requests to Claude on the module pages),
   ADR 0009 (target architecture and module boundary rules).
 - Prefer simple implementations; no unnecessary dependencies or speculative features.
 - Preserve household isolation and historical snapshots, IDs, aliases, sources and prices.

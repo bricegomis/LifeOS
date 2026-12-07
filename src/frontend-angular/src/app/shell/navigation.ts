@@ -204,6 +204,15 @@ export function openBlocksAfterNavigation(url: string): Set<string> {
   return new Set(block ? [block] : [])
 }
 
+/**
+ * Menu page whose assistant tip may show (ADR 0032): the page itself, not its detail pages (`/recipes`, not `/recipes/12`).
+ * The tips of `shared/assistant-tips` say which of these pages have one.
+ */
+export function assistantTipPage(url: string): string | null {
+  const path = pathOf(url)
+  return currentEntry(url)?.item?.path === path ? path : null
+}
+
 /** The page's path: without query, fragment, nor the side panel's outlet (`/tasks(panel:todo/7)`). */
 function pathOf(url: string): string {
   return url.split(/[?#(]/)[0] ?? ''

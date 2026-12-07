@@ -89,6 +89,11 @@ code, identifiers and code comments are English.
   only when the foreign key requires it, no CRUD verb in the path, actions after the id, external imports under
   `/api/{module}/import/{source}`; exceptions `/mcp`, `/.well-known`, `/connect`, `/api/version`; `RouteConventionTests`
   enforces it and a new module adds its prefix there).
+- Assistant tips (accepted 2026-12-07, mockup validated, delivered): ADR 0032 (a floating sparkle fixed at the bottom of the
+  module pages where Claude can act — bottom right on the computer, bottom left on the phone — with one to three example
+  requests per page opening claude.ai with the request typed, or copied; the bubble opens by itself once per page and folds
+  after 9 s; « Ne plus montrer ici » per page, a switch and the hidden pages in Paramètres; choices kept on the device;
+  examples in `shared/assistant-tips/assistant-tips.ts`; a new MCP tool or module page may deserve an example).
 - Step 1 bis target: ADR 0011 (conversational assistant through an MCP endpoint in the
   API; Supabase removed, the API signs users in with Google and becomes the OAuth
   server; the assistant acts with the account's rights, writes libraries directly

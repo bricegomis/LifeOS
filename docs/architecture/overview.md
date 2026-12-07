@@ -52,6 +52,7 @@ garmin-sync ----- HTTPS / jeton d'import --------->   |   +-- volumes de fichier
 | [0019](decisions/0019-garmin-import.md) | Import Garmin par un service externe |
 | [0020](decisions/0020-budget-module.md) | Module Budget, privé au compte |
 | [0031](decisions/0031-api-route-convention.md) | Convention des routes de l'API : `/api/{module}/{ressource}` |
+| [0032](decisions/0032-assistant-tips.md) | Astuces de l'assistant : pastille « Claude peut remplir cette page » |
 
 Les ADR 0004 et 0005, entièrement remplacées, ont été supprimées.
 
