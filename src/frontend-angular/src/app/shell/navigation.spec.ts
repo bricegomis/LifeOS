@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
+import { ASSISTANT_TIPS } from '../shared/assistant-tips/assistant-tips.ts'
 import {
-  currentEntry, fallbackBackPath, isDetailPage, NAVIGATION_BLOCKS, openBlocksAfterNavigation, pageTitle, PHONE_TABS, phoneChips, phoneTabOf,
+  assistantTipPage, currentEntry, fallbackBackPath, isDetailPage, NAVIGATION_BLOCKS, openBlocksAfterNavigation, pageTitle, PHONE_TABS, phoneChips, phoneTabOf,
   panelFullPage, panelOf, readMenuOpen, writeMenuOpen,
 } from './navigation.ts'
 
@@ -118,5 +119,17 @@ describe('navigation', () => {
     const broken = { getItem: () => { throw new Error('blocked') }, setItem: () => { throw new Error('blocked') } }
     assert.equal(readMenuOpen(broken), true)
     assert.doesNotThrow(() => writeMenuOpen(false, broken))
+  })
+
+  it('shows an assistant tip on a menu page itself, never on its detail pages (ADR 0032)', () => {
+    const menuPaths = NAVIGATION_BLOCKS.flatMap(block => block.items.map(item => item.path))
+    for (const page of Object.keys(ASSISTANT_TIPS)) assert.ok(menuPaths.includes(page), `${page} is not a menu page`)
+    assert.equal(assistantTipPage('/recipes?tab=suggested'), '/recipes')
+    assert.equal(assistantTipPage('/recipes/12'), null)
+    assert.equal(assistantTipPage('/sports'), '/sports')
+    assert.equal(assistantTipPage('/sports/routine/42'), null)
+    assert.equal(assistantTipPage('/tasks(panel:todo/7)'), '/tasks')
+    assert.equal(assistantTipPage('/settings'), null)
+    assert.equal(assistantTipPage('/now'), null)
   })
 })

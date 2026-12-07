@@ -108,6 +108,8 @@
     </mat-sidenav>
   </mat-sidenav-container>
 
+  <app-assistant-tip [page]="tipPage()" [handset]="handset()" [panelOpen]="!!panel()" />
+
   @if (handset()) {
     <nav class="tab-bar" aria-label="Navigation principale">
       @for (tab of tabs; track tab.id) {

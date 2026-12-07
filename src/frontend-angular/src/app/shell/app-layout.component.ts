@@ -19,10 +19,11 @@ import { MatDialog } from '@angular/material/dialog'
 import { PanelEvents } from '@/app/shared/ui/panel-events'
 import { OfflineService } from '@/app/core/offline/offline.service'
 import { MatSnackBar } from '@angular/material/snack-bar'
+import { AssistantTipComponent } from './assistant-tip.component'
 import { CommandPaletteComponent } from './command-palette.component'
 import { MoreSheetComponent, type MoreSheetData, type MoreSheetResult } from './more-sheet.component'
 import {
-  fallbackBackPath, isDetailPage, NAVIGATION_BLOCKS, openBlocksAfterNavigation, pageTitle, panelFullPage, panelOf, PHONE_TABS, phoneChips, phoneTabOf, readMenuOpen,
+  assistantTipPage, fallbackBackPath, isDetailPage, NAVIGATION_BLOCKS, openBlocksAfterNavigation, pageTitle, panelFullPage, panelOf, PHONE_TABS, phoneChips, phoneTabOf, readMenuOpen,
   type PhoneTab, writeMenuOpen,
 } from './navigation'
 
@@ -30,7 +31,7 @@ import {
 @Component({
   selector: 'app-layout',
   standalone: true,
-  imports: [MatButtonModule, MatIconModule, MatListModule, MatMenuModule, MatSidenavModule, MatToolbarModule, RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [AssistantTipComponent, MatButtonModule, MatIconModule, MatListModule, MatMenuModule, MatSidenavModule, MatToolbarModule, RouterLink, RouterLinkActive, RouterOutlet],
   templateUrl: './app-layout.component.html',
   styleUrl: './app-layout.component.css',
 })
@@ -58,6 +59,8 @@ export class AppLayoutComponent implements OnInit {
   /** The computer's side panel (ADR 0023): `todo/7` while open. */
   readonly panel = computed(() => this.handset() ? null : panelOf(this.url()))
   readonly fullPage = computed(() => panelFullPage(this.panel() ?? ''))
+  /** Menu page whose assistant tip may show (ADR 0032). */
+  readonly tipPage = computed(() => assistantTipPage(this.url()))
   private readonly dialog = inject(MatDialog)
   private readonly panelEvents = inject(PanelEvents)
   readonly offline = inject(OfflineService)

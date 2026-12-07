@@ -162,6 +162,8 @@ import AddTaskIcon from '@material-symbols/svg-400/rounded/add_task.svg'
 import KitchenIcon from '@material-symbols/svg-400/rounded/kitchen.svg'
 import SentimentNeutralIcon from '@material-symbols/svg-400/rounded/sentiment_neutral.svg'
 import ScienceIcon from '@material-symbols/svg-400/rounded/science.svg'
+import StarShineIcon from '@material-symbols/svg-400/rounded/star_shine.svg'
+import LinkIcon from '@material-symbols/svg-400/rounded/link.svg'
 
 /**
  * Material Symbols used by the app (ADR 0016), bundled as SVG so only these icons ship and nothing is
@@ -329,6 +331,8 @@ export const ICONS: Record<string, string> = {
   kitchen: KitchenIcon,
   sentiment_neutral: SentimentNeutralIcon,
   science: ScienceIcon,
+  star_shine: StarShineIcon,
+  link: LinkIcon,
 }
 
 export function provideLifeosIcons() {

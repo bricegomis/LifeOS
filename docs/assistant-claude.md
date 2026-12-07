@@ -67,6 +67,10 @@ créer, tu valides dans la discussion. Il cherche lui-même les valeurs nutritio
 | Santé : documents et rendez-vous | `list_health_documents`, `get_health_document_file` (Claude lit la photo ou le PDF), `create_health_document`, `update_health_document`, `list_appointments`, `create_appointment` (depuis un e-mail de confirmation ou l'agenda), `update_appointment` (rendez-vous déplacé, compte rendu), `delete_appointment` |
 | Santé : génotype (ADR 0026) | `get_genotype` (variants suivis, ApoE calculé), `set_genotype_file` (le .txt d'un document), `reread_genotype`, `lookup_genotypes` (cherche des rsID dans le fichier sans rien enregistrer), `follow_genetic_variants` (plusieurs à la fois, après validation), `update_genetic_variant`, `unfollow_genetic_variant` |
 
+Dans l'appli, une petite étincelle en bas des pages des modules rappelle ce que Claude peut y faire : elle propose des
+exemples de demandes qui ouvrent claude.ai avec la demande déjà tapée ([ADR 0032](architecture/decisions/0032-assistant-tips.md)).
+« Ne plus montrer ici » la masque sur une page ; Paramètres → Assistants connectés la coupe partout ou la remontre.
+
 Images par URL : `https` uniquement, adresse publique (jamais le réseau local), JPEG,
 PNG ou WebP de 10 Mo au plus, téléchargées en 20 secondes au plus.
 

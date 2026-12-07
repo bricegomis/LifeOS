@@ -1,10 +1,11 @@
-import { Component, inject, OnInit, signal } from '@angular/core'
+import { Component, computed, inject, OnInit, signal } from '@angular/core'
 import { Router } from '@angular/router'
 import { FormsModule } from '@angular/forms'
 import { MatButtonModule } from '@angular/material/button'
 import { MatFormFieldModule } from '@angular/material/form-field'
 import { MatIconModule } from '@angular/material/icon'
 import { MatInputModule } from '@angular/material/input'
+import { MatSlideToggleModule } from '@angular/material/slide-toggle'
 import { MatSnackBar } from '@angular/material/snack-bar'
 import { firstValueFrom, timeout } from 'rxjs'
 import { parseApiBuildInfo, type BuildInfo } from '@/app/core/build-info'
@@ -18,12 +19,14 @@ import { NativeSyncService } from '@/app/core/native/native-sync.service'
 import { DeepLinkService } from '@/app/core/native/deep-link.service'
 import { nativeBridgeStatus } from '@/app/core/native/native-bridge'
 import { ConfirmService } from '@/app/shared/ui/confirm'
+import { ASSISTANT_TIPS } from '@/app/shared/assistant-tips/assistant-tips'
+import { AssistantTipsStore } from '@/app/shared/assistant-tips/assistant-tips.store'
 import { RemindersSettingsComponent } from './reminders-settings.component'
 
 @Component({
   selector: 'app-settings-page',
   standalone: true,
-  imports: [BuildVersionComponent, FormsModule, RemindersSettingsComponent, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule],
+  imports: [BuildVersionComponent, FormsModule, RemindersSettingsComponent, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSlideToggleModule],
   template: `
     <div class="lo-page is-narrow">
       <header class="lo-page-head"><h1 class="lo-bar-title">Paramètres</h1></header>
@@ -103,6 +106,20 @@ import { RemindersSettingsComponent } from './reminders-settings.component'
         } @else {
           <p class="lo-muted">Aucun assistant autorisé.</p>
         }
+        <div class="tips">
+          <mat-slide-toggle [checked]="tips.prefs().enabled" (change)="tips.setEnabled($event.checked)">Astuces de l’assistant</mat-slide-toggle>
+          <p class="lo-muted">La petite étincelle en bas des pages où Claude peut agir, avec des exemples de demandes à lui faire. Retenu sur cet appareil.</p>
+          @if (tips.prefs().enabled && hiddenTips().length) {
+            <p class="lo-muted">Masquées sur ces pages :</p>
+            <div class="lo-chips">
+              @for (page of hiddenTips(); track page.path) {
+                <button type="button" class="lo-chip" (click)="tips.show(page.path)" [attr.aria-label]="'Remontrer l’astuce sur ' + page.label"
+                  title="Remontrer l’astuce">{{ page.label }}<mat-icon svgIcon="close" /></button>
+              }
+            </div>
+          }
+          <div class="lo-actions"><button mat-button type="button" (click)="resetTips()">Revoir toutes les astuces</button></div>
+        </div>
       </section>
 
       <section class="lo-panel" aria-labelledby="versions-title">
@@ -160,6 +177,8 @@ import { RemindersSettingsComponent } from './reminders-settings.component'
     .mcp-url { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
     .mcp-url code { padding: 6px 10px; border-radius: 8px; background: var(--mat-sys-primary-container); color: var(--mat-sys-on-primary-container); overflow-wrap: anywhere; }
     .danger { color: var(--mat-sys-error); }
+    .tips { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding-top: 12px; border-top: 1px solid var(--mat-sys-outline-variant); }
+    .tips .lo-actions { margin-left: -12px; }
     .versions { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 12px; margin: 0; }
     .versions dt { font-weight: 500; }
     .versions dd { margin: 0; color: var(--mat-sys-on-surface-variant); overflow-wrap: anywhere; }
@@ -186,6 +205,9 @@ export class SettingsPageComponent implements OnInit {
   readonly connections = signal<AssistantConnectionDto[]>([])
   readonly copied = signal(false)
   readonly mcpUrl = apiBaseUrl ? `${apiBaseUrl}/mcp` : ''
+  /** Assistant tips of this device (ADR 0032): global switch, pages hidden with « Ne plus montrer ici ». */
+  readonly tips = inject(AssistantTipsStore)
+  readonly hiddenTips = computed(() => this.tips.prefs().hidden.map(path => ({ path, label: ASSISTANT_TIPS[path]?.label ?? path })))
   profileName = ''
   profileCoefficient = 1
 
@@ -231,6 +253,11 @@ export class SettingsPageComponent implements OnInit {
     } catch (error) {
       this.error.set(apiErrorMessage(error))
     }
+  }
+
+  resetTips(): void {
+    this.tips.reset()
+    this.snack.open('Les astuces se rouvriront une fois sur chaque page.', undefined, { duration: 4000 })
   }
 
   formatDate(value: string): string {

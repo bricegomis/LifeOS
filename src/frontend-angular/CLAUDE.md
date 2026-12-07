@@ -11,7 +11,9 @@
   foldable group per domain, only the current page's group open; phone, ADR 0023: bottom tab bar `PHONE_TABS`, « Plus » bottom sheet
   `more-sheet.component.ts`, page chips `phoneChips`, top bar with the page title and a back arrow on detail pages; computer side panel = named outlet
   `panel` routed in `app.routes.ts` (`todo/:id`, `routine/:id`, `supplement/:id`, opened by `app-check-row`'s `panel` input, lists
-  reload through `shared/ui/panel-events.ts`); Ctrl K palette `command-palette.component.ts` with rules in `palette.ts`), `login`, and one folder per module: `food` (recipes, foods, products and prices,
+  reload through `shared/ui/panel-events.ts`); Ctrl K palette `command-palette.component.ts` with rules in `palette.ts`; the assistant tips' floating sparkle `assistant-tip.component.ts`,
+  ADR 0032, on the menu page given by `assistantTipPage()`, its pages, examples and device choices in `shared/assistant-tips/`, its
+  switch and hidden pages in the settings), `login`, and one folder per module: `food` (recipes, foods, products and prices,
   stores, tickets, and the needs page `/needs`, ADR 0030: `food/needs` with a tab per profile and « Cuisine du foyer », the
   trial, step, rule, equipment and text windows, the food page's trials `food/needs/food-trials.component.ts`; rules in
   `food/needs/needs-rules.ts`; the recipes page's tabs Recettes, « Suggérées » with a count badge and « Écartées », `?tab=`,
