@@ -143,22 +143,45 @@ def activity_request(a: dict[str, Any]) -> dict[str, Any] | None:
 
 
 # Appended to the stored digest: activities synced before the detail was read are sent again once.
-DETAIL_MARK = "+detail1"
+DETAIL_MARK = "+detail2"
 DETAIL_WINDOW = 14  # days during which the detail is read again at each sync
 
 
+def _effort_fields(node: Any, path: str = "") -> list[tuple[str, Any]]:
+    """Every numeric value whose key mentions "rpe" or "feel", anywhere in a Garmin answer."""
+    found: list[tuple[str, Any]] = []
+    if isinstance(node, dict):
+        for key, value in node.items():
+            here = f"{path}.{key}" if path else str(key)
+            if isinstance(value, (dict, list)):
+                found += _effort_fields(value, here)
+            elif any(word in str(key).lower() for word in ("rpe", "feel")) and _num(value) is not None:
+                found.append((here, value))
+    elif isinstance(node, list):
+        for i, item in enumerate(node[:50]):
+            found += _effort_fields(item, f"{path}[{i}]")
+    return found
+
+
 def merge_detail(a: dict[str, Any], garmin: Garmin, activity_id: int) -> None:
-    """Copy the perceived effort and feeling from the activity detail into the list entry."""
+    """Copy the perceived effort and feeling from the activity detail into the list entry.
+
+    Garmin's field names for them are not documented: the exact names are read first, then any
+    key containing "rpe" or "feel", and what was found is logged so the mapping can be checked.
+    """
     try:
         detail = garmin.get_activity(activity_id) or {}
     except Exception as e:
         log.warning("activity %s detail: %s", activity_id, e)
         return
-    summary = detail.get("summaryDTO") or {}
-    for key in ("directWorkoutRpe", "directWorkoutFeel"):
-        value = summary.get(key, detail.get(key))
+    found = _effort_fields(detail)
+    log.info("activity %s effort/feel fields: %s", activity_id, found or f"none (keys {sorted(detail)[:20]})")
+    for target, word in (("directWorkoutRpe", "rpe"), ("directWorkoutFeel", "feel")):
+        exact = [v for path, v in found if path.split(".")[-1] == target]
+        loose = [v for path, v in found if word in path.split(".")[-1].lower()]
+        value = (exact or loose or [None])[0]
         if value is not None:
-            a[key] = value
+            a[target] = value
 
 
 def vo2_measures(data: Any, sport: str) -> list[dict[str, Any]]:

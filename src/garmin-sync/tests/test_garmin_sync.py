@@ -65,6 +65,14 @@ class MappingTests(unittest.TestCase):
         garmin.get_activity.side_effect = RuntimeError("down")
         garmin_sync.merge_detail(dict(ACTIVITY), garmin, 101)  # a failing detail never breaks the sync
 
+    def test_effort_and_feeling_are_found_under_other_names(self):
+        garmin = mock.Mock()
+        garmin.get_activity.return_value = {"metadataDTO": {"userRpe": 70}, "summaryDTO": {"workoutFeel": 50}}
+        a = dict(ACTIVITY)
+        garmin_sync.merge_detail(a, garmin, 101)
+        body = garmin_sync.activity_request(a)
+        self.assertEqual((body["directWorkoutRpe"], body["directWorkoutFeel"]), (70, 50))
+
     def test_out_of_range_values_are_dropped_not_sent(self):
         body = garmin_sync.activity_request(dict(ACTIVITY, maxHR=900, distance=-1))
         self.assertIsNone(body["maxHeartRate"])
