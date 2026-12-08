@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import {
-  ASSISTANT_TIPS, claudeUrl, DEFAULT_TIPS_PREFS, opensByItself, parseTipsPrefs, readTipsPrefs, visibleTip, withPage, writeTipsPrefs,
+  ASSISTANT_TIPS, claudeUrl, quotedRequest, DEFAULT_TIPS_PREFS, opensByItself, parseTipsPrefs, readTipsPrefs, visibleTip, withPage, writeTipsPrefs,
 } from './assistant-tips.ts'
 
 describe('assistant tips (ADR 0032)', () => {
@@ -55,5 +55,11 @@ describe('assistant tips (ADR 0032)', () => {
 
   it('opens Claude with the request already typed', () => {
     assert.equal(claudeUrl('J’ai fini Dune hier, 8/10'), 'https://claude.ai/new?q=J%E2%80%99ai%20fini%20Dune%20hier%2C%208%2F10')
+  })
+
+  it('quotes a request so no quote or punctuation mark starts a line alone', () => {
+    assert.equal(quotedRequest('Comment s’est passée ma semaine de sport ?'), '«\u00a0Comment s’est passée ma semaine de sport\u00a0?\u00a0»')
+    assert.equal(quotedRequest('Ajoute la recette de cette page : [colle l’adresse]'), '«\u00a0Ajoute la recette de cette page\u00a0: [colle l’adresse]\u00a0»')
+    assert.equal(quotedRequest('Complète les aliments marqués « À compléter »'), '«\u00a0Complète les aliments marqués «\u00a0À compléter\u00a0»\u00a0»')
   })
 })
