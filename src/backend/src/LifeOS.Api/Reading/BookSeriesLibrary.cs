@@ -1,6 +1,9 @@
 using System.ComponentModel.DataAnnotations;
+using LifeOS.Api.Files;
 using LifeOS.Domain.Reading;
+using LifeOS.Infrastructure.Files;
 using LifeOS.Infrastructure.Persistence;
+using LifeOS.Infrastructure.Reading;
 using Microsoft.EntityFrameworkCore;
 
 namespace LifeOS.Api.Reading;
@@ -11,8 +14,10 @@ public sealed record BookSeriesRequest(
     [property: Range(1, BookSeries.MaxTomes)] int? TotalTomes);
 
 /// <param name="MissingTomes">Whole numbers 1..TotalTomes that no book of the series holds.</param>
+/// <param name="HasImage">The series has its own cover.</param>
+/// <param name="CoverBookId">Without its own cover, the book whose cover stands for the series: the first tome with one.</param>
 public sealed record BookSeriesDto(Guid Id, string Name, int? TotalTomes, int BookCount, int ReadCount, int ToReadCount,
-    List<int> MissingTomes);
+    List<int> MissingTomes, bool HasImage, Guid? CoverBookId, DateTimeOffset UpdatedAt);
 
 /// <param name="Book">The book of this tome; null for a missing tome.</param>
 public sealed record BookSeriesTomeDto(decimal? Number, BookDto? Book);
@@ -21,7 +26,8 @@ public sealed record BookSeriesTomeDto(decimal? Number, BookDto? Book);
 public sealed record BookSeriesDetailDto(BookSeriesDto Series, List<BookSeriesTomeDto> Tomes);
 
 /// <summary>The household's book series (ADR 0022), shared by the endpoints and the assistant tools.</summary>
-public sealed class BookSeriesLibrary(LifeOSDbContext db, TimeProvider clock)
+public sealed class BookSeriesLibrary(LifeOSDbContext db, BookImageStorage images, IRemoteImageSource remoteImages, TimeProvider clock,
+    ILogger<BookSeriesLibrary> logger)
 {
     public async Task<List<BookSeriesDto>> ListAsync(Guid householdId, CancellationToken ct)
     {
@@ -50,7 +56,7 @@ public sealed class BookSeriesLibrary(LifeOSDbContext db, TimeProvider clock)
         return await DetailAsync(series, ct);
     }
 
-    /// <summary>Deletes the series; its books stay in the library, without series nor tome.</summary>
+    /// <summary>Deletes the series and its cover; its books stay in the library, without series nor tome.</summary>
     public async Task<bool> DeleteAsync(Guid householdId, Guid id, CancellationToken ct)
     {
         var series = await FindAsync(householdId, id, ct);
@@ -59,9 +65,48 @@ public sealed class BookSeriesLibrary(LifeOSDbContext db, TimeProvider clock)
         foreach (var book in await db.Books.Where(b => b.HouseholdId == householdId && b.SeriesId == id).ToListAsync(ct))
             book.SetSeries(null, null, now);
         await db.SaveChangesAsync(ct);
+        var image = series.ImagePath;
         db.Series.Remove(series);
         await db.SaveChangesAsync(ct);
+        images.DeleteQuietly(image, e => logger.LogError(e, "Unable to remove deleted series cover"));
         return true;
+    }
+
+    public async Task<(string? Path, string? ContentType)> ImageAsync(Guid householdId, Guid id, CancellationToken ct)
+    {
+        var image = await db.Series.Where(s => s.Id == id && s.HouseholdId == householdId)
+            .Select(s => new { s.ImagePath, s.ImageContentType }).SingleOrDefaultAsync(ct);
+        return (image?.ImagePath, image?.ImageContentType);
+    }
+
+    public async Task<BookSeriesDetailDto?> ReplaceImageAsync(Guid householdId, Guid id, Stream content, long length, string? contentType,
+        CancellationToken ct)
+    {
+        var series = await FindAsync(householdId, id, ct);
+        if (series is null) return null;
+        await images.ReplaceImageAsync(content, length, contentType, series.ImagePath,
+            stored => series.SetImage(stored.FileName, stored.ContentType, clock.GetUtcNow()), () => db.SaveChangesAsync(ct), logger, ct);
+        return await DetailAsync(series, ct);
+    }
+
+    /// <summary>Downloads a cover found by the assistant, then stores it like an upload.</summary>
+    public async Task<BookSeriesDetailDto?> ReplaceImageFromUrlAsync(Guid householdId, Guid id, string url, CancellationToken ct)
+    {
+        if (await FindAsync(householdId, id, ct) is null) return null;
+        var image = await remoteImages.DownloadAsync(url, ct);
+        using var content = new MemoryStream(image.Bytes);
+        return await ReplaceImageAsync(householdId, id, content, image.Bytes.Length, image.ContentType, ct);
+    }
+
+    public async Task<BookSeriesDetailDto?> RemoveImageAsync(Guid householdId, Guid id, CancellationToken ct)
+    {
+        var series = await FindAsync(householdId, id, ct);
+        if (series is null) return null;
+        var oldPath = series.ImagePath;
+        series.RemoveImage(clock.GetUtcNow());
+        await db.SaveChangesAsync(ct);
+        images.DeleteQuietly(oldPath, e => logger.LogError(e, "Unable to remove series cover"));
+        return await DetailAsync(series, ct);
     }
 
     private async Task<BookSeriesDetailDto> DetailAsync(BookSeries series, CancellationToken ct)
@@ -77,8 +122,11 @@ public sealed class BookSeriesLibrary(LifeOSDbContext db, TimeProvider clock)
     private static BookSeriesDto Dto(BookSeries series, IEnumerable<Book> books)
     {
         var list = books.ToList();
+        var coverBook = series.HasImage ? null : list.Where(b => b.HasImage)
+            .OrderBy(b => b.Tome is null).ThenBy(b => b.Tome).ThenBy(b => b.Title, StringComparer.CurrentCultureIgnoreCase).FirstOrDefault();
         return new BookSeriesDto(series.Id, series.Name, series.TotalTomes, list.Count, list.Count(b => b.State == "read"),
-            list.Count(b => b.State == "toread"), series.MissingTomes(list.Select(b => b.Tome)).ToList());
+            list.Count(b => b.State == "toread"), series.MissingTomes(list.Select(b => b.Tome)).ToList(), series.HasImage, coverBook?.Id,
+            series.UpdatedAt);
     }
 
     private Task<BookSeries?> FindAsync(Guid householdId, Guid id, CancellationToken ct) =>

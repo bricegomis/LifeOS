@@ -54,10 +54,11 @@ code, identifiers and code comments are English.
 - Home page (delivered 2026-11-26): ADR 0021 (« Aujourd'hui » lists what is left to tick today —
   late and due todos and household routines, sport routines to start, challenges with « + Série »,
   supplements by moment — through the modules' own endpoints; ticked items fold into « Fait aujourd'hui »).
-- Reading (step 8, delivered 2026-11-28): ADR 0022 (reading: a book library with states
+- Reading, shown as « Livres et BD » (step 8, delivered 2026-11-28): ADR 0022 (reading: a book library with states
   to read / reading / read / stopped / not interested, dated readings with a 0-10 rating and
   review, series with missing tomes, quotes, menu domain « Loisirs »; no sessions, minutes or
-  pages in V1; the assistant adds, imports pasted lists and recommends).
+  pages in V1; the assistant adds, imports pasted lists and recommends; since 2026-12-08 series are a tab of the page, not
+  a page of their own, and have a cover, else their first tome's).
 - Navigation and day (accepted 2026-11-28, delivered by steps): ADR 0023 (phone tab bar Aujourd'hui · Tâches ·
   Sport · Alimentation · Plus with a « Plus » sheet and page chips; one shared check row; home grouped by moment
   with an optional moment on routines; quick capture of a todo or a symptom; computer Ctrl K palette and side detail panel).

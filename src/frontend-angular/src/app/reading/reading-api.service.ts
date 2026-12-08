@@ -67,4 +67,13 @@ export class ReadingApiService {
     return this.api.put<BookSeriesDetailDto>(`/reading/series/${id(seriesId)}`, request)
   }
   deleteSeries(seriesId: string): Observable<void> { return this.api.delete(`/reading/series/${id(seriesId)}`) }
+  /** Reduces the picture, then uploads it as the series' own cover. */
+  uploadSeriesCover(seriesId: string, file: File): Observable<BookSeriesDetailDto> {
+    return from(reduceImage(file, LIBRARY_IMAGE)).pipe(switchMap(image => {
+      const form = new FormData()
+      form.append('image', image)
+      return this.api.put<BookSeriesDetailDto>(`/reading/series/${id(seriesId)}/image`, form)
+    }))
+  }
+  removeSeriesCover(seriesId: string): Observable<void> { return this.api.delete(`/reading/series/${id(seriesId)}/image`) }
 }

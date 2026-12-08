@@ -152,7 +152,9 @@
   `BookQuote`s. Its state is never stored: the last reading decides (`reading`, `read`, `stopped`), else `notwanted` (only a
   book never read) or `toread`. One reading in progress per book (filtered unique index); a past reading may have no
   dates; a rating 0..10 and a review belong to a finished reading, a reason to a stopped one. Missing tomes (whole numbers
-  1..TotalTomes without a book) are computed on read; deleting a series keeps its books. Search runs in memory, ignoring case
+  1..TotalTomes without a book) are computed on read; deleting a series keeps its books. A series may have its own cover
+  (`ImagePath`, same `BookImageStorage`, `/api/reading/series/{id}/image`, tools `set_book_series_cover_from_url` and
+  `remove_book_series_cover`); without it, `BookSeriesDto.CoverBookId` names the first tome with a cover. Search runs in memory, ignoring case
   and accents. Management code: `BookLibrary`, `BookSeriesLibrary` (`Api/Reading`, endpoints `/api/reading/*`, tools in
   `ReadingAssistantTools`); read contract `Application/Reading/Contracts/ReadingReadContract` (books in progress, readings
   ended per day and profile). The API calls no book database.

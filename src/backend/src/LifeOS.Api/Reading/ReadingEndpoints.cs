@@ -110,6 +110,22 @@ public static class ReadingModule
         series.MapDelete("/{id:guid}", async (Guid id, HouseholdContext household, BookSeriesLibrary library, CancellationToken ct) =>
             await library.DeleteAsync(household.HouseholdId, id, ct) ? Results.NoContent() : Results.NotFound())
             .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status404NotFound);
+
+        series.MapGet("/{id:guid}/image", async (Guid id, HouseholdContext household, HttpContext context, BookSeriesLibrary library,
+            BookImageStorage storage, CancellationToken ct) =>
+        {
+            var (path, contentType) = await library.ImageAsync(household.HouseholdId, id, ct);
+            return storage.Serve(context, path, contentType);
+        });
+        series.MapPut("/{id:guid}/image", async (Guid id, HttpRequest request, HouseholdContext household, BookSeriesLibrary library, CancellationToken ct) =>
+        {
+            var file = await request.ReadFileAsync("image", "Sélectionnez une image.", ct);
+            await using var content = file.OpenReadStream();
+            return Found(await library.ReplaceImageAsync(household.HouseholdId, id, content, file.Length, file.ContentType, ct));
+        }).WithUploadLimit().Produces<BookSeriesDetailDto>().ProducesProblem(StatusCodes.Status404NotFound);
+        series.MapDelete("/{id:guid}/image", async (Guid id, HouseholdContext household, BookSeriesLibrary library, CancellationToken ct) =>
+            await library.RemoveImageAsync(household.HouseholdId, id, ct) is null ? Results.NotFound() : Results.NoContent())
+            .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status404NotFound);
         return app;
     }
 

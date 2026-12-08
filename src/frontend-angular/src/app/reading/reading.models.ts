@@ -82,6 +82,11 @@ export interface BookSeriesDto {
   readCount: number
   toReadCount: number
   missingTomes: number[]
+  /** The series has its own cover. */
+  hasImage: boolean
+  /** Without its own cover, the book whose cover stands for the series (the first tome with one). */
+  coverBookId: string | null
+  updatedAt: string
 }
 
 /** `book` is null for a missing tome. */

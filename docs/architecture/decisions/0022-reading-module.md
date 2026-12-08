@@ -1,7 +1,9 @@
 # ADR 0022 — Lecture : une bibliothèque de livres lus, à lire ou écartés
 
 Statut : accepté, 2026-11-28. Étape 8 de la [roadmap](../../01-roadmap.md). Maquette validée le 2026-11-28 (canevas des
-maquettes, « Lecture — ordinateur » et « Lecture — smartphone ») ; livré en code le même jour.
+maquettes, « Lecture — ordinateur » et « Lecture — smartphone ») ; livré en code le même jour. Étendu le 2026-12-08
+(demande de l'utilisateur) : la page devient « Livres et BD », les séries y sont un onglet (plus de page Séries à part) et
+une série a sa jaquette.
 Applique l'[ADR 0009](0009-modular-monolith-and-planning-core.md) (module à part, contrat publié),
 l'[ADR 0011](0011-conversational-assistant-mcp.md) (outils de l'assistant, l'API n'appelle aucun
 service externe) et l'[ADR 0016](0016-angular-material-ui-kit.md) (UI kit).
@@ -57,25 +59,31 @@ une série se suppriment (les livres d'une série supprimée restent, sans séri
 
 ### Série
 
-Une série a un nom, un nombre de tomes facultatif et ses livres. Sa page montre les tomes dans
+Une série a un nom, un nombre de tomes facultatif, une **jaquette** facultative (envoyée ou trouvée
+par Claude, rangée avec les couvertures des livres) et ses livres. Sans jaquette, la série montre la
+couverture de son premier tome qui en a une. Sa page montre la jaquette puis les tomes dans
 l'ordre avec leur état ; quand le nombre de tomes est connu, les numéros entiers sans livre
 apparaissent comme **manquants**.
 
-### Écrans (menu : domaine « Loisirs », entrée « Lecture »)
+### Écrans (menu : domaine « Loisirs », entrée « Livres et BD »)
 
-- **Bibliothèque** : onglets par état (Tous, En cours, À lire, Lus, Arrêtés, Pas envie),
-  recherche texte sans accents ni majuscules (titre, auteur, série), filtres par format, genre
-  et série ; grille de couvertures ou liste ; bouton d'ajout.
+- **Bibliothèque « Livres et BD »** : onglets Tous, Séries, En cours, À lire, Lus, Arrêtés, Pas envie
+  (l'onglet est gardé dans l'adresse, `?tab=series`) ; recherche texte sans accents ni majuscules
+  (titre, auteur, série ; nom pour les séries), filtres par format et genre pour les livres ; grille
+  de couvertures ou liste ; bouton d'ajout d'un livre, ou d'une série sur l'onglet Séries.
+- **Onglet Séries** : les séries du foyer avec leur jaquette, les tomes lus sur le total et les
+  manquants ; il remplace l'ancienne page Séries (`/reading/series` y renvoie).
 - **Fiche livre** : couverture, état et actions (Commencer, Terminé, Arrêter, Relire, Pas envie),
   lectures datées avec note et avis, citations, notes ; modifications en popups.
-- **Page par série** : tomes dans l'ordre, lus, à lire et manquants.
+- **Page par série** : jaquette, tomes dans l'ordre, lus, à lire et manquants ; la popup de
+  modification change le nom, le nombre de tomes et la jaquette.
 
 Pas de bilan en V1. L'accueil « Aujourd'hui » ne change pas : il n'y a rien à cocher chaque jour.
 
 ### Assistant (outils MCP)
 
 - Rechercher, créer et modifier livres, séries, lectures et citations ; changer l'état ;
-  couverture par URL. Les suppressions de livres et de séries restent à l'interface.
+  couverture d'un livre ou jaquette d'une série par URL. Les suppressions de livres et de séries restent à l'interface.
 - **Conseil** : Claude lit la bibliothèque, les notes, les avis et les « pas envie », puis
   propose ; il peut ajouter les livres proposés à « À lire ».
 - **Import d'une liste** : l'utilisateur colle une liste ou une capture (Goodreads, Babelio…),

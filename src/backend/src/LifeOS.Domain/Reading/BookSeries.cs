@@ -4,7 +4,8 @@ namespace LifeOS.Domain.Reading;
 
 /// <summary>
 /// A series of books of the household (ADR 0022): a name and, when known, its number of tomes. Its books carry
-/// their tome number; the whole numbers 1..TotalTomes without a book are the missing tomes, computed on read.
+/// their tome number; the whole numbers 1..TotalTomes without a book are the missing tomes, computed on read. It may
+/// have its own cover, stored like the books' ones.
 /// </summary>
 public sealed class BookSeries : Entity
 {
@@ -14,8 +15,11 @@ public sealed class BookSeries : Entity
     public Guid HouseholdId { get; private set; }
     public string Name { get; private set; } = "";
     public int? TotalTomes { get; private set; }
+    public string? ImagePath { get; private set; }
+    public string? ImageContentType { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset UpdatedAt { get; private set; }
+    public bool HasImage => ImagePath is not null;
 
     private BookSeries() { }
 
@@ -34,6 +38,22 @@ public sealed class BookSeries : Entity
         if (totalTomes is < 1 or > MaxTomes) throw new ArgumentException($"Nombre de tomes : de 1 à {MaxTomes}.");
         Name = name.Trim();
         TotalTomes = totalTomes;
+        UpdatedAt = now;
+    }
+
+    public void SetImage(string imagePath, string imageContentType, DateTimeOffset now)
+    {
+        if (string.IsNullOrWhiteSpace(imagePath) || imagePath.Length > 500) throw new ArgumentException("Référence d'image invalide.");
+        if (imageContentType is not ("image/jpeg" or "image/png" or "image/webp")) throw new ArgumentException("Format d'image invalide.");
+        ImagePath = imagePath;
+        ImageContentType = imageContentType;
+        UpdatedAt = now;
+    }
+
+    public void RemoveImage(DateTimeOffset now)
+    {
+        ImagePath = null;
+        ImageContentType = null;
         UpdatedAt = now;
     }
 

@@ -96,7 +96,7 @@ export interface BookDialogResult { book: BookDto | null, message: string }
               <mat-option value="">Aucune</mat-option>
               @for (s of series(); track s.id) { <mat-option [value]="s.id">{{ s.name }}</mat-option> }
             </mat-select>
-            <mat-hint>Les séries se créent depuis la page Séries.</mat-hint>
+            <mat-hint>Les séries se créent depuis l’onglet Séries de Livres et BD.</mat-hint>
           </mat-form-field>
           @if (draft.seriesId) {
             <mat-form-field appearance="outline" subscriptSizing="dynamic" class="tome">
