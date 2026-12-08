@@ -163,7 +163,7 @@ def _effort_fields(node: Any, path: str = "") -> list[tuple[str, Any]]:
     return found
 
 
-def merge_detail(a: dict[str, Any], garmin: Garmin, activity_id: int) -> None:
+def merge_detail(a: dict[str, Any], garmin: Garmin, activity_id: int) -> str:
     """Copy the perceived effort and feeling from the activity detail into the list entry.
 
     Garmin's field names for them are not documented: the exact names are read first, then any
@@ -173,7 +173,7 @@ def merge_detail(a: dict[str, Any], garmin: Garmin, activity_id: int) -> None:
         detail = garmin.get_activity(activity_id) or {}
     except Exception as e:
         log.warning("activity %s detail: %s", activity_id, e)
-        return
+        return f"erreur de lecture ({type(e).__name__}: {str(e)[:80]})"
     found = _effort_fields(detail)
     log.info("activity %s effort/feel fields: %s", activity_id, found or f"none (keys {sorted(detail)[:20]})")
     for target, word in (("directWorkoutRpe", "rpe"), ("directWorkoutFeel", "feel")):
@@ -182,6 +182,10 @@ def merge_detail(a: dict[str, Any], garmin: Garmin, activity_id: int) -> None:
         value = (exact or loose or [None])[0]
         if value is not None:
             a[target] = value
+    if found:
+        return ", ".join(f"{path}={value}" for path, value in found[:4])
+    summary = detail.get("summaryDTO")
+    return f"aucun champ effort/sensation (clés du résumé : {sorted(summary)[:40] if isinstance(summary, dict) else 'aucun résumé'})"
 
 
 def vo2_measures(data: Any, sport: str) -> list[dict[str, Any]]:
@@ -291,6 +295,7 @@ def sync(garmin: Garmin, lifeos: LifeOS, progress: Progress) -> str:
         if len(page) < 100:
             break
     sent = 0
+    detail_note: str | None = None  # what the detail of the newest activity gave, shown in the sync summary
     for a in activities:
         body = activity_request(a)
         activity_id = a.get("activityId")
@@ -302,7 +307,9 @@ def sync(garmin: Garmin, lifeos: LifeOS, progress: Progress) -> str:
         start = gmt(a.get("startTimeGMT"))
         recent = start is not None and (datetime.now(timezone.utc) - start) < timedelta(days=DETAIL_WINDOW)
         if recent or not progress.activity_hashes.get(str(activity_id), "").endswith(DETAIL_MARK):
-            merge_detail(a, garmin, activity_id)
+            note = merge_detail(a, garmin, activity_id)
+            if detail_note is None:
+                detail_note = f"détail {a.get('activityName') or activity_id} : {note}"
         digest = hashlib.sha256(json.dumps(a, sort_keys=True, default=str).encode()).hexdigest() + DETAIL_MARK
         if progress.activity_hashes.get(str(activity_id)) == digest:
             continue
@@ -365,6 +372,8 @@ def sync(garmin: Garmin, lifeos: LifeOS, progress: Progress) -> str:
     parts = [f"{sent} activité{'s' if sent > 1 else ''} envoyée{'s' if sent > 1 else ''}", f"{len(payload)} jour{'s' if len(payload) > 1 else ''} de récupération"]
     if deleted:
         parts.append(f"{deleted} supprimée{'s' if deleted > 1 else ''}")
+    if detail_note:
+        parts.append(detail_note)
     return ", ".join(parts)
 
 
