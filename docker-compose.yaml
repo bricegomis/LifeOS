@@ -12,6 +12,8 @@ services:
       # Sign-in (ADR 0011): the API signs users in with Google and issues its own tokens.
       Auth__Issuer: ${LIFEOS_API_URL:-${VITE_LIFEOS_API_URL:-}}
       Auth__AllowedEmails__0: ${AUTH_ALLOWED_EMAIL}
+      # A second Google address, with its own household; empty = nobody (ignored by the API).
+      Auth__AllowedEmails__1: ${AUTH_ALLOWED_EMAIL_2:-}
       Auth__Google__ClientId: ${GOOGLE_CLIENT_ID}
       Auth__Google__ClientSecret: ${GOOGLE_CLIENT_SECRET}
       Auth__SigningKey: ${AUTH_SIGNING_KEY}

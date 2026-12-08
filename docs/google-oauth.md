@@ -55,6 +55,7 @@ openssl rand -base64 32
 | `FRONTEND_URL` | Adresse de l'application web, sans `/` final |
 | `GITHUB_PAGES_URL` | Facultatif : origine GitHub Pages ; l'application y est sous `/LifeOS/` |
 | `AUTH_ALLOWED_EMAIL` | L'adresse Google autorisée |
+| `AUTH_ALLOWED_EMAIL_2` | Facultatif : une deuxième adresse Google autorisée |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Client OAuth Google (§ 1) |
 | `AUTH_SIGNING_KEY`, `AUTH_ENCRYPTION_KEY` | Clés (§ 2) |
 
@@ -62,8 +63,11 @@ Les anciennes variables `SUPABASE_URL`, `VITE_SUPABASE_URL` et `VITE_SUPABASE_AN
 ne servent plus.
 
 L'API refuse de démarrer hors Development si le client Google ou les clés manquent.
-Pour autoriser une autre adresse plus tard, ajouter `Auth__AllowedEmails__1`. Retirer
-une adresse coupe son accès au plus tard une heure après, au prochain rafraîchissement.
+Pour autoriser une deuxième personne, renseigner `AUTH_ALLOWED_EMAIL_2` dans la stack
+Portainer puis redéployer ; une troisième demande une ligne `Auth__AllowedEmails__2` dans
+`docker-compose.yaml`. Chaque compte a son propre foyer, créé vide à sa première connexion :
+il ne voit pas les données des autres comptes, et il n'existe pas d'invitation dans un foyer.
+Retirer une adresse coupe son accès au plus tard une heure après, au prochain rafraîchissement.
 
 ## 4. Adresses de retour de l'application
 
@@ -86,6 +90,6 @@ est refusée par l'API.
 | Symptôme | Cause probable |
 | --- | --- |
 | Google affiche `redirect_uri_mismatch` | URI `/signin-google` absente du client Google, ou l'API se voit en `http` derrière le proxy |
-| Retour sur la page de connexion avec « Ce compte Google n'est pas autorisé » | Adresse absente de `AUTH_ALLOWED_EMAIL`, ou adresse Google non vérifiée |
+| Retour sur la page de connexion avec « Ce compte Google n'est pas autorisé » | Adresse absente de `AUTH_ALLOWED_EMAIL` et `AUTH_ALLOWED_EMAIL_2`, ou adresse Google non vérifiée |
 | Erreur `invalid_request` sur `redirect_uri` | L'adresse de l'application n'est pas dans `Auth:WebClient:RedirectUris` |
 | « Session expirée » | Jeton de rafraîchissement inutilisé depuis 60 jours, ou clés changées |
