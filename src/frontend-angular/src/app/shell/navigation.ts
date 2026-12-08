@@ -105,8 +105,7 @@ export const NAVIGATION_BLOCKS: NavigationBlock[] = [
     title: 'Loisirs',
     icon: 'theater_comedy',
     items: [
-      { path: '/reading', label: 'Lecture', exact: true },
-      { path: '/reading/series', label: 'Séries de livres', short: 'Séries de livres' },
+      { path: '/reading', label: 'Livres et BD', exact: true },
       { path: '/screen', label: 'Films et séries', exact: true },
       { path: '/games', label: 'Jeux de société', exact: true },
     ],

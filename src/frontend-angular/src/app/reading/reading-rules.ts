@@ -1,4 +1,4 @@
-import type { BookDto, BookFormat, BookReadingDto, BookState } from './reading.models.ts'
+import type { BookDto, BookFormat, BookReadingDto, BookSeriesDto, BookState } from './reading.models.ts'
 
 const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.']
 
@@ -20,15 +20,24 @@ export const STATES: Record<BookState, StateInfo> = {
   notwanted: { label: 'Pas envie', icon: 'do_not_disturb_on', tag: 'is-off' },
 }
 
-/** The library's tabs, in order; « Tous » leaves « Pas envie » out. */
-export const TABS: { value: 'all' | BookState, label: string }[] = [
+/** A tab of the library: books by state, or the series. */
+export type LibraryTab = 'all' | BookState | 'series'
+
+/** The library's tabs, in order; « Tous » leaves « Pas envie » out; « Séries » lists the series instead of books. */
+export const TABS: { value: LibraryTab, label: string }[] = [
   { value: 'all', label: 'Tous' },
+  { value: 'series', label: 'Séries' },
   { value: 'reading', label: 'En cours' },
   { value: 'toread', label: 'À lire' },
   { value: 'read', label: 'Lus' },
   { value: 'stopped', label: 'Arrêtés' },
   { value: 'notwanted', label: 'Pas envie' },
 ]
+
+/** The tab named in the address (`?tab=series`), « Tous » otherwise. */
+export function tabOf(value: string | null): LibraryTab {
+  return TABS.find(t => t.value === value)?.value ?? 'all'
+}
 
 const STATE_ORDER: Record<BookState, number> = { reading: 0, toread: 1, read: 2, stopped: 3, notwanted: 4 }
 
@@ -66,10 +75,33 @@ export function filterBooks(books: BookDto[], filter: LibraryFilter): BookDto[] 
   return sortBooks(books.filter(b => inTab(b, filter.tab) && matches(b, filter)))
 }
 
-/** How many books each tab holds with the current search and chips. */
+/** How many books each state tab holds with the current search and chips. */
 export function tabCounts(books: BookDto[], filter: Omit<LibraryFilter, 'tab'>): Record<'all' | BookState, number> {
   const shown = books.filter(b => matches(b, filter))
-  return Object.fromEntries(TABS.map(t => [t.value, shown.filter(b => inTab(b, t.value)).length])) as Record<'all' | BookState, number>
+  return Object.fromEntries(TABS.filter(t => t.value !== 'series').map(t => [t.value, shown.filter(b => inTab(b, t.value as 'all' | BookState)).length])) as
+    Record<'all' | BookState, number>
+}
+
+/** The series whose name holds every word searched, ignoring case and accents. */
+export function filterSeries(series: BookSeriesDto[], query: string): BookSeriesDto[] {
+  const words = normalize(query).split(' ').filter(Boolean)
+  return series.filter(s => { const name = normalize(s.name); return words.every(w => name.includes(w)) })
+}
+
+/** Short line under a series cover: "2/6 lus · 3 manquants", or "3 livres · 1 lu" when the total is unknown. */
+export function seriesTileMeta(s: BookSeriesDto): string {
+  const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? 's' : ''}`
+  if (!s.totalTomes) return `${plural(s.bookCount, 'livre')} · ${plural(s.readCount, 'lu')}`
+  const read = `${s.readCount}/${s.totalTomes} lu${s.readCount > 1 ? 's' : ''}`
+  return s.missingTomes.length ? `${read} · ${plural(s.missingTomes.length, 'manquant')}` : read
+}
+
+/** "6 tomes · 2 lus · 1 à lire · 3 manquants". */
+export function seriesSummary(s: BookSeriesDto): string {
+  const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? 's' : ''}`
+  const bits = [s.totalTomes ? plural(s.totalTomes, 'tome') : plural(s.bookCount, 'livre'), plural(s.readCount, 'lu'), `${s.toReadCount} à lire`]
+  if (s.totalTomes) bits.push(plural(s.missingTomes.length, 'manquant'))
+  return bits.join(' · ')
 }
 
 /** Every genre used, in alphabetical order, case ignored. */

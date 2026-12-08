@@ -4,7 +4,7 @@ import { initial } from './reading-rules'
 
 /**
  * A book cover served by the API (authenticated, so loaded as a blob), at the 2:3 ratio of a book; without one, the
- * title on a tonal background (ADR 0022).
+ * title on a tonal background (ADR 0022). With `seriesId`, the series' own cover instead of a book's.
  */
 @Component({
   selector: 'app-book-cover',
@@ -33,7 +33,8 @@ import { initial } from './reading-rules'
   `],
 })
 export class BookCoverComponent {
-  readonly bookId = input.required<string>()
+  readonly bookId = input('')
+  readonly seriesId = input('')
   readonly hasImage = input(false)
   readonly title = input('')
   /** Changes when the cover was replaced, to reload it. */
@@ -46,6 +47,9 @@ export class BookCoverComponent {
   readonly letter = computed(() => initial(this.title()))
   readonly url = authenticatedImageUrl(() => {
     this.version()
-    return this.hasImage() ? `/reading/books/${encodeURIComponent(this.bookId())}/image` : null
+    if (!this.hasImage()) return null
+    return this.seriesId()
+      ? `/reading/series/${encodeURIComponent(this.seriesId())}/image`
+      : `/reading/books/${encodeURIComponent(this.bookId())}/image`
   })
 }

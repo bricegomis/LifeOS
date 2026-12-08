@@ -15,7 +15,7 @@ interface MoreEntry { key: keyof MoreSummaries | 'settings', path: string, label
 const ENTRIES: MoreEntry[] = [
   { key: 'health', path: '/health', label: 'Santé', icon: 'favorite' },
   { key: 'budget', path: '/budget', label: 'Budget', icon: 'account_balance_wallet' },
-  { key: 'reading', path: '/reading', label: 'Lecture', icon: 'menu_book' },
+  { key: 'reading', path: '/reading', label: 'Livres et BD', icon: 'menu_book' },
   { key: 'screen', path: '/screen', label: 'Films et séries', icon: 'movie' },
   { key: 'games', path: '/games', label: 'Jeux de société', icon: 'casino' },
   { key: 'settings', path: '/settings', label: 'Paramètres', icon: 'settings' },

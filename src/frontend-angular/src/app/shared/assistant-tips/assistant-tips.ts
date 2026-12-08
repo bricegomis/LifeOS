@@ -132,14 +132,10 @@ export const ASSISTANT_TIPS: Record<string, AssistantTip> = {
   '/budget/trend': { label: 'Évolution', examples: [
     'Comment évoluent mes courses depuis six mois ?',
   ] },
-  '/reading': { label: 'Lecture', examples: [
+  '/reading': { label: 'Livres et BD', examples: [
     'Voici ma liste Babelio, ajoute ces livres comme lus avec leur note : [colle la liste]',
-    'Qu’est-ce que je pourrais lire ensuite ?',
     'J’ai fini Dune hier, 8/10',
-  ] },
-  '/reading/series': { label: 'Séries de livres', examples: [
-    'Quels tomes me manquent dans mes séries ?',
-    'Ajoute la série La Passe-miroir avec ses quatre tomes',
+    'Quels tomes me manquent dans mes séries ? Trouve aussi leurs jaquettes',
   ] },
   '/screen': { label: 'Films et séries', examples: [
     'Suggère-nous trois films à voir en famille ce week-end',

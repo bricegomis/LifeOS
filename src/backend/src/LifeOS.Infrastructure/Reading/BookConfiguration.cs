@@ -79,11 +79,17 @@ internal sealed class BookSeriesConfiguration : IEntityTypeConfiguration<BookSer
     public void Configure(EntityTypeBuilder<BookSeries> builder)
     {
         builder.ToTable("series", ReadingSchema.Name, t =>
-            t.HasCheckConstraint("ck_book_series_tomes", $"\"TotalTomes\" IS NULL OR (\"TotalTomes\" >= 1 AND \"TotalTomes\" <= {BookSeries.MaxTomes})"));
+        {
+            t.HasCheckConstraint("ck_book_series_tomes", $"\"TotalTomes\" IS NULL OR (\"TotalTomes\" >= 1 AND \"TotalTomes\" <= {BookSeries.MaxTomes})");
+            t.HasCheckConstraint("ck_book_series_image", "(\"ImagePath\" IS NULL) = (\"ImageContentType\" IS NULL)");
+        });
         builder.HasKey(s => s.Id);
         builder.Property(s => s.Id).ValueGeneratedNever();
         builder.HasAlternateKey(s => new { s.Id, s.HouseholdId });
         builder.Property(s => s.Name).HasMaxLength(BookSeries.MaxNameLength).IsRequired();
+        builder.Property(s => s.ImagePath).HasMaxLength(500);
+        builder.Property(s => s.ImageContentType).HasMaxLength(100);
+        builder.Ignore(s => s.HasImage);
         builder.HasOne<Household>().WithMany().HasForeignKey(s => s.HouseholdId).OnDelete(DeleteBehavior.Cascade);
         builder.HasIndex(s => new { s.HouseholdId, s.Name }).IsUnique();
     }

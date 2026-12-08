@@ -110,4 +110,17 @@ public sealed class BookTests
         Assert.Empty(series.MissingTomes([1m]));
         Assert.Throws<ArgumentException>(() => series.Update("Dune", 0, Now));
     }
+
+    [Fact]
+    public void A_series_has_its_own_cover_or_none()
+    {
+        var series = BookSeries.Create(Guid.NewGuid(), "Blacksad", 7, Now);
+        Assert.False(series.HasImage);
+        series.SetImage("serie.png", "image/png", Now.AddDays(1));
+        Assert.True(series.HasImage);
+        Assert.Equal(Now.AddDays(1), series.UpdatedAt);
+        Assert.Throws<ArgumentException>(() => series.SetImage("serie.gif", "image/gif", Now));
+        series.RemoveImage(Now.AddDays(2));
+        Assert.Equal(((string?)null, (string?)null), (series.ImagePath, series.ImageContentType));
+    }
 }

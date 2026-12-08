@@ -174,4 +174,4 @@ Pas de bilan en V1.
   profil, avec sa note) et épisodes vus par jour et par profil.
 - Le 2026-12-05, la migration `ScreenViewersPerProfile` a fait passer les titres au foyer : chaque visionnage garde
   le profil qui possédait le titre, avec sa note et son avis ; une suggestion en attente est pour ce profil.
-- Le menu « Loisirs » gagne une deuxième entrée, après « Lecture ».
+- Le menu « Loisirs » gagne une deuxième entrée, après « Livres et BD ».

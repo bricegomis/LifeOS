@@ -31,9 +31,10 @@
   `health/symptom-rules.ts`, `health/marker-rules.ts`, `health/document-rules.ts`, `health/genotype-rules.ts`),
   `budget` (private budget, ADR 0020: month, operations with OFX import and classification, planned lines, one page per line
   `budget/line/:id`, rules, evolution; rules in `budget/budget-rules.ts`),
-  `reading` (ADR 0022, menu « Loisirs »: library `/reading` with state tabs, search, format and genre chips, grid or list;
-  one page per book `reading/book/:id` and per series `reading/series/:id`, series list `reading/series`; covers through
-  `reading/book-cover.component.ts`; rules in `reading/reading-rules.ts`),
+  `reading` (ADR 0022, menu « Loisirs », shown « Livres et BD »: library `/reading` with a « Séries » tab (`?tab=series`;
+  `reading/series` redirects there) and state tabs, search, format and genre chips, grid or list; one page per book
+  `reading/book/:id` and per series `reading/series/:id`; book and series covers through `reading/book-cover.component.ts`
+  (`seriesId` for a series' own cover); rules in `reading/reading-rules.ts`),
   `screen` (films and series, ADR 0025, menu « Loisirs »: library `/screen` with the series in progress and their « Vu » button,
   state tabs of the user (main profile) (« Suggérés » with accept, refuse and « Pour Mia et Léo », « À voir enfants » = films
   another profile has not seen, where « Vu » ticks the children), « Vu par … » under each film, search, type, cancelled and genre

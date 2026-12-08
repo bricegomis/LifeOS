@@ -12,12 +12,14 @@ import { BookCoverComponent } from './book-cover.component'
 import { BookDialogComponent, type BookDialogData, type BookDialogResult } from './book-dialog.component'
 import { ReadingApiService } from './reading-api.service'
 import type { BookSeriesDetailDto } from './reading.models'
-import { formatInfo, STATES, tomeLabel } from './reading-rules'
+import { formatInfo, seriesSummary, STATES, tomeLabel } from './reading-rules'
 import { SeriesDialogComponent, type SeriesDialogData, type SeriesDialogResult } from './series-dialog.component'
-import { seriesSummary } from './series-list-page.component'
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
 
-/** One series (ADR 0022): its tomes in order, read, to read and missing; a missing tome is added from its row. */
+/**
+ * One series (ADR 0022): its cover (its own, else its first tome's), its tomes in order, read, to read and missing; a
+ * missing tome is added from its row.
+ */
 @Component({
   selector: 'app-series-page',
   standalone: true,
@@ -27,17 +29,24 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
       @if (error()) { <p class="lo-empty" role="alert">{{ error() }}</p> }
       @if (detail(); as d) {
         <header class="head">
-          <a mat-icon-button class="lo-back-link" routerLink="/reading/series" aria-label="Retour aux séries"><mat-icon svgIcon="arrow_back" /></a>
+          <a mat-icon-button class="lo-back-link" routerLink="/reading" [queryParams]="{ tab: 'series' }" aria-label="Retour aux séries"><mat-icon svgIcon="arrow_back" /></a>
           <h1 class="lo-bar-title head-title">Série · {{ d.series.name }}</h1>
           <button mat-flat-button type="button" class="lo-desktop-only" (click)="edit()"><mat-icon svgIcon="edit" />Modifier</button>
           <button mat-icon-button type="button" class="lo-phone-only" (click)="edit()" aria-label="Modifier la série" title="Modifier la série">
             <mat-icon svgIcon="edit" /></button>
         </header>
-        <p class="lo-muted summary">{{ summary() }}</p>
-        @if (d.series.totalTomes) {
-          <div class="bar" role="progressbar" aria-label="Tomes lus" aria-valuemin="0" [attr.aria-valuemax]="d.series.totalTomes"
-            [attr.aria-valuenow]="d.series.readCount"><span [style.width.%]="percent()"></span></div>
-        }
+        <div class="intro">
+          <app-book-cover width="112px" [seriesId]="d.series.hasImage ? d.series.id : ''" [bookId]="d.series.coverBookId ?? ''"
+            [hasImage]="d.series.hasImage || !!d.series.coverBookId" [title]="d.series.name" [version]="d.series.updatedAt"
+            [alt]="d.series.hasImage ? 'Jaquette : ' + d.series.name : ''" />
+          <div class="intro-text">
+            <p class="lo-muted summary">{{ summary() }}</p>
+            @if (d.series.totalTomes) {
+              <div class="bar" role="progressbar" aria-label="Tomes lus" aria-valuemin="0" [attr.aria-valuemax]="d.series.totalTomes"
+                [attr.aria-valuenow]="d.series.readCount"><span [style.width.%]="percent()"></span></div>
+            }
+          </div>
+        </div>
         @if (d.tomes.length) {
           <div class="lo-list">
             @for (t of d.tomes; track $index) {
@@ -79,6 +88,8 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
     .series-page { max-width: 720px; }
     .head { display: flex; align-items: center; gap: 8px; }
     .head-title { flex: 1 1 auto; margin: 0; }
+    .intro { display: flex; align-items: center; gap: 16px; }
+    .intro-text { display: flex; min-width: 0; flex: 1 1 auto; flex-direction: column; gap: 8px; }
     .summary { margin: 0; }
     .bar { height: 8px; overflow: hidden; border-radius: 4px; background: var(--mat-sys-secondary-container); }
     .bar span { display: block; height: 100%; background: var(--mat-sys-primary); }
@@ -122,7 +133,7 @@ export class SeriesPageComponent implements OnInit {
     if (!result) return
     this.snack.open(result.message, undefined, { duration: 4000 })
     if (result.detail) this.detail.set(result.detail)
-    else await this.router.navigate(['/reading/series'])
+    else await this.router.navigate(['/reading'], { queryParams: { tab: 'series' } })
   }
 
   async addTome(number: number): Promise<void> {

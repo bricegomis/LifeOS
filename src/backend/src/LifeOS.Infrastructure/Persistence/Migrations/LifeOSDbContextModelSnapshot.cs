@@ -2187,6 +2187,14 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("HouseholdId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("ImageContentType")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("ImagePath")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -2205,6 +2213,8 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
 
                     b.ToTable("series", "reading", t =>
                         {
+                            t.HasCheckConstraint("ck_book_series_image", "(\"ImagePath\" IS NULL) = (\"ImageContentType\" IS NULL)");
+
                             t.HasCheckConstraint("ck_book_series_tomes", "\"TotalTomes\" IS NULL OR (\"TotalTomes\" >= 1 AND \"TotalTomes\" <= 999)");
                         });
                 });

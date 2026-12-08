@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import type { BookDto, BookReadingDto } from './reading.models.ts'
+import type { BookDto, BookReadingDto, BookSeriesDto } from './reading.models.ts'
 import {
-  cardMeta, dateLabel, filterBooks, genresOf, initial, parseGenres, parseTome, readingDates, readingTitle, seriesLabel, stateDetail, tabCounts,
+  cardMeta, dateLabel, filterBooks, filterSeries, genresOf, initial, parseGenres, parseTome, readingDates, readingTitle, seriesLabel, seriesSummary, seriesTileMeta,
+  stateDetail, tabCounts, tabOf,
 } from './reading-rules.ts'
 
 function book(over: Partial<BookDto>): BookDto {
@@ -58,5 +59,34 @@ describe('reading rules', () => {
     assert.equal(parseTome(''), null)
     assert.equal(parseTome('-1'), null)
     assert.equal(initial(' « Dune »'), 'D')
+  })
+})
+
+describe('series tab', () => {
+  const series = (over: Partial<BookSeriesDto>): BookSeriesDto => ({
+    id: 's', name: 'Série', totalTomes: null, bookCount: 0, readCount: 0, toReadCount: 0, missingTomes: [], hasImage: false, coverBookId: null,
+    updatedAt: '', ...over,
+  })
+
+  it('reads the tab from the address, « Tous » otherwise', () => {
+    assert.equal(tabOf('series'), 'series')
+    assert.equal(tabOf('read'), 'read')
+    assert.equal(tabOf('nimporte'), 'all')
+    assert.equal(tabOf(null), 'all')
+  })
+
+  it('finds series by name, ignoring case and accents', () => {
+    const list = [series({ id: '1', name: 'La Passe-miroir' }), series({ id: '2', name: 'Astérix' })]
+    assert.deepEqual(filterSeries(list, 'asterix').map(s => s.id), ['2'])
+    assert.deepEqual(filterSeries(list, '').map(s => s.id), ['1', '2'])
+  })
+
+  it('sums a series up with its missing tomes only when the total is known', () => {
+    assert.equal(seriesSummary(series({ totalTomes: 6, bookCount: 3, readCount: 2, toReadCount: 1, missingTomes: [4, 5, 6] })),
+      '6 tomes · 2 lus · 1 à lire · 3 manquants')
+    assert.equal(seriesSummary(series({ bookCount: 1, readCount: 1 })), '1 livre · 1 lu · 0 à lire')
+    assert.equal(seriesTileMeta(series({ totalTomes: 6, readCount: 2, missingTomes: [4, 5, 6] })), '2/6 lus · 3 manquants')
+    assert.equal(seriesTileMeta(series({ totalTomes: 2, readCount: 1 })), '1/2 lu')
+    assert.equal(seriesTileMeta(series({ bookCount: 3, readCount: 0 })), '3 livres · 0 lu')
   })
 })

@@ -143,8 +143,25 @@ public sealed class ReadingTests(PostgresContainerFixture postgres)
         Assert.Equal(HttpStatusCode.BadRequest, (await other.PostAsJsonAsync("/api/reading/books",
             new BookCreateRequest("Ailleurs", null, null, null, null, MemberProfileId: book.MemberProfileId))).StatusCode);
 
+        // Without its own cover, the series shows its first tome's; then its own, kept in its household.
+        Assert.Equal(book.Id, (await client.GetFromJsonAsync<List<BookSeriesDto>>("/api/reading/series"))!.Single().CoverBookId);
+        var seriesForm = new MultipartFormDataContent();
+        var seriesImage = new ByteArrayContent(png);
+        seriesImage.Headers.ContentType = new MediaTypeHeaderValue("image/png");
+        seriesForm.Add(seriesImage, "image", "jaquette.png");
+        Assert.Equal(HttpStatusCode.NotFound, (await other.PutAsync($"/api/reading/series/{series.Id}/image", seriesForm)).StatusCode);
+        var covered = (await Read<BookSeriesDetailDto>(await client.PutAsync($"/api/reading/series/{series.Id}/image", seriesForm))).Series;
+        Assert.Equal((true, (Guid?)null), (covered.HasImage, covered.CoverBookId));
+        using (var read = await client.GetAsync($"/api/reading/series/{series.Id}/image"))
+            Assert.Equal(HttpStatusCode.OK, read.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync($"/api/reading/series/{series.Id}/image")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.DeleteAsync($"/api/reading/series/{series.Id}/image")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync($"/api/reading/series/{series.Id}/image")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/api/reading/series/{series.Id}/image")).StatusCode);
+
         Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync($"/api/reading/books/{book.Id}/image")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/api/reading/books/{book.Id}/image")).StatusCode);
+        Assert.Null((await client.GetFromJsonAsync<List<BookSeriesDto>>("/api/reading/series"))!.Single().CoverBookId);
     }
 
     [Fact]
@@ -157,6 +174,8 @@ public sealed class ReadingTests(PostgresContainerFixture postgres)
         var tools = (await mcp.ListToolsAsync()).Select(tool => tool.Name).ToList();
         Assert.Contains("create_book", tools);
         Assert.Contains("set_book_cover_from_url", tools);
+        Assert.Contains("set_book_series_cover_from_url", tools);
+        Assert.Contains("remove_book_series_cover", tools);
 
         var series = (await Call(mcp, "create_book_series", new() { ["name"] = "Dune", ["totalTomes"] = 6 })).GetProperty("series");
         var seriesId = series.GetProperty("id").GetString();

@@ -211,7 +211,8 @@ public sealed class ReadingAssistantTools
     }
 
     [McpServerTool(Name = "list_book_series", ReadOnly = true, Title = "Séries de livres")]
-    [Description("Les séries du foyer avec le nombre de livres, de lus, d'à lire et les tomes manquants (connus quand le nombre de tomes est saisi).")]
+    [Description("Les séries du foyer avec le nombre de livres, de lus, d'à lire et les tomes manquants (connus quand le nombre de tomes est saisi). " +
+        "hasImage dit si la série a sa propre jaquette ; sans elle, l'application montre la couverture du premier tome qui en a une (coverBookId).")]
     public static async Task<List<BookSeriesDto>> ListBookSeries(IHttpContextAccessor accessor, BookSeriesLibrary series, CancellationToken ct = default)
     {
         var household = await AssistantRequest.HouseholdAsync(accessor);
@@ -245,5 +246,24 @@ public sealed class ReadingAssistantTools
         var household = await AssistantRequest.HouseholdAsync(accessor);
         return (await series.UpdateAsync(household.HouseholdId, seriesId, AssistantRequest.Validated(new BookSeriesRequest(name, totalTomes)), ct))
             .OrNotFound("Série");
+    }
+
+    [McpServerTool(Name = "set_book_series_cover_from_url", Title = "Jaquette d'une série")]
+    [Description("Télécharge la jaquette d'une série de livres ou de BD depuis une adresse https (JPEG, PNG ou WebP, 10 Mo maximum ; " +
+        "l'image elle-même, pas la page qui la contient) et remplace l'ancienne. Sans jaquette, la série montre la couverture de son premier tome.")]
+    public static async Task<BookSeriesDetailDto> SetBookSeriesCoverFromUrl(IHttpContextAccessor accessor, BookSeriesLibrary series, Guid seriesId,
+        string url, CancellationToken ct = default)
+    {
+        var household = await AssistantRequest.HouseholdAsync(accessor);
+        return (await series.ReplaceImageFromUrlAsync(household.HouseholdId, seriesId, url, ct)).OrNotFound("Série");
+    }
+
+    [McpServerTool(Name = "remove_book_series_cover", Destructive = true, Title = "Retirer la jaquette d'une série")]
+    [Description("Retire la jaquette propre d'une série ; elle montre alors la couverture de son premier tome.")]
+    public static async Task<BookSeriesDetailDto> RemoveBookSeriesCover(IHttpContextAccessor accessor, BookSeriesLibrary series, Guid seriesId,
+        CancellationToken ct = default)
+    {
+        var household = await AssistantRequest.HouseholdAsync(accessor);
+        return (await series.RemoveImageAsync(household.HouseholdId, seriesId, ct)).OrNotFound("Série");
     }
 }
