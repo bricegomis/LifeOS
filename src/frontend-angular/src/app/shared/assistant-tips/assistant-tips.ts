@@ -195,6 +195,14 @@ export function withPage(list: string[], page: string): string[] {
   return list.includes(page) ? list : [...list, page]
 }
 
+/**
+ * A request as shown in the bubble, in French typography: inside « » and with a non-breaking space before : ; ? !,
+ * so a quote mark or a punctuation mark never starts a line alone. The link and the copy keep the plain text.
+ */
+export function quotedRequest(request: string): string {
+  return `«\u00a0${request.replace(/ ([:;?!»])/g, '\u00a0$1').replace(/« /g, '«\u00a0')}\u00a0»`
+}
+
 /** A new Claude conversation with the request already typed, to adjust before sending. */
 export function claudeUrl(request: string): string {
   return `https://claude.ai/new?q=${encodeURIComponent(request)}`

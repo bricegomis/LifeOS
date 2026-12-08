@@ -5,7 +5,7 @@ import { MatSnackBar } from '@angular/material/snack-bar'
 import { RouterLink } from '@angular/router'
 import { firstValueFrom } from 'rxjs'
 import { LifeosApiService } from '@/app/core/api/lifeos-api.service'
-import { claudeUrl, opensByItself, visibleTip } from '@/app/shared/assistant-tips/assistant-tips'
+import { claudeUrl, opensByItself, quotedRequest, visibleTip } from '@/app/shared/assistant-tips/assistant-tips'
 import { AssistantTipsStore } from '@/app/shared/assistant-tips/assistant-tips.store'
 
 /** How long the bubble opened by itself stays before folding back, unless it is hovered or focused (its timer bar: 9 s). */
@@ -36,7 +36,7 @@ const AUTO_OPEN_DELAY_MS = 900
               <mat-icon class="head-icon" svgIcon="star_shine" aria-hidden="true" />
               <div class="head-text">
                 <h2 id="assistant-tip-title">Claude peut remplir cette page</h2>
-                <p>{{ connected() ? 'Dans une discussion avec Claude, demande par exemple :' : 'Une fois relié à LifeOS, demande-lui par exemple :' }}</p>
+                <p>{{ intro() }}</p>
               </div>
               <button mat-icon-button type="button" class="fold" (click)="close(true)" aria-label="Replier l’astuce" title="Replier">
                 <mat-icon svgIcon="close" />
@@ -46,7 +46,7 @@ const AUTO_OPEN_DELAY_MS = 900
               @for (example of t.examples; track example) {
                 <li>
                   <a class="example" [href]="link(example)" target="_blank" rel="noopener" title="Ouvrir Claude avec cette demande" (click)="close(false)">
-                    <span>« {{ example }} »</span><mat-icon svgIcon="open_in_new" aria-hidden="true" />
+                    <span>{{ quoted(example) }}</span><mat-icon svgIcon="open_in_new" aria-hidden="true" />
                   </a>
                   <button mat-icon-button type="button" (click)="copy(example)" aria-label="Copier la demande" title="Copier">
                     <mat-icon svgIcon="content_copy" />
@@ -153,6 +153,8 @@ export class AssistantTipComponent {
   readonly auto = signal(false)
   /** Whether an assistant is connected to the account; unknown counts as connected (no false alarm). */
   readonly connected = signal(true)
+  /** Non-breaking space before the colon, so it never starts a line alone. */
+  readonly intro = computed(() => this.connected() ? 'Dans une discussion avec Claude, demande par exemple\u00a0:' : 'Une fois relié à LifeOS, demande-lui par exemple\u00a0:')
   private connectionsLoaded = false
   private openTimer: ReturnType<typeof setTimeout> | undefined
   private closeTimer: ReturnType<typeof setTimeout> | undefined
@@ -167,6 +169,8 @@ export class AssistantTipComponent {
   }
 
   link(request: string): string { return claudeUrl(request) }
+
+  quoted(request: string): string { return quotedRequest(request) }
 
   toggle(): void {
     if (this.open()) { this.close(false); return }
@@ -192,9 +196,9 @@ export class AssistantTipComponent {
   async copy(request: string): Promise<void> {
     try {
       await navigator.clipboard.writeText(request)
-      this.snack.open('Demande copiée : colle-la dans Claude.', undefined, { duration: 3000 })
+      this.snack.open('Demande copiée\u00a0: colle-la dans Claude.', undefined, { duration: 3000 })
     } catch {
-      this.snack.open('Copie impossible ici : sélectionne le texte de la demande.', undefined, { duration: 4000 })
+      this.snack.open('Copie impossible ici\u00a0: sélectionne le texte de la demande.', undefined, { duration: 4000 })
     }
   }
 
@@ -203,7 +207,7 @@ export class AssistantTipComponent {
     if (!page) return
     this.close(false)
     this.store.hide(page)
-    this.snack.open(`Plus d’astuce sur ${label}. Pour la remettre : Paramètres → Assistants connectés.`, undefined, { duration: 5000 })
+    this.snack.open(`Plus d’astuce sur ${label}. Pour la remettre\u00a0: Paramètres → Assistants connectés.`, undefined, { duration: 5000 })
   }
 
   /** A click outside folds the bubble. */
