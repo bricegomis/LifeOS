@@ -22,6 +22,12 @@ export function duration(minutes: number): string {
 }
 export function shortDay(iso: string): string { const d = parts(iso); return `${DAYS[d.getUTCDay()]} ${d.getUTCDate()}` }
 export function dayMonth(iso: string): string { const d = parts(iso); return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}` }
+/** "janv." */
+export function monthShort(iso: string): string { return MONTHS[parts(iso).getUTCMonth()]! }
+/** "janvier 2026" */
+export function monthYear(iso: string): string { const d = parts(iso); return `${LONG_MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}` }
+/** Today in Paris (yyyy-MM-dd), the API's sport day, whatever the device's time zone. */
+export function parisToday(now = new Date()): string { return new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' }).format(now) }
 export function longDay(iso: string): string {
   const d = parts(iso)
   return `${LONG_DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${LONG_MONTHS[d.getUTCMonth()]}`

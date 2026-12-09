@@ -2,23 +2,30 @@ import { Component, computed, inject, OnInit, signal } from '@angular/core'
 import { firstValueFrom } from 'rxjs'
 import { apiErrorMessage } from '@/app/core/api/lifeos-api.service'
 import { RoutineProgressComponent } from './routine-progress.component'
-import { calendarWeeks, challengeAmount, dayLevel, dayMonth, decimal, duration, integer } from './sport-format'
+import { biggestLabel, compactValue, PROGRESS_PERIODS, progressPeriod, sessionBuckets, sessionRange, weekBuckets,
+  type ProgressBucket, type ProgressPeriod } from './progress-period'
+import { calendarWeeks, challengeAmount, dayLevel, dayMonth, decimal, duration, integer, parisToday } from './sport-format'
 import { SportsApiService } from './sports-api.service'
-import type { ChallengeDayDto, ChallengeReportDto, WeekReportDto } from './sports.models'
+import type { ChallengeDayDto, ChallengeReportDto } from './sports.models'
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
 
 type Metric = 'calories' | 'sessions' | 'distance' | 'duration'
 
-const METRICS: { id: Metric, label: string, value: (week: WeekReportDto) => number, format: (value: number) => string }[] = [
-  { id: 'calories', label: 'Calories', value: week => week.calories, format: integer },
-  { id: 'sessions', label: 'Séances', value: week => week.sessionCount, format: value => String(value) },
-  { id: 'distance', label: 'Distance', value: week => week.distanceKm, format: value => decimal(value) },
-  { id: 'duration', label: 'Durée', value: week => week.durationMinutes, format: duration },
+const METRICS: { id: Metric, label: string, value: (bucket: ProgressBucket) => number, format: (value: number) => string }[] = [
+  { id: 'calories', label: 'Calories', value: bucket => bucket.calories, format: integer },
+  { id: 'sessions', label: 'Séances', value: bucket => bucket.sessionCount, format: value => String(value) },
+  { id: 'distance', label: 'Distance', value: bucket => bucket.distanceKm, format: value => decimal(value) },
+  { id: 'duration', label: 'Durée', value: bucket => bucket.durationMinutes, format: duration },
 ]
+
+const CURRENT: Record<'day' | 'week' | 'month', string> = { day: "aujourd'hui", week: 'semaine en cours', month: 'mois en cours' }
+const PER: Record<'day' | 'week' | 'month', string> = { day: 'par jour', week: 'par semaine', month: 'par mois' }
+/** More bars than this get short values. */
+const DENSE = 8
 
 const STATUS_LABELS: Record<string, string> = { reached: 'atteint', joker: 'joker', missed: 'manqué', in_progress: 'en cours', not_counted: 'hors défi' }
 
-/** Weekly volume over 8 weeks and, per challenge, its calendar, streak, totals and milestones. */
+/** Volume per day, week or month over a chosen period and, per challenge, its calendar, streak, totals and milestones. */
 @Component({
   selector: 'app-sport-progress-page',
   standalone: true,
@@ -30,23 +37,30 @@ const STATUS_LABELS: Record<string, string> = { reached: 'atteint', joker: 'joke
       @if (loading()) { <app-skeleton variant="page" /> } @else {
         <div class="lo-grid-2">
           <section class="lo-panel" aria-labelledby="progress-weeks">
-            <h2 id="progress-weeks">8 dernières semaines</h2>
+            <h2 id="progress-weeks">Volume {{ per() }}</h2>
+            <div class="lo-chips" role="group" aria-label="Période">
+              @for (item of periods; track item.id) {
+                <button type="button" class="lo-filter-chip" [class.is-on]="period() === item.id" [attr.aria-pressed]="period() === item.id" (click)="choosePeriod(item.id)">{{ item.label }}</button>
+              }
+            </div>
             <div class="lo-chips" role="group" aria-label="Mesure affichée">
               @for (item of metrics; track item.id) {
                 <button type="button" class="lo-filter-chip" [class.is-on]="metric() === item.id" [attr.aria-pressed]="metric() === item.id" (click)="metric.set(item.id)">{{ item.label }}</button>
               }
             </div>
-            <div class="chart" role="img" [attr.aria-label]="chartLabel()">
-              @for (bar of bars(); track bar.label) {
-                <div class="chart-col">
+            @if (periodLoading()) { <app-skeleton /> } @else {
+            <div class="chart" [class.is-dense]="bars().length > dense" role="img" [attr.aria-label]="chartLabel()">
+              @for (bar of bars(); track bar.from) {
+                <div class="chart-col" [title]="bar.title">
                   <strong>{{ bar.value }}</strong>
                   <span class="chart-bar" [class.is-current]="bar.current" [style.height.px]="bar.height"></span>
                   <span class="lo-muted">{{ bar.label }}</span>
-                  <span class="goals" [class.is-done]="bar.allGoals">{{ bar.goals }}</span>
+                  @if (weekly()) { <span class="goals" [class.is-done]="bar.allGoals">{{ bar.goals }}</span> }
                 </div>
               }
             </div>
-            <p class="lo-muted lo-small">Sous chaque barre : objectifs atteints. Barre hachurée : semaine en cours. * : calories partielles.</p>
+            }
+            <p class="lo-muted lo-small">{{ weekly() ? 'Sous chaque barre : objectifs atteints. ' : '' }}Barre hachurée : {{ current() }}. * : calories partielles.</p>
             @for (record of records(); track record.label) {
               <div class="record-row"><span>{{ record.label }}</span><strong>{{ record.value }}</strong></div>
             }
@@ -116,7 +130,11 @@ export class SportProgressPageComponent implements OnInit {
   private readonly api = inject(SportsApiService)
   readonly loading = signal(true)
   readonly error = signal('')
-  readonly weeks = signal<WeekReportDto[]>([])
+  readonly buckets = signal<ProgressBucket[]>([])
+  readonly period = signal<ProgressPeriod>('8w')
+  readonly periodLoading = signal(false)
+  readonly periods = PROGRESS_PERIODS
+  readonly dense = DENSE
   readonly challenges = signal<ChallengeReportDto[]>([])
   readonly metric = signal<Metric>('calories')
   readonly selectedId = signal('')
@@ -125,38 +143,70 @@ export class SportProgressPageComponent implements OnInit {
 
   readonly selected = computed(() => this.challenges().find(report => report.challenge.id === this.selectedId()) ?? this.challenges()[0] ?? null)
   readonly calendar = computed(() => calendarWeeks(this.selected()?.calendar ?? []))
+  readonly weekly = computed(() => progressPeriod(this.period()).unit === 'week')
+  readonly per = computed(() => PER[progressPeriod(this.period()).unit])
+  readonly current = computed(() => CURRENT[progressPeriod(this.period()).unit])
   readonly bars = computed(() => {
     const metric = METRICS.find(item => item.id === this.metric())!
-    const weeks = this.weeks()
-    const max = Math.max(1, ...weeks.map(metric.value))
-    return weeks.map((week, index) => ({
-      label: dayMonth(week.monday),
-      value: metric.format(metric.value(week)) + (metric.id === 'calories' && !week.caloriesComplete ? '*' : ''),
-      height: Math.max(4, Math.round(metric.value(week) * 120 / max)),
-      current: index === weeks.length - 1,
-      goals: week.goals.length ? `${week.goalsReached}/${week.goals.length}` : '',
-      allGoals: week.goals.length > 0 && week.goalsReached === week.goals.length,
-    }))
+    const buckets = this.buckets()
+    const dense = buckets.length > DENSE
+    const max = Math.max(1, ...buckets.map(metric.value))
+    return buckets.map(bucket => {
+      const goalsReached = bucket.goals.filter(goal => goal.reached).length
+      const value = metric.value(bucket)
+      const partial = metric.id === 'calories' && !bucket.caloriesComplete ? '*' : ''
+      return {
+        from: bucket.from,
+        label: bucket.label,
+        title: `${bucket.title} : ${metric.format(value)}${partial}`,
+        value: (dense ? compactValue(metric.id, value) : metric.format(value)) + partial,
+        height: Math.max(4, Math.round(value * 120 / max)),
+        current: bucket.current,
+        goals: bucket.goals.length ? `${goalsReached}/${bucket.goals.length}` : '',
+        allGoals: bucket.goals.length > 0 && goalsReached === bucket.goals.length,
+      }
+    })
   })
-  readonly chartLabel = computed(() => `${METRICS.find(item => item.id === this.metric())!.label} par semaine : ` +
-    this.bars().map(bar => `${bar.label} ${bar.value}`).join(', '))
+  readonly chartLabel = computed(() => `${METRICS.find(item => item.id === this.metric())!.label} ${this.per()} : ` +
+    this.bars().map(bar => bar.title).join(', '))
   readonly records = computed(() => {
-    const weeks = this.weeks()
-    const sessions = weeks.flatMap(week => week.sessions)
+    const buckets = this.buckets()
+    const sessions = buckets.flatMap(bucket => bucket.sessions)
     const longest = sessions.filter(session => session.distanceKm !== null).sort((a, b) => b.distanceKm! - a.distanceKm!)[0]
-    const biggest = [...weeks].sort((a, b) => b.calories - a.calories)[0]
-    const records = [{ label: 'Séances sur 8 semaines', value: String(sessions.length) }]
+    const biggest = [...buckets].sort((a, b) => b.calories - a.calories)[0]
+    const records = [{ label: `Séances sur ${progressPeriod(this.period()).label}`, value: String(sessions.length) }]
     if (longest) records.push({ label: 'Plus longue sortie', value: `${decimal(longest.distanceKm!)} km · ${dayMonth(longest.date)}` })
-    if (biggest?.calories) records.push({ label: 'Plus grosse semaine', value: `${integer(biggest.calories)} kcal · semaine du ${dayMonth(biggest.monday)}` })
+    if (biggest?.calories) records.push({ label: biggestLabel(this.period()), value: `${integer(biggest.calories)} kcal · ${biggest.title}` })
     return records
   })
 
   async ngOnInit(): Promise<void> {
     try {
-      const [weeks, challenges] = await Promise.all([firstValueFrom(this.api.weeks(8)), firstValueFrom(this.api.challenges(12, true))])
-      this.weeks.set(weeks); this.challenges.set(challenges)
+      const [buckets, challenges] = await Promise.all([this.read(this.period()), firstValueFrom(this.api.challenges(12, true))])
+      this.buckets.set(buckets); this.challenges.set(challenges)
     } catch (error) { this.error.set(apiErrorMessage(error)) }
     finally { this.loading.set(false) }
+  }
+
+  async choosePeriod(id: ProgressPeriod): Promise<void> {
+    if (id === this.period()) return
+    this.period.set(id)
+    this.periodLoading.set(true)
+    this.error.set('')
+    try {
+      const buckets = await this.read(id)
+      if (this.period() === id) this.buckets.set(buckets)
+    } catch (error) { this.error.set(apiErrorMessage(error)) }
+    finally { if (this.period() === id) this.periodLoading.set(false) }
+  }
+
+  /** Weeks come with their goals from the API; days and months are summed here from the sessions. */
+  private async read(id: ProgressPeriod): Promise<ProgressBucket[]> {
+    const period = progressPeriod(id)
+    if (period.unit === 'week') return weekBuckets(await firstValueFrom(this.api.weeks(period.count)))
+    const today = parisToday()
+    const range = sessionRange(id, today)
+    return sessionBuckets(id, today, await firstValueFrom(this.api.sessions(range.from, range.to)))
   }
 
   level(day: ChallengeDayDto): string { return dayLevel(day.status, day.percent) }
