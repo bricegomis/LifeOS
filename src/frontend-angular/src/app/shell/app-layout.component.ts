@@ -2,6 +2,8 @@ import { BreakpointObserver } from '@angular/cdk/layout'
 import { Location } from '@angular/common'
 import { Component, computed, DestroyRef, effect, HostListener, inject, OnInit, signal, viewChild } from '@angular/core'
 import { toSignal } from '@angular/core/rxjs-interop'
+import { NgTemplateOutlet } from '@angular/common'
+import { MatBadgeModule } from '@angular/material/badge'
 import { MatBottomSheet } from '@angular/material/bottom-sheet'
 import { MatButtonModule } from '@angular/material/button'
 import { MatIconModule } from '@angular/material/icon'
@@ -14,6 +16,8 @@ import { filter, firstValueFrom, map } from 'rxjs'
 import { AuthService } from '@/app/core/auth/auth.service'
 import { LifeosApiService } from '@/app/core/api/lifeos-api.service'
 import { NativeSyncService } from '@/app/core/native/native-sync.service'
+import { NotificationsService } from '@/app/core/notifications/notifications.service'
+import { SwPush } from '@angular/service-worker'
 import { HANDSET_QUERY } from '@/app/shared/ui/breakpoints'
 import { MatDialog } from '@angular/material/dialog'
 import { PanelEvents } from '@/app/shared/ui/panel-events'
@@ -31,7 +35,7 @@ import {
 @Component({
   selector: 'app-layout',
   standalone: true,
-  imports: [AssistantTipComponent, MatButtonModule, MatIconModule, MatListModule, MatMenuModule, MatSidenavModule, MatToolbarModule, RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [AssistantTipComponent, MatBadgeModule, MatButtonModule, NgTemplateOutlet, MatIconModule, MatListModule, MatMenuModule, MatSidenavModule, MatToolbarModule, RouterLink, RouterLinkActive, RouterOutlet],
   templateUrl: './app-layout.component.html',
   styleUrl: './app-layout.component.css',
 })
@@ -87,6 +91,9 @@ export class AppLayoutComponent implements OnInit {
   /** Pages opened inside the app since it started: the back arrow uses the history only when there is one. */
   private pagesSeen = 0
   readonly pendingReceipts = signal(0)
+  private readonly bell = inject(NotificationsService)
+  readonly unread = computed(() => this.bell.state()?.unread ?? 0)
+  readonly bellLabel = computed(() => this.unread() ? `Notifications, ${this.unread()} non lue${this.unread() > 1 ? 's' : ''}` : 'Notifications')
   readonly signOutError = signal('')
   readonly email = computed(() => this.auth.user()?.email ?? '')
   readonly initial = computed(() => (this.email()[0] ?? 'L').toLocaleUpperCase('fr'))
@@ -107,8 +114,16 @@ export class AppLayoutComponent implements OnInit {
       }
       this.lastByTab.set(phoneTabOf(this.router.url), this.router.url)
       void this.refreshPendingReceipts()
+      void this.bell.refresh()
     })
-    inject(DestroyRef).onDestroy(() => { subscription.unsubscribe(); starts.unsubscribe() })
+    // A notification received, or the app brought back to the screen, may change the bell's count.
+    const pushes = inject(SwPush).messages.subscribe(() => void this.bell.refresh())
+    const visible = (): void => { if (document.visibilityState === 'visible') void this.bell.refresh() }
+    document.addEventListener('visibilitychange', visible)
+    inject(DestroyRef).onDestroy(() => {
+      subscription.unsubscribe(); starts.unsubscribe(); pushes.unsubscribe()
+      document.removeEventListener('visibilitychange', visible)
+    })
     // The floating + and the snack bars rise above the tab bar.
     effect(() => document.body.classList.toggle('lo-has-tabbar', this.handset()))
     // Ticks the API refused when they were sent again (ADR 0024).
@@ -122,6 +137,7 @@ export class AppLayoutComponent implements OnInit {
     void this.nativeSync.initListeners()
     void this.nativeSync.syncNativeState()
     void this.refreshPendingReceipts()
+    void this.bell.refresh()
     void this.offline.replay()
   }
 

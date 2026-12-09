@@ -22,6 +22,8 @@ public sealed class ReminderSettings : Entity
     public bool SportRoutines { get; private set; } = true;
     public bool Tasks { get; private set; } = true;
     public bool EveningRecap { get; private set; } = true;
+    /// <summary>Todos and household routines with a time notify at their time (ADR 0034).</summary>
+    public bool TimedTasks { get; private set; } = true;
     public DateOnly? MorningSentOn { get; private set; }
     public DateOnly? NoonSentOn { get; private set; }
     public DateOnly? EveningSentOn { get; private set; }
@@ -35,16 +37,18 @@ public sealed class ReminderSettings : Entity
         return new ReminderSettings { Id = Guid.NewGuid(), HouseholdId = householdId, OwnerUserId = ownerUserId, UpdatedAt = now };
     }
 
-    public void Update(TimeOnly? morningAt, TimeOnly? noonAt, TimeOnly? eveningAt, bool supplements, bool sportRoutines, bool tasks,
-        bool eveningRecap, DateTimeOffset now)
+    public void Update(TimeOnly? morningAt, TimeOnly? noonAt, TimeOnly? eveningAt, ReminderSwitches switches, DateTimeOffset now)
     {
         if (morningAt is { } m && noonAt is { } n && n <= m) throw new ArgumentException("Le midi vient après le matin.");
         if (noonAt is { } n2 && eveningAt is { } e && e <= n2) throw new ArgumentException("Le soir vient après le midi.");
         if (morningAt is { } m2 && eveningAt is { } e2 && e2 <= m2) throw new ArgumentException("Le soir vient après le matin.");
         (MorningAt, NoonAt, EveningAt) = (Minute(morningAt), Minute(noonAt), Minute(eveningAt));
-        (Supplements, SportRoutines, Tasks, EveningRecap) = (supplements, sportRoutines, tasks, eveningRecap);
+        (Supplements, SportRoutines, Tasks, EveningRecap, TimedTasks) =
+            (switches.Supplements, switches.SportRoutines, switches.Tasks, switches.EveningRecap, switches.TimedTasks);
         UpdatedAt = now;
     }
+
+    public ReminderSwitches Switches => new(Supplements, SportRoutines, Tasks, EveningRecap, TimedTasks);
 
     public TimeOnly? TimeOf(string moment) => moment switch
     {
@@ -61,9 +65,12 @@ public sealed class ReminderSettings : Entity
         _ => EveningSentOn,
     };
 
+    /// <summary>Whether a notification due at <paramref name="at"/> is to be sent now: its time has come, within <see cref="Window"/>.</summary>
+    public static bool IsDue(TimeOnly at, TimeOnly now) => now >= at && now - at < Window;
+
     /// <summary>The moments whose time has come today (within <see cref="Window"/>) and that were not sent yet.</summary>
     public IReadOnlyList<string> DueMoments(DateOnly today, TimeOnly now) =>
-        Moments.Where(moment => TimeOf(moment) is { } at && now >= at && now - at < Window && SentOn(moment) != today).ToList();
+        Moments.Where(moment => TimeOf(moment) is { } at && IsDue(at, now) && SentOn(moment) != today).ToList();
 
     public void MarkSent(string moment, DateOnly day)
     {
@@ -78,6 +85,10 @@ public sealed class ReminderSettings : Entity
 
     private static TimeOnly? Minute(TimeOnly? time) => time is { } t ? new TimeOnly(t.Hour, t.Minute) : null;
 }
+
+/// <summary>Which notifications are on (ADR 0024, ADR 0034); all of them by default.</summary>
+public sealed record ReminderSwitches(bool Supplements = true, bool SportRoutines = true, bool Tasks = true, bool EveningRecap = true,
+    bool TimedTasks = true);
 
 /// <summary>A device (a browser, the iPhone web app) subscribed to the account's notifications through Web Push.</summary>
 public sealed class PushDevice : Entity
@@ -101,4 +112,53 @@ public sealed class PushDevice : Entity
             throw new ArgumentException("Clés de notification invalides.");
         return new PushDevice { Id = Guid.NewGuid(), HouseholdId = householdId, OwnerUserId = ownerUserId, Endpoint = endpoint, P256dh = p256dh.Trim(), Auth = auth.Trim(), CreatedAt = now };
     }
+}
+
+/// <summary>
+/// A notification of the account, kept 30 days for the bell (ADR 0034), whether or not a device received it. Its key names
+/// what it is about (a moment of a day, a todo at its time…) so that it is sent once.
+/// </summary>
+public sealed class SentNotification : Entity
+{
+    public static readonly IReadOnlyList<string> Kinds = ["summary", "task", "streak", "claude", "test"];
+    public static readonly TimeSpan KeptFor = TimeSpan.FromDays(30);
+    public const int MaxKeyLength = 200;
+    public const int MaxTitleLength = 120;
+    public const int MaxBodyLength = 1000;
+    public const int MaxUrlLength = 300;
+
+    public Guid HouseholdId { get; private set; }
+    public Guid OwnerUserId { get; private set; }
+    public string Kind { get; private set; } = "";
+    public string Key { get; private set; } = "";
+    public string Title { get; private set; } = "";
+    public string Body { get; private set; } = "";
+    /// <summary>The app page it opens, as a hash route (<c>#/tasks</c>).</summary>
+    public string Url { get; private set; } = "";
+    public DateTimeOffset SentAt { get; private set; }
+    public DateTimeOffset? ReadAt { get; private set; }
+
+    private SentNotification() { }
+
+    public static SentNotification Create(Guid householdId, Guid ownerUserId, string kind, string key, string title, string body, string url,
+        DateTimeOffset now)
+    {
+        if (householdId == Guid.Empty || ownerUserId == Guid.Empty) throw new ArgumentException("Foyer et compte obligatoires.");
+        if (!Kinds.Contains(kind)) throw new ArgumentException("Type de notification inconnu.");
+        if (string.IsNullOrWhiteSpace(key) || key.Length > MaxKeyLength) throw new ArgumentException("Clé de notification invalide.");
+        if (string.IsNullOrWhiteSpace(title) || title.Trim().Length > MaxTitleLength)
+            throw new ArgumentException($"Titre obligatoire ({MaxTitleLength} caractères maximum).");
+        if (string.IsNullOrWhiteSpace(body) || body.Trim().Length > MaxBodyLength)
+            throw new ArgumentException($"Texte obligatoire ({MaxBodyLength} caractères maximum).");
+        var page = string.IsNullOrWhiteSpace(url) ? "#/today" : url.Trim();
+        if (!page.StartsWith("#/", StringComparison.Ordinal) || page.Length > MaxUrlLength)
+            throw new ArgumentException("Page : une adresse de l'app commençant par #/.");
+        return new SentNotification
+        {
+            Id = Guid.NewGuid(), HouseholdId = householdId, OwnerUserId = ownerUserId, Kind = kind, Key = key, Title = title.Trim(),
+            Body = body.Trim(), Url = page, SentAt = now,
+        };
+    }
+
+    public void MarkRead(DateTimeOffset now) => ReadAt ??= now;
 }

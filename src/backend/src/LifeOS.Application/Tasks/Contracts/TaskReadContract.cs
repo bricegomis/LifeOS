@@ -13,13 +13,17 @@ public interface ITaskReadData
 }
 
 /// <param name="IsLate">Open with a due day before today (Paris).</param>
+/// <param name="DueAt">Optional time on the due day (ADR 0034).</param>
+/// <param name="RemindMinutesBefore">Notify that many minutes before <paramref name="DueAt"/>; null: no notification.</param>
 public sealed record TaskOpenTodoDto(Guid Id, Guid MemberProfileId, string Title, DateOnly? DueOn, bool IsLate, int? DurationMinutes,
-    string Priority, Guid? ProjectId);
+    string Priority, Guid? ProjectId, TimeOnly? DueAt = null, int? RemindMinutesBefore = null);
 
 /// <param name="IsOpen">The routine's open due day; the next ones are projected as if each were done on its day.</param>
 /// <param name="IsLate">The open due day is before today.</param>
+/// <param name="At">Optional time of the routine's due days (ADR 0034).</param>
+/// <param name="RemindMinutesBefore">Notify that many minutes before <paramref name="At"/>; null: no notification.</param>
 public sealed record TaskRoutineDueDto(Guid RoutineId, Guid MemberProfileId, string Title, DateOnly DueOn, bool IsOpen, bool IsLate,
-    int? DurationMinutes, string Priority);
+    int? DurationMinutes, string Priority, TimeOnly? At = null, int? RemindMinutesBefore = null);
 
 /// <param name="Kind">todo or routine.</param>
 /// <param name="Id">The todo, or the routine of the pass.</param>
@@ -46,7 +50,8 @@ public sealed class TaskReadContract(ITaskReadData data, TimeProvider clock)
         var today = Today();
         return (await data.OpenTodosAsync(householdId, ct))
             .OrderBy(t => t.DueOn is null).ThenBy(t => t.DueOn).ThenBy(t => PriorityRank(t.Priority)).ThenBy(t => t.Title)
-            .Select(t => new TaskOpenTodoDto(t.Id, t.MemberProfileId, t.Title, t.DueOn, t.IsLate(today), t.DurationMinutes, t.Priority, t.ProjectId))
+            .Select(t => new TaskOpenTodoDto(t.Id, t.MemberProfileId, t.Title, t.DueOn, t.IsLate(today), t.DurationMinutes, t.Priority, t.ProjectId,
+                t.DueAt, t.RemindMinutesBefore))
             .ToList();
     }
 
@@ -57,7 +62,7 @@ public sealed class TaskReadContract(ITaskReadData data, TimeProvider clock)
         if (to < today || to.DayNumber - today.DayNumber > MaxDays) throw new ArgumentException($"Période : aujourd'hui à {MaxDays} jours.");
         return (await data.RoutinesAsync(householdId, true, ct))
             .SelectMany(r => RoutineSchedule.DueDays(r, today, to).Select((day, i) =>
-                new TaskRoutineDueDto(r.Id, r.MemberProfileId, r.Title, day, i == 0, i == 0 && day < today, r.DurationMinutes, r.Priority)))
+                new TaskRoutineDueDto(r.Id, r.MemberProfileId, r.Title, day, i == 0, i == 0 && day < today, r.DurationMinutes, r.Priority, r.At, r.RemindMinutesBefore)))
             .OrderBy(d => d.DueOn).ThenBy(d => PriorityRank(d.Priority)).ThenBy(d => d.Title)
             .ToList();
     }

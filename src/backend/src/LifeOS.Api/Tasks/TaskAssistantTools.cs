@@ -13,6 +13,13 @@ namespace LifeOS.Api.Tasks;
 public sealed class TaskAssistantTools
 {
     public const string MomentHelp = "Moment de la journée : matin, midi ou soir ; vide = dans la journée (accueil rangé par moment).";
+    public const string TimeHelp = "Heure facultative sur l'échéance (HH:mm), qui demande une échéance ; vide = sans heure (la tâche reste dans le résumé du matin).";
+    public const string RoutineTimeHelp = "Heure facultative de ses échéances (HH:mm) ; vide = sans heure.";
+    public const string NotifyHelp = "Avec une heure : envoyer une notification (oui par défaut).";
+    public const string LeadHelp = "Avec une heure et notify : prévenir 0 (à l'heure), 15 ou 60 minutes avant.";
+
+    /// <summary>The lead of the notification: none without a time or when not asked.</summary>
+    private static int? Lead(TimeOnly? at, bool notify, int remindMinutesBefore) => at is not null && notify ? remindMinutesBefore : null;
     public const string PriorityHelp = "Priorité : high, normal (par défaut) ou low.";
     public const string TagsHelp = "Étiquettes libres du foyer (maison, administratif, voiture…), 20 au plus ; réutilisez l'orthographe " +
         "de get_task_tags.";
@@ -77,11 +84,14 @@ public sealed class TaskAssistantTools
         [Description("Projet en cours du foyer (list_projects).")] Guid? projectId = null,
         [Description("Sous-tâches de la checklist, dans l'ordre.")] List<string>? checklist = null,
         [Description(ImageHelp)] string? imageUrl = null,
+        [Description(TimeHelp)] TimeOnly? dueAt = null,
+        [Description(NotifyHelp)] bool notify = true,
+        [Description(LeadHelp)] int remindMinutesBefore = 0,
         CancellationToken ct = default)
     {
         var household = await AssistantRequest.HouseholdAsync(accessor);
-        var todo = await todos.CreateAsync(household.HouseholdId,
-            AssistantRequest.Validated(new TodoRequest(null, title, notes, dueOn, durationMinutes, priority, tags, projectId)), ct);
+        var todo = await todos.CreateAsync(household.HouseholdId, AssistantRequest.Validated(new TodoRequest(null, title, notes, dueOn,
+            durationMinutes, priority, tags, projectId, dueAt, Lead(dueAt, notify, remindMinutesBefore))), ct);
         foreach (var label in checklist ?? [])
             todo = (await todos.AddChecklistItemAsync(household.HouseholdId, todo.Id, AssistantRequest.Validated(new ChecklistItemRequest(label)), ct))
                 .OrNotFound("Todo");
@@ -96,10 +106,14 @@ public sealed class TaskAssistantTools
         Guid todoId, string title, DateOnly? dueOn = null, int? durationMinutes = null, string? priority = null,
         [Description(TagsHelp)] List<string>? tags = null, string? notes = null,
         [Description("Projet en cours du foyer, ou le projet actuel du todo ; vide = sans projet.")] Guid? projectId = null,
+        [Description(TimeHelp)] TimeOnly? dueAt = null,
+        [Description(NotifyHelp)] bool notify = true,
+        [Description(LeadHelp)] int remindMinutesBefore = 0,
         CancellationToken ct = default)
     {
         var household = await AssistantRequest.HouseholdAsync(accessor);
-        var request = AssistantRequest.Validated(new TodoRequest(null, title, notes, dueOn, durationMinutes, priority, tags, projectId));
+        var request = AssistantRequest.Validated(new TodoRequest(null, title, notes, dueOn, durationMinutes, priority, tags, projectId,
+            dueAt, Lead(dueAt, notify, remindMinutesBefore)));
         return (await todos.UpdateAsync(household.HouseholdId, todoId, request, ct)).OrNotFound("Todo");
     }
 
@@ -197,11 +211,14 @@ public sealed class TaskAssistantTools
         [Description("Première échéance possible (aaaa-mm-jj) ; aujourd'hui par défaut. Les dates fixes sont comptées depuis ce jour.")] DateOnly? startOn = null,
         int? durationMinutes = null, [Description(PriorityHelp)] string? priority = null, [Description(TagsHelp)] List<string>? tags = null,
         string? notes = null, [Description(ImageHelp)] string? imageUrl = null, [Description(MomentHelp)] string? moment = null,
+        [Description(RoutineTimeHelp)] TimeOnly? at = null,
+        [Description(NotifyHelp)] bool notify = true,
+        [Description(LeadHelp)] int remindMinutesBefore = 0,
         CancellationToken ct = default)
     {
         var household = await AssistantRequest.HouseholdAsync(accessor);
-        var routine = await routines.CreateAsync(household.HouseholdId,
-            AssistantRequest.Validated(new TaskRoutineRequest(null, title, notes, durationMinutes, priority, tags, recurrence, startOn, moment)), ct);
+        var routine = await routines.CreateAsync(household.HouseholdId, AssistantRequest.Validated(new TaskRoutineRequest(null, title, notes,
+            durationMinutes, priority, tags, recurrence, startOn, moment, at, Lead(at, notify, remindMinutesBefore))), ct);
         if (string.IsNullOrWhiteSpace(imageUrl)) return routine;
         return (await routines.ReplaceImageFromUrlAsync(household.HouseholdId, routine.Routine.Id, imageUrl, ct)).OrNotFound("Routine");
     }
@@ -213,10 +230,15 @@ public sealed class TaskAssistantTools
         Guid routineId, string title, RecurrenceRequest recurrence,
         [Description("Première échéance possible ; inchangée quand vide.")] DateOnly? startOn = null,
         int? durationMinutes = null, string? priority = null, [Description(TagsHelp)] List<string>? tags = null, string? notes = null,
-        [Description(MomentHelp)] string? moment = null, CancellationToken ct = default)
+        [Description(MomentHelp)] string? moment = null,
+        [Description(RoutineTimeHelp)] TimeOnly? at = null,
+        [Description(NotifyHelp)] bool notify = true,
+        [Description(LeadHelp)] int remindMinutesBefore = 0,
+        CancellationToken ct = default)
     {
         var household = await AssistantRequest.HouseholdAsync(accessor);
-        var request = AssistantRequest.Validated(new TaskRoutineRequest(null, title, notes, durationMinutes, priority, tags, recurrence, startOn, moment));
+        var request = AssistantRequest.Validated(new TaskRoutineRequest(null, title, notes, durationMinutes, priority, tags, recurrence, startOn,
+            moment, at, Lead(at, notify, remindMinutesBefore)));
         return (await routines.UpdateAsync(household.HouseholdId, routineId, request, ct)).OrNotFound("Routine");
     }
 

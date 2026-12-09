@@ -60,6 +60,7 @@ export function initial(title: string): string {
 export function todoMeta(todo: TodoDto, today: string, showDue: boolean, showProject = true): string {
   const bits: string[] = []
   if (showDue && todo.state === 'open' && todo.dueOn) bits.push(todo.isLate ? `En retard · ${dayLabel(todo.dueOn, today)}` : dayLabel(todo.dueOn, today))
+  if (todo.state === 'open' && todo.dueAt) bits.push(`à ${hourOf(todo.dueAt)}`)
   if (todo.state === 'done' && todo.doneOn) bits.push(`Fait ${dayLabel(todo.doneOn, today).toLocaleLowerCase('fr')}`)
   if (todo.state === 'abandoned') bits.push('Abandonné')
   const duration = durationLabel(todo.durationMinutes)
@@ -141,10 +142,37 @@ export function postponeChoices(today: string): { label: string, date: string }[
   ]
 }
 
+/** « Me prévenir » for a task with a time (ADR 0034): no notification, at the time, 15 minutes or 1 hour before. */
+export type RemindChoice = 'none' | '0' | '15' | '60'
+export const REMIND_CHOICES: { value: RemindChoice, label: string }[] = [
+  { value: 'none', label: 'Non' }, { value: '0', label: 'À l’heure' }, { value: '15', label: '15 min avant' }, { value: '60', label: '1 h avant' },
+]
+
+/** The choice shown for a task's time and lead: « à l'heure » for a task without a time yet. */
+export function remindChoice(at: string | null, remindMinutesBefore: number | null): RemindChoice {
+  if (!at) return '0'
+  return remindMinutesBefore === null ? 'none' : (String(remindMinutesBefore) as RemindChoice)
+}
+
+/** A time field ("14:30", or "" for none) and its choice, as the API takes them. */
+export function timeRequest(at: string, choice: RemindChoice): { at: string | null, remindMinutesBefore: number | null } {
+  const clean = at.trim()
+  if (!/^\d{2}:\d{2}$/.test(clean)) return { at: null, remindMinutesBefore: null }
+  return { at: `${clean}:00`, remindMinutesBefore: choice === 'none' ? null : Number(choice) }
+}
+
+/** "14:30:00" → "14:30"; null → "". */
+export function hourOf(at: string | null): string {
+  return at ? at.slice(0, 5) : ''
+}
+
 export interface TodoDraft {
   title: string
   notes: string
   dueOn: string
+  /** "14:30", or "" for no time. */
+  dueAt: string
+  remind: RemindChoice
   durationMinutes: number | string | null
   priority: TodoPriority
   tags: string[]
@@ -153,8 +181,11 @@ export interface TodoDraft {
 
 export function draftOf(todo: TodoDto | null, dueOn = '', projectId = ''): TodoDraft {
   return todo
-    ? { title: todo.title, notes: todo.notes ?? '', dueOn: todo.dueOn ?? '', durationMinutes: todo.durationMinutes, priority: todo.priority, tags: [...todo.tags], projectId: todo.projectId ?? '' }
-    : { title: '', notes: '', dueOn, durationMinutes: null, priority: 'normal', tags: [], projectId }
+    ? {
+        title: todo.title, notes: todo.notes ?? '', dueOn: todo.dueOn ?? '', dueAt: hourOf(todo.dueAt), remind: remindChoice(todo.dueAt, todo.remindMinutesBefore),
+        durationMinutes: todo.durationMinutes, priority: todo.priority, tags: [...todo.tags], projectId: todo.projectId ?? '',
+      }
+    : { title: '', notes: '', dueOn, dueAt: '', remind: '0', durationMinutes: null, priority: 'normal', tags: [], projectId }
 }
 
 /** The request of a draft, or the message to show. */
@@ -163,6 +194,8 @@ export function todoRequest(draft: TodoDraft): TodoRequest | string {
   if (!title) return 'Le titre est obligatoire.'
   const raw = draft.durationMinutes === null || draft.durationMinutes === '' ? null : Number(draft.durationMinutes)
   if (raw !== null && (!Number.isInteger(raw) || raw < 1 || raw > 1440)) return 'Durée estimée : un nombre entier de minutes, de 1 à 1440.'
+  const time = timeRequest(draft.dueAt, draft.remind)
+  if (time.at && !draft.dueOn) return 'Une heure demande une échéance.'
   return {
     title,
     notes: draft.notes.trim() || null,
@@ -171,6 +204,8 @@ export function todoRequest(draft: TodoDraft): TodoRequest | string {
     priority: draft.priority,
     tags: draft.tags,
     projectId: draft.projectId || null,
+    dueAt: time.at,
+    remindMinutesBefore: time.remindMinutesBefore,
   }
 }
 
@@ -181,9 +216,12 @@ export function withTag(tags: string[], tag: string): string[] {
   return [...tags, clean]
 }
 
-/** The request that keeps a todo as it is, with another due day (postpone). */
+/** The request that keeps a todo as it is, with another due day (postpone); its time stays, unless it loses its due day. */
 export function postponed(todo: TodoDto, dueOn: string | null): TodoRequest {
-  return { title: todo.title, notes: todo.notes, dueOn, durationMinutes: todo.durationMinutes, priority: todo.priority, tags: todo.tags, projectId: todo.projectId }
+  return {
+    title: todo.title, notes: todo.notes, dueOn, durationMinutes: todo.durationMinutes, priority: todo.priority, tags: todo.tags, projectId: todo.projectId,
+    dueAt: dueOn ? todo.dueAt : null, remindMinutesBefore: dueOn ? todo.remindMinutesBefore : null,
+  }
 }
 
 /** "3 / 7 faits" and the bar width of a project. */

@@ -19,6 +19,8 @@ namespace LifeOS.Api.Tasks;
 /// <param name="DurationMinutes">Estimated duration, 1 to 1440 minutes.</param>
 /// <param name="Priority">high, normal (default) or low.</param>
 /// <param name="ProjectId">A project of the household that is in progress (or the todo's current one); none for a loose todo.</param>
+/// <param name="DueAt">Optional time on the due day (ADR 0034); needs a due day.</param>
+/// <param name="RemindMinutesBefore">With a time: notify 0, 15 or 60 minutes before; none for no notification.</param>
 public sealed record TodoRequest(
     Guid? MemberProfileId,
     [property: Required, StringLength(Todo.MaxTitleLength)] string Title,
@@ -27,7 +29,9 @@ public sealed record TodoRequest(
     [property: Range(1, Todo.MaxDurationMinutes)] int? DurationMinutes,
     string? Priority,
     IReadOnlyList<string>? Tags,
-    Guid? ProjectId = null);
+    Guid? ProjectId = null,
+    TimeOnly? DueAt = null,
+    int? RemindMinutesBefore = null);
 
 /// <param name="DoneOn">Day it was done; today when omitted, never in the future.</param>
 public sealed record TodoCompleteRequest(DateOnly? DoneOn);
@@ -168,6 +172,7 @@ public sealed class TodoLibrary(LifeOSDbContext db, TaskImageStorage images, IRe
         var profile = await profiles.ResolveAsync(householdId, r.MemberProfileId, ct);
         var project = await ProjectAsync(householdId, r.ProjectId, null, ct);
         var todo = Todo.Create(householdId, profile, r.Title, r.Notes, r.DueOn, r.DurationMinutes, r.Priority, r.Tags, clock.GetUtcNow());
+        todo.SetTime(r.DueAt, r.RemindMinutesBefore, clock.GetUtcNow());
         todo.MoveToProject(project, clock.GetUtcNow());
         db.Todos.Add(todo);
         await db.SaveChangesAsync(ct);
@@ -180,6 +185,7 @@ public sealed class TodoLibrary(LifeOSDbContext db, TaskImageStorage images, IRe
         if (todo is null) return null;
         var project = await ProjectAsync(householdId, r.ProjectId, todo.ProjectId, ct);
         todo.Update(r.Title, r.Notes, r.DueOn, r.DurationMinutes, r.Priority, r.Tags, clock.GetUtcNow());
+        todo.SetTime(r.DueAt, r.RemindMinutesBefore, clock.GetUtcNow());
         todo.MoveToProject(project, clock.GetUtcNow());
         await db.SaveChangesAsync(ct);
         return await DtoAsync(todo, ct);

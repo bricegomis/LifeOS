@@ -44,6 +44,10 @@ public sealed class TaskRoutine : Entity
     public string State { get; private set; } = "active";
     /// <summary>matin, midi or soir; null when it has no moment of its own.</summary>
     public string? Moment { get; private set; }
+    /// <summary>Optional time on each due day (ADR 0034).</summary>
+    public TimeOnly? At { get; private set; }
+    /// <summary>Notify that many minutes before <see cref="At"/> (0, 15 or 60); null: no notification.</summary>
+    public int? RemindMinutesBefore { get; private set; }
     public string? ImagePath { get; private set; }
     public string? ImageContentType { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
@@ -92,6 +96,13 @@ public sealed class TaskRoutine : Entity
         var code = string.IsNullOrWhiteSpace(moment) ? null : moment.Trim();
         if (code is not null && !Moments.ContainsKey(code)) throw new ArgumentException("Moment : matin, midi ou soir.");
         Moment = code;
+        UpdatedAt = now;
+    }
+
+    /// <summary>Sets the time of its due days and its notification (ADR 0034); no time clears both.</summary>
+    public void SetTime(TimeOnly? at, int? remindMinutesBefore, DateTimeOffset now)
+    {
+        (At, RemindMinutesBefore) = TaskTime.Check(at, remindMinutesBefore);
         UpdatedAt = now;
     }
 

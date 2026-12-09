@@ -38,6 +38,10 @@ public sealed class Todo : Entity
     public string Title { get; private set; } = "";
     public string? Notes { get; private set; }
     public DateOnly? DueOn { get; private set; }
+    /// <summary>Optional time on the due day (ADR 0034); needs a due day.</summary>
+    public TimeOnly? DueAt { get; private set; }
+    /// <summary>Notify that many minutes before <see cref="DueAt"/> (0, 15 or 60); null: no notification.</summary>
+    public int? RemindMinutesBefore { get; private set; }
     public int? DurationMinutes { get; private set; }
     public string Priority { get; private set; } = "normal";
     public List<string> Tags { get; private set; } = [];
@@ -81,9 +85,18 @@ public sealed class Todo : Entity
         Title = title.Trim();
         Notes = text;
         DueOn = dueOn;
+        if (dueOn is null) (DueAt, RemindMinutesBefore) = (null, null);
         DurationMinutes = durationMinutes;
         Priority = code;
         Tags = CleanTags(tags);
+        UpdatedAt = now;
+    }
+
+    /// <summary>Sets the time on the due day and its notification (ADR 0034); no time clears both.</summary>
+    public void SetTime(TimeOnly? at, int? remindMinutesBefore, DateTimeOffset now)
+    {
+        if (at is not null && DueOn is null) throw new ArgumentException("Une heure demande une échéance.");
+        (DueAt, RemindMinutesBefore) = TaskTime.Check(at, remindMinutesBefore);
         UpdatedAt = now;
     }
 

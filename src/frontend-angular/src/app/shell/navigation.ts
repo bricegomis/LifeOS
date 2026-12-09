@@ -124,9 +124,9 @@ export const PHONE_TABS: PhoneTab[] = [
   { id: 'more', label: 'Plus', icon: 'more_horiz', path: null, blocks: ['health', 'budget', 'leisure', 'settings'] },
 ]
 
-/** Tab of a URL: the one holding its domain; Paramètres and the domains of « Plus » light up « Plus ». */
+/** Tab of a URL: the one holding its domain; Paramètres, Notifications and the domains of « Plus » light up « Plus ». */
 export function phoneTabOf(url: string): string {
-  const block = pathOf(url).startsWith('/settings') ? 'settings' : currentEntry(url)?.block.id
+  const block = pathOf(url).startsWith('/settings') || pathOf(url) === '/notifications' ? 'settings' : currentEntry(url)?.block.id
   return PHONE_TABS.find(tab => block && tab.blocks.includes(block))?.id ?? 'now'
 }
 
@@ -174,6 +174,7 @@ export function currentEntry(url: string): { block: NavigationBlock, item: Navig
  */
 export function pageTitle(url: string): string {
   if (pathOf(url).startsWith('/settings')) return 'Paramètres'
+  if (pathOf(url) === '/notifications') return 'Notifications'
   if (pathOf(url) === '/now') return 'Maintenant'
   const entry = currentEntry(url)
   if (!entry) return 'LifeOS'

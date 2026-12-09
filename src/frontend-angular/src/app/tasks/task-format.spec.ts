@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import {
-  addDays, dayLabel, draftOf, projectProgress, projectTree, subTreeIds, type TaskItem, durationLabel, initial, postponeChoices, postponed, tagsOf, todaySections, todoMeta, todoRequest, withTag,
+  addDays, dayLabel, draftOf, remindChoice, projectProgress, projectTree, subTreeIds, type TaskItem, durationLabel, initial, postponeChoices, postponed, tagsOf, todaySections, todoMeta, todoRequest, withTag,
 } from './task-format.ts'
 import type { TaskRoutineDto, TodoDto } from './tasks.models.ts'
 
@@ -10,7 +10,7 @@ const today = '2026-11-22' // a Sunday
 function todo(title: string, more: Partial<TodoDto> = {}): TodoDto {
   return {
     id: title, memberProfileId: 'p', title, notes: null, dueOn: null, durationMinutes: null, priority: 'normal', tags: [],
-    state: 'open', doneOn: null, isLate: false, hasImage: false, checklist: [], updatedAt: '', projectId: null, projectTitle: null, ...more,
+    state: 'open', doneOn: null, isLate: false, hasImage: false, checklist: [], updatedAt: '', projectId: null, projectTitle: null, dueAt: null, remindMinutesBefore: null, ...more,
   }
 }
 
@@ -18,7 +18,7 @@ function routine(title: string, more: Partial<TaskRoutineDto> = {}): TaskRoutine
   return {
     id: title, memberProfileId: 'p', title, notes: null, durationMinutes: null, priority: 'normal', tags: [],
     recurrence: { kind: 'delay', unit: 'day', every: 1, days: [], monthDay: 1, delayDays: 7 }, startOn: today, state: 'active',
-    nextDueOn: today, isLate: false, streak: 0, record: 0, lastDoneOn: null, doneToday: false, hasImage: false, updatedAt: '', ...more,
+    nextDueOn: today, isLate: false, streak: 0, record: 0, lastDoneOn: null, doneToday: false, hasImage: false, updatedAt: '', moment: null, at: null, remindMinutesBefore: null, ...more,
   }
 }
 
@@ -92,14 +92,27 @@ describe('todo form', () => {
     assert.equal(todoRequest({ ...draftOf(null), title: '  ' }), 'Le titre est obligatoire.')
     assert.match(String(todoRequest({ ...draftOf(null), title: 'A', durationMinutes: 2.5 })), /Durée/)
     assert.deepEqual(todoRequest({ ...draftOf(null, today), title: ' A ', notes: ' ', durationMinutes: '15' }),
-      { title: 'A', notes: null, dueOn: today, durationMinutes: 15, priority: 'normal', tags: [], projectId: null })
+      { title: 'A', notes: null, dueOn: today, durationMinutes: 15, priority: 'normal', tags: [], projectId: null, dueAt: null, remindMinutesBefore: null })
+  })
+
+  it('takes a time with a due day and its notification (ADR 0034)', () => {
+    assert.equal(todoRequest({ ...draftOf(null), title: 'A', dueAt: '14:00' }), 'Une heure demande une échéance.')
+    const timed = todoRequest({ ...draftOf(null, today), title: 'A', dueAt: '14:00', remind: '15' }) as { dueAt: string, remindMinutesBefore: number | null }
+    assert.deepEqual([timed.dueAt, timed.remindMinutesBefore], ['14:00:00', 15])
+    const silent = todoRequest({ ...draftOf(null, today), title: 'A', dueAt: '14:00', remind: 'none' }) as { remindMinutesBefore: number | null }
+    assert.equal(silent.remindMinutesBefore, null)
+    assert.equal(remindChoice(null, null), '0')
+    assert.equal(remindChoice('14:00:00', null), 'none')
+    assert.equal(remindChoice('14:00:00', 60), '60')
   })
 
   it('adds a tag once and postpones without touching the rest', () => {
     assert.deepEqual(withTag(['Maison'], ' maison '), ['Maison'])
     assert.deepEqual(withTag(['Maison'], 'voiture'), ['Maison', 'voiture'])
     const t = todo('A', { dueOn: '2026-11-20', priority: 'high', tags: ['x'] })
-    assert.deepEqual(postponed(t, null), { title: 'A', notes: null, dueOn: null, durationMinutes: null, priority: 'high', tags: ['x'], projectId: null })
+    assert.deepEqual(postponed(t, null), { title: 'A', notes: null, dueOn: null, durationMinutes: null, priority: 'high', tags: ['x'], projectId: null, dueAt: null, remindMinutesBefore: null })
+    const timed = todo('B', { dueOn: '2026-11-20', dueAt: '14:00:00', remindMinutesBefore: 15 })
+    assert.deepEqual([postponed(timed, '2026-11-25').dueAt, postponed(timed, '2026-11-25').remindMinutesBefore], ['14:00:00', 15])
   })
 })
 
