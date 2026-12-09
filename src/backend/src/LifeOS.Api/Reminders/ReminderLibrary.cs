@@ -233,7 +233,7 @@ public sealed class ReminderLibrary(LifeOSDbContext db, TaskReadContract tasks, 
         if (settings is { ClaudeMessages: false })
             throw new ArgumentException("Les messages de Claude sont coupés dans Paramètres › Notifications.");
         var (day, _) = Now();
-        var dayStart = new DateTimeOffset(day.ToDateTime(TimeOnly.MinValue), Paris.GetUtcOffset(day.ToDateTime(TimeOnly.MinValue)));
+        var dayStart = new DateTimeOffset(day.ToDateTime(TimeOnly.MinValue), Paris.GetUtcOffset(day.ToDateTime(TimeOnly.MinValue))).ToUniversalTime();
         var sentToday = await Notifications(household.HouseholdId, household.UserId).CountAsync(n => n.Kind == "claude" && n.SentAt >= dayStart, ct);
         if (sentToday >= SentNotification.MaxClaudeMessagesPerDay)
             throw new ArgumentException($"Déjà {SentNotification.MaxClaudeMessagesPerDay} messages aujourd'hui : regroupe-les en un seul demain.");
