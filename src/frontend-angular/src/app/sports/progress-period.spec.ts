@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { addDays, biggestLabel, compactValue, sessionBuckets, sessionRange, weekBuckets } from './progress-period.ts'
+import { addDays, biggestLabel, bucketForSport, compactValue, periodSports, sessionBuckets, sessionRange, weekBuckets } from './progress-period.ts'
 import { parisToday } from './sport-format.ts'
 import type { SportSessionDto, WeekReportDto } from './sports.models.ts'
 
@@ -38,13 +38,40 @@ describe('progress periods', () => {
     assert.equal(buckets[1].caloriesComplete, true)
   })
 
+  it('labels 30 days by their day of month', () => {
+    assert.deepEqual(sessionRange('30d', '2026-12-09'), { from: '2026-11-10', to: '2026-12-09' })
+    const buckets = sessionBuckets('30d', '2026-12-09', [session('2026-11-10')])
+    assert.equal(buckets.length, 30)
+    assert.deepEqual([buckets[0].label, buckets[0].sessionCount, buckets[29].label, buckets[29].title], ['10', 1, '9', 'Mercredi 9 décembre'])
+  })
+
+  it('lists the disciplines of the period, the most frequent first', () => {
+    const buckets = sessionBuckets('7d', '2026-12-09', [session('2026-12-09'), session('2026-12-08', { sport: 'walking', sportLabel: 'Marche' }),
+      session('2026-12-07'), session('2026-12-06', { sport: 'cycling', sportLabel: 'Vélo' })])
+    assert.deepEqual(periodSports(buckets), [
+      { code: 'running', label: 'Course', count: 2 }, { code: 'walking', label: 'Marche', count: 1 }, { code: 'cycling', label: 'Vélo', count: 1 }])
+  })
+
+  it('counts only the sessions of the chosen discipline, without the weekly goals', () => {
+    const week = { monday: '2026-12-07', sunday: '2026-12-13', sessionCount: 2, durationMinutes: 90, distanceKm: 10, calories: 900,
+      sessionsWithoutCalories: 0, caloriesComplete: true, goalsReached: 1, goals: [{ reached: true }],
+      sessions: [session('2026-12-07'), session('2026-12-08', { sport: 'walking', sportLabel: 'Marche', durationMinutes: 30, distanceKm: null, calories: null })] } as unknown as WeekReportDto
+    const [all] = weekBuckets([week])
+    assert.equal(bucketForSport(all, ''), all)
+    const walking = bucketForSport(all, 'walking')
+    assert.deepEqual([walking.sessionCount, walking.durationMinutes, walking.distanceKm, walking.calories, walking.caloriesComplete, walking.goals.length],
+      [1, 30, 0, 0, false, 0])
+    assert.equal(bucketForSport(all, 'swimming').sessionCount, 0)
+  })
+
   it('sums each calendar month, across years', () => {
     const buckets = sessionBuckets('12m', '2026-02-10', [session('2025-03-01'), session('2025-03-31'), session('2026-02-10'), session('2025-02-28')])
     assert.equal(buckets.length, 12)
     assert.deepEqual([buckets[0].from, buckets[0].to], ['2025-03-01', '2025-03-31'])
     assert.equal(buckets[0].sessionCount, 2)
     assert.equal(buckets[0].durationMinutes, 120)
-    assert.deepEqual([buckets[11].label, buckets[11].title, buckets[11].to], ['févr.', 'février 2026', '2026-02-28'])
+    assert.deepEqual([buckets[11].label, buckets[11].title, buckets[11].to], ['fév', 'février 2026', '2026-02-28'])
+    assert.equal(sessionBuckets('6m', '2026-02-10', [])[5].label, 'févr.')
     assert.equal(buckets[11].current, true)
     assert.equal(buckets.reduce((sum, b) => sum + b.sessionCount, 0), 3)
   })
