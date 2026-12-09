@@ -106,8 +106,9 @@ Gamification, toute calculée à la lecture :
 - **Ajouter / modifier une séance** : choix d'une séance type ou d'un sport, puis
   les champs ci-dessus.
 - **Historique** : séances groupées par semaine, bilan en tête de chaque semaine.
-- **Progression** : par semaine, calories, nombre de séances, distance et durée,
-  avec l'atteinte des objectifs ; par défi, calendrier, série, record, totaux et
+- **Progression** : calories, nombre de séances, distance et durée sur une période
+  au choix — 7 jours (par jour), 8 semaines (par semaine, avec l'atteinte des
+  objectifs), 6 ou 12 mois (par mois) ; par défi, calendrier, série, record, totaux et
   paliers.
 - **Réglages du sport** : séances types (créées et modifiées sur ordinateur),
   objectifs, défis.

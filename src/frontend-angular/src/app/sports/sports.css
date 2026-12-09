@@ -48,6 +48,8 @@
   background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--mat-sys-primary) 55%, transparent) 0 6px,
     color-mix(in srgb, var(--mat-sys-primary) 30%, transparent) 6px 12px);
 }
+.chart.is-dense { gap: 3px; }
+.chart.is-dense .chart-col { font-size: 10px; letter-spacing: -0.02em; }
 .chart-col .goals { color: var(--mat-sys-on-surface-variant); font-weight: 600; }
 .chart-col .goals.is-done { color: var(--mat-sys-primary); }
 

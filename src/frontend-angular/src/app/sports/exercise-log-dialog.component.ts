@@ -12,11 +12,11 @@ import { formSnapshot, hasChanges } from '@/app/shared/dialog/dialog-guard'
 import { EditorFrameComponent } from '@/app/shared/ui/editor-frame.component'
 import { ExerciseImageComponent } from './exercise-image.component'
 import { emptyLogDraft, exerciseLogRequest, logValueLabel } from './routine-format'
+import { parisToday } from './sport-format'
 import { SportsApiService } from './sports-api.service'
 import type { ExerciseCompletionDto, ExerciseDto } from './sports.models'
 
 /** The Paris day, "2026-11-27". */
-function parisToday(): string { return new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' }).format(new Date()) }
 
 /**
  * Notes an exercise done alone, outside any routine: to try it, or because it is liked. It joins the
