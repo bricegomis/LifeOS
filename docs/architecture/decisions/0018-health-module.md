@@ -80,7 +80,8 @@ calculé par le semainier (ADR 0009), jamais dans ce module.
 
 ### 3. Analyses et mesures
 
-**Marqueurs** : une bibliothèque du profil (ferritine, vitamine D, TSH…). Chacun porte un
+**Marqueurs** : depuis l'[ADR 0033](0033-shared-marker-catalogue.md), un catalogue commun livré avec l'API (plages
+et cibles par sexe et âge, unités converties, sources), plus les marqueurs propres au profil pour le reste. Chacun porte un
 nom, une unité, une **plage de référence** du laboratoire (min et/ou max), une **cible
 personnelle** (min et/ou max, souvent plus exigeante que la plage du labo), une
 **fréquence** (une fois, tous les N mois) et des **bilans** : groupes nommés (bilan

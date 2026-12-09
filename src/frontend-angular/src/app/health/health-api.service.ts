@@ -3,7 +3,7 @@ import { from, switchMap, type Observable } from 'rxjs'
 import { LifeosApiService } from '@/app/core/api/lifeos-api.service'
 import { LIBRARY_IMAGE, RECEIPT_PHOTO, reduceImage } from '@/app/shared/image-reduction'
 import type {
-  AnalysisDto, AnalysisRequest, AppointmentDto, AppointmentListDto, AppointmentRequest, HealthDocumentDto, HealthDocumentRequest, MarkerDto, MarkerListDto, MarkerRequest, MeasureTypeDto, GeneticVariantDto, GeneticVariantRequest, GenotypeDto, GenotypeLookupDto, MeasureTypeRequest,
+  AnalysisDto, AnalysisRequest, AppointmentDto, AppointmentListDto, AppointmentRequest, HealthDocumentDto, HealthDocumentRequest, MarkerDto, MarkerListDto, MarkerRequest, MarkerSettingsRequest, MeasureTypeDto, GeneticVariantDto, GeneticVariantRequest, GenotypeDto, GenotypeLookupDto, MeasureTypeRequest,
   CheckinRequest, WellnessDto, SupplementDto, SupplementListDto, SupplementRequest, SymptomDayDto, SymptomEntryDto, SymptomEntryRequest, SymptomJournalDto, SymptomKind, SymptomTypeDto,
 } from './health.models'
 
@@ -58,6 +58,14 @@ export class HealthApiService {
   archiveMarker(markerId: string, restore = false): Observable<MarkerDto> {
     return this.api.post<MarkerDto>(`/health/markers/${id(markerId)}/archive${restore ? '?restore=true' : ''}`, {})
   }
+  /** Personal target and frequency of a common marker (ADR 0033). */
+  markerSettings(markerId: string, request: MarkerSettingsRequest): Observable<MarkerDto> { return this.api.put<MarkerDto>(`/health/markers/${id(markerId)}/settings`, request) }
+  /** Follows a common marker, or stops following it. */
+  followMarker(markerId: string, follow: boolean): Observable<MarkerDto> {
+    return this.api.post<MarkerDto>(`/health/markers/${id(markerId)}/follow${follow ? '' : '?stop=true'}`, {})
+  }
+  /** Links an own marker to a catalogue entry: its values move there and it is deleted (ADR 0033). */
+  linkMarker(markerId: string, catalogKey: string): Observable<MarkerDto> { return this.api.post<MarkerDto>(`/health/markers/${id(markerId)}/link`, { catalogKey }) }
   analyses(): Observable<AnalysisDto[]> { return this.api.get<AnalysisDto[]>('/health/analyses') }
   analysis(analysisId: string): Observable<AnalysisDto> { return this.api.get<AnalysisDto>(`/health/analyses/${id(analysisId)}`) }
   createAnalysis(request: AnalysisRequest): Observable<AnalysisDto> { return this.api.post<AnalysisDto>('/health/analyses', request) }

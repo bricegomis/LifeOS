@@ -85,6 +85,9 @@ if (Environment.GetEnvironmentVariable("DOTNET_RUNNING_IN_CONTAINER") == "true"
     }
 }
 
+// The shared marker catalogue (ADR 0033) is checked now: a broken file stops the start, not a later request.
+app.Services.GetRequiredService<LifeOS.Api.Health.MarkerCatalogData>();
+
 // Applies pending EF Core migrations at startup so the schema is always up to date with the
 // deployed code (ADR 0001). Skipped when explicitly disabled, e.g. by integration tests that
 // manage migrations themselves against an ephemeral test database.

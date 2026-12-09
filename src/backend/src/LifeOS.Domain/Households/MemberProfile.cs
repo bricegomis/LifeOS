@@ -12,6 +12,10 @@ public sealed class MemberProfile : Entity
     public Guid HouseholdId { get; private set; }
     public string DisplayName { get; private set; }
     public decimal PortionCoefficient { get; private set; }
+    /// <summary><c>homme</c> or <c>femme</c>, optional; places health markers on the catalogue's ranges (ADR 0033).</summary>
+    public string? Sex { get; private set; }
+    /// <summary>Optional; gives the age the catalogue's ranges and screening need (ADR 0033).</summary>
+    public DateOnly? BirthDate { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset UpdatedAt { get; private set; }
 
@@ -85,6 +89,20 @@ public sealed class MemberProfile : Entity
 
         DisplayName = displayName.Trim();
         PortionCoefficient = portionCoefficient;
+        UpdatedAt = now ?? DateTimeOffset.UtcNow;
+    }
+
+    public static readonly string[] Sexes = ["homme", "femme"];
+
+    /// <summary>Sets or clears the sex (homme, femme) and the birth date, which cannot be in the future.</summary>
+    public void SetFacts(string? sex, DateOnly? birthDate, DateOnly today, DateTimeOffset? now = null)
+    {
+        var clean = string.IsNullOrWhiteSpace(sex) ? null : sex.Trim().ToLowerInvariant();
+        if (clean is not null && !Sexes.Contains(clean)) throw new ArgumentException("Sexe : homme ou femme.");
+        if (birthDate > today) throw new ArgumentException("La date de naissance ne peut pas être dans le futur.");
+        if (birthDate < today.AddYears(-130)) throw new ArgumentException("Date de naissance trop ancienne.");
+        Sex = clean;
+        BirthDate = birthDate;
         UpdatedAt = now ?? DateTimeOffset.UtcNow;
     }
 }

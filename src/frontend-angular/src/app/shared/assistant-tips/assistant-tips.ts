@@ -99,6 +99,7 @@ export const ASSISTANT_TIPS: Record<string, AssistantTip> = {
   '/health/markers': { label: 'Marqueurs', examples: [
     'Suis la ferritine avec une cible entre 50 et 150',
     'Quels marqueurs dois-je refaire bientôt ?',
+    'Propose-moi la fiche du catalogue de chacun de mes marqueurs',
   ] },
   '/health/analyses': { label: 'Analyses', examples: [
     'Lis mon dernier document d’analyses et enregistre les valeurs',

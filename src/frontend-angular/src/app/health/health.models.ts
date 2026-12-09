@@ -60,17 +60,41 @@ export interface CheckinRequest { day: string | null, calm: boolean, symptoms: {
 /** in_lab: in the lab range while no personal target is set. */
 export type MarkerStatus = 'below_lab' | 'above_lab' | 'in_target' | 'normal' | 'in_lab'
 export type MarkerTrend = 'better' | 'worse' | 'stable' | 'in_target' | 'in_lab'
-export interface MarkerValueDto { analysisId: string, day: string, value: number, status: MarkerStatus }
+/**
+ * A value as read for a marker (ADR 0033): `value` in the marker's unit (null when the report's unit cannot be converted),
+ * `rawValue` and `rawUnit` as written on the report; the range that placed it (`report` = printed on the report, in `rawUnit`).
+ */
+export interface MarkerValueDto {
+  analysisId: string, day: string, value: number | null, status: MarkerStatus | null, rawValue: number, rawUnit: string,
+  labMin: number | null, labMax: number | null, labOrigin: 'report' | 'catalog' | 'own' | null
+}
+export interface MarkerSourceDto { title: string, url: string | null, kind: string, supports: string[], note: string | null }
 export interface MarkerDto {
   id: string
+  /** own: the profile's own marker; common: an entry of the shared catalogue (ADR 0033), read-only but for the personal settings. */
+  kind: 'own' | 'common'
+  catalogKey: string | null
+  /** Shown by default and counted in to do; a common marker not followed stays available. */
+  followed: boolean
   name: string
+  aliases: string[]
   unit: string
+  /** Accepted units, the marker's own first. */
+  units: string[]
+  /** Today's lab range for the profile, in `unit`. */
   labMin: number | null
   labMax: number | null
+  /** The catalogue band it comes from ("homme, dès 18 ans"). */
+  labBand: string | null
   targetMin: number | null
   targetMax: number | null
+  targetOrigin: 'own' | 'personal' | 'catalog' | null
+  targetBand: string | null
+  targetReason: string | null
   /** 0: once. */
   frequencyMonths: number
+  /** Common marker: the profile's own frequency, null = the catalogue's. */
+  personalFrequencyMonths: number | null
   panels: string[]
   isArchived: boolean
   /** Oldest first. */
@@ -86,15 +110,28 @@ export interface MarkerDto {
   whenLow: string | null
   /** What a value above the range can mean. */
   whenHigh: string | null
+  sources: MarkerSourceDto[]
+  /** Last review of the catalogue card; null until the sourcing pass. */
+  reviewedOn: string | null
+  /** The catalogue has a range for a sex or an age the profile has not given. */
+  needsFacts: boolean
 }
-export interface MarkerListDto { today: string, markers: MarkerDto[], panels: string[] }
+/** `sex` and `birthDate`: the health profile's, which the catalogue's ranges need. */
+export interface MarkerListDto { today: string, markers: MarkerDto[], panels: string[], sex: 'homme' | 'femme' | null, birthDate: string | null }
 export interface MarkerRequest {
   name: string, unit: string, labMin: number | null, labMax: number | null, targetMin: number | null, targetMax: number | null, frequencyMonths: number, panels: string[],
   description: string | null, whenLow: string | null, whenHigh: string | null
 }
-export interface AnalysisValueDto { markerId: string, markerName: string, unit: string, value: number, status: MarkerStatus }
+/** Personal settings of a common marker: a target replacing the catalogue's (none = the catalogue's) and a frequency (null = the catalogue's). */
+export interface MarkerSettingsRequest { targetMin: number | null, targetMax: number | null, targetReason: string | null, frequencyMonths: number | null }
+/** `value` in the marker's `unit` (null when it cannot be converted); `rawValue`, `rawUnit` and the range as written on the report. */
+export interface AnalysisValueDto {
+  markerId: string, markerName: string, unit: string, value: number | null, status: MarkerStatus | null, rawValue: number, rawUnit: string,
+  labMin: number | null, labMax: number | null
+}
 export interface AnalysisDto { id: string, day: string, laboratory: string | null, notes: string | null, documentId: string | null, values: AnalysisValueDto[] }
-export interface AnalysisRequest { day: string | null, laboratory: string | null, notes: string | null, documentId: string | null, values: { markerId: string, value: number }[] }
+export interface AnalysisValueRequest { markerId: string, value: number, unit: string | null, labMin: number | null, labMax: number | null }
+export interface AnalysisRequest { day: string | null, laboratory: string | null, notes: string | null, documentId: string | null, values: AnalysisValueRequest[] }
 export type MeasureStatus = 'below_target' | 'in_target' | 'above_target'
 /** A hand-typed value (`manual`, with its id) or a day read from Garmin (`garmin`, no id, not deletable here). */
 export interface MeasurementDto { id: string | null, day: string, value: number, note: string | null, status: MeasureStatus | null, source: 'manual' | 'garmin' }

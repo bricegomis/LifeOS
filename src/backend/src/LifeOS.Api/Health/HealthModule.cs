@@ -8,6 +8,7 @@ public static class HealthModule
 {
     /// <summary>Management code shared by the Health endpoints and the assistant tools (ADR 0018).</summary>
     public static IServiceCollection AddHealthLibraries(this IServiceCollection services) => services
+        .AddSingleton<MarkerCatalogData>()
         .AddScoped<HealthOwners>()
         .AddScoped<SupplementLibrary>()
         .AddScoped<SymptomLibrary>()

@@ -20,6 +20,10 @@ internal sealed class MarkerConfiguration : IEntityTypeConfiguration<Marker>
         builder.Property(m => m.Description).HasMaxLength(Marker.MaxTextLength);
         builder.Property(m => m.WhenLow).HasMaxLength(Marker.MaxTextLength);
         builder.Property(m => m.WhenHigh).HasMaxLength(Marker.MaxTextLength);
+        builder.Property(m => m.CatalogKey).HasMaxLength(80);
+        builder.Property(m => m.TargetReason).HasMaxLength(Marker.MaxReasonLength);
+        // One row per account and catalogue entry (its id is derived from both, ADR 0033).
+        builder.HasIndex(m => new { m.OwnerUserId, m.CatalogKey }).IsUnique().HasFilter("\"CatalogKey\" IS NOT NULL");
         HealthOwnership.Configure(builder);
     }
 }
@@ -42,6 +46,9 @@ internal sealed class AnalysisConfiguration : IEntityTypeConfiguration<Analysis>
             values.WithOwner().HasForeignKey("AnalysisId");
             values.HasKey("AnalysisId", nameof(AnalysisValue.MarkerId));
             values.Property(v => v.Value).HasPrecision(14, 4);
+            values.Property(v => v.Unit).HasMaxLength(30).IsRequired();
+            values.Property(v => v.LabMin).HasPrecision(14, 4);
+            values.Property(v => v.LabMax).HasPrecision(14, 4);
             values.HasOne<Marker>().WithMany().HasForeignKey(v => v.MarkerId).OnDelete(DeleteBehavior.Restrict);
         });
         builder.Navigation(a => a.Values).HasField("_values").UsePropertyAccessMode(PropertyAccessMode.Field);

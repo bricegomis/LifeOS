@@ -1479,11 +1479,15 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("CatalogKey")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
                     b.Property<string>("Description")
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)");
 
-                    b.Property<int>("FrequencyMonths")
+                    b.Property<int?>("FrequencyMonths")
                         .HasColumnType("integer");
 
                     b.Property<Guid>("HouseholdId")
@@ -1524,6 +1528,10 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                         .HasPrecision(14, 4)
                         .HasColumnType("numeric(14,4)");
 
+                    b.Property<string>("TargetReason")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
                     b.Property<string>("Unit")
                         .IsRequired()
                         .HasMaxLength(30)
@@ -1541,11 +1549,13 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
 
                     b.HasAlternateKey("Id", "OwnerUserId");
 
-                    b.HasIndex("OwnerUserId");
-
                     b.HasIndex("HouseholdId", "OwnerUserId");
 
                     b.HasIndex("MemberProfileId", "HouseholdId");
+
+                    b.HasIndex("OwnerUserId", "CatalogKey")
+                        .IsUnique()
+                        .HasFilter("\"CatalogKey\" IS NOT NULL");
 
                     b.ToTable("markers", "health", t =>
                         {
@@ -2035,6 +2045,9 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
+                    b.Property<DateOnly?>("BirthDate")
+                        .HasColumnType("date");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -2049,6 +2062,10 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                     b.Property<decimal>("PortionCoefficient")
                         .HasPrecision(5, 2)
                         .HasColumnType("numeric(5,2)");
+
+                    b.Property<string>("Sex")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -4103,6 +4120,19 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
 
                             b1.Property<Guid>("MarkerId")
                                 .HasColumnType("uuid");
+
+                            b1.Property<decimal?>("LabMax")
+                                .HasPrecision(14, 4)
+                                .HasColumnType("numeric(14,4)");
+
+                            b1.Property<decimal?>("LabMin")
+                                .HasPrecision(14, 4)
+                                .HasColumnType("numeric(14,4)");
+
+                            b1.Property<string>("Unit")
+                                .IsRequired()
+                                .HasMaxLength(30)
+                                .HasColumnType("character varying(30)");
 
                             b1.Property<decimal>("Value")
                                 .HasPrecision(14, 4)

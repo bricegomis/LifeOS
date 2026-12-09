@@ -1,0 +1,4217 @@
+[
+  {
+    "key": "acide-urique",
+    "name": "Acide urique",
+    "aliases": [
+      "Uricémie",
+      "Urate"
+    ],
+    "unit": "mg/L",
+    "units": [
+      {
+        "unit": "µmol/L",
+        "factor": 0.16812,
+        "formula": null
+      }
+    ],
+    "panels": [
+      "Biochimie sanguine"
+    ],
+    "description": "Déchet de la dégradation des purines (viandes, abats, fruits de mer, bière) et du fructose, éliminé par les reins.",
+    "whenLow": "Rarement significatif.",
+    "whenHigh": "Fructose et sodas, alcool (bière surtout), excès de viandes et abats, surpoids, résistance à l'insuline, déshydratation ; risque de goutte et de calculs, signe d'un foie et d'un métabolisme surchargés.",
+    "ranges": [
+      {
+        "sex": "homme",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": 30.0,
+        "targetMax": 55.0
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": "Valeurs pour un homme. 3,0 – 5,5 mg/dL, soit 30 – 55 mg/L."
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "alat",
+    "name": "ALAT (SGPT)",
+    "aliases": [
+      "ALT",
+      "SGPT",
+      "TGP",
+      "Alanine aminotransférase"
+    ],
+    "unit": "U/L",
+    "units": [
+      {
+        "unit": "UI/L",
+        "factor": 1,
+        "formula": null
+      }
+    ],
+    "panels": [
+      "Bilan hépatique"
+    ],
+    "description": "Enzyme présente surtout dans les cellules du foie. Quand des cellules hépatiques sont abîmées, elle passe dans le sang : c'est le marqueur le plus spécifique d'une souffrance du foie.",
+    "whenLow": "Sans signification particulière ; une valeur très basse peut simplement refléter un manque de vitamine B6.",
+    "whenHigh": "Signe que le foie est sollicité ou abîmé : foie gras (surpoids, sucre, alcool), alcool, certains médicaments ou compléments, hépatite virale. Un effort sportif intense la veille peut aussi la faire monter légèrement. Une hausse persistante mérite d'en parler au médecin.",
+    "ranges": [
+      {
+        "sex": "homme",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": 41.0,
+        "targetMin": null,
+        "targetMax": null
+      },
+      {
+        "sex": "homme",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": null,
+        "targetMax": 25.0
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Plages imprimées sur des comptes rendus de laboratoires français (Synlab, Eurofins), adulte",
+        "url": null,
+        "kind": "laboratoire",
+        "supports": [
+          "plage"
+        ],
+        "note": null
+      },
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": "Valeurs pour un homme."
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "albumine",
+    "name": "Albumine",
+    "aliases": [
+      "Albuminémie"
+    ],
+    "unit": "g/L",
+    "units": [
+      {
+        "unit": "g/dL",
+        "factor": 10,
+        "formula": null
+      }
+    ],
+    "panels": [
+      "Bilan hépatique"
+    ],
+    "description": "Principale protéine du sang, fabriquée par le foie : reflète sa capacité de synthèse et l'état nutritionnel. Sert au calcul de la testostérone libre et de l'âge biologique (PhenoAge).",
+    "whenLow": "Inflammation, apports en protéines insuffisants, maladie du foie ou des reins, pertes digestives.",
+    "whenHigh": "Le plus souvent une déshydratation.",
+    "ranges": [
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": 40.0,
+        "targetMax": 50.0
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": null
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "anti-thyroglobuline",
+    "name": "Anticorps anti-thyroglobuline (anti-TG)",
+    "aliases": [
+      "Anti-TG",
+      "Ac anti-thyroglobuline"
+    ],
+    "unit": "kUI/L",
+    "units": [
+      {
+        "unit": "UI/mL",
+        "factor": 1,
+        "formula": null
+      }
+    ],
+    "panels": [
+      "Bilan thyroïdien"
+    ],
+    "description": "Anticorps contre la thyroglobuline, deuxième marqueur de thyroïdite auto-immune, demandé avec les anti-TPO. Une fois suffit si négatif.",
+    "whenLow": "Négatif : thyroïdite auto-immune peu probable.",
+    "whenHigh": "Thyroïdite auto-immune possible ; à lire avec les anti-TPO et la TSH, avec le médecin.",
+    "ranges": [
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": null,
+        "targetMax": 30.0
+      }
+    ],
+    "frequencyMonths": 0,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": null
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "anti-tpo",
+    "name": "Anticorps anti-TPO",
+    "aliases": [
+      "Anti-thyroperoxydase",
+      "Ac anti-TPO"
+    ],
+    "unit": "kUI/L",
+    "units": [
+      {
+        "unit": "UI/mL",
+        "factor": 1,
+        "formula": null
+      }
+    ],
+    "panels": [
+      "Bilan thyroïdien"
+    ],
+    "description": "Anticorps contre la thyroperoxydase : dépistage d'une thyroïdite auto-immune (Hashimoto, Basedow). Une fois suffit si négatif ; souvent sous-traité par le labo.",
+    "whenLow": "Négatif : thyroïdite auto-immune peu probable.",
+    "whenHigh": "Thyroïdite auto-immune possible, parfois des années avant que la TSH bouge : surveiller TSH, T4 et T3 libres et en parler au médecin.",
+    "ranges": [
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": null,
+        "targetMax": 30.0
+      }
+    ],
+    "frequencyMonths": 0,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": null
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "anti-transglutaminase-iga",
+    "name": "Anticorps anti-transglutaminase IgA",
+    "aliases": [
+      "Anti-tTG IgA",
+      "Ac anti-transglutaminase"
+    ],
+    "unit": "U/mL",
+    "units": [
+      {
+        "unit": "UI/mL",
+        "factor": 1,
+        "formula": null
+      }
+    ],
+    "panels": [
+      "Sérologies infectieuses"
+    ],
+    "description": "Anticorps de dépistage de la maladie cœliaque (intolérance auto-immune au gluten). Il n'est fiable que si l'on mange du gluten et que les IgA totales sont normales.",
+    "whenLow": "Négatif : maladie cœliaque peu probable, si le gluten est consommé normalement.",
+    "whenHigh": "Positif : évoque une maladie cœliaque ; le diagnostic se confirme par d'autres examens (biopsie). Ne pas arrêter le gluten avant la confirmation, sinon les examens deviennent faussement négatifs.",
+    "ranges": [
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": 7.0,
+        "targetMin": null,
+        "targetMax": null
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Plages imprimées sur des comptes rendus de laboratoires français (Synlab, Eurofins), adulte",
+        "url": null,
+        "kind": "laboratoire",
+        "supports": [
+          "plage"
+        ],
+        "note": null
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "anti-vhc",
+    "name": "Anticorps anti-VHC (hépatite C)",
+    "aliases": [
+      "Sérologie hépatite C",
+      "Ac anti-VHC",
+      "Anti-HCV"
+    ],
+    "unit": "index",
+    "units": [],
+    "panels": [
+      "Sérologies infectieuses"
+    ],
+    "description": "Dépistage d'un contact avec le virus de l'hépatite C. Une fois suffit si négatif et sans nouvelle exposition.",
+    "whenLow": "Sous le seuil : négatif.",
+    "whenHigh": "Au-dessus du seuil : contact avec le virus ; une recherche du virus lui-même (ARN) dit s'il est encore présent. À voir avec le médecin.",
+    "ranges": [],
+    "frequencyMonths": 0,
+    "screening": [
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "note": "Dépistage de l'hépatite C au moins une fois à l'âge adulte (HAS)"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": "Négatif."
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "antigene-hbs",
+    "name": "Antigène HBs (hépatite B)",
+    "aliases": [
+      "Ag HBs",
+      "AgHBs",
+      "HBsAg"
+    ],
+    "unit": "index",
+    "units": [],
+    "panels": [
+      "Sérologies infectieuses"
+    ],
+    "description": "Dépistage d'une infection en cours par le virus de l'hépatite B. Une fois suffit si négatif et sans nouvelle exposition.",
+    "whenLow": "Sous le seuil : négatif, pas d'infection en cours.",
+    "whenHigh": "Au-dessus du seuil : infection par l'hépatite B possible, à confirmer et à voir rapidement avec le médecin.",
+    "ranges": [],
+    "frequencyMonths": 0,
+    "screening": [
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "note": "Dépistage de l'hépatite B au moins une fois à l'âge adulte (HAS)"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": "Négatif."
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "apob",
+    "name": "ApoB",
+    "aliases": [
+      "Apolipoprotéine B",
+      "Apo B"
+    ],
+    "unit": "g/L",
+    "units": [
+      {
+        "unit": "mg/dL",
+        "factor": 0.01,
+        "formula": null
+      }
+    ],
+    "panels": [
+      "Bilan lipidique"
+    ],
+    "description": "Apolipoprotéine B : une par particule qui peut se déposer dans les artères (LDL, VLDL, Lp(a)). Compte les particules athérogènes, plus fidèle au risque que le seul LDL.",
+    "whenLow": "Plutôt favorable.",
+    "whenHigh": "Plus de particules qui encrassent les artères, même avec un LDL correct. Mêmes leviers que le LDL (graisses saturées, fibres, activité, poids) ; génétique parfois.",
+    "ranges": [
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": null,
+        "targetMax": 0.9
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": null
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "asat",
+    "name": "ASAT (SGOT)",
+    "aliases": [
+      "AST",
+      "SGOT",
+      "TGO",
+      "Aspartate aminotransférase"
+    ],
+    "unit": "U/L",
+    "units": [
+      {
+        "unit": "UI/L",
+        "factor": 1,
+        "formula": null
+      }
+    ],
+    "panels": [
+      "Bilan hépatique"
+    ],
+    "description": "Enzyme présente dans le foie mais aussi dans les muscles et le cœur. Lue avec l'ALAT, elle aide à situer l'origine d'une atteinte.",
+    "whenLow": "Sans signification particulière.",
+    "whenHigh": "Peut venir du foie (alcool, foie gras, médicaments, hépatite) ou des muscles : un entraînement intense dans les 48 h avant la prise de sang la fait souvent monter. Une ASAT nettement plus haute que l'ALAT oriente vers l'alcool ou les muscles.",
+    "ranges": [
+      {
+        "sex": "homme",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": 40.0,
+        "targetMin": null,
+        "targetMax": null
+      },
+      {
+        "sex": "homme",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": null,
+        "targetMax": 25.0
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Plages imprimées sur des comptes rendus de laboratoires français (Synlab, Eurofins), adulte",
+        "url": null,
+        "kind": "laboratoire",
+        "supports": [
+          "plage"
+        ],
+        "note": null
+      },
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": "Valeurs pour un homme."
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "basophiles",
+    "name": "Polynucléaires basophiles",
+    "aliases": [
+      "Basophiles",
+      "PNB"
+    ],
+    "unit": "/mm3",
+    "units": [
+      {
+        "unit": "G/L",
+        "factor": 1000,
+        "formula": null
+      },
+      {
+        "unit": "10^9/L",
+        "factor": 1000,
+        "formula": null
+      }
+    ],
+    "panels": [
+      "Hématologie"
+    ],
+    "description": "Les globules blancs les moins nombreux, impliqués dans les réactions allergiques (libération d'histamine).",
+    "whenLow": "Sans signification particulière.",
+    "whenHigh": "Une hausse légère est le plus souvent sans importance : allergie, inflammation, hypothyroïdie. Une hausse nette et persistante se discute avec le médecin.",
+    "ranges": [
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": 60.0,
+        "targetMin": null,
+        "targetMax": null
+      },
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": null,
+        "targetMax": 100.0
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Plages imprimées sur des comptes rendus de laboratoires français (Synlab, Eurofins), adulte",
+        "url": null,
+        "kind": "laboratoire",
+        "supports": [
+          "plage"
+        ],
+        "note": null
+      },
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": "< 0,1 G/L, soit < 100 /mm3."
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "bicarbonates",
+    "name": "Bicarbonates",
+    "aliases": [
+      "CO2 total",
+      "Réserve alcaline",
+      "HCO3"
+    ],
+    "unit": "mmol/L",
+    "units": [
+      {
+        "unit": "mEq/L",
+        "factor": 1,
+        "formula": null
+      }
+    ],
+    "panels": [
+      "Biochimie sanguine"
+    ],
+    "description": "Réserve alcaline du sang : reflète l'équilibre acide-base, réglé par les reins et les poumons.",
+    "whenLow": "Sang un peu acide : diarrhée, fonction rénale en baisse, alimentation très acidifiante, effort intense récent.",
+    "whenHigh": "Vomissements, diurétiques, déshydratation.",
+    "ranges": [
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": 24.0,
+        "targetMax": 28.0
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": null
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "bilirubine-directe",
+    "name": "Bilirubine directe",
+    "aliases": [
+      "Bilirubine conjuguée"
+    ],
+    "unit": "mg/L",
+    "units": [
+      {
+        "unit": "µmol/L",
+        "factor": 0.5847,
+        "formula": null
+      }
+    ],
+    "panels": [
+      "Bilan hépatique"
+    ],
+    "description": "Bilirubine déjà traitée par le foie (dite conjuguée), qui doit partir dans la bile.",
+    "whenLow": "Sans signification particulière.",
+    "whenHigh": "Évoque une difficulté d'évacuation de la bile (calcul, obstacle) ou une atteinte du foie ; à voir avec les Gamma GT et les phosphatases alcalines.",
+    "ranges": [
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": 5.0,
+        "targetMin": null,
+        "targetMax": null
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Plages imprimées sur des comptes rendus de laboratoires français (Synlab, Eurofins), adulte",
+        "url": null,
+        "kind": "laboratoire",
+        "supports": [
+          "plage"
+        ],
+        "note": null
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "bilirubine-indirecte",
+    "name": "Bilirubine indirecte",
+    "aliases": [
+      "Bilirubine libre",
+      "Bilirubine non conjuguée"
+    ],
+    "unit": "mg/L",
+    "units": [
+      {
+        "unit": "µmol/L",
+        "factor": 0.5847,
+        "formula": null
+      }
+    ],
+    "panels": [
+      "Bilan hépatique"
+    ],
+    "description": "Bilirubine pas encore traitée par le foie (dite libre), issue de la destruction normale des globules rouges.",
+    "whenLow": "Sans signification particulière.",
+    "whenHigh": "Cause la plus fréquente : syndrome de Gilbert, bénin (hausse après un jeûne, un effort ou une nuit courte). Plus rarement destruction accrue de globules rouges (hémolyse).",
+    "ranges": [
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": 10.0,
+        "targetMin": null,
+        "targetMax": null
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Plages imprimées sur des comptes rendus de laboratoires français (Synlab, Eurofins), adulte",
+        "url": null,
+        "kind": "laboratoire",
+        "supports": [
+          "plage"
+        ],
+        "note": null
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "bilirubine-totale",
+    "name": "Bilirubine totale",
+    "aliases": [
+      "Bilirubine"
+    ],
+    "unit": "mg/L",
+    "units": [
+      {
+        "unit": "µmol/L",
+        "factor": 0.5847,
+        "formula": null
+      }
+    ],
+    "panels": [
+      "Bilan hépatique"
+    ],
+    "description": "Pigment jaune issu de la dégradation des globules rouges, éliminé par le foie dans la bile. Total = forme indirecte (non encore traitée par le foie) + forme directe.",
+    "whenLow": "Sans signification particulière.",
+    "whenHigh": "Le plus souvent bénin : syndrome de Gilbert (fréquent, héréditaire, la bilirubine monte avec le jeûne, la fatigue ou le stress). Sinon destruction accrue de globules rouges ou souci du foie ou des voies biliaires, à regarder avec la forme directe et les enzymes du foie.",
+    "ranges": [
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": 12.0,
+        "targetMin": null,
+        "targetMax": null
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Plages imprimées sur des comptes rendus de laboratoires français (Synlab, Eurofins), adulte",
+        "url": null,
+        "kind": "laboratoire",
+        "supports": [
+          "plage"
+        ],
+        "note": null
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "calcium",
+    "name": "Calcium",
+    "aliases": [
+      "Calcémie",
+      "Ca"
+    ],
+    "unit": "mmol/L",
+    "units": [
+      {
+        "unit": "mg/L",
+        "factor": 0.02495,
+        "formula": null
+      }
+    ],
+    "panels": [
+      "Biochimie sanguine"
+    ],
+    "description": "Minéral des os, des muscles et des nerfs, réglé finement par la parathyroïde et la vitamine D.",
+    "whenLow": "Carence en vitamine D, albumine basse (fausse baisse), magnésium bas ; crampes, fourmillements.",
+    "whenHigh": "Excès de vitamine D, parathyroïde trop active, déshydratation ; à contrôler si cela se répète.",
+    "ranges": [
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": 2.2,
+        "targetMax": 2.5
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": null
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "ccmh",
+    "name": "CCMH",
+    "aliases": [
+      "MCHC",
+      "Concentration corpusculaire moyenne en hémoglobine"
+    ],
+    "unit": "g/dL",
+    "units": [
+      {
+        "unit": "g/L",
+        "factor": 0.1,
+        "formula": null
+      }
+    ],
+    "panels": [
+      "Hématologie"
+    ],
+    "description": "Concentration corpusculaire moyenne en hémoglobine : la concentration d'hémoglobine dans les globules rouges.",
+    "whenLow": "Globules pâles (hypochromes) : carence en fer surtout.",
+    "whenHigh": "Rare ; parfois artefact du prélèvement ou forme particulière des globules (sphérocytose).",
+    "ranges": [
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": 32.0,
+        "labMax": 36.0,
+        "targetMin": null,
+        "targetMax": null
+      },
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": 32.0,
+        "targetMax": 35.0
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Plages imprimées sur des comptes rendus de laboratoires français (Synlab, Eurofins), adulte",
+        "url": null,
+        "kind": "laboratoire",
+        "supports": [
+          "plage"
+        ],
+        "note": null
+      },
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": null
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "chlore",
+    "name": "Chlore",
+    "aliases": [
+      "Chlorure",
+      "Chlorémie",
+      "Cl"
+    ],
+    "unit": "mmol/L",
+    "units": [
+      {
+        "unit": "mEq/L",
+        "factor": 1,
+        "formula": null
+      }
+    ],
+    "panels": [
+      "Biochimie sanguine"
+    ],
+    "description": "Minéral qui accompagne le sodium dans l'équilibre de l'eau et l'équilibre acide-base du sang.",
+    "whenLow": "Vomissements, diurétiques, transpiration importante.",
+    "whenHigh": "Déshydratation, diarrhée, apport de sel important.",
+    "ranges": [
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": 98.0,
+        "labMax": 107.0,
+        "targetMin": null,
+        "targetMax": null
+      },
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": 98.0,
+        "targetMax": 107.0
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Plages imprimées sur des comptes rendus de laboratoires français (Synlab, Eurofins), adulte",
+        "url": null,
+        "kind": "laboratoire",
+        "supports": [
+          "plage"
+        ],
+        "note": null
+      },
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": null
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "cholesterol-hdl",
+    "name": "Cholestérol HDL",
+    "aliases": [
+      "HDL",
+      "HDL-cholestérol",
+      "HDL-C"
+    ],
+    "unit": "g/L",
+    "units": [
+      {
+        "unit": "mmol/L",
+        "factor": 0.3867,
+        "formula": null
+      },
+      {
+        "unit": "mg/dL",
+        "factor": 0.01,
+        "formula": null
+      }
+    ],
+    "panels": [
+      "Bilan lipidique"
+    ],
+    "description": "Le « bon » cholestérol : il ramène l'excès de cholestérol vers le foie.",
+    "whenLow": "Associé à un risque cardiovasculaire plus élevé : sédentarité, surpoids, tabac, sucres raffinés, triglycérides hauts. Il monte avec l'activité d'endurance et l'arrêt du tabac.",
+    "whenHigh": "En général protecteur ; des valeurs extrêmes n'apportent pas de bénéfice supplémentaire.",
+    "ranges": [
+      {
+        "sex": "homme",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": 0.35,
+        "labMax": null,
+        "targetMin": null,
+        "targetMax": null
+      },
+      {
+        "sex": "homme",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": 0.5,
+        "targetMax": 0.85
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [
+      {
+        "sex": "homme",
+        "ageFrom": 40,
+        "ageTo": null,
+        "note": "Bilan lipidique (HAS) : homme dès 40 ans"
+      },
+      {
+        "sex": "femme",
+        "ageFrom": 50,
+        "ageTo": null,
+        "note": "Bilan lipidique (HAS) : femme dès 50 ans"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Plages imprimées sur des comptes rendus de laboratoires français (Synlab, Eurofins), adulte",
+        "url": null,
+        "kind": "laboratoire",
+        "supports": [
+          "plage"
+        ],
+        "note": null
+      },
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": "Valeurs pour un homme."
+      },
+      {
+        "title": "HAS, Principales dyslipidémies : stratégies de prise en charge (2017)",
+        "url": null,
+        "kind": "recommandation",
+        "supports": [
+          "depistage"
+        ],
+        "note": "À vérifier dans la passe de sourcing."
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "cholesterol-ldl",
+    "name": "Cholestérol LDL",
+    "aliases": [
+      "LDL",
+      "LDL-cholestérol",
+      "LDL-C"
+    ],
+    "unit": "g/L",
+    "units": [
+      {
+        "unit": "mmol/L",
+        "factor": 0.3867,
+        "formula": null
+      },
+      {
+        "unit": "mg/dL",
+        "factor": 0.01,
+        "formula": null
+      }
+    ],
+    "panels": [
+      "Bilan lipidique"
+    ],
+    "description": "Le « mauvais » cholestérol : il se dépose dans les artères. C'est le principal levier de prévention cardiovasculaire.",
+    "whenLow": "Bas, c'est plutôt favorable ; très bas sans traitement, en parler au médecin.",
+    "whenHigh": "Risque d'athérosclérose sur le long terme. Leviers : moins de graisses saturées (charcuterie, fromage, beurre, viande grasse) et de produits ultra-transformés, plus de fibres solubles (avoine, légumineuses), activité physique ; génétique parfois (hypercholestérolémie familiale). L'objectif dépend des autres facteurs de risque.",
+    "ranges": [
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": 0.8,
+        "labMax": 1.7,
+        "targetMin": null,
+        "targetMax": null
+      },
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": 1.0,
+        "targetMax": 2.0
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [
+      {
+        "sex": "homme",
+        "ageFrom": 40,
+        "ageTo": null,
+        "note": "Bilan lipidique (HAS) : homme dès 40 ans"
+      },
+      {
+        "sex": "femme",
+        "ageFrom": 50,
+        "ageTo": null,
+        "note": "Bilan lipidique (HAS) : femme dès 50 ans"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Plages imprimées sur des comptes rendus de laboratoires français (Synlab, Eurofins), adulte",
+        "url": null,
+        "kind": "laboratoire",
+        "supports": [
+          "plage"
+        ],
+        "note": null
+      },
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": "Plage plus large que ce que visent beaucoup de cardiologues en prévention ; il la complète par l'ApoB (< 0,9 g/L)."
+      },
+      {
+        "title": "HAS, Principales dyslipidémies : stratégies de prise en charge (2017)",
+        "url": null,
+        "kind": "recommandation",
+        "supports": [
+          "depistage"
+        ],
+        "note": "À vérifier dans la passe de sourcing."
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "cholesterol-total",
+    "name": "Cholestérol total",
+    "aliases": [
+      "Cholestérol",
+      "CT"
+    ],
+    "unit": "g/L",
+    "units": [
+      {
+        "unit": "mmol/L",
+        "factor": 0.3867,
+        "formula": null
+      },
+      {
+        "unit": "mg/dL",
+        "factor": 0.01,
+        "formula": null
+      }
+    ],
+    "panels": [
+      "Bilan lipidique"
+    ],
+    "description": "Ensemble du cholestérol transporté dans le sang (LDL, HDL et autres). Se lit surtout à travers le LDL et le HDL.",
+    "whenLow": "Rarement préoccupant ; très bas, peut refléter une dénutrition, une hyperthyroïdie ou une maladie du foie.",
+    "whenHigh": "Augmente le risque cardiovasculaire surtout via le LDL. Un HDL élevé peut faire monter le total sans risque supplémentaire : regarder le détail.",
+    "ranges": [
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": 2.3,
+        "targetMin": null,
+        "targetMax": null
+      },
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": 1.6,
+        "targetMax": 2.8
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [
+      {
+        "sex": "homme",
+        "ageFrom": 40,
+        "ageTo": null,
+        "note": "Bilan lipidique (HAS) : homme dès 40 ans"
+      },
+      {
+        "sex": "femme",
+        "ageFrom": 50,
+        "ageTo": null,
+        "note": "Bilan lipidique (HAS) : femme dès 50 ans"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Plages imprimées sur des comptes rendus de laboratoires français (Synlab, Eurofins), adulte",
+        "url": null,
+        "kind": "laboratoire",
+        "supports": [
+          "plage"
+        ],
+        "note": null
+      },
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": null
+      },
+      {
+        "title": "HAS, Principales dyslipidémies : stratégies de prise en charge (2017)",
+        "url": null,
+        "kind": "recommandation",
+        "supports": [
+          "depistage"
+        ],
+        "note": "À vérifier dans la passe de sourcing."
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "clairance-cockcroft",
+    "name": "Clairance de Cockcroft",
+    "aliases": [
+      "Cockcroft-Gault",
+      "Clairance de la créatinine"
+    ],
+    "unit": "mL/min",
+    "units": [],
+    "panels": [
+      "Biochimie sanguine"
+    ],
+    "description": "Autre estimation, plus ancienne, de la filtration des reins, à partir de la créatinine, de l'âge et du poids. Encore utilisée pour adapter la dose de certains médicaments.",
+    "whenLow": "Sous 60 mL/min : filtration diminuée, à confronter au DFG CKD-EPI.",
+    "whenHigh": "Valeur haute : reins qui filtrent bien ; elle est surestimée chez les personnes lourdes ou très musclées.",
+    "ranges": [],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [],
+    "reviewedOn": null
+  },
+  {
+    "key": "cortisol-urinaire-24h",
+    "name": "Cortisol libre urinaire des 24 h",
+    "aliases": [
+      "CLU",
+      "Cortisol libre urinaire"
+    ],
+    "unit": "µg/24h",
+    "units": [
+      {
+        "unit": "nmol/24h",
+        "factor": 0.3625,
+        "formula": null
+      }
+    ],
+    "panels": [
+      "Hormonologie"
+    ],
+    "description": "Cortisol éliminé dans les urines sur 24 h (recueil complet de toutes les urines) : la production totale de l'hormone du stress sur une journée.",
+    "whenLow": "Axe du stress épuisé ou freiné (fatigue chronique), corticoïdes, recueil incomplet.",
+    "whenHigh": "Stress chronique, manque de sommeil, surentraînement, alcool ; très élevé, à voir avec le médecin.",
+    "ranges": [
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": 25.0,
+        "targetMax": 50.0
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": null
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "creatinine",
+    "name": "Créatinine",
+    "aliases": [
+      "Créatininémie"
+    ],
+    "unit": "mg/L",
+    "units": [
+      {
+        "unit": "µmol/L",
+        "factor": 0.11312,
+        "formula": null
+      },
+      {
+        "unit": "mg/dL",
+        "factor": 10,
+        "formula": null
+      }
+    ],
+    "panels": [
+      "Biochimie sanguine"
+    ],
+    "description": "Déchet produit par les muscles et éliminé par les reins. Sert à estimer le bon fonctionnement des reins (DFG).",
+    "whenLow": "Faible masse musculaire, grossesse, alimentation pauvre en protéines ; rarement inquiétant.",
+    "whenHigh": "Possible baisse de la fonction rénale, mais aussi forte musculature, effort intense, repas riche en viande ou créatine en complément les jours précédents, déshydratation.",
+    "ranges": [
+      {
+        "sex": "homme",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": 7.3,
+        "labMax": 11.8,
+        "targetMin": null,
+        "targetMax": null
+      },
+      {
+        "sex": "homme",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": 9.0,
+        "targetMax": 12.0
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Plages imprimées sur des comptes rendus de laboratoires français (Synlab, Eurofins), adulte",
+        "url": null,
+        "kind": "laboratoire",
+        "supports": [
+          "plage"
+        ],
+        "note": null
+      },
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": "Valeurs pour un homme."
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "crp-us",
+    "name": "CRP ultrasensible",
+    "aliases": [
+      "CRP us",
+      "hs-CRP",
+      "CRP"
+    ],
+    "unit": "mg/L",
+    "units": [
+      {
+        "unit": "mg/dL",
+        "factor": 10,
+        "formula": null
+      }
+    ],
+    "panels": [
+      "Marqueurs - Vitamines"
+    ],
+    "description": "Protéine de l'inflammation, dosée avec une méthode très précise pour repérer une inflammation de bas grade, liée au risque cardiovasculaire.",
+    "whenLow": "Sous 1 mg/L : inflammation de fond faible, c'est l'objectif.",
+    "whenHigh": "De 1 à 3 mg/L : risque modéré ; au-dessus de 3 : risque plus élevé ou simplement une infection, une blessure ou un effort intense récent. Au-delà de 10, c'est une inflammation aiguë : refaire le dosage à distance.",
+    "ranges": [
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": 1.0,
+        "targetMin": null,
+        "targetMax": null
+      },
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": null,
+        "targetMax": 0.5
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Plages imprimées sur des comptes rendus de laboratoires français (Synlab, Eurofins), adulte",
+        "url": null,
+        "kind": "laboratoire",
+        "supports": [
+          "plage"
+        ],
+        "note": null
+      },
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": null
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "cst",
+    "name": "Coefficient de saturation de la transferrine (CST)",
+    "aliases": [
+      "CST",
+      "Saturation de la transferrine",
+      "CS"
+    ],
+    "unit": "%",
+    "units": [],
+    "panels": [
+      "Bilan martial"
+    ],
+    "description": "Part de la transferrine chargée en fer : le fer réellement disponible pour les cellules.",
+    "whenLow": "Fer disponible insuffisant : carence en fer ou inflammation.",
+    "whenHigh": "Au-dessus de 45 % de façon répétée : rechercher une surcharge en fer (hémochromatose) avec le médecin.",
+    "ranges": [
+      {
+        "sex": "homme",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": 30.0,
+        "targetMax": 40.0
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": "Valeurs pour un homme."
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "dfg",
+    "name": "DFG estimé (CKD-EPI)",
+    "aliases": [
+      "DFG",
+      "eGFR",
+      "CKD-EPI"
+    ],
+    "unit": "mL/min/1,73 m²",
+    "units": [],
+    "panels": [
+      "Biochimie sanguine"
+    ],
+    "description": "Débit de filtration glomérulaire : estimation de la capacité des reins à filtrer le sang, calculée à partir de la créatinine, de l'âge et du sexe.",
+    "whenLow": "Sous 90 : légère baisse, souvent sans conséquence ; sous 60 durablement : insuffisance rénale à suivre. Peut être sous-estimé chez une personne très musclée ou qui prend de la créatine.",
+    "whenHigh": "Au-dessus de 90 : fonction rénale normale.",
+    "ranges": [
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": 90.0,
+        "targetMax": null
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": "> 75 à 90 selon l'âge ; 90 retenu ici."
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "eosinophiles",
+    "name": "Polynucléaires éosinophiles",
+    "aliases": [
+      "Éosinophiles",
+      "PNE"
+    ],
+    "unit": "/mm3",
+    "units": [
+      {
+        "unit": "G/L",
+        "factor": 1000,
+        "formula": null
+      },
+      {
+        "unit": "10^9/L",
+        "factor": 1000,
+        "formula": null
+      }
+    ],
+    "panels": [
+      "Hématologie"
+    ],
+    "description": "Globules blancs impliqués dans les allergies et la défense contre les parasites.",
+    "whenLow": "Sans signification particulière ; baissent avec le stress ou les corticoïdes.",
+    "whenHigh": "Allergie (rhinite, asthme, eczéma), parasite intestinal, réaction à un médicament.",
+    "ranges": [
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": 40.0,
+        "labMax": 500.0,
+        "targetMin": null,
+        "targetMax": null
+      },
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": null,
+        "targetMax": 300.0
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Plages imprimées sur des comptes rendus de laboratoires français (Synlab, Eurofins), adulte",
+        "url": null,
+        "kind": "laboratoire",
+        "supports": [
+          "plage"
+        ],
+        "note": null
+      },
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": "< 0,3 G/L, soit < 300 /mm3."
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "estradiol",
+    "name": "Estradiol",
+    "aliases": [
+      "Œstradiol",
+      "E2"
+    ],
+    "unit": "pg/mL",
+    "units": [
+      {
+        "unit": "pmol/L",
+        "factor": 0.2724,
+        "formula": null
+      }
+    ],
+    "panels": [
+      "Hormonologie"
+    ],
+    "description": "Principal œstrogène ; chez l'homme, il vient de la transformation de la testostérone et protège os, cœur et cerveau. Se lit avec la testostérone (ratio T / E2).",
+    "whenLow": "Testostérone basse ou conversion freinée ; fragilité osseuse, baisse de libido.",
+    "whenHigh": "Surpoids (la graisse convertit la testostérone en œstrogène), alcool, foie ; parfois sensibilité des seins, rétention d'eau.",
+    "ranges": [
+      {
+        "sex": "homme",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": 20.0,
+        "targetMax": 40.0
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": "Valeurs pour un homme."
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "fer-serique",
+    "name": "Fer sérique",
+    "aliases": [
+      "Fer",
+      "Sidérémie"
+    ],
+    "unit": "µg/dL",
+    "units": [
+      {
+        "unit": "µmol/L",
+        "factor": 5.585,
+        "formula": null
+      }
+    ],
+    "panels": [
+      "Bilan martial"
+    ],
+    "description": "Fer qui circule dans le sang au moment de la prise. Varie beaucoup d'un jour et d'une heure à l'autre : il se lit avec la ferritine, la transferrine et le CST.",
+    "whenLow": "Carence en fer, inflammation (le fer se cache dans les réserves), prise de sang l'après-midi.",
+    "whenHigh": "Complément ou repas riche en fer récent, surcharge en fer (hémochromatose, à voir avec le CST).",
+    "ranges": [
+      {
+        "sex": "homme",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": 80.0,
+        "targetMax": 130.0
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": "Valeurs pour un homme. Certains labos le rendent en µmol/L."
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "ferritine",
+    "name": "Ferritine",
+    "aliases": [
+      "Ferritinémie"
+    ],
+    "unit": "ng/mL",
+    "units": [
+      {
+        "unit": "µg/L",
+        "factor": 1,
+        "formula": null
+      }
+    ],
+    "panels": [
+      "Bilan martial"
+    ],
+    "description": "Protéine qui stocke le fer : reflète les réserves de fer du corps.",
+    "whenLow": "Réserves de fer basses, même sans anémie : fatigue, baisse de performance, chute de cheveux, jambes sans repos. Causes : apports faibles, saignements, sport d'endurance (pertes accrues).",
+    "whenHigh": "Inflammation ou infection (la ferritine monte alors sans excès de fer), foie gras, alcool, ou surcharge en fer (hémochromatose, à vérifier avec le coefficient de saturation de la transferrine).",
+    "ranges": [
+      {
+        "sex": "homme",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": 15.0,
+        "labMax": 275.0,
+        "targetMin": null,
+        "targetMax": null
+      },
+      {
+        "sex": "homme",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": 80.0,
+        "targetMax": 150.0
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Plages imprimées sur des comptes rendus de laboratoires français (Synlab, Eurofins), adulte",
+        "url": null,
+        "kind": "laboratoire",
+        "supports": [
+          "plage"
+        ],
+        "note": null
+      },
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": "Valeurs pour un homme. En µg/L = ng/mL."
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "fib-4",
+    "name": "Score FIB-4",
+    "aliases": [
+      "FIB-4",
+      "FIB4"
+    ],
+    "unit": "index",
+    "units": [],
+    "panels": [
+      "Bilan hépatique"
+    ],
+    "description": "Score calculé à partir de l'âge, des ASAT, ALAT et plaquettes. Il estime le risque de fibrose (cicatrisation) du foie.",
+    "whenLow": "Sous 1,3 : fibrose avancée très peu probable. C'est le résultat recherché.",
+    "whenHigh": "Au-dessus de 1,3 (2,67 surtout) : le médecin peut proposer un examen complémentaire (Fibroscan). Le score augmente aussi mécaniquement avec l'âge.",
+    "ranges": [
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": 1.3,
+        "targetMin": null,
+        "targetMax": null
+      },
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": null,
+        "targetMax": 1.3
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Plages imprimées sur des comptes rendus de laboratoires français (Synlab, Eurofins), adulte",
+        "url": null,
+        "kind": "laboratoire",
+        "supports": [
+          "plage"
+        ],
+        "note": null
+      },
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": null
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "fibrinogene",
+    "name": "Fibrinogène",
+    "aliases": [
+      "Fibrinémie"
+    ],
+    "unit": "g/L",
+    "units": [
+      {
+        "unit": "mg/dL",
+        "factor": 0.01,
+        "formula": null
+      }
+    ],
+    "panels": [
+      "Hématologie"
+    ],
+    "description": "Protéine de la coagulation, qui forme la trame du caillot ; elle monte aussi avec l'inflammation.",
+    "whenLow": "Rare : maladie du foie, trouble de la coagulation ; saignements possibles si très bas.",
+    "whenHigh": "Inflammation ou infection en cours, tabac, surpoids, sédentarité ; associé à un risque de caillots et cardiovasculaire plus élevé.",
+    "ranges": [
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": 2.0,
+        "targetMax": 3.0
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": null
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "folates-erythrocytaires",
+    "name": "Folates érythrocytaires (vitamine B9)",
+    "aliases": [
+      "Folates intra-érythrocytaires",
+      "Vitamine B9 érythrocytaire"
+    ],
+    "unit": "ng/mL",
+    "units": [
+      {
+        "unit": "nmol/L",
+        "factor": 0.4414,
+        "formula": null
+      }
+    ],
+    "panels": [
+      "Marqueurs - Vitamines"
+    ],
+    "description": "Vitamine B9 stockée dans les globules rouges : reflète les apports des 3 derniers mois, mieux que les folates du sérum. Indispensable à la méthylation et au renouvellement des cellules.",
+    "whenLow": "Peu de légumes verts et légumineuses, alcool, certains médicaments, variants génétiques (MTHFR) ; anémie à gros globules, homocystéine haute.",
+    "whenHigh": "Le plus souvent une supplémentation ; sans complément, rarement significatif.",
+    "ranges": [
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": 900.0,
+        "targetMax": null
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": null
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "fsh",
+    "name": "FSH",
+    "aliases": [
+      "Hormone folliculo-stimulante"
+    ],
+    "unit": "UI/L",
+    "units": [
+      {
+        "unit": "mUI/mL",
+        "factor": 1,
+        "formula": null
+      }
+    ],
+    "panels": [
+      "Hormonologie"
+    ],
+    "description": "Hormone de l'hypophyse qui commande la fabrication des spermatozoïdes. Se lit avec la LH et la testostérone.",
+    "whenLow": "Commande hypophysaire faible, testostérone ou anabolisants en complément.",
+    "whenHigh": "Testicules qui répondent moins bien (l'hypophyse pousse plus fort) ; à voir avec le médecin, surtout avec une testostérone basse.",
+    "ranges": [
+      {
+        "sex": "homme",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": 1.5,
+        "targetMax": 12.4
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": "Valeurs pour un homme."
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "gamma-gt",
+    "name": "Gamma GT",
+    "aliases": [
+      "GGT",
+      "Gamma-glutamyl transférase",
+      "γGT"
+    ],
+    "unit": "U/L",
+    "units": [
+      {
+        "unit": "UI/L",
+        "factor": 1,
+        "formula": null
+      }
+    ],
+    "panels": [
+      "Bilan hépatique"
+    ],
+    "description": "Enzyme du foie et des voies biliaires, très sensible à l'alcool et à certains médicaments.",
+    "whenLow": "Sans signification particulière : c'est plutôt bon signe.",
+    "whenHigh": "Causes fréquentes : consommation d'alcool (même modérée et régulière), foie gras, médicaments (antiépileptiques, certains anti-inflammatoires…), gêne à l'écoulement de la bile. Elle redescend en quelques semaines quand la cause disparaît.",
+    "ranges": [
+      {
+        "sex": "homme",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": 8.0,
+        "labMax": 61.0,
+        "targetMin": null,
+        "targetMax": null
+      },
+      {
+        "sex": "homme",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": null,
+        "targetMax": 20.0
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Plages imprimées sur des comptes rendus de laboratoires français (Synlab, Eurofins), adulte",
+        "url": null,
+        "kind": "laboratoire",
+        "supports": [
+          "plage"
+        ],
+        "note": null
+      },
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": "Valeurs pour un homme."
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "glycemie-a-jeun",
+    "name": "Glycémie à jeun",
+    "aliases": [
+      "Glycémie",
+      "Glucose à jeun"
+    ],
+    "unit": "g/L",
+    "units": [
+      {
+        "unit": "mmol/L",
+        "factor": 0.18016,
+        "formula": null
+      },
+      {
+        "unit": "mg/dL",
+        "factor": 0.01,
+        "formula": null
+      }
+    ],
+    "panels": [
+      "Biochimie sanguine"
+    ],
+    "description": "Taux de sucre dans le sang après au moins 8 h de jeûne.",
+    "whenLow": "Sous 0,70 g/L : hypoglycémie possible (malaise, sueurs, tremblements) ; jeûne prolongé, gros effort, alcool.",
+    "whenHigh": "De 1,10 à 1,25 g/L : hyperglycémie modérée (prédiabète) ; à partir de 1,26 g/L à deux reprises : diabète. Le stress, une mauvaise nuit ou un repas tardif riche la veille peuvent la faire monter un peu ; l'HbA1c donne la tendance de fond.",
+    "ranges": [
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": 0.7,
+        "targetMax": 0.85
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [
+      {
+        "sex": "tous",
+        "ageFrom": 45,
+        "ageTo": null,
+        "note": "Dépistage du diabète de type 2 dès 45 ans en cas de facteur de risque (HAS)"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": null
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "hba1c",
+    "name": "Hémoglobine glyquée (HbA1c)",
+    "aliases": [
+      "HbA1c",
+      "Hémoglobine glyquée",
+      "A1c"
+    ],
+    "unit": "%",
+    "units": [
+      {
+        "unit": "mmol/mol",
+        "factor": null,
+        "formula": "ifcc_to_ngsp"
+      }
+    ],
+    "panels": [
+      "Biochimie sanguine"
+    ],
+    "description": "Part de l'hémoglobine liée au sucre : reflète la glycémie moyenne des 2 à 3 derniers mois.",
+    "whenLow": "Rarement significatif ; faussement basse en cas de perte de sang ou de renouvellement rapide des globules rouges.",
+    "whenHigh": "De 5,7 à 6,4 % : risque accru (prédiabète) ; 6,5 % et plus : diabète. Faussement haute en cas de carence en fer. Activité physique, sucres rapides en moins et poids abdominal en baisse la font redescendre.",
+    "ranges": [
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": 3.5,
+        "labMax": 6.0,
+        "targetMin": null,
+        "targetMax": null
+      },
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": 4.7,
+        "targetMax": 5.3
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Plages imprimées sur des comptes rendus de laboratoires français (Synlab, Eurofins), adulte",
+        "url": null,
+        "kind": "laboratoire",
+        "supports": [
+          "plage"
+        ],
+        "note": null
+      },
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": null
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "hematies",
+    "name": "Hématies",
+    "aliases": [
+      "Globules rouges",
+      "Érythrocytes",
+      "GR"
+    ],
+    "unit": "T/L",
+    "units": [
+      {
+        "unit": "10^12/L",
+        "factor": 1,
+        "formula": null
+      },
+      {
+        "unit": "M/mm3",
+        "factor": 1,
+        "formula": null
+      }
+    ],
+    "panels": [
+      "Hématologie"
+    ],
+    "description": "Nombre de globules rouges, qui transportent l'oxygène grâce à l'hémoglobine.",
+    "whenLow": "Anémie possible (fatigue, essoufflement) : manque de fer, de B12 ou de folates, saignement, maladie chronique. Peut aussi baisser après une forte hydratation.",
+    "whenHigh": "Déshydratation, tabac, vie en altitude, apnée du sommeil ; plus rarement une production excessive par la moelle.",
+    "ranges": [
+      {
+        "sex": "homme",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": 4.5,
+        "labMax": 5.9,
+        "targetMin": null,
+        "targetMax": null
+      },
+      {
+        "sex": "homme",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": 4.5,
+        "targetMax": 5.5
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Plages imprimées sur des comptes rendus de laboratoires français (Synlab, Eurofins), adulte",
+        "url": null,
+        "kind": "laboratoire",
+        "supports": [
+          "plage"
+        ],
+        "note": null
+      },
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": "Valeurs pour un homme."
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "hematocrite",
+    "name": "Hématocrite",
+    "aliases": [
+      "Ht",
+      "Hte"
+    ],
+    "unit": "%",
+    "units": [],
+    "panels": [
+      "Hématologie"
+    ],
+    "description": "Part du volume du sang occupée par les globules rouges, en pourcentage.",
+    "whenLow": "Anémie ou dilution du sang (beaucoup bu, sport d'endurance). Légèrement sous la norme avec une hémoglobine normale, c'est rarement inquiétant.",
+    "whenHigh": "Sang plus concentré : déshydratation, tabac, altitude, apnée du sommeil.",
+    "ranges": [
+      {
+        "sex": "homme",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": 40.0,
+        "labMax": 52.0,
+        "targetMin": null,
+        "targetMax": null
+      },
+      {
+        "sex": "homme",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": 42.0,
+        "targetMax": 50.0
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Plages imprimées sur des comptes rendus de laboratoires français (Synlab, Eurofins), adulte",
+        "url": null,
+        "kind": "laboratoire",
+        "supports": [
+          "plage"
+        ],
+        "note": null
+      },
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": "Valeurs pour un homme."
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "hemoglobine",
+    "name": "Hémoglobine",
+    "aliases": [
+      "Hb"
+    ],
+    "unit": "g/dL",
+    "units": [
+      {
+        "unit": "g/L",
+        "factor": 0.1,
+        "formula": null
+      }
+    ],
+    "panels": [
+      "Hématologie"
+    ],
+    "description": "Protéine des globules rouges qui transporte l'oxygène. C'est le marqueur de référence de l'anémie.",
+    "whenLow": "Anémie : fatigue, essoufflement à l'effort, baisse des performances sportives. Causes fréquentes : carence en fer, B12 ou folates, saignement. Les sportifs d'endurance ont parfois une baisse modérée par dilution (plus de plasma).",
+    "whenHigh": "Déshydratation, tabac, altitude, apnée du sommeil, rarement une maladie de la moelle.",
+    "ranges": [
+      {
+        "sex": "homme",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": 13.5,
+        "labMax": 17.5,
+        "targetMin": null,
+        "targetMax": null
+      },
+      {
+        "sex": "homme",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": 14.0,
+        "targetMax": 16.0
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Plages imprimées sur des comptes rendus de laboratoires français (Synlab, Eurofins), adulte",
+        "url": null,
+        "kind": "laboratoire",
+        "supports": [
+          "plage"
+        ],
+        "note": null
+      },
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": "Valeurs pour un homme."
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "homa",
+    "name": "HOMA",
+    "aliases": [
+      "HOMA-IR"
+    ],
+    "unit": "index",
+    "units": [],
+    "panels": [
+      "Hormonologie"
+    ],
+    "description": "Indice calculé à partir de la glycémie et de l'insuline à jeun : estime la résistance à l'insuline.",
+    "whenLow": "Bonne sensibilité à l'insuline : c'est le but.",
+    "whenHigh": "Au-delà d'environ 2 à 2,5 : résistance à l'insuline, terrain de prédiabète et de foie gras. S'améliore avec l'activité physique (musculation comprise), le sommeil et la perte de graisse abdominale.",
+    "ranges": [
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": 0.744,
+        "labMax": 2.259,
+        "targetMin": null,
+        "targetMax": null
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Plages imprimées sur des comptes rendus de laboratoires français (Synlab, Eurofins), adulte",
+        "url": null,
+        "kind": "laboratoire",
+        "supports": [
+          "plage"
+        ],
+        "note": null
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "idp",
+    "name": "IDP (indice de distribution plaquettaire)",
+    "aliases": [
+      "PDW",
+      "Indice de distribution plaquettaire"
+    ],
+    "unit": "fL",
+    "units": [],
+    "panels": [
+      "Hématologie"
+    ],
+    "description": "Mesure si les plaquettes ont toutes la même taille (PDW). Pas inclus par défaut dans la NFS : à demander explicitement au labo.",
+    "whenLow": "Plaquettes très homogènes ; sans signification seule.",
+    "whenHigh": "Plaquettes de tailles variées, souvent jeunes : production accélérée (inflammation, saignement, carence en fer). À lire avec le VPM et le nombre de plaquettes.",
+    "ranges": [
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": 9.0,
+        "targetMax": 14.0
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": null
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "iga-totales",
+    "name": "IgA totales",
+    "aliases": [
+      "Immunoglobulines A",
+      "IgA"
+    ],
+    "unit": "g/L",
+    "units": [],
+    "panels": [
+      "Sérologies infectieuses"
+    ],
+    "description": "Quantité totale d'anticorps de type IgA, ceux des muqueuses (intestin, voies respiratoires). Dosées surtout pour valider le test anti-transglutaminase IgA.",
+    "whenLow": "Un déficit en IgA (fréquent, souvent sans symptôme) rend le dépistage de la maladie cœliaque par IgA non fiable ; on utilise alors des tests IgG. Il peut s'accompagner d'infections ORL ou digestives à répétition.",
+    "whenHigh": "Inflammation ou infection chronique, maladie du foie, certaines maladies auto-immunes.",
+    "ranges": [
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": 0.7,
+        "labMax": 4.0,
+        "targetMin": null,
+        "targetMax": null
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Plages imprimées sur des comptes rendus de laboratoires français (Synlab, Eurofins), adulte",
+        "url": null,
+        "kind": "laboratoire",
+        "supports": [
+          "plage"
+        ],
+        "note": null
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "indice-anisocytose",
+    "name": "Indice d'anisocytose",
+    "aliases": [
+      "IDR",
+      "RDW",
+      "IDE"
+    ],
+    "unit": "%",
+    "units": [],
+    "panels": [
+      "Hématologie"
+    ],
+    "description": "Mesure si les globules rouges ont tous la même taille (IDR / RDW). Plus il est haut, plus les tailles sont variées.",
+    "whenLow": "Sans signification particulière.",
+    "whenHigh": "Signe précoce d'une carence (fer, B12, folates) en cours d'installation ou d'une récupération après une carence, même quand l'hémoglobine est encore normale.",
+    "ranges": [
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": 12.0,
+        "labMax": 14.5,
+        "targetMin": null,
+        "targetMax": null
+      },
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": null,
+        "targetMax": 13.0
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Plages imprimées sur des comptes rendus de laboratoires français (Synlab, Eurofins), adulte",
+        "url": null,
+        "kind": "laboratoire",
+        "supports": [
+          "plage"
+        ],
+        "note": null
+      },
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": null
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "insuline-a-jeun",
+    "name": "Insuline à jeun",
+    "aliases": [
+      "Insulinémie"
+    ],
+    "unit": "mUI/L",
+    "units": [
+      {
+        "unit": "µUI/mL",
+        "factor": 1,
+        "formula": null
+      }
+    ],
+    "panels": [
+      "Hormonologie"
+    ],
+    "description": "Hormone qui fait entrer le sucre dans les cellules. À jeun, elle indique l'effort que fait le corps pour garder une glycémie normale.",
+    "whenLow": "Normal chez une personne mince et active, très sensible à l'insuline. Très basse avec une glycémie haute, à voir avec le médecin.",
+    "whenHigh": "Résistance à l'insuline : le pancréas compense, souvent des années avant une hausse de la glycémie. Liée au surpoids abdominal, à la sédentarité, au manque de sommeil.",
+    "ranges": [
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": 1.9,
+        "labMax": 23.0,
+        "targetMin": null,
+        "targetMax": null
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Plages imprimées sur des comptes rendus de laboratoires français (Synlab, Eurofins), adulte",
+        "url": null,
+        "kind": "laboratoire",
+        "supports": [
+          "plage"
+        ],
+        "note": null
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "leucocytes",
+    "name": "Leucocytes",
+    "aliases": [
+      "Globules blancs",
+      "GB"
+    ],
+    "unit": "G/L",
+    "units": [
+      {
+        "unit": "10^9/L",
+        "factor": 1,
+        "formula": null
+      },
+      {
+        "unit": "/mm3",
+        "factor": 0.001,
+        "formula": null
+      }
+    ],
+    "panels": [
+      "Hématologie"
+    ],
+    "description": "Nombre total de globules blancs, les cellules de défense du système immunitaire.",
+    "whenLow": "Infection virale récente, certains médicaments, carence (B12, folates, cuivre) ; certaines personnes ont naturellement des valeurs basses. À surveiller si cela persiste ou s'accompagne d'infections à répétition.",
+    "whenHigh": "Infection bactérienne, inflammation, stress, tabac, corticoïdes, effort intense juste avant la prise de sang.",
+    "ranges": [
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": 4.0,
+        "labMax": 10.0,
+        "targetMin": null,
+        "targetMax": null
+      },
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": 4.5,
+        "targetMax": 7.5
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Plages imprimées sur des comptes rendus de laboratoires français (Synlab, Eurofins), adulte",
+        "url": null,
+        "kind": "laboratoire",
+        "supports": [
+          "plage"
+        ],
+        "note": null
+      },
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": null
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "lh",
+    "name": "LH",
+    "aliases": [
+      "Hormone lutéinisante"
+    ],
+    "unit": "UI/L",
+    "units": [
+      {
+        "unit": "mUI/mL",
+        "factor": 1,
+        "formula": null
+      }
+    ],
+    "panels": [
+      "Hormonologie"
+    ],
+    "description": "Hormone de l'hypophyse qui commande la fabrication de testostérone par les testicules.",
+    "whenLow": "Avec une testostérone basse : défaut de commande (stress, surentraînement, déficit calorique, sommeil) ; ou testostérone en complément.",
+    "whenHigh": "Avec une testostérone basse : les testicules répondent mal à la commande ; à voir avec le médecin.",
+    "ranges": [
+      {
+        "sex": "homme",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": 2.0,
+        "targetMax": 8.0
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": "Valeurs pour un homme."
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "lpa",
+    "name": "Lipoprotéine (a) – Lp(a)",
+    "aliases": [
+      "Lp(a)",
+      "Lipoprotéine a"
+    ],
+    "unit": "mg/dL",
+    "units": [
+      {
+        "unit": "g/L",
+        "factor": 100,
+        "formula": null
+      }
+    ],
+    "panels": [
+      "Bilan lipidique"
+    ],
+    "description": "Particule de cholestérol dont le taux est fixé surtout par la génétique : un dosage une fois dans la vie suffit. Facteur de risque cardiovasculaire indépendant du LDL.",
+    "whenLow": "Favorable.",
+    "whenHigh": "Risque cardiovasculaire génétique accru ; l'hygiène de vie la change peu. Raison de viser plus bas les autres facteurs (LDL, ApoB, tension) et d'en parler au médecin ; intéressant aussi pour la famille.",
+    "ranges": [
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": null,
+        "targetMax": 30.0
+      }
+    ],
+    "frequencyMonths": 0,
+    "screening": [
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "note": "Une fois dans la vie à l'âge adulte (consensus de la Société européenne d'athérosclérose, 2022)"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": "Certains labos la rendent en nmol/L (unités non convertibles simplement)."
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "lymphocytes",
+    "name": "Lymphocytes",
+    "aliases": [
+      "Lymphocytes (nombre)"
+    ],
+    "unit": "/mm3",
+    "units": [
+      {
+        "unit": "G/L",
+        "factor": 1000,
+        "formula": null
+      },
+      {
+        "unit": "10^9/L",
+        "factor": 1000,
+        "formula": null
+      }
+    ],
+    "panels": [
+      "Hématologie"
+    ],
+    "description": "Globules blancs de l'immunité spécifique (anticorps, mémoire immunitaire), clés contre les virus.",
+    "whenLow": "Stress, manque de sommeil, entraînement très intense, infection virale en cours, corticoïdes.",
+    "whenHigh": "Infection virale (mononucléose, etc.) ou convalescence ; une hausse persistante sans raison est à montrer au médecin.",
+    "ranges": [
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": 1500.0,
+        "labMax": 4000.0,
+        "targetMin": null,
+        "targetMax": null
+      },
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": 1500.0,
+        "targetMax": 3500.0
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Plages imprimées sur des comptes rendus de laboratoires français (Synlab, Eurofins), adulte",
+        "url": null,
+        "kind": "laboratoire",
+        "supports": [
+          "plage"
+        ],
+        "note": null
+      },
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": "1,5 – 3,5 G/L, soit 1500 – 3500 /mm3. Il suit aussi leur part (30 – 40 % des leucocytes)."
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "monocytes",
+    "name": "Monocytes",
+    "aliases": [
+      "Monocytes (nombre)"
+    ],
+    "unit": "/mm3",
+    "units": [
+      {
+        "unit": "G/L",
+        "factor": 1000,
+        "formula": null
+      },
+      {
+        "unit": "10^9/L",
+        "factor": 1000,
+        "formula": null
+      }
+    ],
+    "panels": [
+      "Hématologie"
+    ],
+    "description": "Globules blancs qui « nettoient » les tissus et participent à l'inflammation.",
+    "whenLow": "Généralement sans signification seule ; parfois corticoïdes.",
+    "whenHigh": "Infection en cours ou en convalescence, inflammation chronique (dont intestinale).",
+    "ranges": [
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": 150.0,
+        "labMax": 900.0,
+        "targetMin": null,
+        "targetMax": null
+      },
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": null,
+        "targetMax": 600.0
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Plages imprimées sur des comptes rendus de laboratoires français (Synlab, Eurofins), adulte",
+        "url": null,
+        "kind": "laboratoire",
+        "supports": [
+          "plage"
+        ],
+        "note": null
+      },
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": "< 0,6 G/L, soit < 600 /mm3."
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "neutrophiles",
+    "name": "Polynucléaires neutrophiles",
+    "aliases": [
+      "Neutrophiles",
+      "PNN"
+    ],
+    "unit": "/mm3",
+    "units": [
+      {
+        "unit": "G/L",
+        "factor": 1000,
+        "formula": null
+      },
+      {
+        "unit": "10^9/L",
+        "factor": 1000,
+        "formula": null
+      }
+    ],
+    "panels": [
+      "Hématologie"
+    ],
+    "description": "Globules blancs de première ligne contre les bactéries ; les plus nombreux.",
+    "whenLow": "Infection virale, médicaments, carence en B12 ou folates, ou neutropénie ethnique bénigne (fréquente et sans risque). Très bas, le risque d'infection augmente.",
+    "whenHigh": "Infection bactérienne, inflammation, tabac, stress, corticoïdes, effort intense récent.",
+    "ranges": [
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": 1700.0,
+        "labMax": 7500.0,
+        "targetMin": null,
+        "targetMax": null
+      },
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": 1800.0,
+        "targetMax": 4500.0
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Plages imprimées sur des comptes rendus de laboratoires français (Synlab, Eurofins), adulte",
+        "url": null,
+        "kind": "laboratoire",
+        "supports": [
+          "plage"
+        ],
+        "note": null
+      },
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": "1,8 – 4,5 G/L, soit 1800 – 4500 /mm3."
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "phosphatases-alcalines",
+    "name": "Phosphatases alcalines",
+    "aliases": [
+      "PAL",
+      "PA",
+      "ALP"
+    ],
+    "unit": "U/L",
+    "units": [
+      {
+        "unit": "UI/L",
+        "factor": 1,
+        "formula": null
+      }
+    ],
+    "panels": [
+      "Bilan hépatique"
+    ],
+    "description": "Enzymes produites surtout par le foie (voies biliaires) et les os. Elles renseignent sur l'écoulement de la bile et le renouvellement osseux.",
+    "whenLow": "Rare : peut accompagner un manque de zinc ou de magnésium, une dénutrition ou une hypothyroïdie.",
+    "whenHigh": "Origine biliaire (obstacle, médicaments ; souvent avec des Gamma GT hautes) ou osseuse (croissance, fracture en cours de consolidation, carence en vitamine D).",
+    "ranges": [
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": 40.0,
+        "labMax": 129.0,
+        "targetMin": null,
+        "targetMax": null
+      },
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": 50.0,
+        "targetMax": 90.0
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Plages imprimées sur des comptes rendus de laboratoires français (Synlab, Eurofins), adulte",
+        "url": null,
+        "kind": "laboratoire",
+        "supports": [
+          "plage"
+        ],
+        "note": null
+      },
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": null
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "phosphore",
+    "name": "Phosphore",
+    "aliases": [
+      "Phosphatémie",
+      "Phosphates"
+    ],
+    "unit": "mg/L",
+    "units": [
+      {
+        "unit": "mmol/L",
+        "factor": 30.97,
+        "formula": null
+      }
+    ],
+    "panels": [
+      "Biochimie sanguine"
+    ],
+    "description": "Minéral des os et de l'énergie des cellules, éliminé par les reins.",
+    "whenLow": "Dénutrition, alcool, carence en vitamine D, certains antiacides.",
+    "whenHigh": "Baisse de la fonction rénale, excès d'additifs phosphatés (produits ultra-transformés, sodas) ; associé à la calcification des vaisseaux.",
+    "ranges": [
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": 25.0,
+        "targetMax": 35.0
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": "2,5 – 3,5 mg/dL, soit 25 – 35 mg/L (certains labos le rendent en mmol/L)."
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "plaquettes",
+    "name": "Plaquettes",
+    "aliases": [
+      "Thrombocytes",
+      "PLT"
+    ],
+    "unit": "G/L",
+    "units": [
+      {
+        "unit": "10^9/L",
+        "factor": 1,
+        "formula": null
+      },
+      {
+        "unit": "/mm3",
+        "factor": 0.001,
+        "formula": null
+      }
+    ],
+    "panels": [
+      "Hématologie"
+    ],
+    "description": "Cellules qui arrêtent les saignements en formant le caillot.",
+    "whenLow": "Saignements plus faciles (bleus, gencives) si très bas. Causes : infection virale, médicaments, alcool, foie, faux résultat quand les plaquettes s'agglutinent dans le tube (à refaire sur un autre tube).",
+    "whenHigh": "Réaction à une inflammation, une infection, une carence en fer ou une perte de sang ; rarement une maladie de la moelle.",
+    "ranges": [
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": 150.0,
+        "labMax": 400.0,
+        "targetMin": null,
+        "targetMax": null
+      },
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": 180.0,
+        "targetMax": 300.0
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Plages imprimées sur des comptes rendus de laboratoires français (Synlab, Eurofins), adulte",
+        "url": null,
+        "kind": "laboratoire",
+        "supports": [
+          "plage"
+        ],
+        "note": null
+      },
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": null
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "potassium",
+    "name": "Potassium",
+    "aliases": [
+      "Kaliémie",
+      "K"
+    ],
+    "unit": "mmol/L",
+    "units": [
+      {
+        "unit": "mEq/L",
+        "factor": 1,
+        "formula": null
+      }
+    ],
+    "panels": [
+      "Biochimie sanguine"
+    ],
+    "description": "Minéral essentiel au fonctionnement des muscles et du cœur.",
+    "whenLow": "Pertes digestives (diarrhée, vomissements), diurétiques, transpiration abondante. Crampes, faiblesse, palpitations.",
+    "whenHigh": "Souvent un faux résultat : globules abîmés dans le tube (garrot serré, délai avant analyse). Sinon médicaments ou reins ; une vraie hausse est à contrôler rapidement.",
+    "ranges": [
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": 3.5,
+        "labMax": 5.1,
+        "targetMin": null,
+        "targetMax": null
+      },
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": 4.0,
+        "targetMax": 4.5
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Plages imprimées sur des comptes rendus de laboratoires français (Synlab, Eurofins), adulte",
+        "url": null,
+        "kind": "laboratoire",
+        "supports": [
+          "plage"
+        ],
+        "note": null
+      },
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": "Plage étroite : un potassium un peu haut est souvent un faux résultat de prélèvement."
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "psa-total",
+    "name": "PSA total",
+    "aliases": [
+      "PSA",
+      "Antigène prostatique spécifique"
+    ],
+    "unit": "ng/mL",
+    "units": [
+      {
+        "unit": "µg/L",
+        "factor": 1,
+        "formula": null
+      }
+    ],
+    "panels": [
+      "Dépistage cancer"
+    ],
+    "description": "Antigène prostatique spécifique : protéine de la prostate, utilisée pour le dépistage du cancer de la prostate et le suivi de son volume. Son intérêt et l'âge de départ se discutent avec le médecin.",
+    "whenLow": "Favorable.",
+    "whenHigh": "Grosse prostate bénigne, inflammation ou infection, vélo ou éjaculation dans les 48 h, plus rarement un cancer ; c'est surtout la hausse d'une année sur l'autre qui compte, à voir avec le médecin.",
+    "ranges": [
+      {
+        "sex": "homme",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": null,
+        "targetMax": 2.5
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": "Valeurs pour un homme."
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "quicki",
+    "name": "QUICKI",
+    "aliases": [],
+    "unit": "index",
+    "units": [],
+    "panels": [
+      "Hormonologie"
+    ],
+    "description": "Autre indice de sensibilité à l'insuline, calculé à partir de la glycémie et de l'insuline à jeun. Il varie à l'inverse du HOMA.",
+    "whenLow": "Bas : sensibilité à l'insuline diminuée (résistance), mêmes causes et leviers que pour un HOMA élevé.",
+    "whenHigh": "Haut : bonne sensibilité à l'insuline.",
+    "ranges": [
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": 0.338,
+        "labMax": 0.403,
+        "targetMin": null,
+        "targetMax": null
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Plages imprimées sur des comptes rendus de laboratoires français (Synlab, Eurofins), adulte",
+        "url": null,
+        "kind": "laboratoire",
+        "supports": [
+          "plage"
+        ],
+        "note": null
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "shbg",
+    "name": "SHBG",
+    "aliases": [
+      "Sex hormone binding globulin",
+      "Protéine porteuse des hormones sexuelles"
+    ],
+    "unit": "nmol/L",
+    "units": [],
+    "panels": [
+      "Hormonologie"
+    ],
+    "description": "Protéine qui transporte les hormones sexuelles et les rend inactives tant qu'elles y sont liées. Avec la testostérone totale et l'albumine, elle sert à calculer la testostérone libre.",
+    "whenLow": "Résistance à l'insuline, surpoids abdominal, hypothyroïdie : moins d'hormone liée, mais souvent un métabolisme à surveiller.",
+    "whenHigh": "Moins de testostérone libre disponible : âge, restriction calorique, sport d'endurance intense, hyperthyroïdie, alcool, foie.",
+    "ranges": [
+      {
+        "sex": "homme",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": 20.0,
+        "targetMax": 40.0
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": "Valeurs pour un homme."
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "sodium",
+    "name": "Sodium",
+    "aliases": [
+      "Natrémie",
+      "Na"
+    ],
+    "unit": "mmol/L",
+    "units": [
+      {
+        "unit": "mEq/L",
+        "factor": 1,
+        "formula": null
+      }
+    ],
+    "panels": [
+      "Biochimie sanguine"
+    ],
+    "description": "Principal sel minéral du sang ; il règle l'équilibre de l'eau dans le corps.",
+    "whenLow": "Trop d'eau par rapport au sel : boire beaucoup lors d'un effort long sans sel, certains médicaments (diurétiques, antidépresseurs). Fatigue, nausées, confusion si marqué.",
+    "whenHigh": "Déshydratation le plus souvent (pas assez bu, transpiration).",
+    "ranges": [
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": 135.0,
+        "labMax": 145.0,
+        "targetMin": null,
+        "targetMax": null
+      },
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": 135.0,
+        "targetMax": 145.0
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Plages imprimées sur des comptes rendus de laboratoires français (Synlab, Eurofins), adulte",
+        "url": null,
+        "kind": "laboratoire",
+        "supports": [
+          "plage"
+        ],
+        "note": null
+      },
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": null
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "syphilis",
+    "name": "Syphilis (anticorps anti-Treponema pallidum, index)",
+    "aliases": [
+      "Sérologie syphilis",
+      "TPHA",
+      "Anticorps anti-tréponème"
+    ],
+    "unit": "index",
+    "units": [],
+    "panels": [
+      "Sérologies infectieuses"
+    ],
+    "description": "Dépistage de la syphilis, une infection sexuellement transmissible, par recherche d'anticorps.",
+    "whenLow": "Sous le seuil : test négatif, pas de signe d'infection (sauf contamination très récente, de quelques semaines).",
+    "whenHigh": "Au-dessus du seuil : test positif, à confirmer par un second test ; il peut aussi rester positif à vie après une syphilis ancienne traitée. À voir rapidement avec le médecin.",
+    "ranges": [
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": 0.8,
+        "targetMin": null,
+        "targetMax": null
+      }
+    ],
+    "frequencyMonths": 0,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Plages imprimées sur des comptes rendus de laboratoires français (Synlab, Eurofins), adulte",
+        "url": null,
+        "kind": "laboratoire",
+        "supports": [
+          "plage"
+        ],
+        "note": null
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "t3-libre",
+    "name": "T3 libre (FT3)",
+    "aliases": [
+      "FT3",
+      "T3L"
+    ],
+    "unit": "pmol/L",
+    "units": [
+      {
+        "unit": "pg/mL",
+        "factor": 1.536,
+        "formula": null
+      }
+    ],
+    "panels": [
+      "Bilan thyroïdien"
+    ],
+    "description": "Forme active de l'hormone thyroïdienne, fabriquée surtout à partir de la T4 dans les tissus : l'énergie réellement disponible pour les cellules.",
+    "whenLow": "Mauvaise conversion de la T4 : restriction calorique, stress, manque de sommeil, carences (sélénium, zinc, fer), maladie ; fatigue, frilosité.",
+    "whenHigh": "Thyroïde trop active ou supplémentation en hormone T3.",
+    "ranges": [
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": 5.0,
+        "targetMax": 6.5
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": null
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "t4-libre",
+    "name": "T4 libre (FT4)",
+    "aliases": [
+      "FT4",
+      "T4L"
+    ],
+    "unit": "pmol/L",
+    "units": [
+      {
+        "unit": "ng/dL",
+        "factor": 12.87,
+        "formula": null
+      }
+    ],
+    "panels": [
+      "Bilan thyroïdien"
+    ],
+    "description": "Hormone produite par la thyroïde (forme de réserve), sous la commande de la TSH. Se lit avec la TSH.",
+    "whenLow": "Thyroïde ralentie (hypothyroïdie, souvent Hashimoto), surtout avec une TSH haute : fatigue, frilosité, prise de poids.",
+    "whenHigh": "Thyroïde trop active, surdosage d'hormone, biotine avant la prise de sang (faux résultat).",
+    "ranges": [
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": 15.0,
+        "targetMax": 22.0
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": null
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "tcmh",
+    "name": "TCMH",
+    "aliases": [
+      "MCH",
+      "Teneur corpusculaire moyenne en hémoglobine"
+    ],
+    "unit": "pg",
+    "units": [],
+    "panels": [
+      "Hématologie"
+    ],
+    "description": "Teneur corpusculaire moyenne en hémoglobine : la quantité d'hémoglobine par globule rouge.",
+    "whenLow": "Globules pauvres en hémoglobine : carence en fer le plus souvent.",
+    "whenHigh": "Accompagne souvent de gros globules (carence en B12 ou folates).",
+    "ranges": [
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": 26.0,
+        "labMax": 32.0,
+        "targetMin": null,
+        "targetMax": null
+      },
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": 28.0,
+        "targetMax": 32.0
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Plages imprimées sur des comptes rendus de laboratoires français (Synlab, Eurofins), adulte",
+        "url": null,
+        "kind": "laboratoire",
+        "supports": [
+          "plage"
+        ],
+        "note": null
+      },
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": null
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "testosterone-totale",
+    "name": "Testostérone totale",
+    "aliases": [
+      "Testostérone"
+    ],
+    "unit": "ng/mL",
+    "units": [
+      {
+        "unit": "nmol/L",
+        "factor": 0.2884,
+        "formula": null
+      },
+      {
+        "unit": "ng/dL",
+        "factor": 0.01,
+        "formula": null
+      }
+    ],
+    "panels": [
+      "Hormonologie"
+    ],
+    "description": "Principale hormone masculine : vitalité, libido, masse musculaire, densité osseuse, humeur. Prise de sang le matin, à jeun, de préférence avant 10 h.",
+    "whenLow": "Manque de sommeil, surpoids abdominal, stress, surentraînement, alcool, carence en zinc ou vitamine D, déficit hormonal ; fatigue, baisse de libido et de force.",
+    "whenHigh": "Rare sans complément ou traitement hormonal ; à voir avec le médecin.",
+    "ranges": [
+      {
+        "sex": "homme",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": 7.0,
+        "targetMax": 9.0
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": "Valeurs pour un homme. 700 – 900 ng/dL, soit 7 – 9 ng/mL (unité des labos français ; certains la rendent en nmol/L). Cible haute par rapport aux normes."
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "thrombocrite",
+    "name": "Thrombocrite (PCT)",
+    "aliases": [
+      "PCT"
+    ],
+    "unit": "%",
+    "units": [],
+    "panels": [
+      "Hématologie"
+    ],
+    "description": "Part du volume du sang occupée par les plaquettes (nombre × VPM). Confirme une anomalie des plaquettes.",
+    "whenLow": "Peu de plaquettes ou plaquettes petites ; à lire avec leur nombre.",
+    "whenHigh": "Beaucoup de plaquettes ou plaquettes grosses : inflammation, carence en fer, plus rarement maladie de la moelle.",
+    "ranges": [
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": 0.17,
+        "targetMax": 0.25
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": null
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "transferrine",
+    "name": "Transferrine",
+    "aliases": [
+      "Sidérophiline"
+    ],
+    "unit": "g/L",
+    "units": [
+      {
+        "unit": "mg/dL",
+        "factor": 0.01,
+        "formula": null
+      }
+    ],
+    "panels": [
+      "Bilan martial"
+    ],
+    "description": "Protéine qui transporte le fer dans le sang ; le corps en fabrique plus quand il manque de fer.",
+    "whenLow": "Inflammation, dénutrition, maladie du foie, surcharge en fer.",
+    "whenHigh": "Signal de carence en fer, même quand le fer sérique semble correct.",
+    "ranges": [
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": 2.5,
+        "targetMax": 3.2
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": null
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "triglycerides",
+    "name": "Triglycérides",
+    "aliases": [
+      "TG"
+    ],
+    "unit": "g/L",
+    "units": [
+      {
+        "unit": "mmol/L",
+        "factor": 0.8857,
+        "formula": null
+      },
+      {
+        "unit": "mg/dL",
+        "factor": 0.01,
+        "formula": null
+      }
+    ],
+    "panels": [
+      "Bilan lipidique"
+    ],
+    "description": "Graisses de réserve circulant dans le sang, très sensibles à l'alimentation des jours précédents (sucre, alcool).",
+    "whenLow": "Sans signification, souvent le signe d'une bonne hygiène de vie.",
+    "whenHigh": "Sucres rapides, alcool, surpoids abdominal, résistance à l'insuline ; repas non à jeun. Baissent vite avec moins de sucre et d'alcool, et plus d'activité.",
+    "ranges": [
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": 0.3,
+        "labMax": 1.5,
+        "targetMin": null,
+        "targetMax": null
+      },
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": null,
+        "targetMax": 1.0
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [
+      {
+        "sex": "homme",
+        "ageFrom": 40,
+        "ageTo": null,
+        "note": "Bilan lipidique (HAS) : homme dès 40 ans"
+      },
+      {
+        "sex": "femme",
+        "ageFrom": 50,
+        "ageTo": null,
+        "note": "Bilan lipidique (HAS) : femme dès 50 ans"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Plages imprimées sur des comptes rendus de laboratoires français (Synlab, Eurofins), adulte",
+        "url": null,
+        "kind": "laboratoire",
+        "supports": [
+          "plage"
+        ],
+        "note": null
+      },
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": null
+      },
+      {
+        "title": "HAS, Principales dyslipidémies : stratégies de prise en charge (2017)",
+        "url": null,
+        "kind": "recommandation",
+        "supports": [
+          "depistage"
+        ],
+        "note": "À vérifier dans la passe de sourcing."
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "tsh",
+    "name": "TSH",
+    "aliases": [
+      "Thyréostimuline",
+      "TSH ultrasensible",
+      "TSHus"
+    ],
+    "unit": "mUI/L",
+    "units": [
+      {
+        "unit": "µUI/mL",
+        "factor": 1,
+        "formula": null
+      }
+    ],
+    "panels": [
+      "Bilan thyroïdien"
+    ],
+    "description": "Hormone de l'hypophyse qui commande la thyroïde. Premier examen pour savoir si la thyroïde fonctionne bien.",
+    "whenLow": "La thyroïde travaille trop (hyperthyroïdie) : palpitations, perte de poids, nervosité, chaleur. Aussi en cas de surdosage d'hormones thyroïdiennes ou de prise de biotine juste avant la prise de sang (faux résultat).",
+    "whenHigh": "La thyroïde ne travaille pas assez (hypothyroïdie) : fatigue, frilosité, prise de poids, constipation. Souvent une thyroïdite de Hashimoto ; à confirmer avec la T4 libre.",
+    "ranges": [
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": 0.27,
+        "labMax": 4.2,
+        "targetMin": null,
+        "targetMax": null
+      },
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": 0.5,
+        "targetMax": 1.5
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Plages imprimées sur des comptes rendus de laboratoires français (Synlab, Eurofins), adulte",
+        "url": null,
+        "kind": "laboratoire",
+        "supports": [
+          "plage"
+        ],
+        "note": null
+      },
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": null
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "uree",
+    "name": "Urée",
+    "aliases": [
+      "Urémie"
+    ],
+    "unit": "g/L",
+    "units": [
+      {
+        "unit": "mmol/L",
+        "factor": 0.06006,
+        "formula": null
+      }
+    ],
+    "panels": [
+      "Biochimie sanguine"
+    ],
+    "description": "Déchet issu de la dégradation des protéines, éliminé par les reins.",
+    "whenLow": "Alimentation pauvre en protéines, forte hydratation ; sans gravité en général.",
+    "whenHigh": "Repas riche en protéines, déshydratation, effort intense, ou baisse de la fonction rénale (à voir avec la créatinine).",
+    "ranges": [
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": 0.17,
+        "labMax": 0.5,
+        "targetMin": null,
+        "targetMax": null
+      },
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": 0.2,
+        "targetMax": 0.45
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Plages imprimées sur des comptes rendus de laboratoires français (Synlab, Eurofins), adulte",
+        "url": null,
+        "kind": "laboratoire",
+        "supports": [
+          "plage"
+        ],
+        "note": null
+      },
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": null
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "vgm",
+    "name": "VGM",
+    "aliases": [
+      "MCV",
+      "Volume globulaire moyen"
+    ],
+    "unit": "fL",
+    "units": [
+      {
+        "unit": "µ3",
+        "factor": 1,
+        "formula": null
+      }
+    ],
+    "panels": [
+      "Hématologie"
+    ],
+    "description": "Volume globulaire moyen : la taille moyenne des globules rouges. Il aide à trouver la cause d'une anémie.",
+    "whenLow": "Petits globules : carence en fer le plus souvent, ou trait thalassémique (héréditaire).",
+    "whenHigh": "Gros globules : carence en B12 ou folates, alcool, hypothyroïdie, certains médicaments.",
+    "ranges": [
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": 80.0,
+        "labMax": 98.0,
+        "targetMin": null,
+        "targetMax": null
+      },
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": 82.0,
+        "targetMax": 92.0
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Plages imprimées sur des comptes rendus de laboratoires français (Synlab, Eurofins), adulte",
+        "url": null,
+        "kind": "laboratoire",
+        "supports": [
+          "plage"
+        ],
+        "note": null
+      },
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": null
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "vitamine-b12",
+    "name": "Vitamine B12",
+    "aliases": [
+      "B12",
+      "Cobalamine"
+    ],
+    "unit": "pg/mL",
+    "units": [
+      {
+        "unit": "pmol/L",
+        "factor": 1.3554,
+        "formula": null
+      }
+    ],
+    "panels": [
+      "Marqueurs - Vitamines"
+    ],
+    "description": "Vitamine nécessaire aux globules rouges et au système nerveux. On la trouve uniquement dans les produits animaux.",
+    "whenLow": "Alimentation végétale sans complément, mauvaise absorption (gastrite, metformine, anti-acides au long cours). Fatigue, anémie à gros globules, fourmillements, troubles de la mémoire.",
+    "whenHigh": "Le plus souvent une supplémentation ; sans complément, une valeur très élevée se discute avec le médecin.",
+    "ranges": [
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": 197.0,
+        "labMax": 771.0,
+        "targetMin": null,
+        "targetMax": null
+      },
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": 900.0,
+        "targetMax": 1000.0
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Plages imprimées sur des comptes rendus de laboratoires français (Synlab, Eurofins), adulte",
+        "url": null,
+        "kind": "laboratoire",
+        "supports": [
+          "plage"
+        ],
+        "note": null
+      },
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": "Plus haute que la plupart des références ; au-dessus de la limite du labo sans complément, en parler au médecin."
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "vitamine-d",
+    "name": "25-OH Vitamine D (D2+D3)",
+    "aliases": [
+      "25-OH vitamine D",
+      "Vitamine D",
+      "25(OH)D",
+      "Calcidiol"
+    ],
+    "unit": "ng/mL",
+    "units": [
+      {
+        "unit": "nmol/L",
+        "factor": 0.4006,
+        "formula": null
+      }
+    ],
+    "panels": [
+      "Marqueurs - Vitamines"
+    ],
+    "description": "Forme de réserve de la vitamine D, fabriquée par la peau au soleil. Rôle dans la solidité des os, les muscles et l'immunité.",
+    "whenLow": "Très fréquent en hiver et sans soleil : sous 20 ng/mL carence, de 20 à 30 insuffisance. Fatigue, douleurs musculaires, fragilité osseuse. Se corrige par supplémentation.",
+    "whenHigh": "Au-delà de 100 ng/mL : surdosage possible (supplémentation trop forte), avec risque d'excès de calcium. De 30 à 60 est généralement considéré comme optimal.",
+    "ranges": [
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": 10.0,
+        "labMax": null,
+        "targetMin": null,
+        "targetMax": null
+      },
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": 70.0,
+        "targetMax": 100.0
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Plages imprimées sur des comptes rendus de laboratoires français (Synlab, Eurofins), adulte",
+        "url": null,
+        "kind": "laboratoire",
+        "supports": [
+          "plage"
+        ],
+        "note": null
+      },
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": "Plus haute que le consensus (30 – 60 ng/mL) et proche du seuil de surdosage retenu par beaucoup de labos (100) : monter la dose progressivement, avec contrôle."
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "vpm",
+    "name": "Volume plaquettaire moyen",
+    "aliases": [
+      "VPM",
+      "MPV"
+    ],
+    "unit": "µ3",
+    "units": [
+      {
+        "unit": "fL",
+        "factor": 1,
+        "formula": null
+      }
+    ],
+    "panels": [
+      "Hématologie"
+    ],
+    "description": "Taille moyenne des plaquettes. Les plaquettes jeunes sont plus grosses.",
+    "whenLow": "Peut accompagner une production ralentie de plaquettes.",
+    "whenHigh": "Plaquettes jeunes produites rapidement, ou simple variation individuelle. Isolé, avec un nombre de plaquettes normal, ce n'est généralement pas significatif ; il varie aussi selon l'automate et le délai d'analyse.",
+    "ranges": [
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": 7.4,
+        "labMax": 11.7,
+        "targetMin": null,
+        "targetMax": null
+      },
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": 7.5,
+        "targetMax": 10.5
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Plages imprimées sur des comptes rendus de laboratoires français (Synlab, Eurofins), adulte",
+        "url": null,
+        "kind": "laboratoire",
+        "supports": [
+          "plage"
+        ],
+        "note": null
+      },
+      {
+        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
+        "url": null,
+        "kind": "formation",
+        "supports": [
+          "cible"
+        ],
+        "note": "En fL (µ3)."
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
+    "key": "zinc",
+    "name": "Zinc",
+    "aliases": [
+      "Zincémie"
+    ],
+    "unit": "µg/L",
+    "units": [
+      {
+        "unit": "µmol/L",
+        "factor": 65.38,
+        "formula": null
+      },
+      {
+        "unit": "mg/L",
+        "factor": 1000,
+        "formula": null
+      }
+    ],
+    "panels": [
+      "Biochimie sanguine"
+    ],
+    "description": "Oligo-élément indispensable à l'immunité, à la cicatrisation, au goût, à la peau et à la production de testostérone.",
+    "whenLow": "Alimentation pauvre en viande et fruits de mer, végétarisme riche en phytates, troubles digestifs, transpiration importante. Signes possibles : infections fréquentes, cicatrisation lente, perte de goût, chute de cheveux. Baisse aussi temporairement lors d'une inflammation.",
+    "whenHigh": "Presque toujours dû à une supplémentation ; un excès prolongé peut entraîner une carence en cuivre.",
+    "ranges": [
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": 553.0,
+        "labMax": 1046.0,
+        "targetMin": null,
+        "targetMax": null
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [],
+    "sources": [
+      {
+        "title": "Plages imprimées sur des comptes rendus de laboratoires français (Synlab, Eurofins), adulte",
+        "url": null,
+        "kind": "laboratoire",
+        "supports": [
+          "plage"
+        ],
+        "note": null
+      }
+    ],
+    "reviewedOn": null
+  }
+]

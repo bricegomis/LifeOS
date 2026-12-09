@@ -133,15 +133,19 @@ public sealed class HealthAssistantTools
     // Markers, analyses and measures
 
     [McpServerTool(Name = "list_markers", ReadOnly = true, Title = "Marqueurs")]
-    [Description("Les marqueurs suivis (sanguins ou autres) avec unité, plage du labo, cible personnelle, fréquence (0 = une fois), bilans, " +
-        "valeurs dans le temps, position de la dernière (below_lab, above_lab, in_target, normal = dans le labo hors cible, in_lab = dans le labo sans cible fixée), tendance " +
-        "et prochaine mesure (due, late). " + PrivacyNote)]
+    [Description("Les marqueurs : ceux du catalogue commun (kind = common, catalogKey, autres noms dans aliases, unités acceptées, sources) " +
+        "et ceux créés par le profil (kind = own). Pour chacun : plage du labo et cible appliquées au sexe et à l'âge du profil (labBand, " +
+        "targetOrigin catalog / personal / own), fréquence (0 = une fois), bilans, suivi (followed), valeurs dans le temps (value dans l'unité du " +
+        "marqueur, rawValue et rawUnit du compte rendu), position de la dernière (below_lab, above_lab, in_target, normal = dans le labo hors cible, " +
+        "in_lab = dans le labo sans cible fixée), tendance et prochaine mesure (due, late). needsFacts : le profil n'a pas donné son sexe ou sa date " +
+        "de naissance. " + PrivacyNote)]
     public static async Task<MarkerListDto> ListMarkers(IHttpContextAccessor accessor, AnalysisLibrary library, bool includeArchived = false,
         CancellationToken ct = default) =>
         await library.MarkersAsync(await AssistantRequest.HouseholdAsync(accessor), includeArchived, ct);
 
     [McpServerTool(Name = "create_marker", Title = "Créer un marqueur")]
-    [Description("Ajoute un marqueur. Reprenez l'orthographe et l'unité d'un marqueur existant (list_markers) plutôt que d'en créer un doublon.")]
+    [Description("Ajoute un marqueur propre au profil, pour ce que le catalogue commun n'a pas : cherchez d'abord dans list_markers un marqueur " +
+        "commun (nom, aliases) et utilisez-le. Reprenez l'orthographe et l'unité d'un marqueur existant plutôt que d'en créer un doublon.")]
     public static async Task<MarkerDto> CreateMarker(IHttpContextAccessor accessor, AnalysisLibrary library,
         string name, string unit,
         [Description("Plage de référence du laboratoire.")] decimal? labMin = null, decimal? labMax = null,
@@ -160,22 +164,57 @@ public sealed class HealthAssistantTools
     private const string WhenHighHelp = "Si trop haut : causes fréquentes, signes possibles, ce qu'il faut savoir ou faire (informatif, pas un diagnostic).";
 
     [McpServerTool(Name = "update_marker", Idempotent = true, Title = "Modifier un marqueur")]
-    [Description("Modifie un marqueur ; un champ omis reste inchangé, un texte vide (\"\") l'efface. archive = true l'archive, false le rétablit.")]
+    [Description("Modifie un marqueur ; un champ omis reste inchangé, un texte vide (\"\") l'efface. Marqueur propre au profil : tous les champs ; " +
+        "archive = true l'archive, false le rétablit. Marqueur commun (kind = common) : seulement la cible personnelle (targetMin, targetMax, " +
+        "targetReason ; clearTarget = true revient à la cible du catalogue), la fréquence personnelle (frequencyMonths ; clearFrequency = true " +
+        "revient à celle du catalogue) et le suivi (archive = true : ne plus le suivre, false : le suivre) ; le reste vient du catalogue.")]
     public static async Task<MarkerDto> UpdateMarker(IHttpContextAccessor accessor, AnalysisLibrary library, Guid markerId,
         string? name = null, string? unit = null, decimal? labMin = null, decimal? labMax = null, decimal? targetMin = null, decimal? targetMax = null,
         int? frequencyMonths = null, List<string>? panels = null,
         [Description(DescriptionHelp)] string? description = null,
         [Description(WhenLowHelp)] string? whenLow = null,
         [Description(WhenHighHelp)] string? whenHigh = null,
-        bool? archive = null, CancellationToken ct = default)
+        bool? archive = null,
+        [Description("Marqueur commun : pourquoi la cible personnelle remplace celle du catalogue.")] string? targetReason = null,
+        [Description("Marqueur commun : revenir à la cible du catalogue.")] bool clearTarget = false,
+        [Description("Marqueur commun : revenir à la fréquence du catalogue.")] bool clearFrequency = false,
+        CancellationToken ct = default)
     {
         var household = await AssistantRequest.HouseholdAsync(accessor);
         var m = (await library.MarkerAsync(household, markerId, ct)).OrNotFound("Marqueur");
-        var request = AssistantRequest.Validated(new MarkerRequest(name ?? m.Name, unit ?? m.Unit, labMin ?? m.LabMin, labMax ?? m.LabMax, targetMin ?? m.TargetMin,
+        if (m.Kind == "common")
+        {
+            if (name is not null || unit is not null || labMin is not null || labMax is not null || panels is not null || description is not null
+                || whenLow is not null || whenHigh is not null)
+                throw new ArgumentException("Marqueur commun : seules la cible et la fréquence personnelles se modifient ; le reste vient du catalogue.");
+            if (targetMin is not null || targetMax is not null || targetReason is not null || frequencyMonths is not null || clearTarget || clearFrequency)
+            {
+                var personal = m.TargetOrigin == "personal";
+                var request = AssistantRequest.Validated(new MarkerSettingsRequest(
+                    clearTarget ? null : targetMin ?? (personal ? m.TargetMin : null),
+                    clearTarget ? null : targetMax ?? (personal ? m.TargetMax : null),
+                    clearTarget ? null : targetReason ?? m.TargetReason,
+                    clearFrequency ? null : frequencyMonths ?? m.PersonalFrequencyMonths));
+                m = (await library.SettingsAsync(household, markerId, request, ct)).OrNotFound("Marqueur");
+            }
+            if (archive is { } stop) m = (await library.FollowAsync(household, markerId, !stop, ct)).OrNotFound("Marqueur");
+            return m;
+        }
+        var own = AssistantRequest.Validated(new MarkerRequest(name ?? m.Name, unit ?? m.Unit, labMin ?? m.LabMin, labMax ?? m.LabMax, targetMin ?? m.TargetMin,
             targetMax ?? m.TargetMax, frequencyMonths ?? m.FrequencyMonths, panels ?? m.Panels,
             description ?? m.Description, whenLow ?? m.WhenLow, whenHigh ?? m.WhenHigh));
-        return (await library.UpdateMarkerAsync(household, markerId, request, archive, ct)).OrNotFound("Marqueur");
+        return (await library.UpdateMarkerAsync(household, markerId, own, archive, ct)).OrNotFound("Marqueur");
     }
+
+    [McpServerTool(Name = "link_marker_to_catalog", Destructive = true, Title = "Rattacher un marqueur au catalogue")]
+    [Description("Rattache un marqueur propre au profil (kind = own) à un marqueur commun du catalogue (catalogKey de list_markers), choisi " +
+        "explicitement, jamais par le seul nom : faites confirmer la correspondance à l'utilisateur. Ses valeurs passent au marqueur commun avec " +
+        "leur unité, sa plage du labo est recopiée sur les valeurs qui n'en avaient pas, sa cible et sa fréquence deviennent des réglages " +
+        "personnels seulement si elles diffèrent du catalogue, les variants génétiques liés suivent, puis le marqueur propre est supprimé. " +
+        "Refusé si son unité n'est pas acceptée par l'entrée.")]
+    public static async Task<MarkerDto> LinkMarkerToCatalog(IHttpContextAccessor accessor, AnalysisLibrary library, Guid markerId, string catalogKey,
+        CancellationToken ct = default) =>
+        (await library.LinkAsync(await AssistantRequest.HouseholdAsync(accessor), markerId, catalogKey, ct)).OrNotFound("Marqueur");
 
     [McpServerTool(Name = "list_analyses", ReadOnly = true, Title = "Analyses")]
     [Description("Les analyses de laboratoire, de la plus récente à la plus ancienne, avec leurs valeurs et leur document.")]
@@ -183,11 +222,13 @@ public sealed class HealthAssistantTools
         await library.AnalysesAsync(await AssistantRequest.HouseholdAsync(accessor), ct);
 
     [McpServerTool(Name = "create_analysis", Title = "Saisir une analyse")]
-    [Description("Saisit une analyse : un jour de prélèvement et une valeur par marqueur (dans l'unité du marqueur ; convertissez " +
-        "seulement si le compte rendu donne l'équivalence, sinon demandez). Lue depuis un document : passez documentId, faites " +
-        "d'abord confirmer les valeurs à l'utilisateur, et créez les marqueurs manquants avec create_marker.")]
+    [Description("Saisit une analyse : un jour de prélèvement et une valeur par marqueur, telle qu'écrite sur le compte rendu : le nombre, " +
+        "son unité (une des unités acceptées d'un marqueur commun, convertie à la lecture ; ne convertissez rien vous-même) et la plage du " +
+        "labo imprimée à côté (labMin, labMax), qui place la valeur avant celle du catalogue. Lue depuis un document : passez documentId, " +
+        "reconnaissez chaque ligne parmi les marqueurs communs (nom, aliases), faites d'abord confirmer les valeurs à l'utilisateur, et créez " +
+        "seulement ce que le catalogue n'a pas avec create_marker.")]
     public static async Task<AnalysisDto> CreateAnalysis(IHttpContextAccessor accessor, AnalysisLibrary library,
-        [Description("Valeurs : markerId et value.")] List<AnalysisValueRequest> values,
+        [Description("Valeurs : markerId, value, et facultatifs unit (unité du compte rendu ; celle du marqueur par défaut), labMin et labMax (plage du compte rendu).")] List<AnalysisValueRequest> values,
         [Description("Jour du prélèvement (aaaa-mm-jj) ; aujourd'hui par défaut.")] DateOnly? day = null,
         string? laboratory = null, string? notes = null,
         [Description("Document de santé d'où viennent les valeurs.")] Guid? documentId = null,
@@ -204,7 +245,7 @@ public sealed class HealthAssistantTools
         var household = await AssistantRequest.HouseholdAsync(accessor);
         var a = (await library.AnalysisAsync(household, analysisId, ct)).OrNotFound("Analyse");
         var request = AssistantRequest.Validated(new AnalysisRequest(day ?? a.Day, laboratory ?? a.Laboratory, notes ?? a.Notes, documentId ?? a.DocumentId,
-            values ?? a.Values.Select(v => new AnalysisValueRequest(v.MarkerId, v.Value)).ToList()));
+            values ?? a.Values.Select(v => new AnalysisValueRequest(v.MarkerId, v.RawValue, v.RawUnit, v.LabMin, v.LabMax)).ToList()));
         return (await library.UpdateAnalysisAsync(household, analysisId, request, ct)).OrNotFound("Analyse");
     }
 

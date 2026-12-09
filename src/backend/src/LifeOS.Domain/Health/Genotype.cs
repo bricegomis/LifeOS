@@ -44,6 +44,13 @@ public sealed partial class GeneticVariant : Entity
     }
 
     /// <summary>A changed rsID forgets the genotype read for the former one.</summary>
+    /// <summary>Points a linked marker to another one (an own marker linked to the catalogue, ADR 0033).</summary>
+    public void ReplaceMarker(Guid from, Guid to)
+    {
+        if (!MarkerIds.Contains(from)) return;
+        MarkerIds = MarkerIds.Select(m => m == from ? to : m).Distinct().ToList();
+    }
+
     public void Update(string rsid, string? gene, string? name, string? group, string? watchAllele, IEnumerable<Guid>? markerIds)
     {
         var id = NormalizeRsid(rsid) ?? throw new ArgumentException("rsID invalide : « rs » suivi de chiffres, ex. rs1801133.");
