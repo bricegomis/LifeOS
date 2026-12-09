@@ -7,7 +7,10 @@ namespace LifeOS.Api.Reminders;
 
 public static class RemindersModule
 {
-    /// <summary>Reminders through Web Push (ADR 0024): settings, devices, sending every minute when VAPID keys are configured.</summary>
+    /// <summary>
+    /// Reminders (ADR 0024, ADR 0034): settings, devices, the bell, and the sender every minute; pushed through Web Push only
+    /// when VAPID keys are configured.
+    /// </summary>
     public static IServiceCollection AddReminders(this IServiceCollection services, IConfiguration configuration)
     {
         services.Configure<WebPushOptions>(configuration.GetSection(WebPushOptions.Section));
@@ -36,15 +39,28 @@ public static class RemindersModule
             await reminders.UnsubscribeAsync(household, endpoint, ct) ? Results.NoContent() : Results.NotFound())
             .Produces(StatusCodes.Status204NoContent);
         // Sends at once what the next reminder would say (or a short line when nothing is left), to every device of the account.
-        g.MapPost("/test", async (HouseholdContext household, ReminderLibrary reminders, ReminderPush push, CancellationToken ct) =>
+        g.MapPost("/test", async (HouseholdContext household, ReminderLibrary reminders, CancellationToken ct) =>
         {
             var devices = await reminders.DevicesAsync(household.HouseholdId, household.UserId, ct);
             if (devices.Count == 0) throw new ArgumentException("Aucun appareil abonné : active les notifications sur cet appareil.");
             var day = await reminders.DayAsync(household.HouseholdId, household.UserId, ct);
             var message = ReminderComposer.Compose("soir", new ReminderChoices(true, true, true, true), day)
                 ?? new ReminderMessage("LifeOS", "Les notifications fonctionnent. Rien à cocher pour l'instant.", "#/now");
-            return Results.Ok(new { Reached = await push.SendAsync(devices, message, ct), Devices = devices.Count });
+            await reminders.NotifyAsync(household.HouseholdId, household.UserId, "test", $"test:{Guid.NewGuid():N}", message, ct);
+            return Results.Ok(new { Devices = devices.Count });
         });
+
+        // The bell (ADR 0034): notifications of the last 30 days, read one by one or all at once.
+        g.MapGet("/notifications", async (HouseholdContext household, ReminderLibrary reminders, CancellationToken ct) =>
+            Results.Ok(await reminders.NotificationsAsync(household, ct))).Produces<NotificationsDto>();
+        g.MapPost("/notifications/{id:guid}/read", async (Guid id, HouseholdContext household, ReminderLibrary reminders, CancellationToken ct) =>
+            await reminders.MarkReadAsync(household, id, ct) ? Results.NoContent() : Results.NotFound())
+            .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status404NotFound);
+        g.MapPost("/notifications/read", async (HouseholdContext household, ReminderLibrary reminders, CancellationToken ct) =>
+        {
+            await reminders.MarkAllReadAsync(household, ct);
+            return Results.NoContent();
+        }).Produces(StatusCodes.Status204NoContent);
         return app;
     }
 }

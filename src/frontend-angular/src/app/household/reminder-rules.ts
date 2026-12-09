@@ -9,6 +9,7 @@ export interface ReminderSettings {
   sportRoutines: boolean
   tasks: boolean
   eveningRecap: boolean
+  timedTasks: boolean
   devices: number
 }
 

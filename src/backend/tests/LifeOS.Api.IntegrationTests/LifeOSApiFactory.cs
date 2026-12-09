@@ -43,6 +43,8 @@ public sealed class LifeOSApiFactory(
                 ["ScreenImages:StoragePath"] = Path.Combine(Path.GetTempPath(), $"lifeos-screen-images-{Guid.NewGuid():N}"),
                 ["GameImages:StoragePath"] = Path.Combine(Path.GetTempPath(), $"lifeos-game-images-{Guid.NewGuid():N}"),
                 ["HealthFiles:StoragePath"] = Path.Combine(Path.GetTempPath(), $"lifeos-health-files-{Guid.NewGuid():N}"),
+                // The reminder sender runs by hand in the tests (ReminderSender.RunOnceAsync), never in the background.
+                ["Reminders:Sender"] = "false",
                 ["HealthFiles:EncryptionKey"] = Convert.ToBase64String(new byte[32].Select((_, i) => (byte)(i + 1)).ToArray()),
             });
             // Fake VAPID keys: devices can subscribe; nothing reaches a real push service in the tests.

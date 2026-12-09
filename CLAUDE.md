@@ -101,6 +101,13 @@ code, identifiers and code comments are English.
   « recommended screening » decides what a never-measured marker shows as to do; each value keeps its report unit, converted
   by exact factors declared per marker (no other conversion); profiles get an optional sex and birth date; existing markers
   linked explicitly; profiles may still create their own markers).
+- Notifications (accepted 2026-12-09, mockup validated, delivered by lots): ADR 0034 (mixed: the morning, noon and evening
+  summaries of ADR 0024 stay, what has a time is sent alone; an optional time and « Me prévenir » (none, at the time, 15 min,
+  1 h before) on todos and household routines; « Série en jeu » at 20:00 for challenges and sport routines not done; weekly goals
+  in the evening summary; « À traiter » (Claude's pending proposals, Garmin not synced for 24 h, last month's bank statement
+  missing from the 5th) at the top of the bell; a bell keeping 30 days of notifications, working without VAPID keys; an MCP
+  tool `send_notification` (5 a day) for Claude's evening check of tomorrow, which reads Google Agenda itself; dated sport
+  sessions and Google Agenda wait for the planner).
 - Step 1 bis target: ADR 0011 (conversational assistant through an MCP endpoint in the
   API; Supabase removed, the API signs users in with Google and becomes the OAuth
   server; the assistant acts with the account's rights, writes libraries directly

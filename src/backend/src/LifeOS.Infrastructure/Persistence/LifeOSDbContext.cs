@@ -91,6 +91,7 @@ public sealed class LifeOSDbContext(DbContextOptions<LifeOSDbContext> options) :
     // Reminders module (ADR 0024): per account, reads published contracts only
     public DbSet<ReminderSettings> ReminderSettings => Set<ReminderSettings>();
     public DbSet<PushDevice> PushDevices => Set<PushDevice>();
+    public DbSet<SentNotification> SentNotifications => Set<SentNotification>();
 
     // Budget module (ADR 0020): private per account, reads published contracts only
     public DbSet<BudgetLine> BudgetLines => Set<BudgetLine>();

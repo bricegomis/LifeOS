@@ -12,7 +12,7 @@ import { formSnapshot, hasChanges } from '@/app/shared/dialog/dialog-guard'
 import { EditorFrameComponent } from '@/app/shared/ui/editor-frame.component'
 import { routineDraftOf, routineRequest, WEEKDAY_CHIPS } from './routine-rules'
 import { TaskImageComponent } from './task-image.component'
-import { initial, PRIORITIES, withTag } from './task-format'
+import { initial, PRIORITIES, REMIND_CHOICES, withTag } from './task-format'
 import { TasksApiService } from './tasks-api.service'
 import type { TaskRoutineDetailDto, TaskRoutineDto } from './tasks.models'
 
@@ -125,6 +125,21 @@ export interface RoutineDialogResult { detail: TaskRoutineDetailDto, message: st
           </mat-button-toggle-group>
           <p class="lo-help">Range la routine dans ce moment sur l’accueil.</p>
         </div>
+        <div class="lo-form-row">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Heure</mat-label>
+            <input matInput type="time" name="at" [(ngModel)]="draft.at" />
+            <mat-hint>Facultative.</mat-hint>
+          </mat-form-field>
+        </div>
+        @if (draft.at) {
+          <div class="lo-field-group">
+            <span class="lo-field-label">Me prévenir</span>
+            <mat-button-toggle-group name="remind" aria-label="Me prévenir" [(ngModel)]="draft.remind">
+              @for (r of remindChoices; track r.value) { <mat-button-toggle [value]="r.value">{{ r.label }}</mat-button-toggle> }
+            </mat-button-toggle-group>
+          </div>
+        }
         <div class="lo-field-group">
           <span class="lo-field-label">Priorité</span>
           <mat-button-toggle-group name="priority" aria-label="Priorité" [(ngModel)]="draft.priority" hideSingleSelectionIndicator="false">
@@ -182,6 +197,7 @@ export class RoutineDialogComponent {
   readonly routine = this.data.routine
   readonly moments = [{ value: '', label: 'Dans la journée' }, { value: 'matin', label: 'Matin' }, { value: 'midi', label: 'Midi' }, { value: 'soir', label: 'Soir' }]
   readonly priorities = PRIORITIES
+  readonly remindChoices = REMIND_CHOICES
   readonly weekdays = WEEKDAY_CHIPS
   readonly busy = signal(false)
   readonly error = signal('')

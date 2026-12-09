@@ -1,6 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
 using LifeOS.Api.Reminders;
+using LifeOS.Api.Tasks;
+using LifeOS.Application.Tasks.Contracts;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
 namespace LifeOS.Api.IntegrationTests;
 
@@ -60,5 +64,74 @@ public sealed class RemindersTests(PostgresContainerFixture postgres)
         Assert.Equal(HttpStatusCode.NoContent, (await mine.DeleteAsync($"/api/reminders/devices?endpoint={Uri.EscapeDataString(Device("phone").Endpoint)}")).StatusCode);
         Assert.Equal(0, (await Read<ReminderSettingsDto>(await mine.GetAsync("/api/reminders/settings"))).Devices);
         Assert.Equal(HttpStatusCode.BadRequest, (await mine.PostAsync("/api/reminders/test", null)).StatusCode);
+    }
+
+    private static (DateOnly Day, TimeOnly Time) ParisNow()
+    {
+        var local = TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Europe/Paris"));
+        return (DateOnly.FromDateTime(local.DateTime), new TimeOnly(local.Hour, local.Minute));
+    }
+
+    [Fact]
+    public async Task A_todo_at_its_time_lands_once_in_the_bell_of_its_account()
+    {
+        await using var factory = new LifeOSApiFactory(postgres.ConnectionString);
+        using var mine = factory.CreateClient().AsUser(Guid.NewGuid());
+        using var other = factory.CreateClient().AsUser(Guid.NewGuid());
+        var sender = factory.Services.GetServices<IHostedService>().OfType<ReminderSender>().Single();
+        var (day, time) = ParisNow();
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await mine.PostAsJsonAsync("/api/tasks/todos",
+            new TodoRequest(null, "Sans échéance", null, null, null, null, null, DueAt: new TimeOnly(9, 0), RemindMinutesBefore: 0))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await mine.PostAsJsonAsync("/api/tasks/todos",
+            new TodoRequest(null, "Mauvais délai", null, day, null, null, null, DueAt: time, RemindMinutesBefore: 30))).StatusCode);
+        var todo = await Read<TodoDto>(await mine.PostAsJsonAsync("/api/tasks/todos",
+            new TodoRequest(null, "Appeler la banque", null, day, 15, null, null, DueAt: time, RemindMinutesBefore: 0)));
+        Assert.Equal((time, (int?)0), (todo.DueAt, todo.RemindMinutesBefore));
+        await Read<TodoDto>(await mine.PostAsJsonAsync("/api/tasks/todos",
+            new TodoRequest(null, "Sans rappel", null, day, null, null, null, DueAt: time, RemindMinutesBefore: null)));
+
+        // Without settings nothing is sent; with them, once, even without a device or VAPID keys.
+        await sender.RunOnceAsync(CancellationToken.None);
+        Assert.Empty((await Read<NotificationsDto>(await mine.GetAsync("/api/reminders/notifications"))).Items);
+        await Read<ReminderSettingsDto>(await mine.PutAsJsonAsync("/api/reminders/settings", new ReminderSettingsRequest(null, null, null)));
+        await sender.RunOnceAsync(CancellationToken.None);
+        await sender.RunOnceAsync(CancellationToken.None);
+        var bell = await Read<NotificationsDto>(await mine.GetAsync("/api/reminders/notifications"));
+        var sent = Assert.Single(bell.Items);
+        Assert.Equal((1, "task", "Appeler la banque", $"#/tasks/todo/{todo.Id}", false), (bell.Unread, sent.Kind, sent.Title, sent.Url, sent.Read));
+
+        // Another account of another household sees nothing and cannot read it.
+        Assert.Empty((await Read<NotificationsDto>(await other.GetAsync("/api/reminders/notifications"))).Items);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.PostAsync($"/api/reminders/notifications/{sent.Id}/read", null)).StatusCode);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await mine.PostAsync($"/api/reminders/notifications/{sent.Id}/read", null)).StatusCode);
+        Assert.Equal(0, (await Read<NotificationsDto>(await mine.GetAsync("/api/reminders/notifications"))).Unread);
+        Assert.Equal(HttpStatusCode.NoContent, (await mine.PostAsync("/api/reminders/notifications/read", null)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Timed_tasks_can_be_switched_off_and_a_routine_keeps_its_time()
+    {
+        await using var factory = new LifeOSApiFactory(postgres.ConnectionString);
+        using var mine = factory.CreateClient().AsUser(Guid.NewGuid());
+        var sender = factory.Services.GetServices<IHostedService>().OfType<ReminderSender>().Single();
+        var (day, time) = ParisNow();
+
+        var routine = await Read<TaskRoutineDetailDto>(await mine.PostAsJsonAsync("/api/tasks/routines",
+            new TaskRoutineRequest(null, "Sortir les poubelles", null, null, null, null, new RecurrenceRequest("delay", null, null, null, null, 1),
+                day, At: time, RemindMinutesBefore: 0)));
+        Assert.Equal((time, (int?)0), (routine.Routine.At, routine.Routine.RemindMinutesBefore));
+
+        var off = await Read<ReminderSettingsDto>(await mine.PutAsJsonAsync("/api/reminders/settings",
+            new ReminderSettingsRequest(null, null, null, TimedTasks: false)));
+        Assert.False(off.TimedTasks);
+        await sender.RunOnceAsync(CancellationToken.None);
+        Assert.Empty((await Read<NotificationsDto>(await mine.GetAsync("/api/reminders/notifications"))).Items);
+
+        await Read<ReminderSettingsDto>(await mine.PutAsJsonAsync("/api/reminders/settings", new ReminderSettingsRequest(null, null, null)));
+        await sender.RunOnceAsync(CancellationToken.None);
+        var sent = Assert.Single((await Read<NotificationsDto>(await mine.GetAsync("/api/reminders/notifications"))).Items);
+        Assert.Equal($"#/tasks/routine/{routine.Routine.Id}", sent.Url);
     }
 }

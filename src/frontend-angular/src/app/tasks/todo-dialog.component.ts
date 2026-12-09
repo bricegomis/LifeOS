@@ -12,7 +12,7 @@ import { apiErrorMessage } from '@/app/core/api/lifeos-api.service'
 import { formSnapshot, hasChanges } from '@/app/shared/dialog/dialog-guard'
 import { EditorFrameComponent } from '@/app/shared/ui/editor-frame.component'
 import { TaskImageComponent } from './task-image.component'
-import { draftOf, initial, PRIORITIES, projectTree, todoRequest, withTag } from './task-format'
+import { draftOf, initial, PRIORITIES, projectTree, REMIND_CHOICES, todoRequest, withTag } from './task-format'
 import { TasksApiService } from './tasks-api.service'
 import type { TodoDto } from './tasks.models'
 
@@ -22,7 +22,8 @@ export interface TodoDialogData { todo: TodoDto | null, dueOn?: string, tags: st
 export interface TodoDialogResult { todo: TodoDto, message: string }
 
 /**
- * Creates or edits a todo (ADR 0017): optional photo (else the initial), title, due day, estimated
+ * Creates or edits a todo (ADR 0017): optional photo (else the initial), title, due day and optional time with its
+ * notification (ADR 0034), estimated
  * duration, priority, project, free tags and notes. An open todo is abandoned from here (second click).
  */
 @Component({
@@ -73,6 +74,22 @@ export interface TodoDialogResult { todo: TodoDto, message: string }
             <input matInput type="number" name="duration" min="1" max="1440" step="1" inputmode="numeric" placeholder="Ex. 30" [(ngModel)]="draft.durationMinutes" />
           </mat-form-field>
         </div>
+        <div class="lo-form-row">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Heure</mat-label>
+            <input matInput type="time" name="dueAt" [(ngModel)]="draft.dueAt" />
+            <mat-hint>Facultative, avec une échéance.</mat-hint>
+          </mat-form-field>
+        </div>
+        @if (draft.dueAt) {
+          <div class="lo-field-group">
+            <span class="lo-field-label">Me prévenir</span>
+            <mat-button-toggle-group name="remind" aria-label="Me prévenir" [(ngModel)]="draft.remind">
+              @for (r of remindChoices; track r.value) { <mat-button-toggle [value]="r.value">{{ r.label }}</mat-button-toggle> }
+            </mat-button-toggle-group>
+            <p class="lo-help">Sans heure, la tâche reste dans le résumé du matin.</p>
+          </div>
+        }
         <div class="lo-field-group">
           <span class="lo-field-label">Priorité</span>
           <mat-button-toggle-group name="priority" aria-label="Priorité" [(ngModel)]="draft.priority" hideSingleSelectionIndicator="false">
@@ -136,6 +153,7 @@ export class TodoDialogComponent {
   private readonly data = inject<TodoDialogData>(MAT_DIALOG_DATA)
   readonly todo = this.data.todo
   readonly priorities = PRIORITIES
+  readonly remindChoices = REMIND_CHOICES
   readonly busy = signal(false)
   readonly error = signal('')
   readonly preview = signal<string | null>(null)

@@ -13,26 +13,29 @@ namespace LifeOS.Api.Reminders;
 /// <summary>Sends a Web Push notification to the devices of an account; forgets the devices the push service no longer knows.</summary>
 public sealed class ReminderPush(PushServiceClient client, IOptions<WebPushOptions> options, LifeOSDbContext db, ILogger<ReminderPush> logger)
 {
-    /// <summary>The payload the Angular service worker shows, opening <see cref="ReminderMessage.Url"/> on a tap.</summary>
-    public static string Payload(ReminderMessage message) => JsonSerializer.Serialize(new
+    /// <summary>
+    /// The payload the Angular service worker shows, opening the notification's page on a tap. Its own tag: a notification
+    /// never replaces another one on the device.
+    /// </summary>
+    public static string Payload(SentNotification notification) => JsonSerializer.Serialize(new
     {
         notification = new
         {
-            title = message.Title,
-            body = message.Body,
+            title = notification.Title,
+            body = notification.Body,
             icon = "icon-192.png",
-            tag = "lifeos-reminder",
-            data = new { onActionClick = new { @default = new { operation = "navigateLastFocusedOrOpen", url = message.Url } } },
+            tag = $"lifeos-{notification.Id:N}",
+            data = new { onActionClick = new { @default = new { operation = "navigateLastFocusedOrOpen", url = notification.Url } } },
         },
     });
 
     /// <returns>Number of devices reached.</returns>
-    public async Task<int> SendAsync(IReadOnlyList<PushDevice> devices, ReminderMessage message, CancellationToken ct)
+    public async Task<int> SendAsync(IReadOnlyList<PushDevice> devices, SentNotification notification, CancellationToken ct)
     {
         var o = options.Value;
         if (!o.Enabled || devices.Count == 0) return 0;
         using var vapid = new VapidAuthentication(o.PublicKey!, o.PrivateKey!) { Subject = o.Subject };
-        var payload = new PushMessage(Payload(message)) { TimeToLive = 3600, Urgency = PushMessageUrgency.Normal, Topic = "reminder" };
+        var payload = new PushMessage(Payload(notification)) { TimeToLive = 3600, Urgency = PushMessageUrgency.Normal };
         var reached = 0;
         foreach (var device in devices)
         {
@@ -58,14 +61,16 @@ public sealed class ReminderPush(PushServiceClient client, IOptions<WebPushOptio
 }
 
 /// <summary>
-/// Every minute, sends the reminders whose time has come (ADR 0024): for each account with settings and at least one device,
-/// the due moments of the day, composed from the contracts; a moment is marked sent even when nothing was left to say.
+/// Every minute (ADR 0024, ADR 0034), for each account with settings: the summaries of the moments whose time has come, and
+/// the tasks with a time whose notification is due. Each is kept for the bell and pushed to the account's devices when the
+/// VAPID keys are configured; a moment is marked sent even when nothing was left to say. Notifications older than 30 days
+/// are forgotten. <c>Reminders:Sender</c> set to false stops it (tests run it by hand).
 /// </summary>
-public sealed class ReminderSender(IServiceScopeFactory scopes, IOptions<WebPushOptions> options, ILogger<ReminderSender> logger) : BackgroundService
+public sealed class ReminderSender(IServiceScopeFactory scopes, IConfiguration configuration, ILogger<ReminderSender> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        if (!options.Value.Enabled) return;
+        if (!configuration.GetValue("Reminders:Sender", true)) return;
         using var timer = new PeriodicTimer(TimeSpan.FromMinutes(1));
         do
         {
@@ -79,24 +84,26 @@ public sealed class ReminderSender(IServiceScopeFactory scopes, IOptions<WebPush
         using var scope = scopes.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<LifeOSDbContext>();
         var library = scope.ServiceProvider.GetRequiredService<ReminderLibrary>();
-        var push = scope.ServiceProvider.GetRequiredService<ReminderPush>();
         var (day, time) = library.Now();
-        var accounts = await db.ReminderSettings
-            .Where(s => db.PushDevices.Any(d => d.HouseholdId == s.HouseholdId && d.OwnerUserId == s.OwnerUserId))
-            .ToListAsync(ct);
-        foreach (var settings in accounts)
+        await library.ForgetOldAsync(ct);
+        foreach (var settings in await db.ReminderSettings.ToListAsync(ct))
         {
             var moments = settings.DueMoments(day, time);
-            if (moments.Count == 0) continue;
-            var reminderDay = await library.DayAsync(settings.HouseholdId, settings.OwnerUserId, ct);
-            var choices = new ReminderChoices(settings.Supplements, settings.SportRoutines, settings.Tasks, settings.EveningRecap);
-            var devices = await library.DevicesAsync(settings.HouseholdId, settings.OwnerUserId, ct);
-            foreach (var moment in moments)
+            if (moments.Count > 0)
             {
-                if (ReminderComposer.Compose(moment, choices, reminderDay) is { } message) await push.SendAsync(devices, message, ct);
-                settings.MarkSent(moment, day);
+                var reminderDay = await library.DayAsync(settings.HouseholdId, settings.OwnerUserId, ct);
+                var choices = new ReminderChoices(settings.Supplements, settings.SportRoutines, settings.Tasks, settings.EveningRecap);
+                foreach (var moment in moments)
+                {
+                    if (ReminderComposer.Compose(moment, choices, reminderDay) is { } message)
+                        await library.NotifyAsync(settings.HouseholdId, settings.OwnerUserId, "summary", $"summary:{moment}:{day:yyyy-MM-dd}", message, ct);
+                    settings.MarkSent(moment, day);
+                }
+                await db.SaveChangesAsync(ct);
             }
-            await db.SaveChangesAsync(ct);
+            if (settings.TimedTasks)
+                foreach (var due in TimedTaskReminders.Due(await library.TimedTasksAsync(settings.HouseholdId, ct), day, time))
+                    await library.NotifyAsync(settings.HouseholdId, settings.OwnerUserId, "task", due.Key, due.Message, ct);
         }
     }
 }

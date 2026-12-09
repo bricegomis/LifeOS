@@ -5,6 +5,7 @@
         <button mat-icon-button type="button" (click)="back()" aria-label="Retour"><mat-icon svgIcon="arrow_back" /></button>
       }
       <span class="top-title" [class.is-root]="!detail()">{{ title() }}</span>
+      <ng-container [ngTemplateOutlet]="bellButton" />
       <button mat-icon-button type="button" class="top-search" (click)="openPalette()" aria-label="Rechercher"><mat-icon svgIcon="search" /></button>
     } @else {
       <button mat-icon-button type="button" (click)="toggleMenu()" [attr.aria-expanded]="menuOpened()"
@@ -12,8 +13,17 @@
         <mat-icon svgIcon="menu" />
       </button>
       <span class="top-title">LifeOS</span>
+      <ng-container [ngTemplateOutlet]="bellButton" />
     }
   </mat-toolbar>
+
+  <!-- The bell (ADR 0034): unread notifications, opens the Notifications page. -->
+  <ng-template #bellButton>
+    <a mat-icon-button class="top-bell" routerLink="/notifications" [attr.aria-label]="bellLabel()"
+      [matBadge]="unread()" [matBadgeHidden]="!unread()" matBadgeSize="small" matBadgeColor="warn" aria-hidden="false">
+      <mat-icon svgIcon="notifications" />
+    </a>
+  </ng-template>
 
   <mat-sidenav-container class="shell-body">
     <mat-sidenav id="main-menu" class="side-menu" mode="side" [opened]="menuOpened()">

@@ -22,6 +22,10 @@ export interface TodoDto {
   projectId: string | null
   /** Name of its project, when it has one. */
   projectTitle: string | null
+  /** Optional time on the due day, "hh:mm:ss" (ADR 0034). */
+  dueAt: string | null
+  /** With a time: notified 0, 15 or 60 minutes before; null for no notification. */
+  remindMinutesBefore: number | null
 }
 
 export interface TodoRequest {
@@ -34,6 +38,9 @@ export interface TodoRequest {
   tags: string[]
   /** A project in progress (or the todo's current one); null for a loose todo. */
   projectId: string | null
+  /** Optional time on the due day, "hh:mm:ss"; needs a due day. Omitted on an update, the time is cleared. */
+  dueAt?: string | null
+  remindMinutesBefore?: number | null
 }
 
 export type ProjectState = 'active' | 'done' | 'abandoned'
@@ -91,6 +98,9 @@ export interface TaskRoutineDto {
   hasImage: boolean
   updatedAt: string
   moment: TaskMoment | null
+  /** Optional time of its due days, "hh:mm:ss" (ADR 0034). */
+  at: string | null
+  remindMinutesBefore: number | null
 }
 
 export interface RoutinePassDto { id: string, kind: 'done' | 'skipped', day: string, dueOn: string, onTime: boolean, note: string | null }
@@ -116,6 +126,9 @@ export interface TaskRoutineRequest {
   startOn: string | null
   /** Moment of the day it is usually done (ADR 0023); null for « dans la journée ». */
   moment: TaskMoment | null
+  /** Optional time of its due days, "hh:mm:ss" (ADR 0034). Omitted on an update, the time is cleared. */
+  at?: string | null
+  remindMinutesBefore?: number | null
 }
 
 export type TaskMoment = 'matin' | 'midi' | 'soir'

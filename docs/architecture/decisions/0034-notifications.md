@@ -1,7 +1,8 @@
 # ADR 0034 — Notifications : à l'heure, séries en jeu, à traiter, cloche et messages de Claude
 
-Statut : proposé, 2026-12-09. Maquette sur le canevas des maquettes (« Notifications — ordinateur » et « — smartphone »),
-à valider avant le code. Étend l'[ADR 0024](0024-iphone-web-app.md) (Web Push, résumés du matin, du midi et du soir) et
+Statut : accepté, 2026-12-09. Maquette validée le 2026-12-09 sur le canevas des maquettes (« Notifications — ordinateur » et
+« — smartphone »). Livraison par lots : (1) la cloche et les tâches à l'heure, livré le 2026-12-09 ; (2) série en jeu, objectifs
+et « À traiter » ; (3) messages de Claude. Étend l'[ADR 0024](0024-iphone-web-app.md) (Web Push, résumés du matin, du midi et du soir) et
 l'[ADR 0011](0011-conversational-assistant-mcp.md) (outils MCP).
 
 ## Contexte

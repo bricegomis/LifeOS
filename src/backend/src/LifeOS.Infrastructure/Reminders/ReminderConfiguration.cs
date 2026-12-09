@@ -40,3 +40,23 @@ internal sealed class PushDeviceConfiguration : IEntityTypeConfiguration<PushDev
         builder.HasIndex(d => new { d.HouseholdId, d.OwnerUserId });
     }
 }
+
+internal sealed class SentNotificationConfiguration : IEntityTypeConfiguration<SentNotification>
+{
+    public void Configure(EntityTypeBuilder<SentNotification> builder)
+    {
+        builder.ToTable("notifications", RemindersSchema.Name);
+        builder.HasKey(n => n.Id);
+        builder.Property(n => n.Id).ValueGeneratedNever();
+        builder.Property(n => n.Kind).HasMaxLength(20).IsRequired();
+        builder.Property(n => n.Key).HasMaxLength(SentNotification.MaxKeyLength).IsRequired();
+        builder.Property(n => n.Title).HasMaxLength(SentNotification.MaxTitleLength).IsRequired();
+        builder.Property(n => n.Body).HasMaxLength(SentNotification.MaxBodyLength).IsRequired();
+        builder.Property(n => n.Url).HasMaxLength(SentNotification.MaxUrlLength).IsRequired();
+        builder.HasOne<Household>().WithMany().HasForeignKey(n => n.HouseholdId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<UserAccount>().WithMany().HasForeignKey(n => n.OwnerUserId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasIndex(n => new { n.HouseholdId, n.OwnerUserId, n.Key }).IsUnique();
+        builder.HasIndex(n => new { n.HouseholdId, n.OwnerUserId, n.SentAt });
+        builder.HasIndex(n => n.SentAt);
+    }
+}

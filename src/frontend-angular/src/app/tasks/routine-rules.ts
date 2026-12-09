@@ -1,4 +1,4 @@
-import { durationLabel, dayLabel } from './task-format.ts'
+import { dayLabel, durationLabel, hourOf, remindChoice, timeRequest, type RemindChoice } from './task-format.ts'
 import type { RecurrenceDto, RecurrenceKind, RecurrenceUnit, TaskMoment, TaskRoutineDto, TaskRoutineRequest, TodoPriority } from './tasks.models.ts'
 
 const WEEKDAYS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche']
@@ -28,6 +28,7 @@ export function routineMeta(routine: TaskRoutineDto, today: string, showDue: boo
   if (showDue && routine.nextDueOn) {
     bits.push(routine.isLate ? `En retard · ${dayLabel(routine.nextDueOn, today)}` : `Prochaine : ${dayLabel(routine.nextDueOn, today).toLocaleLowerCase('fr')}`)
   }
+  if (routine.at) bits.push(`à ${hourOf(routine.at)}`)
   bits.push(recurrenceLabel(routine.recurrence))
   const duration = durationLabel(routine.durationMinutes)
   if (duration) bits.push(duration)
@@ -49,17 +50,21 @@ export interface RoutineDraft {
   startOn: string
   /** '' for « dans la journée ». */
   moment: '' | TaskMoment
+  /** "19:00", or "" for no time (ADR 0034). */
+  at: string
+  remind: RemindChoice
 }
 
 export function routineDraftOf(routine: TaskRoutineDto | null, today: string): RoutineDraft {
   if (!routine) {
-    return { title: '', notes: '', durationMinutes: null, priority: 'normal', tags: [], kind: 'fixed', unit: 'week', every: 1, days: [1], monthDay: 1, delayDays: 7, startOn: today, moment: '' }
+    return { title: '', notes: '', durationMinutes: null, priority: 'normal', tags: [], kind: 'fixed', unit: 'week', every: 1, days: [1], monthDay: 1, delayDays: 7, startOn: today, moment: '', at: '', remind: '0' }
   }
   const r = routine.recurrence
   return {
     title: routine.title, notes: routine.notes ?? '', durationMinutes: routine.durationMinutes, priority: routine.priority, tags: [...routine.tags],
     kind: r.kind, unit: r.unit, every: r.every, days: r.kind === 'fixed' && r.unit === 'week' ? [...r.days] : [1],
     monthDay: r.monthDay, delayDays: r.delayDays, startOn: routine.startOn, moment: routine.moment ?? '',
+    at: hourOf(routine.at), remind: remindChoice(routine.at, routine.remindMinutesBefore),
   }
 }
 
@@ -95,6 +100,6 @@ export function routineRequest(draft: RoutineDraft): TaskRoutineRequest | string
   }
   return {
     title, notes: draft.notes.trim() || null, durationMinutes: duration, priority: draft.priority, tags: draft.tags,
-    recurrence, startOn: draft.startOn, moment: draft.moment || null,
+    recurrence, startOn: draft.startOn, moment: draft.moment || null, ...timeRequest(draft.at, draft.remind),
   }
 }

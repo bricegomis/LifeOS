@@ -14,25 +14,27 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
 import { pushBlocker, timeField, timesInOrder, timeValue, type ReminderSettings } from './reminder-rules'
 
 /**
- * Paramètres › Notifications (ADR 0024): the times of the three moments, chosen by the user (none, no reminder), the four
- * reminders, and the subscription of this device through Web Push.
+ * Paramètres › Notifications (ADR 0024, ADR 0034): the times of the three summaries, chosen by the user (none, no summary),
+ * what goes in them, what is sent alone at its time, and the subscription of this device through Web Push. Without VAPID
+ * keys on the server the settings still feed the bell.
  */
 @Component({
   selector: 'app-reminders-settings',
   standalone: true,
   imports: [FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSlideToggleModule, SkeletonComponent],
   template: `
-    <section class="lo-panel" aria-labelledby="reminders-title">
+    <section id="notifications" class="lo-panel" aria-labelledby="reminders-title">
       <div class="lo-page-title">
         <h2 id="reminders-title">Notifications</h2>
-        <p class="lo-muted">Un rappel à chaque moment de la journée, à l’heure que tu choisis, seulement s’il reste quelque chose à cocher.
-          Sans heure, pas de rappel à ce moment.</p>
+        <p class="lo-muted">Un résumé à chaque moment de la journée, à l’heure que tu choisis, seulement s’il reste quelque chose à cocher ;
+          sans heure, pas de résumé à ce moment. Ce qui a une heure part seul, à son heure. Tout reste 30 jours dans la cloche.</p>
       </div>
       @if (!settings()) {
         <app-skeleton [rows]="2" />
-      } @else if (!settings()!.available) {
-        <p class="lo-notice">Les notifications ne sont pas configurées sur le serveur (clés Web Push absentes).</p>
       } @else {
+        @if (!settings()!.available) {
+          <p class="lo-notice">Notifications indisponibles sur l’appareil : le serveur n’a pas ses clés Web Push. La cloche marche quand même.</p>
+        }
         <form class="reminders" (ngSubmit)="save()" aria-label="Réglages des rappels">
           <div class="times">
             <mat-form-field appearance="outline" subscriptSizing="dynamic">
@@ -45,15 +47,19 @@ import { pushBlocker, timeField, timesInOrder, timeValue, type ReminderSettings 
               <mat-label>Soir</mat-label><input matInput type="time" name="evening" [(ngModel)]="evening" />
             </mat-form-field>
           </div>
+          <h3>Dans les résumés</h3>
           <mat-slide-toggle name="supplements" [(ngModel)]="supplements">Compléments du moment</mat-slide-toggle>
           <mat-slide-toggle name="sport" [(ngModel)]="sportRoutines">Routines sportives prévues</mat-slide-toggle>
           <mat-slide-toggle name="tasks" [(ngModel)]="tasks">Tâches du jour (le matin)</mat-slide-toggle>
           <mat-slide-toggle name="recap" [(ngModel)]="eveningRecap">Bilan du soir</mat-slide-toggle>
+          <h3>Seules, à leur heure</h3>
+          <mat-slide-toggle name="timed" [(ngModel)]="timedTasks">Tâches avec une heure (todos et routines du foyer, selon « Me prévenir »)</mat-slide-toggle>
           <div class="lo-actions">
             <button mat-flat-button type="submit" [disabled]="busy()"><mat-icon svgIcon="check" />Enregistrer</button>
           </div>
         </form>
 
+        @if (settings()!.available) {
         <div class="device">
           <p class="lo-muted">
             @if (subscribed()) { Cet appareil reçoit les notifications. }
@@ -70,11 +76,13 @@ import { pushBlocker, timeField, timesInOrder, timeValue, type ReminderSettings 
             }
           </div>
         </div>
+        }
       }
     </section>
   `,
   styles: [`
     .reminders { display: grid; gap: 12px; }
+    .reminders h3 { margin: 8px 0 0; font: var(--mat-sys-title-small); }
     .times { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
     .device { display: grid; gap: 8px; margin-top: 16px; }
   `],
@@ -94,6 +102,7 @@ export class RemindersSettingsComponent implements OnInit {
   sportRoutines = true
   tasks = true
   eveningRecap = true
+  timedTasks = true
 
   async ngOnInit(): Promise<void> {
     const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
@@ -114,6 +123,7 @@ export class RemindersSettingsComponent implements OnInit {
     this.sportRoutines = settings.sportRoutines
     this.tasks = settings.tasks
     this.eveningRecap = settings.eveningRecap
+    this.timedTasks = settings.timedTasks
   }
 
   async save(): Promise<void> {
@@ -123,7 +133,7 @@ export class RemindersSettingsComponent implements OnInit {
     }
     await this.run('Notifications enregistrées.', async () => this.apply(await firstValueFrom(this.api.put<ReminderSettings>('/reminders/settings', {
       morningAt: timeValue(this.morning), noonAt: timeValue(this.noon), eveningAt: timeValue(this.evening), supplements: this.supplements,
-      sportRoutines: this.sportRoutines, tasks: this.tasks, eveningRecap: this.eveningRecap,
+      sportRoutines: this.sportRoutines, tasks: this.tasks, eveningRecap: this.eveningRecap, timedTasks: this.timedTasks,
     }))))
   }
 

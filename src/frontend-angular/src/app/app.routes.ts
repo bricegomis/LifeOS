@@ -52,6 +52,7 @@ export const routes: Routes = [
       { path: 'todo/:id', outlet: 'panel', loadComponent: () => import('@/app/tasks/todo-page.component').then(module => module.TodoPageComponent) },
       { path: 'routine/:id', outlet: 'panel', loadComponent: () => import('@/app/tasks/routine-page.component').then(module => module.RoutinePageComponent) },
       { path: 'supplement/:id', outlet: 'panel', loadComponent: () => import('@/app/health/supplement-page.component').then(module => module.SupplementPageComponent) },
+      { path: 'notifications', loadComponent: () => import('@/app/household/notifications-page.component').then(module => module.NotificationsPageComponent) },
       { path: 'settings', loadComponent: () => import('@/app/household/settings-page.component').then(module => module.SettingsPageComponent) },
       // Old links keep working.
       { path: 'articles', pathMatch: 'full', redirectTo: 'products' },

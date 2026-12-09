@@ -12,14 +12,22 @@ using Microsoft.Extensions.Options;
 namespace LifeOS.Api.Reminders;
 
 /// <param name="MorningAt">hh:mm, or null for no morning reminder; same for noon and evening.</param>
+/// <param name="TimedTasks">Todos and household routines with a time notify at their time (ADR 0034).</param>
 public sealed record ReminderSettingsRequest(TimeOnly? MorningAt, TimeOnly? NoonAt, TimeOnly? EveningAt, bool Supplements = true,
-    bool SportRoutines = true, bool Tasks = true, bool EveningRecap = true);
+    bool SportRoutines = true, bool Tasks = true, bool EveningRecap = true, bool TimedTasks = true);
 
 /// <param name="Available">False when the API has no VAPID keys: notifications cannot be used.</param>
 /// <param name="PublicKey">The VAPID public key the browser subscribes with.</param>
 /// <param name="Devices">Number of devices of the account subscribed.</param>
 public sealed record ReminderSettingsDto(bool Available, string? PublicKey, TimeOnly? MorningAt, TimeOnly? NoonAt, TimeOnly? EveningAt,
-    bool Supplements, bool SportRoutines, bool Tasks, bool EveningRecap, int Devices);
+    bool Supplements, bool SportRoutines, bool Tasks, bool EveningRecap, int Devices, bool TimedTasks);
+
+/// <param name="Kind">summary, task, streak, claude or test.</param>
+/// <param name="Url">The app page it opens, as a hash route.</param>
+public sealed record NotificationDto(Guid Id, string Kind, string Title, string Body, string Url, DateTimeOffset SentAt, bool Read);
+
+/// <summary>The bell (ADR 0034): the account's notifications of the last 30 days, newest first.</summary>
+public sealed record NotificationsDto(int Unread, IReadOnlyList<NotificationDto> Items);
 
 /// <summary>A browser's push subscription, as <c>PushSubscription.toJSON()</c> gives it.</summary>
 public sealed record PushDeviceRequest(
@@ -34,7 +42,7 @@ public sealed record PushDeviceKeys([property: Required, StringLength(200)] stri
 /// account, the content of a reminder is read from the published contracts of Tasks, Sport and Health.
 /// </summary>
 public sealed class ReminderLibrary(LifeOSDbContext db, TaskReadContract tasks, SportReadContract sport, HealthReadContract health,
-    IOptions<WebPushOptions> options, TimeProvider clock)
+    ReminderPush push, IOptions<WebPushOptions> options, TimeProvider clock)
 {
     private static readonly TimeZoneInfo Paris = TimeZoneInfo.FindSystemTimeZoneById("Europe/Paris");
 
@@ -64,8 +72,8 @@ public sealed class ReminderLibrary(LifeOSDbContext db, TaskReadContract tasks, 
             settings = ReminderSettings.Create(household.HouseholdId, household.UserId, clock.GetUtcNow());
             db.ReminderSettings.Add(settings);
         }
-        settings.Update(request.MorningAt, request.NoonAt, request.EveningAt, request.Supplements, request.SportRoutines, request.Tasks,
-            request.EveningRecap, clock.GetUtcNow());
+        settings.Update(request.MorningAt, request.NoonAt, request.EveningAt, new ReminderSwitches(request.Supplements, request.SportRoutines,
+            request.Tasks, request.EveningRecap, request.TimedTasks), clock.GetUtcNow());
         // A time set to now or before today does not send at once what is already past.
         var (day, time) = Now();
         foreach (var moment in settings.DueMoments(day, time)) settings.MarkSent(moment, day);
@@ -77,7 +85,7 @@ public sealed class ReminderLibrary(LifeOSDbContext db, TaskReadContract tasks, 
     {
         var o = options.Value;
         return new ReminderSettingsDto(o.Enabled, o.Enabled ? o.PublicKey : null, s.MorningAt, s.NoonAt, s.EveningAt, s.Supplements,
-            s.SportRoutines, s.Tasks, s.EveningRecap, await Devices(household.HouseholdId, household.UserId).CountAsync(ct));
+            s.SportRoutines, s.Tasks, s.EveningRecap, await Devices(household.HouseholdId, household.UserId).CountAsync(ct), s.TimedTasks);
     }
 
     /// <summary>Subscribes the device; an address already known moves to the caller's account with its new keys.</summary>
@@ -125,5 +133,72 @@ public sealed class ReminderLibrary(LifeOSDbContext db, TaskReadContract tasks, 
 
         var healthToday = await health.TodayAsync(householdId, userId, ct);
         return new ReminderDay(healthToday.SupplementsLeft, routines, tasksToday, tasksLate, healthToday.CheckinDone);
+    }
+
+    /// <summary>
+    /// Todos and household routines due today (Paris) at a time with a notification asked, not done: todos of that day, and
+    /// routines whose open due day is today.
+    /// </summary>
+    public async Task<IReadOnlyList<TimedTask>> TimedTasksAsync(Guid householdId, CancellationToken ct)
+    {
+        var today = tasks.Today();
+        var todos = (await tasks.OpenTodosAsync(householdId, ct))
+            .Where(t => t.DueOn == today && t.DueAt is not null && t.RemindMinutesBefore is not null)
+            .Select(t => new TimedTask("todo", t.Id, t.Title, t.DueAt!.Value, t.RemindMinutesBefore!.Value, t.DurationMinutes));
+        var routines = (await tasks.RoutineDuesAsync(householdId, today, ct))
+            .Where(d => d.IsOpen && d.DueOn == today && d.At is not null && d.RemindMinutesBefore is not null)
+            .Select(d => new TimedTask("routine", d.RoutineId, d.Title, d.At!.Value, d.RemindMinutesBefore!.Value, d.DurationMinutes));
+        return todos.Concat(routines).ToList();
+    }
+
+    private IQueryable<SentNotification> Notifications(Guid householdId, Guid userId) =>
+        db.SentNotifications.Where(n => n.HouseholdId == householdId && n.OwnerUserId == userId);
+
+    /// <summary>
+    /// Keeps the notification for the bell and pushes it to the account's devices, once per key: a key already sent sends
+    /// nothing and returns null.
+    /// </summary>
+    public async Task<SentNotification?> NotifyAsync(Guid householdId, Guid userId, string kind, string key, ReminderMessage message,
+        CancellationToken ct)
+    {
+        if (await Notifications(householdId, userId).AnyAsync(n => n.Key == key, ct)) return null;
+        var notification = SentNotification.Create(householdId, userId, kind, key, message.Title, message.Body, message.Url, clock.GetUtcNow());
+        db.SentNotifications.Add(notification);
+        await db.SaveChangesAsync(ct);
+        await push.SendAsync(await DevicesAsync(householdId, userId, ct), notification, ct);
+        return notification;
+    }
+
+    public async Task<NotificationsDto> NotificationsAsync(HouseholdContext household, CancellationToken ct)
+    {
+        var since = clock.GetUtcNow() - SentNotification.KeptFor;
+        var items = await Notifications(household.HouseholdId, household.UserId).AsNoTracking().Where(n => n.SentAt >= since)
+            .OrderByDescending(n => n.SentAt).ThenByDescending(n => n.Id)
+            .Select(n => new NotificationDto(n.Id, n.Kind, n.Title, n.Body, n.Url, n.SentAt, n.ReadAt != null))
+            .ToListAsync(ct);
+        return new NotificationsDto(items.Count(n => !n.Read), items);
+    }
+
+    public async Task<bool> MarkReadAsync(HouseholdContext household, Guid id, CancellationToken ct)
+    {
+        var notification = await Notifications(household.HouseholdId, household.UserId).FirstOrDefaultAsync(n => n.Id == id, ct);
+        if (notification is null) return false;
+        notification.MarkRead(clock.GetUtcNow());
+        await db.SaveChangesAsync(ct);
+        return true;
+    }
+
+    public async Task MarkAllReadAsync(HouseholdContext household, CancellationToken ct)
+    {
+        var now = clock.GetUtcNow();
+        await Notifications(household.HouseholdId, household.UserId).Where(n => n.ReadAt == null)
+            .ExecuteUpdateAsync(set => set.SetProperty(n => n.ReadAt, now), ct);
+    }
+
+    /// <summary>Forgets every account's notifications older than 30 days.</summary>
+    public Task<int> ForgetOldAsync(CancellationToken ct)
+    {
+        var before = clock.GetUtcNow() - SentNotification.KeptFor;
+        return db.SentNotifications.Where(n => n.SentAt < before).ExecuteDeleteAsync(ct);
     }
 }

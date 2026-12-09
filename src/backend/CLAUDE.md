@@ -215,8 +215,13 @@
   endpoint and keys, unique endpoint). `Api/Reminders`: endpoints `/api/reminders/*`, `ReminderLibrary` reads what is left
   today through `TaskReadContract`, `SportReadContract` (main profile) and `HealthReadContract.TodayAsync`, the text is
   `Application/Reminders/ReminderComposer`; `ReminderSender` (hosted service, every minute, 45 min window) sends with
-  `Lib.Net.Http.WebPush` and VAPID keys `WebPush:PublicKey`/`PrivateKey`/`Subject`; without keys, nothing runs and devices
-  cannot subscribe. Devices answered 404/410 are deleted.
+  `Lib.Net.Http.WebPush` and VAPID keys `WebPush:PublicKey`/`PrivateKey`/`Subject`; without keys, devices cannot subscribe
+  and nothing is pushed. Devices answered 404/410 are deleted. ADR 0034: every notification is a `SentNotification` (table
+  `reminders.notifications`, kind, unique key per account, title, body, hash-route url, read time), kept 30 days for the bell
+  (`/api/reminders/notifications`, `/{id}/read`, `/read`) whether or not a device got it; `ReminderLibrary.NotifyAsync` keeps
+  then pushes, once per key. `Todo.DueAt` and `TaskRoutine.At` with `RemindMinutesBefore` (0, 15, 60, `TaskTime`) feed
+  `Application/Reminders/TimedTaskReminders` through `TaskReadContract`; the sender runs without VAPID keys too, unless
+  `Reminders:Sender=false` (the integration tests call `RunOnceAsync` by hand).
 
 ## Migrations
 - In `src/LifeOS.Infrastructure/Persistence/Migrations`, applied at API startup unless
