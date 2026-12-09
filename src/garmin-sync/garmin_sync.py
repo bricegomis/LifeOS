@@ -297,9 +297,8 @@ def sync(garmin: Garmin, lifeos: LifeOS, progress: Progress) -> str:
     sent = 0
     detail_note: str | None = None  # what the detail of the newest activity gave, shown in the sync summary
     for a in activities:
-        body = activity_request(a)
         activity_id = a.get("activityId")
-        if body is None or not isinstance(activity_id, int):
+        if activity_request(a) is None or not isinstance(activity_id, int):
             continue
         # The activity list never carries the perceived effort and the feeling: they live in the
         # activity's detail (summaryDTO). Read it for recent activities, since the user fills them in
@@ -310,6 +309,7 @@ def sync(garmin: Garmin, lifeos: LifeOS, progress: Progress) -> str:
             note = merge_detail(a, garmin, activity_id)
             if detail_note is None:
                 detail_note = f"détail {a.get('activityName') or activity_id} : {note}"
+        body = activity_request(a)  # after the detail is merged, so effort and feeling are sent
         digest = hashlib.sha256(json.dumps(a, sort_keys=True, default=str).encode()).hexdigest() + DETAIL_MARK
         if progress.activity_hashes.get(str(activity_id)) == digest:
             continue

@@ -131,6 +131,21 @@ class FakeGarmin:
         return None, None
 
 
+class SyncSendsEffortTests(unittest.TestCase):
+    def test_effort_and_feeling_are_in_the_body_sent_to_lifeos(self):
+        today = datetime.now(timezone.utc)
+        activity = dict(ACTIVITY, startTimeGMT=today.strftime("%Y-%m-%d %H:%M:%S"))
+        garmin = mock.MagicMock()
+        garmin.get_activities.return_value = [activity]
+        garmin.get_activity.return_value = {"summaryDTO": {"directWorkoutRpe": 70, "directWorkoutFeel": 0}}
+        lifeos = mock.MagicMock()
+        lifeos.reconcile.return_value = 0
+        with tempfile.TemporaryDirectory() as folder:
+            garmin_sync.sync(garmin, lifeos, garmin_sync.Progress(Path(folder) / "progress.json"))
+        body = lifeos.put_activity.call_args.args[1]
+        self.assertEqual((body["directWorkoutRpe"], body["directWorkoutFeel"]), (70, 0))
+
+
 class LoopTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
