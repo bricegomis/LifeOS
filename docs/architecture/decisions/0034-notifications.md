@@ -1,0 +1,82 @@
+# ADR 0034 — Notifications : à l'heure, séries en jeu, à traiter, cloche et messages de Claude
+
+Statut : proposé, 2026-12-09. Maquette sur le canevas des maquettes (« Notifications — ordinateur » et « — smartphone »),
+à valider avant le code. Étend l'[ADR 0024](0024-iphone-web-app.md) (Web Push, résumés du matin, du midi et du soir) et
+l'[ADR 0011](0011-conversational-assistant-mcp.md) (outils MCP).
+
+## Contexte
+
+L'ADR 0024 a livré quatre rappels groupés en trois résumés par jour. L'utilisateur veut que les notifications deviennent le
+moyen de « gérer tout ce qu'il y a dans l'appli » : une tâche à une heure précise, une série qui va casser, ce qui attend
+une action (propositions de Claude, Garmin en panne, relevé bancaire), et une liste dans l'appli pour retrouver une
+notification balayée. Il veut aussi des rappels de préparation (« demain bureau et CrossFit : prépare ton sac ce soir », « les
+enfants ont école : sacs prêts ? »). Ces derniers demandent de connaître son agenda : il les confie à une tâche planifiée de
+Claude, qui lit Google Agenda, pas à LifeOS. Les notifications ne sont pas encore en service (clés VAPID absentes).
+
+## Décision
+
+### Forme : mixte
+
+- Les **résumés** du matin, du midi et du soir restent (ADR 0024), aux heures choisies, envoyés seulement s'il reste quelque chose.
+- Ce qui a une heure part **seul, à son heure** : tâches à l'heure, série en jeu, messages de Claude.
+
+### Tâches à l'heure
+
+- Un todo et une routine du foyer reçoivent une **heure facultative** et un choix **« Me prévenir »** : non, à l'heure,
+  15 minutes avant, 1 heure avant (« à l'heure » par défaut quand une heure est donnée). Sans heure, rien ne change : la
+  tâche figure dans le résumé du matin.
+- La notification donne le titre et l'heure, ouvre la tâche ; une tâche déjà cochée n'envoie rien.
+
+### Sport
+
+- **Série en jeu** : à une heure réglable (20:00 par défaut), une notification liste les défis du jour et les routines
+  sportives pas encore faits dont la série atteint 3 jours ou plus, avec la longueur de la série et les jokers restants.
+- **Objectifs de la semaine** : dans le résumé du soir, une ligne pour chaque objectif qui ne peut plus être atteint qu'en
+  faisant une séance chaque jour restant (ou plus du tout).
+
+### À traiter
+
+- Une liste d'éléments qui **restent tant qu'ils ne sont pas traités**, calculée à la lecture depuis les contrats des modules :
+  propositions de Claude en attente (recettes, exercices, films et séries, jeux), Garmin sans synchronisation réussie depuis
+  24 heures, relevé bancaire du mois passé absent à partir du 5 du mois.
+- Elle est en tête de la cloche ; le résumé du matin y ajoute une ligne « N choses à traiter ». Chaque type se coupe dans
+  les réglages (il reste alors seulement dans la cloche).
+
+### La cloche
+
+- Une **cloche** dans l'en-tête, avec le nombre de non lues, ouvre la page Notifications : « À traiter » puis « Reçues »
+  (par jour, non lues marquées, « Tout marquer comme lu »). Toucher une notification la marque lue et ouvre sa page.
+- Chaque notification envoyée est gardée **30 jours**, par compte, même sans appareil abonné ou sans clés VAPID : la cloche
+  marche sans Web Push.
+
+### Messages de Claude
+
+- Un outil MCP **`send_notification`** (titre, texte, page à ouvrir facultative) envoie une notification au compte et la garde
+  dans la cloche. Usage prévu : la tâche planifiée du soir de Claude, qui lit Google Agenda (bureau ou maison, école des
+  enfants, séances prévues) et dit quoi préparer pour le lendemain.
+- Au plus **5 messages par jour** ; un interrupteur « Messages de Claude » les coupe. L'API ne fait que relayer : elle
+  n'appelle aucun fournisseur d'IA ni Google Agenda.
+
+### Réglages
+
+- Paramètres › Notifications : l'appareil (activer, envoyer un essai), les heures des résumés, puis des interrupteurs par
+  groupe : dans les résumés (compléments, routines sportives, tâches du jour, bilan du soir, objectifs), seules à leur heure
+  (tâches avec une heure, série en jeu), à traiter (propositions de Claude, Garmin, relevé bancaire), Claude (messages).
+- Sans clés VAPID, un bandeau le dit ; la cloche reste.
+
+### Hors périmètre
+
+- Les séances de sport datées et le lien avec Google Agenda (éviter les doublons, relier une séance faite) : au semainier.
+- La semaine type bureau ou maison et les jours d'école : dans Google Agenda, lus par Claude.
+- Les rendez-vous de santé et les analyses à refaire.
+
+## Conséquences
+
+- Module de synthèse « Rappels » (ADR 0024) étendu : réglages (heure de la série en jeu, interrupteurs), une table des
+  notifications envoyées (30 jours) et des messages de Claude ; il lit les contrats publiés de Tâches, Sport, Santé, Budget,
+  Alimentation, Films et séries, Jeux, et l'état de Garmin. Aucun module ne le lit.
+- Tâches : heure et « Me prévenir » sur les todos et les routines du foyer (migration), dans l'éditeur et les outils MCP.
+- Le service de fond, qui regarde chaque minute, envoie aussi les notifications à l'heure ; une notification manquée de plus de
+  45 minutes n'est pas envoyée en retard, mais elle reste dans la cloche.
+- Mise en service par l'utilisateur : clés VAPID dans Portainer (`WEBPUSH_PUBLIC_KEY`, `WEBPUSH_PRIVATE_KEY`,
+  `WEBPUSH_SUBJECT`), puis activation sur l'iPhone.
