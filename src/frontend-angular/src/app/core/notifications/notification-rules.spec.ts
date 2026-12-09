@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { byDay, parisDay, routeOf, type NotificationDto } from './notification-rules.ts'
+import { badgeCount, byDay, parisDay, pendingIcon, routeOf, type NotificationDto, type PendingItemDto } from './notification-rules.ts'
 
 const item = (id: string, sentAt: string): NotificationDto => ({ id, kind: 'task', title: id, body: '', url: '#/tasks', sentAt, read: false })
 
@@ -15,4 +15,12 @@ describe('notification rules (ADR 0034)', () => {
     assert.equal(routeOf('#/tasks/todo/7'), '/tasks/todo/7')
     assert.equal(routeOf('https://example.com'), '/today')
   })
+})
+
+it('the bell counts unread notifications and what waits to be treated', () => {
+  assert.equal(badgeCount(null), 0)
+  const pending: PendingItemDto = { key: 'games', group: 'proposals', title: '1 jeu suggéré', detail: 'Proposé par Claude', url: '#/games?tab=suggested' }
+  assert.equal(badgeCount({ unread: 2, items: [], pending: [pending] }), 3)
+  assert.equal(pendingIcon('garmin'), 'sync_problem')
+  assert.equal(routeOf(pending.url), '/games?tab=suggested')
 })

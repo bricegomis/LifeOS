@@ -43,7 +43,7 @@ public static class RemindersModule
         {
             var devices = await reminders.DevicesAsync(household.HouseholdId, household.UserId, ct);
             if (devices.Count == 0) throw new ArgumentException("Aucun appareil abonné : active les notifications sur cet appareil.");
-            var day = await reminders.DayAsync(household.HouseholdId, household.UserId, ct);
+            var day = await reminders.DayAsync(household.HouseholdId, household.UserId, new HashSet<string>(), ct);
             var message = ReminderComposer.Compose("soir", new ReminderChoices(true, true, true, true), day)
                 ?? new ReminderMessage("LifeOS", "Les notifications fonctionnent. Rien à cocher pour l'instant.", "#/now");
             await reminders.NotifyAsync(household.HouseholdId, household.UserId, "test", $"test:{Guid.NewGuid():N}", message, ct);

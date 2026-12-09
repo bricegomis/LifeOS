@@ -9,8 +9,26 @@ export interface NotificationDto {
   read: boolean
 }
 
-/** The bell: notifications of the last 30 days, newest first. */
-export interface NotificationsDto { unread: number, items: NotificationDto[] }
+/** Something waiting to be treated (ADR 0034): Claude's proposals, Garmin late, a missing statement; it stays until treated. */
+export interface PendingItemDto {
+  key: string
+  group: 'proposals' | 'garmin' | 'bank'
+  title: string
+  detail: string
+  url: string
+}
+
+/** The bell: what waits to be treated, then notifications of the last 30 days, newest first. */
+export interface NotificationsDto { unread: number, items: NotificationDto[], pending: PendingItemDto[] }
+
+const GROUP_ICONS: Record<PendingItemDto['group'], string> = { proposals: 'star_shine', garmin: 'sync_problem', bank: 'account_balance_wallet' }
+
+export function pendingIcon(group: PendingItemDto['group']): string { return GROUP_ICONS[group] ?? 'notifications' }
+
+/** The bell's badge: unread notifications plus what waits to be treated. */
+export function badgeCount(state: NotificationsDto | null): number {
+  return state ? state.unread + (state.pending?.length ?? 0) : 0
+}
 
 export interface NotificationDay { label: string, items: NotificationDto[] }
 

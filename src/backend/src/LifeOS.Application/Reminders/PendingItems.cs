@@ -1,0 +1,51 @@
+namespace LifeOS.Application.Reminders;
+
+/// <summary>What waits for the user, read from the contracts (ADR 0034): Claude's proposals per module, Garmin, statements.</summary>
+/// <param name="GarminLastSuccess">Last successful Garmin sync of the account; null when Garmin was never synced.</param>
+/// <param name="MissingStatements">Bank accounts whose last month's statement is missing.</param>
+public sealed record PendingFacts(int Recipes, int Exercises, int Screen, int Games, DateTimeOffset? GarminLastSuccess,
+    IReadOnlyList<string> MissingStatements);
+
+/// <param name="Group">proposals, garmin or bank: the switch of the morning line.</param>
+/// <param name="Url">The page that treats it, as a hash route.</param>
+public sealed record PendingItem(string Key, string Group, string Title, string Detail, string Url);
+
+/// <summary>
+/// « À traiter » (ADR 0034): items that stay until treated, computed on read. Claude's proposals (recipes, exercises, films
+/// and series, games), Garmin with no successful sync for 24 hours, last month's statement missing from the 5th.
+/// </summary>
+public static class PendingItems
+{
+    public static readonly TimeSpan GarminLate = TimeSpan.FromHours(24);
+    public static readonly IReadOnlyList<string> Groups = ["proposals", "garmin", "bank"];
+
+    public static IReadOnlyList<PendingItem> From(PendingFacts facts, DateTimeOffset now)
+    {
+        var items = new List<PendingItem>();
+        void Proposal(string key, int count, string one, string many, string url)
+        {
+            if (count > 0) items.Add(new PendingItem(key, "proposals", count == 1 ? $"1 {one}" : $"{count} {many}", "Proposé par Claude", url));
+        }
+        Proposal("recipes", facts.Recipes, "recette suggérée", "recettes suggérées", "#/recipes?tab=suggested");
+        Proposal("exercises", facts.Exercises, "proposition d'exercices", "propositions d'exercices", "#/sports/exercises?tab=proposals");
+        Proposal("screen", facts.Screen, "film ou série suggéré", "films et séries suggérés", "#/screen?tab=suggested");
+        Proposal("games", facts.Games, "jeu suggéré", "jeux suggérés", "#/games?tab=suggested");
+        if (facts.GarminLastSuccess is { } last && now - last >= GarminLate)
+        {
+            var days = (int)((now - last).TotalDays);
+            items.Add(new PendingItem("garmin", "garmin", "Garmin ne se synchronise plus",
+                days <= 1 ? "Dernière synchronisation il y a plus de 24 h" : $"Dernière synchronisation il y a {days} jours", "#/sports/garmin"));
+        }
+        if (facts.MissingStatements.Count > 0)
+            items.Add(new PendingItem("bank", "bank", "Relevé bancaire du mois dernier à importer",
+                string.Join(", ", facts.MissingStatements), "#/budget/operations"));
+        return items;
+    }
+
+    /// <summary>The morning summary's line, over the groups switched on; null when nothing waits.</summary>
+    public static string? MorningLine(IReadOnlyList<PendingItem> items, IReadOnlySet<string> groupsOn)
+    {
+        var count = items.Count(i => groupsOn.Contains(i.Group));
+        return count switch { 0 => null, 1 => "1 chose à traiter", _ => $"{count} choses à traiter" };
+    }
+}

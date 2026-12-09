@@ -16,7 +16,7 @@ public sealed class ModuleBoundaryTests
     /// <summary>Domain modules. Add a module here when its folder is created.</summary>
     private static readonly string[] DomainModules = ["Food", "Sports", "Tasks", "Health", "Reading", "Screen", "Games"];
     private const string Planning = "Planning";
-    /// <summary>Synthesis modules (ADR 0020) read the published contracts of domain modules; no module reads them.</summary>
+    /// <summary>Synthesis modules (ADR 0020) read published contracts only; no domain module reads them, Reminders reads Budget's (ADR 0034).</summary>
     private static readonly string[] SynthesisModules = ["Budget", "Reminders"];
     private static readonly string[] Layers = ["Domain", "Application", "Infrastructure", "Api"];
 
@@ -64,11 +64,13 @@ public sealed class ModuleBoundaryTests
     public void A_synthesis_module_reads_domain_modules_through_their_published_contracts_only(string module)
     {
         // Domain, Infrastructure and Api of a domain module are forbidden, and so is its Application layer except Contracts.
+        // Another synthesis module (Reminders reads Budget, ADR 0034) is read through its published contracts too.
+        var others = DomainModules.Concat(SynthesisModules.Where(m => m != module)).ToArray();
         var applicationTypes = Types.InAssembly(typeof(LifeOS.Application.Households.ResolveHouseholdForUserQuery).Assembly).GetTypes()
-            .Where(t => t.Namespace is { } ns && DomainModules.Any(m => ns == $"LifeOS.Application.{m}" || ns.StartsWith($"LifeOS.Application.{m}.", StringComparison.Ordinal))
-                && !DomainModules.Any(m => ns == $"LifeOS.Application.{m}.Contracts"))
+            .Where(t => t.Namespace is { } ns && others.Any(m => ns == $"LifeOS.Application.{m}" || ns.StartsWith($"LifeOS.Application.{m}.", StringComparison.Ordinal))
+                && !others.Any(m => ns == $"LifeOS.Application.{m}.Contracts"))
             .Select(t => t.FullName!).ToArray();
-        var forbidden = DomainModules.SelectMany(m => new[] { $"LifeOS.Domain.{m}", $"LifeOS.Infrastructure.{m}", $"LifeOS.Api.{m}" })
+        var forbidden = others.SelectMany(m => new[] { $"LifeOS.Domain.{m}", $"LifeOS.Infrastructure.{m}", $"LifeOS.Api.{m}" })
             .Concat(applicationTypes).Append($"LifeOS.Application.{Planning}").ToArray();
         foreach (var assembly in Assemblies)
         {

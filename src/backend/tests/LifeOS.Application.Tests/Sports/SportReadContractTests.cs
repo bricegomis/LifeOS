@@ -16,6 +16,7 @@ public sealed class SportReadContractTests
 
     private sealed class FakeData : ISportReadData
     {
+        public Task<int> ProposalCountAsync(Guid householdId, CancellationToken ct) => Task.FromResult(0);
         public List<SportSession> Sessions { get; } = [];
         public List<WeeklyGoal> Goals { get; } = [];
         public List<DailyChallenge> Challenges { get; } = [];

@@ -1,6 +1,6 @@
 # LifeOS — État actuel
 
-Mis à jour le 2026-12-09 (notifications, premier lot de l'[ADR 0034](architecture/decisions/0034-notifications.md) : la cloche et les tâches à l'heure ; santé : catalogue commun de marqueurs, plages et cibles par sexe et âge, unité et plage du compte rendu sur chaque valeur, [ADR 0033](architecture/decisions/0033-shared-marker-catalogue.md)). Précédemment, le 2026-12-07 (astuces de l'assistant, [ADR 0032](architecture/decisions/0032-assistant-tips.md)) et le 2026-12-06 (page Besoins de l'Alimentation : règles par profil, paliers et essais de réintroduction reliés aux aliments, matériel et habitudes du foyer, outils de Claude ; module Jeux de société : ludothèque du foyer notée par chaque profil, extensions, note BoardGameGeek, suggestions de Claude ; module Films et séries : bibliothèque du foyer suivie épisode par épisode, films vus par profil avec la note de chacun et onglet « À voir enfants », visionnages et notes de saison, suggestions de Claude ; module Lecture : bibliothèque de livres, lectures notées, citations, séries ; accueil « Aujourd'hui » unifié, web app installable ; module Budget : budget mensuel, import OFX, règles de classement, évolution ; contrats de lecture Tâches, Alimentation et Santé pour le futur semainier ; import Garmin : séances avec heures, VO2max, sommeil et récupération, service garmin-sync, page Aujourd'hui). Ce document dit ce qui existe réellement dans le code.
+Mis à jour le 2026-12-09 (notifications, [ADR 0034](architecture/decisions/0034-notifications.md) : la cloche, les tâches à l'heure, la série en jeu, les objectifs de la semaine et « À traiter » ; santé : catalogue commun de marqueurs, plages et cibles par sexe et âge, unité et plage du compte rendu sur chaque valeur, [ADR 0033](architecture/decisions/0033-shared-marker-catalogue.md)). Précédemment, le 2026-12-07 (astuces de l'assistant, [ADR 0032](architecture/decisions/0032-assistant-tips.md)) et le 2026-12-06 (page Besoins de l'Alimentation : règles par profil, paliers et essais de réintroduction reliés aux aliments, matériel et habitudes du foyer, outils de Claude ; module Jeux de société : ludothèque du foyer notée par chaque profil, extensions, note BoardGameGeek, suggestions de Claude ; module Films et séries : bibliothèque du foyer suivie épisode par épisode, films vus par profil avec la note de chacun et onglet « À voir enfants », visionnages et notes de saison, suggestions de Claude ; module Lecture : bibliothèque de livres, lectures notées, citations, séries ; accueil « Aujourd'hui » unifié, web app installable ; module Budget : budget mensuel, import OFX, règles de classement, évolution ; contrats de lecture Tâches, Alimentation et Santé pour le futur semainier ; import Garmin : séances avec heures, VO2max, sommeil et récupération, service garmin-sync, page Aujourd'hui). Ce document dit ce qui existe réellement dans le code.
 Il est mis à jour à chaque livraison. Pour la cible, voir la
 [vision](00-vision.md), l'[ADR 0009](architecture/decisions/0009-modular-monolith-and-planning-core.md)
 et la [roadmap](01-roadmap.md).
@@ -116,9 +116,15 @@ en Web Push (iPhone : iOS 16.4 et la web app ajoutée à l'écran d'accueil) ; l
 seulement s'il reste quelque chose, en lisant les contrats de Tâches, Sport et Santé. Tâches à l'heure
 ([ADR 0034](architecture/decisions/0034-notifications.md)) : un todo daté ou une routine du foyer reçoit une heure facultative et
 « Me prévenir » (non, à l'heure, 15 min ou 1 h avant) ; la notification part seule à son heure, une fois, si la tâche n'est pas
-faite. La cloche de la barre du haut compte les non lues et ouvre la page Notifications (30 jours, par jour, une notification
-touchée est lue et ouvre sa page) ; elle marche aussi sans clés VAPID, l'appareil ne reçoit alors rien. Restent à livrer : série
-en jeu, objectifs de la semaine, « À traiter » et les messages de Claude.
+faite. « Série en jeu » part à l'heure réglée (20:00 par défaut, coupable) avec les défis et routines sportives du profil
+principal pas encore faits dont la série atteint 3 jours, la longueur et les jokers restants ; le résumé du soir ajoute les
+objectifs de la semaine (nombre de séances) qui demandent une séance chaque jour restant ou sont hors d'atteinte. « À traiter »,
+calculé à la lecture : propositions de Claude en attente (recettes, exercices, films et séries, jeux, lues par les contrats de
+chaque module), Garmin sans synchronisation réussie depuis 24 h, relevé bancaire du mois passé absent à partir du 5 pour un compte
+importé ces trois derniers mois (contrat publié du Budget, lu par les Rappels seulement) ; le résumé du matin ajoute « N choses à
+traiter » selon trois interrupteurs. La cloche de la barre du haut compte les non lues et ce qui attend, et ouvre la page
+Notifications : « À traiter » en tête, puis les notifications des 30 derniers jours par jour (une notification touchée est lue et
+ouvre sa page) ; elle marche aussi sans clés VAPID, l'appareil ne reçoit alors rien. Reste à livrer : les messages de Claude.
 API ASP.NET Core / EF Core / PostgreSQL (`src/backend`). L'API connecte avec Google
 et émet ses propres jetons ([ADR 0011](architecture/decisions/0011-conversational-assistant-mcp.md),
 [guide](google-oauth.md)). Schéma d'ensemble : [architecture/overview.md](architecture/overview.md).

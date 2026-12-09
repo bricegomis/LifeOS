@@ -7,6 +7,9 @@ namespace LifeOS.Infrastructure.Sports;
 
 internal sealed class EfSportReadData(LifeOSDbContext db) : ISportReadData
 {
+    public Task<int> ProposalCountAsync(Guid householdId, CancellationToken ct) =>
+        db.ExerciseProposals.CountAsync(p => p.HouseholdId == householdId, ct);
+
     public async Task<IReadOnlyList<SportSession>> SessionsAsync(Guid householdId, Guid? profileId, DateOnly from, DateOnly to, CancellationToken ct) =>
         await db.SportSessions.AsNoTracking()
             .Where(s => s.HouseholdId == householdId && s.Date >= from && s.Date <= to)

@@ -14,6 +14,7 @@ public sealed class FoodReadContractTests
 
     private sealed class FakeData : IFoodReadData
     {
+        public Task<int> SuggestedRecipeCountAsync(Guid householdId, CancellationToken ct) => Task.FromResult(0);
         public List<Recipe> Recipes { get; } = [];
         public List<FoodItem> Foods { get; } = [];
         public List<Product> Products { get; } = [];

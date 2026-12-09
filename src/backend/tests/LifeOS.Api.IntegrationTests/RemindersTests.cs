@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using LifeOS.Api.Games;
 using LifeOS.Api.Reminders;
 using LifeOS.Api.Tasks;
 using LifeOS.Application.Tasks.Contracts;
@@ -133,5 +134,24 @@ public sealed class RemindersTests(PostgresContainerFixture postgres)
         await sender.RunOnceAsync(CancellationToken.None);
         var sent = Assert.Single((await Read<NotificationsDto>(await mine.GetAsync("/api/reminders/notifications"))).Items);
         Assert.Equal($"#/tasks/routine/{routine.Routine.Id}", sent.Url);
+    }
+
+    [Fact]
+    public async Task Claudes_suggestions_wait_at_the_top_of_the_bell_of_the_household()
+    {
+        await using var factory = new LifeOSApiFactory(postgres.ConnectionString);
+        using var mine = factory.CreateClient().AsUser(Guid.NewGuid());
+        using var stranger = factory.CreateClient().AsUser(Guid.NewGuid());
+
+        Assert.Empty((await Read<NotificationsDto>(await mine.GetAsync("/api/reminders/notifications"))).Pending);
+        await Read<BoardGameDto>(await mine.PostAsJsonAsync("/api/games/board-games",
+            new BoardGameCreateRequest("Azul", "suggested", SuggestionReason: "Court et joli")));
+        var pending = Assert.Single((await Read<NotificationsDto>(await mine.GetAsync("/api/reminders/notifications"))).Pending);
+        Assert.Equal(("games", "proposals", "1 jeu suggéré", "#/games?tab=suggested"), (pending.Key, pending.Group, pending.Title, pending.Url));
+        Assert.Empty((await Read<NotificationsDto>(await stranger.GetAsync("/api/reminders/notifications"))).Pending);
+
+        var settings = await Read<ReminderSettingsDto>(await mine.PutAsJsonAsync("/api/reminders/settings",
+            new ReminderSettingsRequest(null, null, null, StreakAt: new TimeOnly(19, 30), PendingProposals: false)));
+        Assert.Equal((new TimeOnly(19, 30), false, true), (settings.StreakAt, settings.PendingProposals, settings.Goals));
     }
 }

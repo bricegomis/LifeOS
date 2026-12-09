@@ -2,7 +2,7 @@
 
 Statut : accepté, 2026-12-09. Maquette validée le 2026-12-09 sur le canevas des maquettes (« Notifications — ordinateur » et
 « — smartphone »). Livraison par lots : (1) la cloche et les tâches à l'heure, livré le 2026-12-09 ; (2) série en jeu, objectifs
-et « À traiter » ; (3) messages de Claude. Étend l'[ADR 0024](0024-iphone-web-app.md) (Web Push, résumés du matin, du midi et du soir) et
+et « À traiter », livré le 2026-12-09 ; (3) messages de Claude. Étend l'[ADR 0024](0024-iphone-web-app.md) (Web Push, résumés du matin, du midi et du soir) et
 l'[ADR 0011](0011-conversational-assistant-mcp.md) (outils MCP).
 
 ## Contexte
@@ -39,7 +39,9 @@ Claude, qui lit Google Agenda, pas à LifeOS. Les notifications ne sont pas enco
 
 - Une liste d'éléments qui **restent tant qu'ils ne sont pas traités**, calculée à la lecture depuis les contrats des modules :
   propositions de Claude en attente (recettes, exercices, films et séries, jeux), Garmin sans synchronisation réussie depuis
-  24 heures, relevé bancaire du mois passé absent à partir du 5 du mois.
+  24 heures (jamais synchronisé : rien), relevé bancaire du mois passé absent à partir du 5 du mois pour un compte dont un relevé
+  a été importé ces trois derniers mois (au-delà, le compte est tenu pour fermé). Le Budget publie pour cela un contrat de
+  lecture, lu par les Rappels seulement : un module de synthèse en lit un autre par son contrat publié, jamais ses tables.
 - Elle est en tête de la cloche ; le résumé du matin y ajoute une ligne « N choses à traiter ». Chaque type se coupe dans
   les réglages (il reste alors seulement dans la cloche).
 

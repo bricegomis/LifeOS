@@ -21,6 +21,8 @@ public interface IFoodReadData
     Task<IReadOnlyList<KitchenEquipment>> KitchenEquipmentAsync(Guid householdId, CancellationToken ct);
     /// <summary>The household's profile notes and cooking habits.</summary>
     Task<IReadOnlyList<FoodNeedsNote>> NeedsNotesAsync(Guid householdId, CancellationToken ct);
+    /// <summary>How many recipes of the household Claude suggested and wait for the user (ADR 0030).</summary>
+    Task<int> SuggestedRecipeCountAsync(Guid householdId, CancellationToken ct);
 }
 
 /// <param name="InSeason">In season this month (Paris); null for a food that is not seasonal.</param>
@@ -58,6 +60,9 @@ public sealed record FoodNeedsSummaryDto(IReadOnlyList<FoodNeedRuleDto> Rules, I
 /// </summary>
 public sealed class FoodReadContract(IFoodReadData data, TimeProvider clock)
 {
+    /// <summary>How many recipes Claude suggested wait for the user (ADR 0030), for « À traiter » (ADR 0034).</summary>
+    public Task<int> SuggestedRecipeCountAsync(Guid householdId, CancellationToken ct) => data.SuggestedRecipeCountAsync(householdId, ct);
+
     public DateOnly Today() => FoodClock.Today(clock);
 
     /// <summary>The household's active recipes by name; only <paramref name="recipeIds"/> when given (unknown ids are left out).</summary>

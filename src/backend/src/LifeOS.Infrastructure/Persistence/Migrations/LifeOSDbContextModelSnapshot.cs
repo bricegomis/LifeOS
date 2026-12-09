@@ -2291,6 +2291,9 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                     b.Property<DateOnly?>("EveningSentOn")
                         .HasColumnType("date");
 
+                    b.Property<bool>("Goals")
+                        .HasColumnType("boolean");
+
                     b.Property<Guid>("HouseholdId")
                         .HasColumnType("uuid");
 
@@ -2309,8 +2312,20 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("OwnerUserId")
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("PendingBank")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("PendingGarmin")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("PendingProposals")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("SportRoutines")
                         .HasColumnType("boolean");
+
+                    b.Property<TimeOnly?>("StreakAt")
+                        .HasColumnType("time without time zone");
 
                     b.Property<bool>("Supplements")
                         .HasColumnType("boolean");

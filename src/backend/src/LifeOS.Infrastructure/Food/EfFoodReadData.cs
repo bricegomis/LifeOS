@@ -17,6 +17,9 @@ internal sealed class EfFoodReadData(LifeOSDbContext db) : IFoodReadData
         return await query.ToListAsync(ct);
     }
 
+    public Task<int> SuggestedRecipeCountAsync(Guid householdId, CancellationToken ct) =>
+        db.Recipes.CountAsync(r => r.HouseholdId == householdId && r.State == Recipe.SuggestedState, ct);
+
     public async Task<IReadOnlyList<FoodItem>> FoodsAsync(Guid householdId, IReadOnlyCollection<Guid> foodIds, CancellationToken ct) =>
         await db.FoodItems.AsNoTracking().Where(f => f.HouseholdId == householdId && foodIds.Contains(f.Id)).ToListAsync(ct);
 

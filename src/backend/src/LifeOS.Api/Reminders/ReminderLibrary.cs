@@ -1,6 +1,10 @@
 using System.ComponentModel.DataAnnotations;
 using LifeOS.Api.Households;
+using LifeOS.Application.Budget.Contracts;
+using LifeOS.Application.Food.Contracts;
+using LifeOS.Application.Games.Contracts;
 using LifeOS.Application.Health.Contracts;
+using LifeOS.Application.Screen.Contracts;
 using LifeOS.Application.Reminders;
 using LifeOS.Application.Sports.Contracts;
 using LifeOS.Application.Tasks.Contracts;
@@ -13,21 +17,29 @@ namespace LifeOS.Api.Reminders;
 
 /// <param name="MorningAt">hh:mm, or null for no morning reminder; same for noon and evening.</param>
 /// <param name="TimedTasks">Todos and household routines with a time notify at their time (ADR 0034).</param>
+/// <param name="StreakAt">Time of « Série en jeu », null = off (ADR 0034).</param>
+/// <param name="Goals">Weekly goals at risk in the evening summary.</param>
+/// <param name="PendingProposals">The morning summary counts Claude's proposals in « N choses à traiter »; same for Garmin and the bank.</param>
 public sealed record ReminderSettingsRequest(TimeOnly? MorningAt, TimeOnly? NoonAt, TimeOnly? EveningAt, bool Supplements = true,
-    bool SportRoutines = true, bool Tasks = true, bool EveningRecap = true, bool TimedTasks = true);
+    bool SportRoutines = true, bool Tasks = true, bool EveningRecap = true, bool TimedTasks = true, TimeOnly? StreakAt = null,
+    bool Goals = true, bool PendingProposals = true, bool PendingGarmin = true, bool PendingBank = true);
 
 /// <param name="Available">False when the API has no VAPID keys: notifications cannot be used.</param>
 /// <param name="PublicKey">The VAPID public key the browser subscribes with.</param>
 /// <param name="Devices">Number of devices of the account subscribed.</param>
 public sealed record ReminderSettingsDto(bool Available, string? PublicKey, TimeOnly? MorningAt, TimeOnly? NoonAt, TimeOnly? EveningAt,
-    bool Supplements, bool SportRoutines, bool Tasks, bool EveningRecap, int Devices, bool TimedTasks);
+    bool Supplements, bool SportRoutines, bool Tasks, bool EveningRecap, int Devices, bool TimedTasks, TimeOnly? StreakAt, bool Goals,
+    bool PendingProposals, bool PendingGarmin, bool PendingBank);
 
 /// <param name="Kind">summary, task, streak, claude or test.</param>
 /// <param name="Url">The app page it opens, as a hash route.</param>
 public sealed record NotificationDto(Guid Id, string Kind, string Title, string Body, string Url, DateTimeOffset SentAt, bool Read);
 
-/// <summary>The bell (ADR 0034): the account's notifications of the last 30 days, newest first.</summary>
-public sealed record NotificationsDto(int Unread, IReadOnlyList<NotificationDto> Items);
+/// <param name="Group">proposals, garmin or bank.</param>
+public sealed record PendingItemDto(string Key, string Group, string Title, string Detail, string Url);
+
+/// <summary>The bell (ADR 0034): what waits to be treated, then the account's notifications of the last 30 days, newest first.</summary>
+public sealed record NotificationsDto(int Unread, IReadOnlyList<NotificationDto> Items, IReadOnlyList<PendingItemDto> Pending);
 
 /// <summary>A browser's push subscription, as <c>PushSubscription.toJSON()</c> gives it.</summary>
 public sealed record PushDeviceRequest(
@@ -42,6 +54,7 @@ public sealed record PushDeviceKeys([property: Required, StringLength(200)] stri
 /// account, the content of a reminder is read from the published contracts of Tasks, Sport and Health.
 /// </summary>
 public sealed class ReminderLibrary(LifeOSDbContext db, TaskReadContract tasks, SportReadContract sport, HealthReadContract health,
+    FoodReadContract food, ScreenReadContract screen, GamesReadContract games, BudgetReadContract budget,
     ReminderPush push, IOptions<WebPushOptions> options, TimeProvider clock)
 {
     private static readonly TimeZoneInfo Paris = TimeZoneInfo.FindSystemTimeZoneById("Europe/Paris");
@@ -72,8 +85,9 @@ public sealed class ReminderLibrary(LifeOSDbContext db, TaskReadContract tasks, 
             settings = ReminderSettings.Create(household.HouseholdId, household.UserId, clock.GetUtcNow());
             db.ReminderSettings.Add(settings);
         }
-        settings.Update(request.MorningAt, request.NoonAt, request.EveningAt, new ReminderSwitches(request.Supplements, request.SportRoutines,
-            request.Tasks, request.EveningRecap, request.TimedTasks), clock.GetUtcNow());
+        settings.Update(request.MorningAt, request.NoonAt, request.EveningAt, request.StreakAt, new ReminderSwitches(request.Supplements, request.SportRoutines,
+            request.Tasks, request.EveningRecap, request.TimedTasks, request.Goals, request.PendingProposals, request.PendingGarmin,
+            request.PendingBank), clock.GetUtcNow());
         // A time set to now or before today does not send at once what is already past.
         var (day, time) = Now();
         foreach (var moment in settings.DueMoments(day, time)) settings.MarkSent(moment, day);
@@ -85,7 +99,8 @@ public sealed class ReminderLibrary(LifeOSDbContext db, TaskReadContract tasks, 
     {
         var o = options.Value;
         return new ReminderSettingsDto(o.Enabled, o.Enabled ? o.PublicKey : null, s.MorningAt, s.NoonAt, s.EveningAt, s.Supplements,
-            s.SportRoutines, s.Tasks, s.EveningRecap, await Devices(household.HouseholdId, household.UserId).CountAsync(ct), s.TimedTasks);
+            s.SportRoutines, s.Tasks, s.EveningRecap, await Devices(household.HouseholdId, household.UserId).CountAsync(ct), s.TimedTasks,
+            s.StreakAt, s.Goals, s.PendingProposals, s.PendingGarmin, s.PendingBank);
     }
 
     /// <summary>Subscribes the device; an address already known moves to the caller's account with its new keys.</summary>
@@ -116,7 +131,7 @@ public sealed class ReminderLibrary(LifeOSDbContext db, TaskReadContract tasks, 
     /// What is left today for the account, from the contracts: todos and household routines of the household, sport routines
     /// of the household's main profile, the account's supplements and check-in.
     /// </summary>
-    public async Task<ReminderDay> DayAsync(Guid householdId, Guid userId, CancellationToken ct)
+    public async Task<ReminderDay> DayAsync(Guid householdId, Guid userId, IReadOnlySet<string> pendingGroupsOn, CancellationToken ct)
     {
         var today = tasks.Today();
         var todos = await tasks.OpenTodosAsync(householdId, ct);
@@ -125,14 +140,51 @@ public sealed class ReminderLibrary(LifeOSDbContext db, TaskReadContract tasks, 
         var tasksLate = todos.Count(t => t.IsLate) + dues.Count(d => d.IsLate);
 
         var routines = new List<ReminderRoutine>();
-        var profile = await db.MemberProfiles.Where(p => p.HouseholdId == householdId)
-            .OrderBy(p => p.CreatedAt).ThenBy(p => p.Id).Select(p => (Guid?)p.Id).FirstOrDefaultAsync(ct);
-        if (profile is { } profileId)
+        IReadOnlyList<string> goalLines = [];
+        if (await MainProfileAsync(householdId, ct) is { } profileId)
+        {
             routines = (await sport.RoutinesAsync(householdId, profileId, 0, ct))
                 .Where(r => r.PlannedToday && !r.CompletedToday).Select(r => new ReminderRoutine(r.Routine.Name, r.Routine.Moment)).ToList();
+            var sportToday = sport.Today();
+            var week = (await sport.WeeksAsync(householdId, profileId, sportToday, 1, ct)).LastOrDefault();
+            goalLines = SportReminders.GoalLines((week?.Goals ?? []).Where(g => g.Goal.Kind != "volume")
+                .Select(g => new CountGoal(g.Goal.Label, g.Goal.Target, g.Achieved)).ToList(), sportToday);
+        }
 
         var healthToday = await health.TodayAsync(householdId, userId, ct);
-        return new ReminderDay(healthToday.SupplementsLeft, routines, tasksToday, tasksLate, healthToday.CheckinDone);
+        var pending = PendingItems.MorningLine(await PendingAsync(householdId, userId, ct), pendingGroupsOn);
+        return new ReminderDay(healthToday.SupplementsLeft, routines, tasksToday, tasksLate, healthToday.CheckinDone, goalLines, pending);
+    }
+
+    private Task<Guid?> MainProfileAsync(Guid householdId, CancellationToken ct) =>
+        db.MemberProfiles.Where(p => p.HouseholdId == householdId)
+            .OrderBy(p => p.CreatedAt).ThenBy(p => p.Id).Select(p => (Guid?)p.Id).FirstOrDefaultAsync(ct);
+
+    /// <summary>
+    /// « Série en jeu » (ADR 0034): the main profile's active challenges not reached today and sport routines planned today
+    /// and not done, with a streak of 3 days or more.
+    /// </summary>
+    public async Task<ReminderMessage?> StreaksAtStakeAsync(Guid householdId, CancellationToken ct)
+    {
+        if (await MainProfileAsync(householdId, ct) is not { } profileId) return null;
+        var challenges = (await sport.ChallengesAsync(householdId, profileId, 0, false, ct))
+            .Where(c => c.Challenge.IsActive && !c.ReachedToday)
+            .Select(c => new RunningStreak(c.Challenge.Name, c.Streak, c.JokersLeftThisWeek));
+        var routines = (await sport.RoutinesAsync(householdId, profileId, 0, ct))
+            .Where(r => r.PlannedToday && !r.CompletedToday)
+            .Select(r => new RunningStreak(r.Routine.Name, r.Streak, r.JokersLeftThisWeek));
+        return SportReminders.StreaksAtStake(challenges.Concat(routines).ToList());
+    }
+
+    /// <summary>« À traiter » (ADR 0034) of the account, computed on read from the contracts and the Garmin link.</summary>
+    public async Task<IReadOnlyList<PendingItem>> PendingAsync(Guid householdId, Guid userId, CancellationToken ct)
+    {
+        var garmin = await db.GarminLinks.AsNoTracking().Where(l => l.HouseholdId == householdId && l.UserId == userId)
+            .Select(l => l.LastSuccessAt).FirstOrDefaultAsync(ct);
+        var facts = new PendingFacts(await food.SuggestedRecipeCountAsync(householdId, ct), await sport.ProposalCountAsync(householdId, ct),
+            await screen.SuggestionCountAsync(householdId, ct), await games.SuggestionCountAsync(householdId, ct), garmin,
+            await budget.MissingStatementsAsync(householdId, userId, ct));
+        return PendingItems.From(facts, clock.GetUtcNow());
     }
 
     /// <summary>
@@ -176,7 +228,9 @@ public sealed class ReminderLibrary(LifeOSDbContext db, TaskReadContract tasks, 
             .OrderByDescending(n => n.SentAt).ThenByDescending(n => n.Id)
             .Select(n => new NotificationDto(n.Id, n.Kind, n.Title, n.Body, n.Url, n.SentAt, n.ReadAt != null))
             .ToListAsync(ct);
-        return new NotificationsDto(items.Count(n => !n.Read), items);
+        var pending = (await PendingAsync(household.HouseholdId, household.UserId, ct))
+            .Select(p => new PendingItemDto(p.Key, p.Group, p.Title, p.Detail, p.Url)).ToList();
+        return new NotificationsDto(items.Count(n => !n.Read), items, pending);
     }
 
     public async Task<bool> MarkReadAsync(HouseholdContext household, Guid id, CancellationToken ct)

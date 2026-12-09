@@ -168,7 +168,8 @@ code, identifiers and code comments are English.
 - The planner changes only through a direct user action or a user-accepted proposal.
   Planning is computed by an external agent; the API never calls an AI provider.
 - Budget (ADR 0020) is private to its account like health; it is a synthesis module: it may read the
-  published contracts of domain modules (today the supplements' monthly cost from Health), no module reads it.
+  published contracts of domain modules (today the supplements' monthly cost from Health); no domain module reads it,
+  only Reminders reads its own published contract (missing bank statements, ADR 0034).
   Imported operations are unique per account, bank account and FITID; only user rules (label contains)
   classify them, the API guesses nothing else.
 - Health data is owned by a profile, not shared with the household, never sent to the agent,
