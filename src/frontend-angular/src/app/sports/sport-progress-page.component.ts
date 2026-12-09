@@ -1,6 +1,6 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core'
-import { MatFormFieldModule } from '@angular/material/form-field'
-import { MatSelectModule } from '@angular/material/select'
+import { MatIconModule } from '@angular/material/icon'
+import { MatMenuModule } from '@angular/material/menu'
 import { firstValueFrom } from 'rxjs'
 import { apiErrorMessage } from '@/app/core/api/lifeos-api.service'
 import { RoutineProgressComponent } from './routine-progress.component'
@@ -34,7 +34,7 @@ const STATUS_LABELS: Record<string, string> = { reached: 'atteint', joker: 'joke
 @Component({
   selector: 'app-sport-progress-page',
   standalone: true,
-  imports: [SkeletonComponent, RoutineProgressComponent, MatFormFieldModule, MatSelectModule],
+  imports: [SkeletonComponent, RoutineProgressComponent, MatIconModule, MatMenuModule],
   template: `
     <div class="lo-page">
       <header class="lo-page-head"><h1 class="lo-bar-title">Progression</h1></header>
@@ -42,21 +42,28 @@ const STATUS_LABELS: Record<string, string> = { reached: 'atteint', joker: 'joke
       @if (loading()) { <app-skeleton variant="page" /> } @else {
         <div class="lo-grid-2">
           <section class="lo-panel" aria-labelledby="progress-weeks">
-            <h2 id="progress-weeks">Volume {{ per() }}</h2>
+            <div class="lo-section-head">
+              <h2 id="progress-weeks">Volume {{ per() }}</h2>
+              @if (sports().length > 1 || sport()) {
+                <button type="button" class="lo-filter-chip sport-chip" [class.is-on]="!!sport()" [matMenuTriggerFor]="sportMenu"
+                  [attr.aria-label]="'Discipline : ' + sportName()">
+                  {{ sportName() }}<mat-icon svgIcon="keyboard_arrow_down" />
+                </button>
+                <mat-menu #sportMenu="matMenu" xPosition="before">
+                  <button mat-menu-item type="button" (click)="chooseSport('')" [attr.aria-checked]="!sport()" role="menuitemradio">
+                    <mat-icon svgIcon="check" [class.is-hidden]="!!sport()" />Tous les sports</button>
+                  @for (item of sports(); track item.code) {
+                    <button mat-menu-item type="button" (click)="chooseSport(item.code)" [attr.aria-checked]="sport() === item.code" role="menuitemradio">
+                      <mat-icon svgIcon="check" [class.is-hidden]="sport() !== item.code" />{{ item.label }}</button>
+                  }
+                </mat-menu>
+              }
+            </div>
             <div class="lo-chips" role="group" aria-label="Période">
               @for (item of periods; track item.id) {
                 <button type="button" class="lo-filter-chip" [class.is-on]="period() === item.id" [attr.aria-pressed]="period() === item.id" (click)="choosePeriod(item.id)">{{ item.label }}</button>
               }
             </div>
-            @if (sports().length > 1 || sport()) {
-              <mat-form-field appearance="outline" subscriptSizing="dynamic" class="sport-filter">
-                <mat-label>Discipline</mat-label>
-                <mat-select [value]="sport()" (selectionChange)="chooseSport($event.value)">
-                  <mat-option value="">Toutes</mat-option>
-                  @for (item of sports(); track item.code) { <mat-option [value]="item.code">{{ item.label }}</mat-option> }
-                </mat-select>
-              </mat-form-field>
-            }
             <div class="lo-chips" role="group" aria-label="Mesure affichée">
               @for (item of metrics; track item.id) {
                 <button type="button" class="lo-filter-chip" [class.is-on]="metric() === item.id" [attr.aria-pressed]="metric() === item.id" (click)="metric.set(item.id)">{{ item.label }}</button>
@@ -174,6 +181,7 @@ export class SportProgressPageComponent implements OnInit {
   })
   private readonly sportLabel = signal('')
   readonly shown = computed(() => this.buckets().map(bucket => bucketForSport(bucket, this.sport())))
+  readonly sportName = computed(() => this.sports().find(item => item.code === this.sport())?.label ?? 'Tous sports')
   /** Weekly goals count every discipline: hidden while one is chosen. */
   readonly goalsShown = computed(() => this.weekly() && !this.sport())
   readonly bars = computed(() => {

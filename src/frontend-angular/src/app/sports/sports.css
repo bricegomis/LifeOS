@@ -55,7 +55,9 @@
 .chart.is-crowded { gap: 2px; }
 .chart.is-crowded .chart-bar { border-radius: 3px 3px 1px 1px; }
 .chart.is-crowded .chart-col span.lo-muted { min-height: 16px; overflow: visible; white-space: nowrap; }
-.sport-filter { width: 100%; max-width: 280px; margin-top: 4px; }
+.sport-chip { padding-right: 6px; white-space: nowrap; }
+.sport-chip mat-icon { width: 18px; height: 18px; }
+.mat-mdc-menu-item mat-icon.is-hidden { visibility: hidden; }
 .chart-detail { margin: 8px 0 0; font: var(--mat-sys-body-medium); }
 .chart.is-dense .chart-col { font-size: 10px; letter-spacing: -0.02em; }
 .chart-col .goals { color: var(--mat-sys-on-surface-variant); font-weight: 600; }
