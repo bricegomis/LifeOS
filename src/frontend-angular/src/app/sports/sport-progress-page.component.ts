@@ -1,8 +1,10 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core'
+import { MatFormFieldModule } from '@angular/material/form-field'
+import { MatSelectModule } from '@angular/material/select'
 import { firstValueFrom } from 'rxjs'
 import { apiErrorMessage } from '@/app/core/api/lifeos-api.service'
 import { RoutineProgressComponent } from './routine-progress.component'
-import { biggestLabel, compactValue, PROGRESS_PERIODS, progressPeriod, sessionBuckets, sessionRange, weekBuckets,
+import { biggestLabel, bucketForSport, compactValue, periodSports, PROGRESS_PERIODS, progressPeriod, sessionBuckets, sessionRange, weekBuckets,
   type ProgressBucket, type ProgressPeriod } from './progress-period'
 import { calendarWeeks, challengeAmount, dayLevel, dayMonth, decimal, duration, integer, parisToday } from './sport-format'
 import { SportsApiService } from './sports-api.service'
@@ -18,18 +20,21 @@ const METRICS: { id: Metric, label: string, value: (bucket: ProgressBucket) => n
   { id: 'duration', label: 'Durée', value: bucket => bucket.durationMinutes, format: duration },
 ]
 
+const UNITS: Record<Metric, string> = { calories: 'kcal', sessions: '', distance: 'km', duration: '' }
 const CURRENT: Record<'day' | 'week' | 'month', string> = { day: "aujourd'hui", week: 'semaine en cours', month: 'mois en cours' }
 const PER: Record<'day' | 'week' | 'month', string> = { day: 'par jour', week: 'par semaine', month: 'par mois' }
 /** More bars than this get short values. */
 const DENSE = 8
+/** More bars than this show no value and one day label out of five: the tapped bar is detailed under the chart. */
+const CROWDED = 12
 
 const STATUS_LABELS: Record<string, string> = { reached: 'atteint', joker: 'joker', missed: 'manqué', in_progress: 'en cours', not_counted: 'hors défi' }
 
-/** Volume per day, week or month over a chosen period and, per challenge, its calendar, streak, totals and milestones. */
+/** Volume per day, week or month over a chosen period, for one discipline or all of them, and, per challenge, its calendar, streak, totals and milestones. */
 @Component({
   selector: 'app-sport-progress-page',
   standalone: true,
-  imports: [SkeletonComponent, RoutineProgressComponent],
+  imports: [SkeletonComponent, RoutineProgressComponent, MatFormFieldModule, MatSelectModule],
   template: `
     <div class="lo-page">
       <header class="lo-page-head"><h1 class="lo-bar-title">Progression</h1></header>
@@ -43,24 +48,35 @@ const STATUS_LABELS: Record<string, string> = { reached: 'atteint', joker: 'joke
                 <button type="button" class="lo-filter-chip" [class.is-on]="period() === item.id" [attr.aria-pressed]="period() === item.id" (click)="choosePeriod(item.id)">{{ item.label }}</button>
               }
             </div>
+            @if (sports().length > 1 || sport()) {
+              <mat-form-field appearance="outline" subscriptSizing="dynamic" class="sport-filter">
+                <mat-label>Discipline</mat-label>
+                <mat-select [value]="sport()" (selectionChange)="chooseSport($event.value)">
+                  <mat-option value="">Toutes</mat-option>
+                  @for (item of sports(); track item.code) { <mat-option [value]="item.code">{{ item.label }}</mat-option> }
+                </mat-select>
+              </mat-form-field>
+            }
             <div class="lo-chips" role="group" aria-label="Mesure affichée">
               @for (item of metrics; track item.id) {
                 <button type="button" class="lo-filter-chip" [class.is-on]="metric() === item.id" [attr.aria-pressed]="metric() === item.id" (click)="metric.set(item.id)">{{ item.label }}</button>
               }
             </div>
             @if (periodLoading()) { <app-skeleton /> } @else {
-            <div class="chart" [class.is-dense]="bars().length > dense" role="img" [attr.aria-label]="chartLabel()">
+            <div class="chart" [class.is-dense]="bars().length > dense" [class.is-crowded]="bars().length > crowded" role="group" [attr.aria-label]="chartLabel()">
               @for (bar of bars(); track bar.from) {
-                <div class="chart-col" [title]="bar.title">
-                  <strong>{{ bar.value }}</strong>
+                <button type="button" class="chart-col" [class.is-picked]="bar.from === picked()?.from" [title]="bar.title" [attr.aria-label]="bar.title"
+                  [attr.aria-pressed]="bar.from === picked()?.from" (click)="pickedFrom.set(bar.from)">
+                  @if (bars().length <= crowded) { <strong>{{ bar.value }}</strong> }
                   <span class="chart-bar" [class.is-current]="bar.current" [style.height.px]="bar.height"></span>
-                  <span class="lo-muted">{{ bar.label }}</span>
-                  @if (weekly()) { <span class="goals" [class.is-done]="bar.allGoals">{{ bar.goals }}</span> }
-                </div>
+                  <span class="lo-muted">{{ bar.showLabel ? bar.label : '' }}</span>
+                  @if (goalsShown()) { <span class="goals" [class.is-done]="bar.allGoals">{{ bar.goals }}</span> }
+                </button>
               }
             </div>
+            @if (picked(); as bar) { <p class="chart-detail" aria-live="polite"><strong>{{ bar.title }}</strong> · {{ bar.sessions }}</p> }
             }
-            <p class="lo-muted lo-small">{{ weekly() ? 'Sous chaque barre : objectifs atteints. ' : '' }}Barre hachurée : {{ current() }}. * : calories partielles.</p>
+            <p class="lo-muted lo-small">Touche une barre pour son détail. {{ goalsShown() ? 'Sous chaque barre : objectifs atteints. ' : '' }}Barre hachurée : {{ current() }}. * : calories partielles.</p>
             @for (record of records(); track record.label) {
               <div class="record-row"><span>{{ record.label }}</span><strong>{{ record.value }}</strong></div>
             }
@@ -135,6 +151,10 @@ export class SportProgressPageComponent implements OnInit {
   readonly periodLoading = signal(false)
   readonly periods = PROGRESS_PERIODS
   readonly dense = DENSE
+  readonly crowded = CROWDED
+  /** Discipline shown, '' for all of them. */
+  readonly sport = signal('')
+  readonly pickedFrom = signal('')
   readonly challenges = signal<ChallengeReportDto[]>([])
   readonly metric = signal<Metric>('calories')
   readonly selectedId = signal('')
@@ -146,19 +166,32 @@ export class SportProgressPageComponent implements OnInit {
   readonly weekly = computed(() => progressPeriod(this.period()).unit === 'week')
   readonly per = computed(() => PER[progressPeriod(this.period()).unit])
   readonly current = computed(() => CURRENT[progressPeriod(this.period()).unit])
+  /** Disciplines of the period, plus the chosen one when the period has none of it. */
+  readonly sports = computed(() => {
+    const sports = periodSports(this.buckets())
+    const chosen = this.sport()
+    return !chosen || sports.some(item => item.code === chosen) ? sports : [...sports, { code: chosen, label: this.sportLabel(), count: 0 }]
+  })
+  private readonly sportLabel = signal('')
+  readonly shown = computed(() => this.buckets().map(bucket => bucketForSport(bucket, this.sport())))
+  /** Weekly goals count every discipline: hidden while one is chosen. */
+  readonly goalsShown = computed(() => this.weekly() && !this.sport())
   readonly bars = computed(() => {
     const metric = METRICS.find(item => item.id === this.metric())!
-    const buckets = this.buckets()
+    const buckets = this.shown()
     const dense = buckets.length > DENSE
+    const crowded = buckets.length > CROWDED
     const max = Math.max(1, ...buckets.map(metric.value))
-    return buckets.map(bucket => {
+    return buckets.map((bucket, index) => {
       const goalsReached = bucket.goals.filter(goal => goal.reached).length
       const value = metric.value(bucket)
       const partial = metric.id === 'calories' && !bucket.caloriesComplete ? '*' : ''
       return {
         from: bucket.from,
         label: bucket.label,
-        title: `${bucket.title} : ${metric.format(value)}${partial}`,
+        title: `${bucket.title} : ${metric.format(value)}${partial}${metric.id === 'sessions' ? '' : ' ' + UNITS[metric.id]}`.trimEnd(),
+        sessions: bucket.sessionCount === 0 ? 'aucune séance' : bucket.sessionCount === 1 ? '1 séance' : `${bucket.sessionCount} séances`,
+        showLabel: !crowded || (buckets.length - 1 - index) % 5 === 0,
         value: (dense ? compactValue(metric.id, value) : metric.format(value)) + partial,
         height: Math.max(4, Math.round(value * 120 / max)),
         current: bucket.current,
@@ -167,10 +200,12 @@ export class SportProgressPageComponent implements OnInit {
       }
     })
   })
-  readonly chartLabel = computed(() => `${METRICS.find(item => item.id === this.metric())!.label} ${this.per()} : ` +
-    this.bars().map(bar => bar.title).join(', '))
+  readonly chartLabel = computed(() => `${METRICS.find(item => item.id === this.metric())!.label} ${this.per()}` +
+    (this.sport() ? `, ${this.sports().find(item => item.code === this.sport())?.label ?? ''}` : ''))
+  /** The tapped bar, else the current one. */
+  readonly picked = computed(() => this.bars().find(bar => bar.from === this.pickedFrom()) ?? this.bars().at(-1) ?? null)
   readonly records = computed(() => {
-    const buckets = this.buckets()
+    const buckets = this.shown()
     const sessions = buckets.flatMap(bucket => bucket.sessions)
     const longest = sessions.filter(session => session.distanceKm !== null).sort((a, b) => b.distanceKm! - a.distanceKm!)[0]
     const biggest = [...buckets].sort((a, b) => b.calories - a.calories)[0]
@@ -186,6 +221,11 @@ export class SportProgressPageComponent implements OnInit {
       this.buckets.set(buckets); this.challenges.set(challenges)
     } catch (error) { this.error.set(apiErrorMessage(error)) }
     finally { this.loading.set(false) }
+  }
+
+  chooseSport(code: string): void {
+    this.sport.set(code)
+    this.sportLabel.set(this.sports().find(item => item.code === code)?.label ?? '')
   }
 
   async choosePeriod(id: ProgressPeriod): Promise<void> {

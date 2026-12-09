@@ -1,11 +1,12 @@
 import { dayMonth, decimal, integer, longDay, monthShort, monthYear, shortDay } from './sport-format.ts'
 import type { GoalProgressDto, SportSessionDto, WeekReportDto } from './sports.models.ts'
 
-/** Periods of the progress chart: 7 bars per day, 8 per week (with the weekly goals), 6 or 12 per month. */
-export type ProgressPeriod = '7d' | '8w' | '6m' | '12m'
+/** Periods of the progress chart: 7 or 30 bars per day, 8 per week (with the weekly goals), 6 or 12 per month. */
+export type ProgressPeriod = '7d' | '30d' | '8w' | '6m' | '12m'
 
 export const PROGRESS_PERIODS: { id: ProgressPeriod, label: string, unit: 'day' | 'week' | 'month', count: number }[] = [
   { id: '7d', label: '7 jours', unit: 'day', count: 7 },
+  { id: '30d', label: '30 jours', unit: 'day', count: 30 },
   { id: '8w', label: '8 semaines', unit: 'week', count: 8 },
   { id: '6m', label: '6 mois', unit: 'month', count: 6 },
   { id: '12m', label: '12 mois', unit: 'month', count: 12 },
@@ -71,7 +72,7 @@ export function sessionBuckets(id: ProgressPeriod, today: string, sessions: Spor
     const own = sessions.filter(session => session.date >= range.from && session.date <= range.to)
     return {
       ...range,
-      label: period.unit === 'month' ? monthShort(range.from) : shortDay(range.from),
+      label: period.unit === 'month' ? monthShort(range.from, period.count > 6) : period.count > 7 ? String(Number(range.from.slice(8))) : shortDay(range.from),
       title: period.unit === 'month' ? monthYear(range.from) : longDay(range.from),
       current: offset === 0,
       goals: [],
@@ -112,4 +113,22 @@ export function compactValue(metric: 'calories' | 'sessions' | 'distance' | 'dur
 /** Label of the record of the bar with the most calories. */
 export function biggestLabel(id: ProgressPeriod): string {
   return { day: 'Plus grosse journée', week: 'Plus grosse semaine', month: 'Plus gros mois' }[progressPeriod(id).unit]
+}
+
+/** Disciplines practised over the period, the most frequent first. */
+export function periodSports(buckets: ProgressBucket[]): { code: string, label: string, count: number }[] {
+  const sports = new Map<string, { code: string, label: string, count: number }>()
+  for (const session of buckets.flatMap(bucket => bucket.sessions)) {
+    const sport = sports.get(session.sport) ?? { code: session.sport, label: session.sportLabel, count: 0 }
+    sport.count += 1
+    sports.set(session.sport, sport)
+  }
+  return [...sports.values()].sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, 'fr'))
+}
+
+/** The bucket counting only the sessions of one discipline (all of them for ''); weekly goals then no longer apply. */
+export function bucketForSport(bucket: ProgressBucket, sport: string): ProgressBucket {
+  if (!sport) return bucket
+  const own = bucket.sessions.filter(session => session.sport === sport)
+  return { ...bucket, goals: [], sessions: own, ...totals(own) }
 }
