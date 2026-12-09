@@ -26,6 +26,13 @@
     <None Include="Sports\Catalog\**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <!-- Shared marker catalogue (ADR 0033), read-only. -->
+  <ItemGroup>
+    <Content Remove="Health\Catalog\**" />
+    <None Remove="Health\Catalog\**" />
+    <None Include="Health\Catalog\**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\LifeOS.Application\LifeOS.Application.csproj" />
     <ProjectReference Include="..\LifeOS.Infrastructure\LifeOS.Infrastructure.csproj" />

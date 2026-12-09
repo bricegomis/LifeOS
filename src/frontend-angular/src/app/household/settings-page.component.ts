@@ -5,6 +5,7 @@ import { MatButtonModule } from '@angular/material/button'
 import { MatFormFieldModule } from '@angular/material/form-field'
 import { MatIconModule } from '@angular/material/icon'
 import { MatInputModule } from '@angular/material/input'
+import { MatSelectModule } from '@angular/material/select'
 import { MatSlideToggleModule } from '@angular/material/slide-toggle'
 import { MatSnackBar } from '@angular/material/snack-bar'
 import { firstValueFrom, timeout } from 'rxjs'
@@ -26,7 +27,7 @@ import { RemindersSettingsComponent } from './reminders-settings.component'
 @Component({
   selector: 'app-settings-page',
   standalone: true,
-  imports: [BuildVersionComponent, FormsModule, RemindersSettingsComponent, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSlideToggleModule],
+  imports: [BuildVersionComponent, FormsModule, RemindersSettingsComponent, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, MatSlideToggleModule],
   template: `
     <div class="lo-page is-narrow">
       <header class="lo-page-head"><h1 class="lo-bar-title">Paramètres</h1></header>
@@ -44,7 +45,7 @@ import { RemindersSettingsComponent } from './reminders-settings.component'
                 <div class="lo-row-main">
                   <span class="lo-lead-icon" aria-hidden="true"><mat-icon svgIcon="person" /></span>
                   <span class="lo-row-text"><span class="lo-row-title">{{ profile.displayName }}</span>
-                    <span class="lo-row-sub">Coefficient de portion : {{ profile.portionCoefficient }}</span></span>
+                    <span class="lo-row-sub">Coefficient de portion : {{ profile.portionCoefficient }}{{ profile.sex ? ' · ' + profile.sex : '' }}{{ profile.birthDate ? ' · né·e le ' + profile.birthDate.split('-').reverse().join('/') : '' }}</span></span>
                 </div>
                 <span class="lo-row-action">
                   <button mat-icon-button type="button" [disabled]="busy()" (click)="editProfile(profile)"
@@ -66,6 +67,19 @@ import { RemindersSettingsComponent } from './reminders-settings.component'
           <mat-form-field appearance="outline" subscriptSizing="dynamic" class="coefficient">
             <mat-label>Coefficient de portion</mat-label>
             <input matInput name="profileCoefficient" type="number" inputmode="decimal" min="0.01" max="100" step="any" required [(ngModel)]="profileCoefficient" />
+          </mat-form-field>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="coefficient">
+            <mat-label>Sexe</mat-label>
+            <mat-select name="profileSex" [(ngModel)]="profileSex">
+              <mat-option [value]="null">Non renseigné</mat-option>
+              <mat-option value="homme">Homme</mat-option>
+              <mat-option value="femme">Femme</mat-option>
+            </mat-select>
+            <mat-hint>Pour les plages des analyses</mat-hint>
+          </mat-form-field>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="coefficient">
+            <mat-label>Date de naissance</mat-label>
+            <input matInput name="profileBirthDate" type="date" [(ngModel)]="profileBirthDate" />
           </mat-form-field>
           <div class="lo-actions">
             <button mat-flat-button type="submit" [disabled]="busy()">
@@ -210,6 +224,8 @@ export class SettingsPageComponent implements OnInit {
   readonly hiddenTips = computed(() => this.tips.prefs().hidden.map(path => ({ path, label: ASSISTANT_TIPS[path]?.label ?? path })))
   profileName = ''
   profileCoefficient = 1
+  profileSex: string | null = null
+  profileBirthDate = ''
 
   ngOnInit(): void {
     void this.load()
@@ -294,12 +310,16 @@ export class SettingsPageComponent implements OnInit {
     this.editingProfileId.set(profile.id)
     this.profileName = profile.displayName
     this.profileCoefficient = profile.portionCoefficient
+    this.profileSex = profile.sex ?? null
+    this.profileBirthDate = profile.birthDate ?? ''
   }
 
   cancelProfileEdit(): void {
     this.editingProfileId.set('')
     this.profileName = ''
     this.profileCoefficient = 1
+    this.profileSex = null
+    this.profileBirthDate = ''
   }
 
   async saveProfile(): Promise<void> {
@@ -313,7 +333,7 @@ export class SettingsPageComponent implements OnInit {
     this.error.set('')
     try {
       const id = this.editingProfileId()
-      const request = { displayName, portionCoefficient: coefficient }
+      const request = { displayName, portionCoefficient: coefficient, sex: this.profileSex, birthDate: this.profileBirthDate || null }
       const profile = id
         ? await firstValueFrom(this.api.put<MemberProfileDto>(`/households/profiles/${id}`, request))
         : await firstValueFrom(this.api.post<MemberProfileDto>('/households/profiles', request))

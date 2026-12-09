@@ -19,4 +19,6 @@ public sealed record MemberProfileDto(
     string DisplayName,
     decimal PortionCoefficient,
     DateTimeOffset CreatedAt,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt,
+    string? Sex = null,
+    DateOnly? BirthDate = null);

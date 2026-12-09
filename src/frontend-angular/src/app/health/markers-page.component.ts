@@ -2,6 +2,7 @@ import { Component, computed, effect, inject, signal } from '@angular/core'
 import { MatDialog } from '@angular/material/dialog'
 import { MatIconModule } from '@angular/material/icon'
 import { MatSnackBar } from '@angular/material/snack-bar'
+import { RouterLink } from '@angular/router'
 import { firstValueFrom } from 'rxjs'
 import { apiErrorMessage } from '@/app/core/api/lifeos-api.service'
 import { openEditor } from '@/app/shared/ui/editor-dialog'
@@ -13,15 +14,16 @@ import { MarkerDialogComponent, type MarkerDialogData } from './marker-dialog.co
 import { filterMarkers, FOLLOW_UP_FILTERS, type MarkerFilter, type MarkerFollowUpFilter, type MarkerPositionFilter, POSITION_FILTERS } from './marker-rules'
 
 /**
- * Every marker on one page (ADR 0018): search, then filters by position of the last value (target, lab range),
- * by follow-up (to do, late, never measured, up to date) and by panel. Each chip shows how many markers it keeps.
+ * Every marker on one page (ADR 0018, ADR 0033): the shared catalogue's and the profile's own; search, then filters by
+ * position of the last value (target, lab range), by follow-up (followed by default, to do, late, never measured, up to date,
+ * not followed, all) and by panel. Each chip shows how many markers it keeps.
  */
 @Component({
   selector: 'app-markers-page',
   standalone: true,
-  imports: [ListPageComponent, MarkerCardComponent, MatIconModule],
+  imports: [ListPageComponent, MarkerCardComponent, MatIconModule, RouterLink],
   template: `
-    <app-list-page heading="Marqueurs" intro="Tous tes marqueurs, filtrés par position et par suivi." addLabel="Nouveau marqueur"
+    <app-list-page heading="Marqueurs" intro="Les marqueurs du catalogue commun et les tiens, filtrés par position et par suivi." addLabel="Nouveau marqueur"
       archivedLabel="Afficher les archivés" [(query)]="query" [(showArchived)]="showArchived" (add)="add()">
       <div class="lo-chips" role="group" aria-label="Position de la dernière valeur">
         @for (p of positions; track p.value) {
@@ -47,6 +49,9 @@ import { filterMarkers, FOLLOW_UP_FILTERS, type MarkerFilter, type MarkerFollowU
         </div>
       }
       @if (error()) { <p class="lo-empty" role="alert">{{ error() }}</p> }
+      @if (needsFacts()) {
+        <p class="lo-notice">Renseigne ton sexe et ta date de naissance dans <a routerLink="/settings">Paramètres</a> : les plages et les cibles du catalogue en dépendent.</p>
+      }
       @if (list(); as l) {
         <p class="lo-muted" role="status">{{ markers().length }} marqueur{{ markers().length > 1 ? 's' : '' }}</p>
         @if (markers().length) {
@@ -73,12 +78,13 @@ export class MarkersPageComponent {
   readonly query = signal('')
   readonly showArchived = signal(false)
   readonly position = signal<MarkerPositionFilter>('all')
-  readonly followUp = signal<MarkerFollowUpFilter>('all')
+  readonly followUp = signal<MarkerFollowUpFilter>('followed')
   readonly panel = signal('')
   readonly list = signal<MarkerListDto | null>(null)
   readonly error = signal('')
   private readonly filter = computed<MarkerFilter>(() => ({ query: this.query(), position: this.position(), followUp: this.followUp(), panel: this.panel() }))
   readonly markers = computed(() => filterMarkers(this.list()?.markers ?? [], this.filter()))
+  readonly needsFacts = computed(() => (this.list()?.markers ?? []).some(m => m.needsFacts))
 
   constructor() {
     effect(() => { this.showArchived(); void this.load() })

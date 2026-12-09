@@ -11,7 +11,7 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
 import { genotypeLabel, variantReading } from './genotype-rules'
 import { HealthApiService } from './health-api.service'
 import type { GeneticVariantDto, GenotypeDto, MarkerDto } from './health.models'
-import { dateLabel, STATUS, valueLabel } from './marker-rules'
+import { dateLabel, readValueLabel, STATUS } from './marker-rules'
 import { VariantDialogComponent, type VariantDialogData } from './variant-dialog.component'
 
 /** One followed genetic variant (ADR 0026): genotype, watched allele, what it means, linked markers and the file it was read in. */
@@ -97,7 +97,7 @@ export class VariantPageComponent implements OnInit {
 
   lastLine(m: MarkerDto): string {
     const last = m.values.at(-1)
-    return last ? `Dernière : ${valueLabel(last.value, m.unit)}, le ${dateLabel(last.day)}` : 'Jamais mesuré'
+    return last ? `Dernière : ${readValueLabel(last, m.unit)}, le ${dateLabel(last.day)}` : 'Jamais mesuré'
   }
 
   sourceLine(v: GeneticVariantDto): string {

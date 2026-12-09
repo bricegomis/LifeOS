@@ -1,6 +1,6 @@
 # ADR 0033 — Santé : catalogue commun de marqueurs sourcés
 
-Statut : accepté, 2026-12-09 (validé par l'utilisateur) ; code et passe de sourcing à venir. Pas de maquette (décision de l'utilisateur, 2026-12-09 : l'écran change
+Statut : accepté, 2026-12-09 (validé par l'utilisateur) ; code livré le 2026-12-09, passe de sourcing à venir. Pas de maquette (décision de l'utilisateur, 2026-12-09 : l'écran change
 peu). Étend l'[ADR 0018](0018-health-module.md) (marqueurs et analyses) sur le modèle des exercices communs
 de l'[ADR 0028](0028-exercises-by-muscle.md) ; applique l'[ADR 0009](0009-modular-monolith-and-planning-core.md),
 l'[ADR 0011](0011-conversational-assistant-mcp.md) (assistant) et l'[ADR 0016](0016-angular-material-ui-kit.md)
@@ -37,10 +37,12 @@ Ce qui varie vraiment (échange du 2026-12-09) :
 
 - Un **catalogue de marqueurs** est livré avec l'API (`Api/Health/Catalog/markers.json`), comme le
   catalogue d'exercices. L'API ne va jamais le chercher dehors.
-- Au démarrage, après les migrations, l'API le tient à jour comme **marqueurs communs** : des lignes sans
-  foyer ni profil, avec un identifiant stable tiré de la clé du catalogue (`ldl-cholesterol`, le même dans
-  toutes les bases). Une entrée ajoutée est ajoutée, une entrée changée est mise à jour, une entrée
-  retirée est archivée (ses valeurs restent).
+- L'API le lit au démarrage (elle refuse de démarrer s'il est invalide) et le garde en mémoire : les fiches
+  ne sont pas copiées en base. Chaque compte n'a en base, pour un marqueur commun, qu'une **ligne de suivi**
+  (sa clé, ses réglages personnels, suivi ou non), créée à la première valeur, au premier réglage ou au
+  premier suivi, avec un identifiant stable tiré du compte et de la clé (`cholesterol-ldl`) : le même avant
+  et après sa création. Une entrée changée est lue telle quelle ; une ligne dont l'entrée a disparu reste
+  lisible comme un marqueur du profil (ses valeurs restent).
 - Un marqueur commun est **en lecture seule** pour les comptes. Le catalogue se modifie par une PR :
   l'utilisateur demande le changement (une cible, une source), Claude ouvre la PR, l'historique et la
   source restent tracés. Pas d'écran d'administration.
@@ -69,8 +71,9 @@ Chaque entrée du catalogue porte :
   facultative (de N à M ans). L'âge est celui du profil **le jour de la valeur**.
 - Le **profil du foyer** gagne un **sexe** et une **date de naissance**, facultatifs. Ils servent aussi
   ailleurs (âge d'un enfant pour les films ou les jeux) et sont visibles du foyer, comme le nom du
-  profil. Sans eux, seules les plages « tous » s'appliquent ; sinon la page le dit (« renseigne ton
-  sexe et ta date de naissance pour avoir la plage »).
+  profil. Sans eux, seules les plages pour tous et sans tranche d'âge s'appliquent ; le premier catalogue
+  donne ses plages à partir de 18 ans, donc la page le dit (« renseigne ton sexe et ta date de naissance »).
+  Le sexe et l'âge sont ceux du premier profil du foyer, celui du compte comme partout dans la santé.
 - Une **valeur d'analyse** peut garder la **plage écrite sur son compte rendu**. Quand elle existe,
   c'est elle qui place la valeur (sous, dans, au-dessus de la plage du labo), puisque la valeur a été
   mesurée par cette méthode ; sinon, la plage du catalogue pour le sexe et l'âge du profil.
@@ -89,7 +92,7 @@ Chaque entrée du catalogue porte :
 ### 5. Fréquence et dépistage recommandé
 
 - La **fréquence** du catalogue dit quand refaire un marqueur déjà mesuré (une fois, tous les N mois),
-  avec sa source ; elle peut dépendre du sexe et de l'âge.
+  avec sa source ; une par fiche (pas par sexe ni âge pour l'instant).
 - Le **dépistage recommandé** dit à qui proposer un marqueur jamais mesuré (sexe, âge à partir de, à
   jusqu'à) : seul un marqueur recommandé pour le profil s'affiche « à faire » sans valeur. Les autres
   restent disponibles, sans alerte : un nouvel arrivant ne voit pas 70 marqueurs « à faire ».
@@ -115,7 +118,8 @@ Chaque entrée du catalogue porte :
 ### 7. Les marqueurs existants
 
 - Chaque marqueur actuel d'un profil peut être **rattaché** à un marqueur commun, par un choix explicite
-  (jamais par le nom) : Claude propose la correspondance avec un outil, l'utilisateur la valide.
+  (jamais par le nom) : bouton « Rattacher au catalogue » de sa page, ou outil `link_marker_to_catalog`
+  quand l'utilisateur l'a validé. L'unité du marqueur doit être une unité acceptée par la fiche.
 - Au rattachement : les valeurs passent au marqueur commun avec leur unité ; la **plage du labo** de
   l'ancien marqueur est recopiée sur ses valeurs passées (elle venait des comptes rendus de l'utilisateur) ;
   sa cible et sa fréquence ne deviennent des réglages personnels que si elles diffèrent du catalogue ; ses
