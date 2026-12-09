@@ -143,7 +143,7 @@ def activity_request(a: dict[str, Any]) -> dict[str, Any] | None:
 
 
 # Appended to the stored digest: activities synced before the detail was read are sent again once.
-DETAIL_MARK = "+detail2"
+DETAIL_MARK = "+detail3"
 DETAIL_WINDOW = 14  # days during which the detail is read again at each sync
 
 
