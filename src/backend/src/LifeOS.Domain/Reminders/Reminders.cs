@@ -33,6 +33,8 @@ public sealed class ReminderSettings : Entity
     public bool PendingProposals { get; private set; } = true;
     public bool PendingGarmin { get; private set; } = true;
     public bool PendingBank { get; private set; } = true;
+    /// <summary>Messages Claude sends with the MCP tool <c>send_notification</c> (ADR 0034).</summary>
+    public bool ClaudeMessages { get; private set; } = true;
     public DateOnly? MorningSentOn { get; private set; }
     public DateOnly? NoonSentOn { get; private set; }
     public DateOnly? EveningSentOn { get; private set; }
@@ -56,12 +58,13 @@ public sealed class ReminderSettings : Entity
         (Supplements, SportRoutines, Tasks, EveningRecap, TimedTasks) =
             (switches.Supplements, switches.SportRoutines, switches.Tasks, switches.EveningRecap, switches.TimedTasks);
         (Goals, PendingProposals, PendingGarmin, PendingBank) = (switches.Goals, switches.PendingProposals, switches.PendingGarmin, switches.PendingBank);
+        ClaudeMessages = switches.ClaudeMessages;
         StreakAt = Minute(streakAt);
         UpdatedAt = now;
     }
 
     public ReminderSwitches Switches => new(Supplements, SportRoutines, Tasks, EveningRecap, TimedTasks, Goals, PendingProposals, PendingGarmin,
-        PendingBank);
+        PendingBank, ClaudeMessages);
 
     /// <summary>The « À traiter » groups the morning summary counts.</summary>
     public IReadOnlySet<string> PendingGroupsOn => new[] { ("proposals", PendingProposals), ("garmin", PendingGarmin), ("bank", PendingBank) }
@@ -105,7 +108,8 @@ public sealed class ReminderSettings : Entity
 
 /// <summary>Which notifications are on (ADR 0024, ADR 0034); all of them by default.</summary>
 public sealed record ReminderSwitches(bool Supplements = true, bool SportRoutines = true, bool Tasks = true, bool EveningRecap = true,
-    bool TimedTasks = true, bool Goals = true, bool PendingProposals = true, bool PendingGarmin = true, bool PendingBank = true);
+    bool TimedTasks = true, bool Goals = true, bool PendingProposals = true, bool PendingGarmin = true, bool PendingBank = true,
+    bool ClaudeMessages = true);
 
 /// <summary>A device (a browser, the iPhone web app) subscribed to the account's notifications through Web Push.</summary>
 public sealed class PushDevice : Entity
@@ -139,6 +143,8 @@ public sealed class SentNotification : Entity
 {
     public static readonly IReadOnlyList<string> Kinds = ["summary", "task", "streak", "claude", "test"];
     public static readonly TimeSpan KeptFor = TimeSpan.FromDays(30);
+    /// <summary>Claude sends at most that many messages a day (Paris), ADR 0034.</summary>
+    public const int MaxClaudeMessagesPerDay = 5;
     public const int MaxKeyLength = 200;
     public const int MaxTitleLength = 120;
     public const int MaxBodyLength = 1000;

@@ -22,14 +22,14 @@ namespace LifeOS.Api.Reminders;
 /// <param name="PendingProposals">The morning summary counts Claude's proposals in « N choses à traiter »; same for Garmin and the bank.</param>
 public sealed record ReminderSettingsRequest(TimeOnly? MorningAt, TimeOnly? NoonAt, TimeOnly? EveningAt, bool Supplements = true,
     bool SportRoutines = true, bool Tasks = true, bool EveningRecap = true, bool TimedTasks = true, TimeOnly? StreakAt = null,
-    bool Goals = true, bool PendingProposals = true, bool PendingGarmin = true, bool PendingBank = true);
+    bool Goals = true, bool PendingProposals = true, bool PendingGarmin = true, bool PendingBank = true, bool ClaudeMessages = true);
 
 /// <param name="Available">False when the API has no VAPID keys: notifications cannot be used.</param>
 /// <param name="PublicKey">The VAPID public key the browser subscribes with.</param>
 /// <param name="Devices">Number of devices of the account subscribed.</param>
 public sealed record ReminderSettingsDto(bool Available, string? PublicKey, TimeOnly? MorningAt, TimeOnly? NoonAt, TimeOnly? EveningAt,
     bool Supplements, bool SportRoutines, bool Tasks, bool EveningRecap, int Devices, bool TimedTasks, TimeOnly? StreakAt, bool Goals,
-    bool PendingProposals, bool PendingGarmin, bool PendingBank);
+    bool PendingProposals, bool PendingGarmin, bool PendingBank, bool ClaudeMessages);
 
 /// <param name="Kind">summary, task, streak, claude or test.</param>
 /// <param name="Url">The app page it opens, as a hash route.</param>
@@ -87,7 +87,7 @@ public sealed class ReminderLibrary(LifeOSDbContext db, TaskReadContract tasks, 
         }
         settings.Update(request.MorningAt, request.NoonAt, request.EveningAt, request.StreakAt, new ReminderSwitches(request.Supplements, request.SportRoutines,
             request.Tasks, request.EveningRecap, request.TimedTasks, request.Goals, request.PendingProposals, request.PendingGarmin,
-            request.PendingBank), clock.GetUtcNow());
+            request.PendingBank, request.ClaudeMessages), clock.GetUtcNow());
         // A time set to now or before today does not send at once what is already past.
         var (day, time) = Now();
         foreach (var moment in settings.DueMoments(day, time)) settings.MarkSent(moment, day);
@@ -100,7 +100,7 @@ public sealed class ReminderLibrary(LifeOSDbContext db, TaskReadContract tasks, 
         var o = options.Value;
         return new ReminderSettingsDto(o.Enabled, o.Enabled ? o.PublicKey : null, s.MorningAt, s.NoonAt, s.EveningAt, s.Supplements,
             s.SportRoutines, s.Tasks, s.EveningRecap, await Devices(household.HouseholdId, household.UserId).CountAsync(ct), s.TimedTasks,
-            s.StreakAt, s.Goals, s.PendingProposals, s.PendingGarmin, s.PendingBank);
+            s.StreakAt, s.Goals, s.PendingProposals, s.PendingGarmin, s.PendingBank, s.ClaudeMessages);
     }
 
     /// <summary>Subscribes the device; an address already known moves to the caller's account with its new keys.</summary>
@@ -219,6 +219,28 @@ public sealed class ReminderLibrary(LifeOSDbContext db, TaskReadContract tasks, 
         await db.SaveChangesAsync(ct);
         await push.SendAsync(await DevicesAsync(householdId, userId, ct), notification, ct);
         return notification;
+    }
+
+    /// <summary>
+    /// A message of Claude (MCP tool <c>send_notification</c>, ADR 0034): kept for the bell and pushed, at most 5 a Paris day,
+    /// refused when the account switched Claude's messages off. <paramref name="page"/> is an app address (« /tasks »
+    /// or « #/tasks »), the « Maintenant » page by default.
+    /// </summary>
+    public async Task<NotificationDto> ClaudeMessageAsync(HouseholdContext household, string title, string text, string? page, CancellationToken ct)
+    {
+        var settings = await db.ReminderSettings.AsNoTracking()
+            .FirstOrDefaultAsync(s => s.HouseholdId == household.HouseholdId && s.OwnerUserId == household.UserId, ct);
+        if (settings is { ClaudeMessages: false })
+            throw new ArgumentException("Les messages de Claude sont coupés dans Paramètres › Notifications.");
+        var (day, _) = Now();
+        var dayStart = new DateTimeOffset(day.ToDateTime(TimeOnly.MinValue), Paris.GetUtcOffset(day.ToDateTime(TimeOnly.MinValue)));
+        var sentToday = await Notifications(household.HouseholdId, household.UserId).CountAsync(n => n.Kind == "claude" && n.SentAt >= dayStart, ct);
+        if (sentToday >= SentNotification.MaxClaudeMessagesPerDay)
+            throw new ArgumentException($"Déjà {SentNotification.MaxClaudeMessagesPerDay} messages aujourd'hui : regroupe-les en un seul demain.");
+        var url = string.IsNullOrWhiteSpace(page) ? "#/now" : page.Trim().StartsWith('/') ? "#" + page.Trim() : page.Trim();
+        var sent = await NotifyAsync(household.HouseholdId, household.UserId, "claude", $"claude:{Guid.NewGuid():N}",
+            new ReminderMessage(title, text, url), ct);
+        return new NotificationDto(sent!.Id, sent.Kind, sent.Title, sent.Body, sent.Url, sent.SentAt, false);
     }
 
     public async Task<NotificationsDto> NotificationsAsync(HouseholdContext household, CancellationToken ct)

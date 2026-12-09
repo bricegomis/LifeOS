@@ -16,6 +16,8 @@ export interface ReminderSettings {
   pendingProposals: boolean
   pendingGarmin: boolean
   pendingBank: boolean
+  /** Claude's messages (MCP tool send_notification, at most 5 a day). */
+  claudeMessages: boolean
   devices: number
 }
 

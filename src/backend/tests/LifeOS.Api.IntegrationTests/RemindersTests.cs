@@ -1,11 +1,14 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using LifeOS.Api.Games;
 using LifeOS.Api.Reminders;
 using LifeOS.Api.Tasks;
 using LifeOS.Application.Tasks.Contracts;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
 
 namespace LifeOS.Api.IntegrationTests;
 
@@ -154,4 +157,39 @@ public sealed class RemindersTests(PostgresContainerFixture postgres)
             new ReminderSettingsRequest(null, null, null, StreakAt: new TimeOnly(19, 30), PendingProposals: false)));
         Assert.Equal((new TimeOnly(19, 30), false, true), (settings.StreakAt, settings.PendingProposals, settings.Goals));
     }
+
+    [Fact]
+    public async Task Claude_sends_five_messages_a_day_to_the_bell_unless_switched_off()
+    {
+        await using var factory = new LifeOSApiFactory(postgres.ConnectionString);
+        var (user, otherUser) = (Guid.NewGuid(), Guid.NewGuid());
+        using var mine = factory.CreateClient().AsUser(user);
+        using var other = factory.CreateClient().AsUser(otherUser);
+        await using var mcp = await factory.CreateClient().AsUser(user).ConnectMcpAsync();
+
+        var first = await mcp.CallToolAsync("send_notification", Args(new() { ["title"] = "Demain : bureau", ["text"] = "Prépare ton sac", ["page"] = "/sports" }));
+        Assert.True(first.IsError != true, Text(first));
+        var bell = await Read<NotificationsDto>(await mine.GetAsync("/api/reminders/notifications"));
+        var sent = Assert.Single(bell.Items);
+        Assert.Equal(("claude", "Demain : bureau", "#/sports", 1), (sent.Kind, sent.Title, sent.Url, bell.Unread));
+        Assert.Empty((await Read<NotificationsDto>(await other.GetAsync("/api/reminders/notifications"))).Items);
+
+        for (var i = 0; i < 4; i++)
+            Assert.True((await mcp.CallToolAsync("send_notification", Args(new() { ["title"] = $"Message {i}", ["text"] = "Texte" }))).IsError != true);
+        var sixth = await mcp.CallToolAsync("send_notification", Args(new() { ["title"] = "Encore", ["text"] = "Texte" }));
+        Assert.True(sixth.IsError);
+        Assert.Contains("5 messages", Text(sixth));
+
+        await Read<ReminderSettingsDto>(await other.PutAsJsonAsync("/api/reminders/settings", new ReminderSettingsRequest(null, null, null, ClaudeMessages: false)));
+        await using var otherMcp = await factory.CreateClient().AsUser(otherUser).ConnectMcpAsync();
+        var off = await otherMcp.CallToolAsync("send_notification", Args(new() { ["title"] = "Demain", ["text"] = "Texte" }));
+        Assert.True(off.IsError);
+        Assert.Contains("coupés", Text(off));
+    }
+
+    private static Dictionary<string, object?> Args(Dictionary<string, object?> arguments) =>
+        arguments.ToDictionary(pair => pair.Key, pair => (object?)JsonSerializer.SerializeToElement(pair.Value));
+
+    private static string Text(CallToolResult result) =>
+        string.Join("", result.Content.OfType<TextContentBlock>().Select(block => block.Text));
 }

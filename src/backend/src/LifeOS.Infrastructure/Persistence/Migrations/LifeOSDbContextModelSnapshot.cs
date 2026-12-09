@@ -2282,6 +2282,9 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("ClaudeMessages")
+                        .HasColumnType("boolean");
+
                     b.Property<TimeOnly?>("EveningAt")
                         .HasColumnType("time without time zone");
 

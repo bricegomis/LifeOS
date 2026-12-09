@@ -233,7 +233,9 @@
   (main profile); « À traiter » is `Application/Reminders/PendingItems`, computed on read (bell `Pending`, morning line counted
   by the switches `PendingProposals`/`PendingGarmin`/`PendingBank`) from the proposal counts of the Food, Sport, Screen and Games
   contracts, `GarminLink.LastSuccessAt` and `Application/Budget/Contracts/BudgetReadContract` (missing statements, read by
-  Reminders only; `ModuleBoundaryTests` lets a synthesis module read another one's `Contracts` and nothing else).
+  Reminders only; `ModuleBoundaryTests` lets a synthesis module read another one's `Contracts` and nothing else). Claude's
+  messages: tool `send_notification` (`ReminderAssistantTools`, `ReminderLibrary.ClaudeMessageAsync`, kind `claude`, at most
+  `SentNotification.MaxClaudeMessagesPerDay` = 5 a Paris day, refused when the `ClaudeMessages` switch is off).
 
 ## Migrations
 - In `src/LifeOS.Infrastructure/Persistence/Migrations`, applied at API startup unless
