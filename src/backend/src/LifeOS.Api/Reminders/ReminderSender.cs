@@ -91,8 +91,8 @@ public sealed class ReminderSender(IServiceScopeFactory scopes, IConfiguration c
             var moments = settings.DueMoments(day, time);
             if (moments.Count > 0)
             {
-                var reminderDay = await library.DayAsync(settings.HouseholdId, settings.OwnerUserId, ct);
-                var choices = new ReminderChoices(settings.Supplements, settings.SportRoutines, settings.Tasks, settings.EveningRecap);
+                var reminderDay = await library.DayAsync(settings.HouseholdId, settings.OwnerUserId, settings.PendingGroupsOn, ct);
+                var choices = new ReminderChoices(settings.Supplements, settings.SportRoutines, settings.Tasks, settings.EveningRecap, settings.Goals);
                 foreach (var moment in moments)
                 {
                     if (ReminderComposer.Compose(moment, choices, reminderDay) is { } message)
@@ -101,6 +101,9 @@ public sealed class ReminderSender(IServiceScopeFactory scopes, IConfiguration c
                 }
                 await db.SaveChangesAsync(ct);
             }
+            if (settings.StreakAt is { } streakAt && ReminderSettings.IsDue(streakAt, time)
+                && await library.StreaksAtStakeAsync(settings.HouseholdId, ct) is { } streaks)
+                await library.NotifyAsync(settings.HouseholdId, settings.OwnerUserId, "streak", $"streak:{day:yyyy-MM-dd}", streaks, ct);
             if (settings.TimedTasks)
                 foreach (var due in TimedTaskReminders.Due(await library.TimedTasksAsync(settings.HouseholdId, ct), day, time))
                     await library.NotifyAsync(settings.HouseholdId, settings.OwnerUserId, "task", due.Key, due.Message, ct);

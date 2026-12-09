@@ -16,6 +16,7 @@ import { filter, firstValueFrom, map } from 'rxjs'
 import { AuthService } from '@/app/core/auth/auth.service'
 import { LifeosApiService } from '@/app/core/api/lifeos-api.service'
 import { NativeSyncService } from '@/app/core/native/native-sync.service'
+import { badgeCount } from '@/app/core/notifications/notification-rules'
 import { NotificationsService } from '@/app/core/notifications/notifications.service'
 import { SwPush } from '@angular/service-worker'
 import { HANDSET_QUERY } from '@/app/shared/ui/breakpoints'
@@ -92,8 +93,9 @@ export class AppLayoutComponent implements OnInit {
   private pagesSeen = 0
   readonly pendingReceipts = signal(0)
   private readonly bell = inject(NotificationsService)
-  readonly unread = computed(() => this.bell.state()?.unread ?? 0)
-  readonly bellLabel = computed(() => this.unread() ? `Notifications, ${this.unread()} non lue${this.unread() > 1 ? 's' : ''}` : 'Notifications')
+  /** The bell's badge (ADR 0034): unread notifications plus what waits to be treated. */
+  readonly unread = computed(() => badgeCount(this.bell.state()))
+  readonly bellLabel = computed(() => this.unread() ? `Notifications, ${this.unread()} à voir` : 'Notifications')
   readonly signOutError = signal('')
   readonly email = computed(() => this.auth.user()?.email ?? '')
   readonly initial = computed(() => (this.email()[0] ?? 'L').toLocaleUpperCase('fr'))

@@ -21,6 +21,10 @@ public sealed record GameAtHomeDto(Guid GameId, string Name, Guid? BaseGameId, i
 /// </summary>
 public sealed class GamesReadContract(IGamesReadData data)
 {
+    /// <summary>How many games Claude suggested wait for the household, for « À traiter » (ADR 0034).</summary>
+    public async Task<int> SuggestionCountAsync(Guid householdId, CancellationToken ct) =>
+        (await data.GamesAsync(householdId, ct)).Count(g => g.State == "suggested");
+
     /// <summary>Games and extensions at home, base games first, by name.</summary>
     public async Task<IReadOnlyList<GameAtHomeDto>> GamesAtHomeAsync(Guid householdId, CancellationToken ct) =>
         (await data.GamesAsync(householdId, ct))

@@ -6,6 +6,8 @@ namespace LifeOS.Application.Sports.Contracts;
 public interface ISportReadData
 {
     /// <summary>Sessions dated from <paramref name="from"/> to <paramref name="to"/> included; all profiles when null.</summary>
+    /// <summary>How many exercise proposals of Claude wait in the household (ADR 0028).</summary>
+    Task<int> ProposalCountAsync(Guid householdId, CancellationToken ct);
     Task<IReadOnlyList<SportSession>> SessionsAsync(Guid householdId, Guid? profileId, DateOnly from, DateOnly to, CancellationToken ct);
     /// <summary>Goals valid on at least one Monday from <paramref name="fromMonday"/> to <paramref name="toMonday"/>.</summary>
     Task<IReadOnlyList<WeeklyGoal>> GoalsAsync(Guid householdId, Guid profileId, DateOnly fromMonday, DateOnly toMonday, CancellationToken ct);
@@ -33,6 +35,9 @@ public interface ISportReadData
 public sealed class SportReadContract(ISportReadData data, TimeProvider clock)
 {
     public DateOnly Today() => SportClock.Today(clock);
+
+    /// <summary>How many exercise proposals of Claude wait in the household (ADR 0028), for « À traiter » (ADR 0034).</summary>
+    public Task<int> ProposalCountAsync(Guid householdId, CancellationToken ct) => data.ProposalCountAsync(householdId, ct);
 
     /// <summary>The <paramref name="count"/> weeks ending with the week of <paramref name="lastDay"/>, oldest first.</summary>
     public async Task<IReadOnlyList<WeekReportDto>> WeeksAsync(Guid householdId, Guid profileId, DateOnly lastDay, int count,

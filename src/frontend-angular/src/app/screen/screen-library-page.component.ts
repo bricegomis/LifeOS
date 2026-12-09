@@ -5,7 +5,7 @@ import { MatButtonToggleModule } from '@angular/material/button-toggle'
 import { MatDialog } from '@angular/material/dialog'
 import { MatIconModule } from '@angular/material/icon'
 import { MatSnackBar } from '@angular/material/snack-bar'
-import { Router, RouterLink } from '@angular/router'
+import { ActivatedRoute, Router, RouterLink } from '@angular/router'
 import { firstValueFrom, type Observable } from 'rxjs'
 import { apiErrorMessage } from '@/app/core/api/lifeos-api.service'
 import { ConfirmService } from '@/app/shared/ui/confirm'
@@ -290,7 +290,8 @@ export class ScreenLibraryPageComponent implements OnInit {
   private readonly confirm = inject(ConfirmService)
   readonly kinds = (Object.keys(KINDS) as ScreenKind[]).map(value => ({ value, ...KINDS[value] }))
   readonly query = signal('')
-  readonly tab = signal<ScreenTab>('all')
+  /** ?tab=suggested opens Claude's suggestions (the bell's « À traiter », ADR 0034). */
+  readonly tab = signal<ScreenTab>(inject(ActivatedRoute).snapshot.queryParamMap.get('tab') === 'suggested' ? 'suggested' : 'all')
   readonly kind = signal<ScreenKind | null>(null)
   readonly cancelled = signal(false)
   readonly genre = signal<string | null>(null)

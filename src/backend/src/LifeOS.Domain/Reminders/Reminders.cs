@@ -12,6 +12,7 @@ public sealed class ReminderSettings : Entity
     public static readonly IReadOnlyList<string> Moments = ["matin", "midi", "soir"];
     /// <summary>A reminder missed by more than that (the API was down) is not sent late.</summary>
     public static readonly TimeSpan Window = TimeSpan.FromMinutes(45);
+    public static readonly TimeOnly DefaultStreakAt = new(20, 0);
 
     public Guid HouseholdId { get; private set; }
     public Guid OwnerUserId { get; private set; }
@@ -24,6 +25,16 @@ public sealed class ReminderSettings : Entity
     public bool EveningRecap { get; private set; } = true;
     /// <summary>Todos and household routines with a time notify at their time (ADR 0034).</summary>
     public bool TimedTasks { get; private set; } = true;
+    /// <summary>Weekly goals at risk in the evening summary (ADR 0034).</summary>
+    public bool Goals { get; private set; } = true;
+    /// <summary>Time of « Série en jeu » (ADR 0034); null = off.</summary>
+    public TimeOnly? StreakAt { get; private set; } = DefaultStreakAt;
+    /// <summary>Which « À traiter » groups the morning summary counts (ADR 0034); the bell always shows them.</summary>
+    public bool PendingProposals { get; private set; } = true;
+    public bool PendingGarmin { get; private set; } = true;
+    public bool PendingBank { get; private set; } = true;
+    /// <summary>Messages Claude sends with the MCP tool <c>send_notification</c> (ADR 0034).</summary>
+    public bool ClaudeMessages { get; private set; } = true;
     public DateOnly? MorningSentOn { get; private set; }
     public DateOnly? NoonSentOn { get; private set; }
     public DateOnly? EveningSentOn { get; private set; }
@@ -37,7 +48,8 @@ public sealed class ReminderSettings : Entity
         return new ReminderSettings { Id = Guid.NewGuid(), HouseholdId = householdId, OwnerUserId = ownerUserId, UpdatedAt = now };
     }
 
-    public void Update(TimeOnly? morningAt, TimeOnly? noonAt, TimeOnly? eveningAt, ReminderSwitches switches, DateTimeOffset now)
+    /// <param name="streakAt">Time of « Série en jeu », null = off.</param>
+    public void Update(TimeOnly? morningAt, TimeOnly? noonAt, TimeOnly? eveningAt, TimeOnly? streakAt, ReminderSwitches switches, DateTimeOffset now)
     {
         if (morningAt is { } m && noonAt is { } n && n <= m) throw new ArgumentException("Le midi vient après le matin.");
         if (noonAt is { } n2 && eveningAt is { } e && e <= n2) throw new ArgumentException("Le soir vient après le midi.");
@@ -45,10 +57,18 @@ public sealed class ReminderSettings : Entity
         (MorningAt, NoonAt, EveningAt) = (Minute(morningAt), Minute(noonAt), Minute(eveningAt));
         (Supplements, SportRoutines, Tasks, EveningRecap, TimedTasks) =
             (switches.Supplements, switches.SportRoutines, switches.Tasks, switches.EveningRecap, switches.TimedTasks);
+        (Goals, PendingProposals, PendingGarmin, PendingBank) = (switches.Goals, switches.PendingProposals, switches.PendingGarmin, switches.PendingBank);
+        ClaudeMessages = switches.ClaudeMessages;
+        StreakAt = Minute(streakAt);
         UpdatedAt = now;
     }
 
-    public ReminderSwitches Switches => new(Supplements, SportRoutines, Tasks, EveningRecap, TimedTasks);
+    public ReminderSwitches Switches => new(Supplements, SportRoutines, Tasks, EveningRecap, TimedTasks, Goals, PendingProposals, PendingGarmin,
+        PendingBank, ClaudeMessages);
+
+    /// <summary>The « À traiter » groups the morning summary counts.</summary>
+    public IReadOnlySet<string> PendingGroupsOn => new[] { ("proposals", PendingProposals), ("garmin", PendingGarmin), ("bank", PendingBank) }
+        .Where(g => g.Item2).Select(g => g.Item1).ToHashSet();
 
     public TimeOnly? TimeOf(string moment) => moment switch
     {
@@ -88,7 +108,8 @@ public sealed class ReminderSettings : Entity
 
 /// <summary>Which notifications are on (ADR 0024, ADR 0034); all of them by default.</summary>
 public sealed record ReminderSwitches(bool Supplements = true, bool SportRoutines = true, bool Tasks = true, bool EveningRecap = true,
-    bool TimedTasks = true);
+    bool TimedTasks = true, bool Goals = true, bool PendingProposals = true, bool PendingGarmin = true, bool PendingBank = true,
+    bool ClaudeMessages = true);
 
 /// <summary>A device (a browser, the iPhone web app) subscribed to the account's notifications through Web Push.</summary>
 public sealed class PushDevice : Entity
@@ -122,6 +143,8 @@ public sealed class SentNotification : Entity
 {
     public static readonly IReadOnlyList<string> Kinds = ["summary", "task", "streak", "claude", "test"];
     public static readonly TimeSpan KeptFor = TimeSpan.FromDays(30);
+    /// <summary>Claude sends at most that many messages a day (Paris), ADR 0034.</summary>
+    public const int MaxClaudeMessagesPerDay = 5;
     public const int MaxKeyLength = 200;
     public const int MaxTitleLength = 120;
     public const int MaxBodyLength = 1000;

@@ -37,6 +37,13 @@ public sealed class ScreenReadContract(IScreenReadData data, TimeProvider clock)
 
     public DateOnly Today() => ScreenClock.Today(clock);
 
+    /// <summary>How many titles Claude suggested wait for the household (state « suggested » of the main profile), for « À traiter » (ADR 0034).</summary>
+    public async Task<int> SuggestionCountAsync(Guid householdId, CancellationToken ct)
+    {
+        var main = (await data.ProfileIdsAsync(householdId, ct)).FirstOrDefault();
+        return main == Guid.Empty ? 0 : (await data.TitlesAsync(householdId, ct)).Count(t => t.StateFor(main) == "suggested");
+    }
+
     /// <summary>Series with a viewing in progress, the oldest started first.</summary>
     public async Task<IReadOnlyList<SeriesInProgressDto>> SeriesInProgressAsync(Guid householdId, CancellationToken ct) =>
         (await data.TitlesAsync(householdId, ct))

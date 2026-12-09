@@ -10,6 +10,14 @@ export interface ReminderSettings {
   tasks: boolean
   eveningRecap: boolean
   timedTasks: boolean
+  /** Time of « Série en jeu » (ADR 0034), null = off. */
+  streakAt: string | null
+  goals: boolean
+  pendingProposals: boolean
+  pendingGarmin: boolean
+  pendingBank: boolean
+  /** Claude's messages (MCP tool send_notification, at most 5 a day). */
+  claudeMessages: boolean
   devices: number
 }
 

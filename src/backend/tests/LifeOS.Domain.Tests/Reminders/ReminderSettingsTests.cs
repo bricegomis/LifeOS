@@ -12,7 +12,7 @@ public sealed class ReminderSettingsTests
     {
         var settings = ReminderSettings.Create(Guid.NewGuid(), Guid.NewGuid(), Now);
         Assert.Empty(settings.DueMoments(Today, new TimeOnly(8, 0)));
-        settings.Update(new TimeOnly(8, 0, 30), null, new TimeOnly(20, 0), new ReminderSwitches(), Now);
+        settings.Update(new TimeOnly(8, 0, 30), null, new TimeOnly(20, 0), new TimeOnly(20, 30), new ReminderSwitches(), Now);
         Assert.Equal(new TimeOnly(8, 0), settings.MorningAt);
         Assert.Empty(settings.DueMoments(Today, new TimeOnly(7, 59)));
         Assert.Equal(["matin"], settings.DueMoments(Today, new TimeOnly(8, 10)));
@@ -24,11 +24,23 @@ public sealed class ReminderSettingsTests
     }
 
     [Fact]
+    public void Streaks_at_stake_default_to_eight_pm_and_pending_groups_follow_their_switches()
+    {
+        var settings = ReminderSettings.Create(Guid.NewGuid(), Guid.NewGuid(), Now);
+        Assert.Equal(new TimeOnly(20, 0), settings.StreakAt);
+        Assert.Equal(new HashSet<string> { "proposals", "garmin", "bank" }, settings.PendingGroupsOn);
+        settings.Update(null, null, null, null, new ReminderSwitches(PendingGarmin: false, Goals: false), Now);
+        Assert.Null(settings.StreakAt);
+        Assert.False(settings.Goals);
+        Assert.Equal(new HashSet<string> { "proposals", "bank" }, settings.PendingGroupsOn);
+    }
+
+    [Fact]
     public void The_moments_stay_in_order_and_a_device_needs_https_and_its_keys()
     {
         var settings = ReminderSettings.Create(Guid.NewGuid(), Guid.NewGuid(), Now);
-        Assert.Throws<ArgumentException>(() => settings.Update(new TimeOnly(12, 0), new TimeOnly(11, 0), null, new ReminderSwitches(), Now));
-        Assert.Throws<ArgumentException>(() => settings.Update(null, new TimeOnly(21, 0), new TimeOnly(20, 0), new ReminderSwitches(), Now));
+        Assert.Throws<ArgumentException>(() => settings.Update(new TimeOnly(12, 0), new TimeOnly(11, 0), null, null, new ReminderSwitches(), Now));
+        Assert.Throws<ArgumentException>(() => settings.Update(null, new TimeOnly(21, 0), new TimeOnly(20, 0), null, new ReminderSwitches(), Now));
         Assert.Throws<ArgumentException>(() => PushDevice.Create(Guid.NewGuid(), Guid.NewGuid(), "http://push.example/x", "k", "a", Now));
         Assert.Throws<ArgumentException>(() => PushDevice.Create(Guid.NewGuid(), Guid.NewGuid(), "https://push.example/x", "", "a", Now));
         Assert.Equal("https://web.push.apple.com/x", PushDevice.Create(Guid.NewGuid(), Guid.NewGuid(), "https://web.push.apple.com/x", "k", "a", Now).Endpoint);

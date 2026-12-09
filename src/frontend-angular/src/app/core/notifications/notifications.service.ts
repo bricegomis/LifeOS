@@ -21,7 +21,7 @@ export class NotificationsService {
   async markRead(id: string): Promise<void> {
     const state = this.state()
     if (state?.items.some(item => item.id === id && !item.read)) {
-      this.state.set({ unread: Math.max(0, state.unread - 1), items: state.items.map(item => item.id === id ? { ...item, read: true } : item) })
+      this.state.set({ ...state, unread: Math.max(0, state.unread - 1), items: state.items.map(item => item.id === id ? { ...item, read: true } : item) })
     }
     await firstValueFrom(this.api.post(`/reminders/notifications/${encodeURIComponent(id)}/read`)).catch(() => undefined)
   }
@@ -29,6 +29,6 @@ export class NotificationsService {
   async markAllRead(): Promise<void> {
     await firstValueFrom(this.api.post('/reminders/notifications/read'))
     const state = this.state()
-    if (state) this.state.set({ unread: 0, items: state.items.map(item => ({ ...item, read: true })) })
+    if (state) this.state.set({ ...state, unread: 0, items: state.items.map(item => ({ ...item, read: true })) })
   }
 }

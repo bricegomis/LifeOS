@@ -8,6 +8,8 @@ using LifeOS.Application.Sports.Contracts;
 using LifeOS.Application.Tasks.Contracts;
 using LifeOS.Application.Food.Contracts;
 using LifeOS.Application.Health.Contracts;
+using LifeOS.Application.Budget.Contracts;
+using LifeOS.Infrastructure.Budget;
 using LifeOS.Infrastructure.Food;
 using LifeOS.Infrastructure.Food.Costs;
 using LifeOS.Infrastructure.Food.Files;
@@ -93,6 +95,10 @@ public static class DependencyInjection
         // Board games module: published read contract (ADR 0029)
         services.AddScoped<IGamesReadData, EfGamesReadData>();
         services.AddScoped<GamesReadContract>();
+
+        // Budget module: published read contract, read by Reminders only (ADR 0020, ADR 0034)
+        services.AddScoped<IBudgetReadData, EfBudgetReadData>();
+        services.AddScoped<BudgetReadContract>();
 
         // Food module files
         services.Configure<FoodImageStorageOptions>(configuration.GetSection("FoodImages"));

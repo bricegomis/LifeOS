@@ -4,7 +4,7 @@ import { MatButtonToggleModule } from '@angular/material/button-toggle'
 import { MatDialog } from '@angular/material/dialog'
 import { MatIconModule } from '@angular/material/icon'
 import { MatSnackBar } from '@angular/material/snack-bar'
-import { Router, RouterLink } from '@angular/router'
+import { ActivatedRoute, Router, RouterLink } from '@angular/router'
 import { firstValueFrom } from 'rxjs'
 import { apiErrorMessage } from '@/app/core/api/lifeos-api.service'
 import { openEditor } from '@/app/shared/ui/editor-dialog'
@@ -287,7 +287,8 @@ export class GamesLibraryPageComponent implements OnInit {
   readonly durationChips = DURATION_CHIPS
   readonly ageChips = AGE_CHIPS
   readonly query = signal('')
-  readonly tab = signal<GameState>('home')
+  /** ?tab=suggested opens Claude's suggestions (the bell's « À traiter », ADR 0034). */
+  readonly tab = signal<GameState>(inject(ActivatedRoute).snapshot.queryParamMap.get('tab') === 'suggested' ? 'suggested' : 'home')
   readonly players = signal<number | null>(null)
   readonly maxMinutes = signal<number | null>(null)
   readonly age = signal<number | null>(null)

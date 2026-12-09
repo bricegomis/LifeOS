@@ -52,8 +52,24 @@ import { pushBlocker, timeField, timesInOrder, timeValue, type ReminderSettings 
           <mat-slide-toggle name="sport" [(ngModel)]="sportRoutines">Routines sportives prévues</mat-slide-toggle>
           <mat-slide-toggle name="tasks" [(ngModel)]="tasks">Tâches du jour (le matin)</mat-slide-toggle>
           <mat-slide-toggle name="recap" [(ngModel)]="eveningRecap">Bilan du soir</mat-slide-toggle>
+          <mat-slide-toggle name="goals" [(ngModel)]="goals">Objectifs de la semaine en danger (le soir)</mat-slide-toggle>
           <h3>Seules, à leur heure</h3>
           <mat-slide-toggle name="timed" [(ngModel)]="timedTasks">Tâches avec une heure (todos et routines du foyer, selon « Me prévenir »)</mat-slide-toggle>
+          <div class="streak">
+            <mat-slide-toggle name="streakOn" [(ngModel)]="streakOn">Série en jeu (défis et routines sportives pas encore faits)</mat-slide-toggle>
+            @if (streakOn) {
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>Heure</mat-label><input matInput type="time" name="streakAt" [(ngModel)]="streakAt" />
+              </mat-form-field>
+            }
+          </div>
+          <h3>À traiter, compté dans le résumé du matin</h3>
+          <p class="lo-muted">Ces éléments restent en tête de la cloche tant qu’ils ne sont pas traités, même coupés ici.</p>
+          <mat-slide-toggle name="proposals" [(ngModel)]="pendingProposals">Propositions de Claude (recettes, exercices, films et séries, jeux)</mat-slide-toggle>
+          <mat-slide-toggle name="garmin" [(ngModel)]="pendingGarmin">Garmin sans synchronisation depuis 24 h</mat-slide-toggle>
+          <mat-slide-toggle name="bank" [(ngModel)]="pendingBank">Relevé bancaire du mois passé, à partir du 5</mat-slide-toggle>
+          <h3>Claude</h3>
+          <mat-slide-toggle name="claude" [(ngModel)]="claudeMessages">Messages de Claude (par exemple le point du soir sur demain, 5 par jour au plus)</mat-slide-toggle>
           <div class="lo-actions">
             <button mat-flat-button type="submit" [disabled]="busy()"><mat-icon svgIcon="check" />Enregistrer</button>
           </div>
@@ -84,6 +100,8 @@ import { pushBlocker, timeField, timesInOrder, timeValue, type ReminderSettings 
     .reminders { display: grid; gap: 12px; }
     .reminders h3 { margin: 8px 0 0; font: var(--mat-sys-title-small); }
     .times { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .streak { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+    .streak mat-form-field { width: 140px; }
     .device { display: grid; gap: 8px; margin-top: 16px; }
   `],
 })
@@ -103,6 +121,13 @@ export class RemindersSettingsComponent implements OnInit {
   tasks = true
   eveningRecap = true
   timedTasks = true
+  goals = true
+  streakOn = true
+  streakAt = '20:00'
+  pendingProposals = true
+  pendingGarmin = true
+  pendingBank = true
+  claudeMessages = true
 
   async ngOnInit(): Promise<void> {
     const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
@@ -124,6 +149,13 @@ export class RemindersSettingsComponent implements OnInit {
     this.tasks = settings.tasks
     this.eveningRecap = settings.eveningRecap
     this.timedTasks = settings.timedTasks
+    this.goals = settings.goals
+    this.streakOn = settings.streakAt !== null
+    this.streakAt = timeField(settings.streakAt) || '20:00'
+    this.pendingProposals = settings.pendingProposals
+    this.pendingGarmin = settings.pendingGarmin
+    this.pendingBank = settings.pendingBank
+    this.claudeMessages = settings.claudeMessages
   }
 
   async save(): Promise<void> {
@@ -134,6 +166,8 @@ export class RemindersSettingsComponent implements OnInit {
     await this.run('Notifications enregistrées.', async () => this.apply(await firstValueFrom(this.api.put<ReminderSettings>('/reminders/settings', {
       morningAt: timeValue(this.morning), noonAt: timeValue(this.noon), eveningAt: timeValue(this.evening), supplements: this.supplements,
       sportRoutines: this.sportRoutines, tasks: this.tasks, eveningRecap: this.eveningRecap, timedTasks: this.timedTasks,
+      streakAt: this.streakOn ? timeValue(this.streakAt) : null, goals: this.goals, pendingProposals: this.pendingProposals,
+      pendingGarmin: this.pendingGarmin, pendingBank: this.pendingBank, claudeMessages: this.claudeMessages,
     }))))
   }
 

@@ -228,7 +228,14 @@
   (`/api/reminders/notifications`, `/{id}/read`, `/read`) whether or not a device got it; `ReminderLibrary.NotifyAsync` keeps
   then pushes, once per key. `Todo.DueAt` and `TaskRoutine.At` with `RemindMinutesBefore` (0, 15, 60, `TaskTime`) feed
   `Application/Reminders/TimedTaskReminders` through `TaskReadContract`; the sender runs without VAPID keys too, unless
-  `Reminders:Sender=false` (the integration tests call `RunOnceAsync` by hand).
+  `Reminders:Sender=false` (the integration tests call `RunOnceAsync` by hand). « Série en jeu » (`StreakAt`, 20:00 by default, null = off; key
+  `streak:{day}`) and the evening summary's weekly goals are `Application/Reminders/SportReminders` over `SportReadContract`
+  (main profile); « À traiter » is `Application/Reminders/PendingItems`, computed on read (bell `Pending`, morning line counted
+  by the switches `PendingProposals`/`PendingGarmin`/`PendingBank`) from the proposal counts of the Food, Sport, Screen and Games
+  contracts, `GarminLink.LastSuccessAt` and `Application/Budget/Contracts/BudgetReadContract` (missing statements, read by
+  Reminders only; `ModuleBoundaryTests` lets a synthesis module read another one's `Contracts` and nothing else). Claude's
+  messages: tool `send_notification` (`ReminderAssistantTools`, `ReminderLibrary.ClaudeMessageAsync`, kind `claude`, at most
+  `SentNotification.MaxClaudeMessagesPerDay` = 5 a Paris day, refused when the `ClaudeMessages` switch is off).
 
 ## Migrations
 - In `src/LifeOS.Infrastructure/Persistence/Migrations`, applied at API startup unless
