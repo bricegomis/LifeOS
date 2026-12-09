@@ -46,6 +46,7 @@
   ADR 0030 (food needs per profile with reintroduction steps and trials, kitchen equipment, recipes suggested by Claude),
   ADR 0031 (API routes: `/api/{module}/{resource}`, kebab-case, imports under `/api/{module}/import/{source}`),
   ADR 0032 (assistant tips: a floating sparkle with example requests to Claude on the module pages),
+  ADR 0033 (health: shared marker catalogue, ranges and targets by sex and age, declared unit conversions),
   ADR 0009 (target architecture and module boundary rules).
 - Prefer simple implementations; no unnecessary dependencies or speculative features.
 - Preserve household isolation and historical snapshots, IDs, aliases, sources and prices.

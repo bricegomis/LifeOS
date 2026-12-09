@@ -1,6 +1,6 @@
 # ADR 0033 — Santé : catalogue commun de marqueurs sourcés
 
-Statut : proposé, 2026-12-09. Pas de maquette (décision de l'utilisateur, 2026-12-09 : l'écran change
+Statut : accepté, 2026-12-09 (validé par l'utilisateur) ; code et passe de sourcing à venir. Pas de maquette (décision de l'utilisateur, 2026-12-09 : l'écran change
 peu). Étend l'[ADR 0018](0018-health-module.md) (marqueurs et analyses) sur le modèle des exercices communs
 de l'[ADR 0028](0028-exercises-by-muscle.md) ; applique l'[ADR 0009](0009-modular-monolith-and-planning-core.md),
 l'[ADR 0011](0011-conversational-assistant-mcp.md) (assistant) et l'[ADR 0016](0016-angular-material-ui-kit.md)
