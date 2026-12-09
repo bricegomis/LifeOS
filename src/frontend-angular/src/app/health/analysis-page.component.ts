@@ -10,7 +10,7 @@ import { openEditor } from '@/app/shared/ui/editor-dialog'
 import { AnalysisDialogComponent, type AnalysisDialogData } from './analysis-dialog.component'
 import { HealthApiService } from './health-api.service'
 import type { AnalysisDto } from './health.models'
-import { dateLabel, STATUS, valueLabel } from './marker-rules'
+import { dateLabel, rangeLabel, readValueLabel, STATUS } from './marker-rules'
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
 
 /** One analysis (ADR 0018): its values, each placed against the personal target, and its document. */
@@ -32,7 +32,9 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
         <div class="lo-card">
           @for (v of a.values; track v.markerId) {
             <a class="row" [routerLink]="['/health/marker', v.markerId]"><span>{{ v.markerName }}</span>
-              <span class="row-end"><strong>{{ valueLabel(v.value, v.unit) }}</strong><span [class]="'lo-tag ' + status[v.status].tag">{{ status[v.status].label }}</span></span></a>
+              <span class="row-end"><strong>{{ read(v, v.unit) }}</strong>
+                @if (v.labMin !== null || v.labMax !== null) { <span class="lo-muted">labo {{ range(v.labMin, v.labMax, v.rawUnit) }}</span> }
+                @if (v.status) { <span [class]="'lo-tag ' + status[v.status].tag">{{ status[v.status].label }}</span> }</span></a>
           }
         </div>
         @if (a.notes) { <p class="notes">{{ a.notes }}</p> }
@@ -59,7 +61,8 @@ export class AnalysisPageComponent implements OnInit {
   readonly error = signal('')
   readonly status = STATUS
   readonly date = dateLabel
-  readonly valueLabel = valueLabel
+  readonly read = readValueLabel
+  readonly range = rangeLabel
 
   async ngOnInit(): Promise<void> { await this.load() }
 

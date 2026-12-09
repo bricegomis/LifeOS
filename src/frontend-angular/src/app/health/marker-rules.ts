@@ -1,4 +1,4 @@
-import type { MarkerDto, MarkerRequest, MarkerStatus, MarkerTrend, MeasureSource, MeasureStatus, MeasureTypeRequest } from './health.models.ts'
+import type { AnalysisValueDto, AnalysisValueRequest, MarkerDto, MarkerRequest, MarkerSettingsRequest, MarkerStatus, MarkerTrend, MarkerValueDto, MeasureSource, MeasureStatus, MeasureTypeRequest } from './health.models.ts'
 
 const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.']
 function parts(iso: string): Date { return new Date(`${iso}T12:00:00Z`) }
@@ -53,8 +53,9 @@ export function frequencyLabel(months: number): string {
   return `Tous les ${months} mois`
 }
 
-/** "Jamais mesuré", "À refaire depuis le 3 mai 2026", "À refaire vers le …", "Une seule fois : fait". */
+/** "Pas suivi", "Jamais mesuré", "À refaire depuis le 3 mai 2026", "À refaire vers le …", "Une seule fois : fait". */
 export function dueLabel(m: MarkerDto): string {
+  if (!m.followed) return m.values.length ? 'Pas suivi' : 'Pas suivi, jamais mesuré'
   if (!m.values.length) return 'Jamais mesuré'
   if (!m.nextDueOn) return 'Une seule fois : fait'
   return m.late ? `À refaire depuis le ${dateLabel(m.nextDueOn)}` : `À refaire vers le ${dateLabel(m.nextDueOn)}`
@@ -62,7 +63,7 @@ export function dueLabel(m: MarkerDto): string {
 
 /** Positions (in %) of the lab range, the target and the last value on a common scale. */
 export function rangeBar(m: MarkerDto): { labLeft: number, labWidth: number, targetLeft: number, targetWidth: number, value: number | null } {
-  const values = m.values.map(v => v.value)
+  const values = m.values.map(v => v.value).filter((v): v is number => v !== null)
   const lows = [m.labMin, m.targetMin, ...values].filter((x): x is number => x !== null)
   const highs = [m.labMax, m.targetMax, ...values].filter((x): x is number => x !== null)
   let lo = Math.min(...lows), hi = Math.max(...highs)
@@ -74,7 +75,8 @@ export function rangeBar(m: MarkerDto): { labLeft: number, labWidth: number, tar
   const hasTarget = m.targetMin !== null || m.targetMax !== null
   const targetLeft = hasTarget ? pct(m.targetMin ?? lo) : 0, targetRight = hasTarget ? pct(m.targetMax ?? hi) : 0
   const last = m.values[m.values.length - 1]
-  return { labLeft, labWidth: Math.round((labRight - labLeft) * 10) / 10, targetLeft, targetWidth: Math.round((targetRight - targetLeft) * 10) / 10, value: last ? pct(last.value) : null }
+  return { labLeft, labWidth: Math.round((labRight - labLeft) * 10) / 10, targetLeft, targetWidth: Math.round((targetRight - targetLeft) * 10) / 10,
+    value: last && last.value !== null ? pct(last.value) : null }
 }
 
 export interface MarkerDraft {
@@ -109,7 +111,7 @@ export function markerRequest(d: MarkerDraft): MarkerRequest | string {
 }
 
 export type MarkerPositionFilter = 'all' | 'in_target' | 'off_target' | 'in_lab_range' | 'off_lab_range' | 'no_target'
-export type MarkerFollowUpFilter = 'all' | 'due' | 'late' | 'never' | 'up_to_date'
+export type MarkerFollowUpFilter = 'followed' | 'due' | 'late' | 'never' | 'up_to_date' | 'not_followed' | 'all'
 export interface MarkerFilter { query: string, position: MarkerPositionFilter, followUp: MarkerFollowUpFilter, panel: string }
 
 export const POSITION_FILTERS: { value: MarkerPositionFilter, label: string }[] = [
@@ -122,11 +124,13 @@ export const POSITION_FILTERS: { value: MarkerPositionFilter, label: string }[] 
 ]
 
 export const FOLLOW_UP_FILTERS: { value: MarkerFollowUpFilter, label: string }[] = [
-  { value: 'all', label: 'Tout le suivi' },
+  { value: 'followed', label: 'Suivis' },
   { value: 'due', label: 'À faire ou refaire' },
   { value: 'late', label: 'En retard' },
   { value: 'never', label: 'Jamais mesuré' },
   { value: 'up_to_date', label: 'À jour' },
+  { value: 'not_followed', label: 'Non suivis' },
+  { value: 'all', label: 'Tous' },
 ]
 
 /** Position of the last value; a marker never measured has none and only shows under "all". */
@@ -141,23 +145,93 @@ export function matchesPosition(status: MarkerStatus | null, filter: MarkerPosit
   }
 }
 
+/** Every filter but "Non suivis" and "Tous" keeps followed markers only (ADR 0033: the catalogue's others stay available). */
 export function matchesFollowUp(m: MarkerDto, filter: MarkerFollowUpFilter): boolean {
   switch (filter) {
     case 'all': return true
-    case 'due': return m.due
-    case 'late': return m.late
-    case 'never': return !m.values.length
-    case 'up_to_date': return !m.due
+    case 'not_followed': return !m.followed
+    case 'followed': return m.followed
+    case 'due': return m.followed && m.due
+    case 'late': return m.followed && m.late
+    case 'never': return m.followed && !m.values.length
+    case 'up_to_date': return m.followed && !m.due
   }
 }
 
 function normalize(value: string): string { return value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('fr') }
 
-/** Markers page: search in the name and panels (case and accents ignored), position, follow-up and panel filters; by name. */
+/** Markers page: search in the name, other names and panels (case and accents ignored), position, follow-up and panel filters; by name. */
 export function filterMarkers(markers: MarkerDto[], f: MarkerFilter): MarkerDto[] {
   const wanted = normalize(f.query.trim())
   return markers
-    .filter(m => !wanted || normalize([m.name, ...m.panels].join(' ')).includes(wanted))
+    .filter(m => !wanted || normalize([m.name, ...m.aliases, ...m.panels].join(' ')).includes(wanted))
     .filter(m => matchesPosition(m.status, f.position) && matchesFollowUp(m, f.followUp) && (!f.panel || m.panels.includes(f.panel)))
     .sort((a, b) => a.name.localeCompare(b.name, 'fr'))
+}
+
+/** "Plage du catalogue (homme, dès 18 ans)", "Plage de ta fiche"; null without a range. */
+export function labOriginLabel(m: MarkerDto): string | null {
+  if (m.labMin === null && m.labMax === null) return null
+  return m.kind === 'common' ? `Catalogue${m.labBand ? ', ' + m.labBand : ''}` : 'Ta fiche'
+}
+
+/** Where the applied target comes from. */
+export function targetOriginLabel(m: MarkerDto): string {
+  switch (m.targetOrigin) {
+    case 'personal': return 'Ta cible personnelle' + (m.targetReason ? ` : ${m.targetReason}` : '')
+    case 'catalog': return `Cible du catalogue${m.targetBand ? ', ' + m.targetBand : ''}`
+    case 'own': return 'Ta cible'
+    default: return 'Sans cible'
+  }
+}
+
+/** A value as written on the report, then in the marker's unit when they differ: "5,5 mmol/L (0,991 g/L)". */
+export function readValueLabel(v: MarkerValueDto | AnalysisValueDto, unit: string): string {
+  const raw = valueLabel(v.rawValue, v.rawUnit)
+  if (v.rawUnit === unit) return raw
+  return v.value === null ? `${raw} (non converti)` : `${raw} (${valueLabel(v.value, unit)})`
+}
+
+export const SOURCE_KINDS: Record<string, string> = {
+  recommandation: 'Recommandation', etude: 'Étude', revue: 'Revue', formation: 'Formation', laboratoire: 'Laboratoire',
+}
+
+export interface MarkerSettingsDraft { targetMin: string, targetMax: string, targetReason: string, frequencyMonths: number | null }
+
+export function settingsDraftOf(m: MarkerDto): MarkerSettingsDraft {
+  const personal = m.targetOrigin === 'personal'
+  const s = (v: number | null) => v === null || !personal ? '' : num(v)
+  return { targetMin: s(m.targetMin), targetMax: s(m.targetMax), targetReason: personal ? m.targetReason ?? '' : '', frequencyMonths: m.personalFrequencyMonths }
+}
+
+/** Empty target = the catalogue's; a personal target asks why. */
+export function markerSettingsRequest(d: MarkerSettingsDraft): MarkerSettingsRequest | string {
+  const targetMin = parseNumber(d.targetMin), targetMax = parseNumber(d.targetMax)
+  if (Number.isNaN(targetMin) || Number.isNaN(targetMax)) return 'Les bornes sont des nombres.'
+  if (targetMin !== null && targetMax !== null && targetMin > targetMax) return 'Cible : le minimum dépasse le maximum.'
+  const personal = targetMin !== null || targetMax !== null
+  return { targetMin, targetMax, targetReason: personal ? d.targetReason.trim() || null : null, frequencyMonths: d.frequencyMonths }
+}
+
+/** One line of the analysis form: the number, its unit and the report's range, as written on the report. */
+export interface AnalysisValueDraft { value: string, unit: string, labMin: string, labMax: string }
+
+export function analysisValueDraft(m: MarkerDto, v?: AnalysisValueDto): AnalysisValueDraft {
+  return v
+    ? { value: num(v.rawValue), unit: v.rawUnit, labMin: v.labMin === null ? '' : num(v.labMin), labMax: v.labMax === null ? '' : num(v.labMax) }
+    : { value: '', unit: m.unit, labMin: '', labMax: '' }
+}
+
+/** The values typed (empty lines are not measured), or an error message. */
+export function analysisValues(drafts: Record<string, AnalysisValueDraft>): AnalysisValueRequest[] | string {
+  const values: AnalysisValueRequest[] = []
+  for (const [markerId, d] of Object.entries(drafts)) {
+    const value = parseNumber(d.value)
+    if (value === null) continue
+    const labMin = parseNumber(d.labMin), labMax = parseNumber(d.labMax)
+    if ([value, labMin, labMax].some(v => Number.isNaN(v))) return 'Les valeurs et les plages sont des nombres.'
+    if (labMin !== null && labMax !== null && labMin > labMax) return 'Plage du compte rendu : le minimum dépasse le maximum.'
+    values.push({ markerId, value: value!, unit: d.unit || null, labMin, labMax })
+  }
+  return values.length ? values : 'Saisis au moins une valeur.'
 }

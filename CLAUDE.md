@@ -95,12 +95,12 @@ code, identifiers and code comments are English.
   requests per page opening claude.ai with the request typed, or copied; the bubble opens by itself once per page and folds
   after 9 s; « Ne plus montrer ici » per page, a switch and the hidden pages in Paramètres; choices kept on the device;
   examples in `shared/assistant-tips/assistant-tips.ts`; a new MCP tool or module page may deserve an example).
-- Shared marker catalogue (accepted 2026-12-09, no mockup, code and sourcing pass to come): ADR 0033 (health markers become
+- Shared marker catalogue (accepted 2026-12-09, no mockup, code delivered 2026-12-09, sourcing pass to come): ADR 0033 (health markers become
   common read-only entries shipped with the API (`Api/Health/Catalog/markers.json`), changed by PR; reference ranges and
   targets by sex and age band, the report's range kept on the value wins; optional personal target and frequency; a
   « recommended screening » decides what a never-measured marker shows as to do; each value keeps its report unit, converted
   by exact factors declared per marker (no other conversion); profiles get an optional sex and birth date; existing markers
-  linked explicitly; profiles may still create their own markers).
+  linked explicitly (page button or `link_marker_to_catalog`); profiles may still create their own markers).
 - Notifications (accepted 2026-12-09, mockup validated, delivered by lots): ADR 0034 (mixed: the morning, noon and evening
   summaries of ADR 0024 stay, what has a time is sent alone; an optional time and « Me prévenir » (none, at the time, 15 min,
   1 h before) on todos and household routines; « Série en jeu » at 20:00 for challenges and sport routines not done; weekly goals

@@ -13,8 +13,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace LifeOS.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(LifeOSDbContext))]
-    [Migration("20261209075503_Notifications")]
-    partial class Notifications
+    [Migration("20261209063228_SharedMarkerCatalog")]
+    partial class SharedMarkerCatalog
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -1482,11 +1482,15 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("CatalogKey")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
                     b.Property<string>("Description")
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)");
 
-                    b.Property<int>("FrequencyMonths")
+                    b.Property<int?>("FrequencyMonths")
                         .HasColumnType("integer");
 
                     b.Property<Guid>("HouseholdId")
@@ -1527,6 +1531,10 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                         .HasPrecision(14, 4)
                         .HasColumnType("numeric(14,4)");
 
+                    b.Property<string>("TargetReason")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
                     b.Property<string>("Unit")
                         .IsRequired()
                         .HasMaxLength(30)
@@ -1544,11 +1552,13 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
 
                     b.HasAlternateKey("Id", "OwnerUserId");
 
-                    b.HasIndex("OwnerUserId");
-
                     b.HasIndex("HouseholdId", "OwnerUserId");
 
                     b.HasIndex("MemberProfileId", "HouseholdId");
+
+                    b.HasIndex("OwnerUserId", "CatalogKey")
+                        .IsUnique()
+                        .HasFilter("\"CatalogKey\" IS NOT NULL");
 
                     b.ToTable("markers", "health", t =>
                         {
@@ -2038,6 +2048,9 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
+                    b.Property<DateOnly?>("BirthDate")
+                        .HasColumnType("date");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -2052,6 +2065,10 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                     b.Property<decimal>("PortionCoefficient")
                         .HasPrecision(5, 2)
                         .HasColumnType("numeric(5,2)");
+
+                    b.Property<string>("Sex")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -2304,9 +2321,6 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                     b.Property<bool>("Tasks")
                         .HasColumnType("boolean");
 
-                    b.Property<bool>("TimedTasks")
-                        .HasColumnType("boolean");
-
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -2318,62 +2332,6 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("settings", "reminders");
-                });
-
-            modelBuilder.Entity("LifeOS.Domain.Reminders.SentNotification", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid");
-
-                    b.Property<string>("Body")
-                        .IsRequired()
-                        .HasMaxLength(1000)
-                        .HasColumnType("character varying(1000)");
-
-                    b.Property<Guid>("HouseholdId")
-                        .HasColumnType("uuid");
-
-                    b.Property<string>("Key")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
-
-                    b.Property<string>("Kind")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)");
-
-                    b.Property<Guid>("OwnerUserId")
-                        .HasColumnType("uuid");
-
-                    b.Property<DateTimeOffset?>("ReadAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<DateTimeOffset>("SentAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("Title")
-                        .IsRequired()
-                        .HasMaxLength(120)
-                        .HasColumnType("character varying(120)");
-
-                    b.Property<string>("Url")
-                        .IsRequired()
-                        .HasMaxLength(300)
-                        .HasColumnType("character varying(300)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("OwnerUserId");
-
-                    b.HasIndex("SentAt");
-
-                    b.HasIndex("HouseholdId", "OwnerUserId", "Key")
-                        .IsUnique();
-
-                    b.HasIndex("HouseholdId", "OwnerUserId", "SentAt");
-
-                    b.ToTable("notifications", "reminders");
                 });
 
             modelBuilder.Entity("LifeOS.Domain.Screen.ScreenTitle", b =>
@@ -3217,9 +3175,6 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
-                    b.Property<TimeOnly?>("At")
-                        .HasColumnType("time without time zone");
-
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -3252,9 +3207,6 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(10)
                         .HasColumnType("character varying(10)");
-
-                    b.Property<int?>("RemindMinutesBefore")
-                        .HasColumnType("integer");
 
                     b.Property<DateOnly?>("ResumedOn")
                         .HasColumnType("date");
@@ -3361,9 +3313,6 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                     b.Property<DateOnly?>("DoneOn")
                         .HasColumnType("date");
 
-                    b.Property<TimeOnly?>("DueAt")
-                        .HasColumnType("time without time zone");
-
                     b.Property<DateOnly?>("DueOn")
                         .HasColumnType("date");
 
@@ -3395,9 +3344,6 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
 
                     b.Property<Guid?>("ProjectId")
                         .HasColumnType("uuid");
-
-                    b.Property<int?>("RemindMinutesBefore")
-                        .HasColumnType("integer");
 
                     b.Property<string>("State")
                         .IsRequired()
@@ -4178,6 +4124,19 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                             b1.Property<Guid>("MarkerId")
                                 .HasColumnType("uuid");
 
+                            b1.Property<decimal?>("LabMax")
+                                .HasPrecision(14, 4)
+                                .HasColumnType("numeric(14,4)");
+
+                            b1.Property<decimal?>("LabMin")
+                                .HasPrecision(14, 4)
+                                .HasColumnType("numeric(14,4)");
+
+                            b1.Property<string>("Unit")
+                                .IsRequired()
+                                .HasMaxLength(30)
+                                .HasColumnType("character varying(30)");
+
                             b1.Property<decimal>("Value")
                                 .HasPrecision(14, 4)
                                 .HasColumnType("numeric(14,4)");
@@ -4778,21 +4737,6 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                 });
 
             modelBuilder.Entity("LifeOS.Domain.Reminders.ReminderSettings", b =>
-                {
-                    b.HasOne("LifeOS.Domain.Households.Household", null)
-                        .WithMany()
-                        .HasForeignKey("HouseholdId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("LifeOS.Domain.Households.UserAccount", null)
-                        .WithMany()
-                        .HasForeignKey("OwnerUserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("LifeOS.Domain.Reminders.SentNotification", b =>
                 {
                     b.HasOne("LifeOS.Domain.Households.Household", null)
                         .WithMany()

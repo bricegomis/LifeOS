@@ -3,26 +3,34 @@ using LifeOS.Domain.Common;
 namespace LifeOS.Domain.Health;
 
 /// <summary>
-/// A blood (or other) marker of the owner's library (ADR 0018): a unit, the laboratory's reference
-/// range, a personal target (often narrower, to be in very good shape), how often to measure it again
-/// (0 = once) and the panels it belongs to (free names, e.g. "Bilan fer").
+/// A marker of the owner (ADR 0018, ADR 0033). Either the profile's own marker (name, unit, lab range, target, frequency
+/// (0 = once), panels and texts typed by hand or by the assistant), or the profile's row following a shared catalogue entry
+/// (<see cref="CatalogKey"/> set, id <see cref="MarkerCatalogRules.FollowId"/>): the catalogue gives everything, the row
+/// only holds the personal settings (target with its reason, frequency) and carries the values; archived = not followed.
 /// </summary>
 public sealed class Marker : Entity
 {
     public const int MaxPanels = 10;
     public const int MaxTextLength = 2000;
+    public const int MaxReasonLength = 200;
 
     public Guid HouseholdId { get; private set; }
     public Guid OwnerUserId { get; private set; }
     public Guid MemberProfileId { get; private set; }
+    /// <summary>The catalogue entry this row follows; null for the profile's own marker.</summary>
+    public string? CatalogKey { get; private set; }
+    /// <summary>For a followed entry, the catalogue's name when the row was made (kept if the entry ever leaves the catalogue).</summary>
     public string Name { get; private set; } = "";
     public string Unit { get; private set; } = "";
     public decimal? LabMin { get; private set; }
     public decimal? LabMax { get; private set; }
+    /// <summary>The own marker's target, or the personal target replacing the catalogue's.</summary>
     public decimal? TargetMin { get; private set; }
     public decimal? TargetMax { get; private set; }
-    /// <summary>Months between two measures; 0 = once.</summary>
-    public int FrequencyMonths { get; private set; }
+    /// <summary>Why a personal target replaces the catalogue's ("cible de mon cardiologue").</summary>
+    public string? TargetReason { get; private set; }
+    /// <summary>Months between two measures, 0 = once; for a followed entry, null = the catalogue's.</summary>
+    public int? FrequencyMonths { get; private set; }
     public List<string> Panels { get; private set; } = [];
     /// <summary>What it measures and what it is used for.</summary>
     public string? Description { get; private set; }
@@ -34,24 +42,43 @@ public sealed class Marker : Entity
 
     private Marker() { }
 
+    public bool IsCommon => CatalogKey is not null;
+
     public static Marker Create(Guid householdId, Guid ownerUserId, Guid memberProfileId, string name, string unit, decimal? labMin, decimal? labMax,
         decimal? targetMin, decimal? targetMax, int frequencyMonths, IEnumerable<string>? panels)
     {
-        if (householdId == Guid.Empty || ownerUserId == Guid.Empty || memberProfileId == Guid.Empty)
-            throw new ArgumentException("Foyer, compte et profil obligatoires.");
+        CheckOwner(householdId, ownerUserId, memberProfileId);
         var marker = new Marker { Id = Guid.NewGuid(), HouseholdId = householdId, OwnerUserId = ownerUserId, MemberProfileId = memberProfileId };
         marker.Update(name, unit, labMin, labMax, targetMin, targetMax, frequencyMonths, panels);
         return marker;
     }
 
+    /// <summary>The profile's row following a catalogue entry, with the stable id of that entry for this account.</summary>
+    public static Marker Follow(Guid householdId, Guid ownerUserId, Guid memberProfileId, CatalogMarker entry)
+    {
+        CheckOwner(householdId, ownerUserId, memberProfileId);
+        return new Marker
+        {
+            Id = MarkerCatalogRules.FollowId(ownerUserId, entry.Key), HouseholdId = householdId, OwnerUserId = ownerUserId,
+            MemberProfileId = memberProfileId, CatalogKey = entry.Key, Name = entry.Name, Unit = entry.Unit,
+        };
+    }
+
+    private static void CheckOwner(Guid householdId, Guid ownerUserId, Guid memberProfileId)
+    {
+        if (householdId == Guid.Empty || ownerUserId == Guid.Empty || memberProfileId == Guid.Empty)
+            throw new ArgumentException("Foyer, compte et profil obligatoires.");
+    }
+
     public void Update(string name, string unit, decimal? labMin, decimal? labMax, decimal? targetMin, decimal? targetMax, int frequencyMonths,
         IEnumerable<string>? panels)
     {
+        CheckOwn();
         if (string.IsNullOrWhiteSpace(name) || name.Trim().Length > 100) throw new ArgumentException("Nom du marqueur obligatoire (100 caractères maximum).");
         if (string.IsNullOrWhiteSpace(unit) || unit.Trim().Length > 30) throw new ArgumentException("Unité obligatoire (30 caractères maximum).");
         if (labMin > labMax) throw new ArgumentException("Plage du labo : le minimum dépasse le maximum.");
         if (targetMin > targetMax) throw new ArgumentException("Cible : le minimum dépasse le maximum.");
-        if (frequencyMonths is < 0 or > 120) throw new ArgumentException("Fréquence : de 0 (une fois) à 120 mois.");
+        CheckFrequency(frequencyMonths);
         var cleanPanels = (panels ?? []).Select(p => p?.Trim() ?? "").Where(p => p.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         if (cleanPanels.Count > MaxPanels || cleanPanels.Any(p => p.Length > 60)) throw new ArgumentException("Bilans : 10 au plus, 60 caractères chacun.");
         Name = name.Trim();
@@ -67,27 +94,76 @@ public sealed class Marker : Entity
     /// <summary>Sets the explanation texts; blank clears one.</summary>
     public void Describe(string? description, string? whenLow, string? whenHigh)
     {
-        Description = Clean(description, "Description");
-        WhenLow = Clean(whenLow, "Si trop bas");
-        WhenHigh = Clean(whenHigh, "Si trop haut");
+        CheckOwn();
+        Description = Clean(description, "Description", MaxTextLength);
+        WhenLow = Clean(whenLow, "Si trop bas", MaxTextLength);
+        WhenHigh = Clean(whenHigh, "Si trop haut", MaxTextLength);
     }
 
-    private static string? Clean(string? text, string label)
+    /// <summary>
+    /// The personal settings of a followed catalogue entry: a target replacing the catalogue's (none = the catalogue's), why,
+    /// and a frequency (null = the catalogue's).
+    /// </summary>
+    public void SetPersonal(decimal? targetMin, decimal? targetMax, string? targetReason, int? frequencyMonths)
+    {
+        if (!IsCommon) throw new ArgumentException("Un marqueur à toi se règle dans sa fiche.");
+        if (targetMin > targetMax) throw new ArgumentException("Cible : le minimum dépasse le maximum.");
+        if (frequencyMonths is { } f) CheckFrequency(f);
+        TargetMin = targetMin;
+        TargetMax = targetMax;
+        TargetReason = targetMin is null && targetMax is null ? null : Clean(targetReason, "Raison de la cible", MaxReasonLength);
+        FrequencyMonths = frequencyMonths;
+    }
+
+    public bool HasPersonalTarget => TargetMin is not null || TargetMax is not null;
+
+    private void CheckOwn()
+    {
+        if (IsCommon) throw new ArgumentException("Marqueur commun : seules la cible et la fréquence personnelles se modifient.");
+    }
+
+    private static void CheckFrequency(int months)
+    {
+        if (months is < 0 or > 120) throw new ArgumentException("Fréquence : de 0 (une fois) à 120 mois.");
+    }
+
+    private static string? Clean(string? text, string label, int max)
     {
         var clean = string.IsNullOrWhiteSpace(text) ? null : text.Trim();
-        if (clean?.Length > MaxTextLength) throw new ArgumentException($"{label} : {MaxTextLength} caractères maximum.");
+        if (clean?.Length > max) throw new ArgumentException($"{label} : {max} caractères maximum.");
         return clean;
     }
 
     public void Archive() => IsArchived = true;
     public void Restore() => IsArchived = false;
 
+    /// <summary>The own marker's scale (lab range and target, in its unit).</summary>
+    public MarkerScale Scale => new(LabMin, LabMax, TargetMin, TargetMax);
+
+    public bool HasTarget => Scale.HasTarget;
+
+    /// <inheritdoc cref="MarkerScale.StatusOf"/>
+    public string StatusOf(decimal value) => Scale.StatusOf(value);
+
+    /// <inheritdoc cref="MarkerScale.DistanceToTarget"/>
+    public decimal DistanceToTarget(decimal value) => Scale.DistanceToTarget(value);
+
+    /// <inheritdoc cref="MarkerScale.TrendOf"/>
+    public string? TrendOf(decimal? previous, decimal last) => Scale.TrendOf(previous, last);
+
+    /// <summary>The day it should be measured again; null when measured once and that is enough.</summary>
+    public DateOnly? NextDueOn(DateOnly? lastDay, DateOnly today) => MarkerScale.NextDueOn(FrequencyMonths ?? 0, lastDay, today);
+}
+
+/// <summary>A lab range and a target in the same unit: where a value stands and how it moves.</summary>
+public sealed record MarkerScale(decimal? LabMin, decimal? LabMax, decimal? TargetMin, decimal? TargetMax)
+{
     public bool HasTarget => TargetMin is not null || TargetMax is not null;
 
     /// <summary>
     /// Where a value stands: <c>below_lab</c> or <c>above_lab</c> out of the laboratory range, else
-    /// <c>in_target</c> or <c>normal</c> (in the lab range but outside the personal target), or
-    /// <c>in_lab</c> when no personal target is set.
+    /// <c>in_target</c> or <c>normal</c> (in the lab range but outside the target), or
+    /// <c>in_lab</c> when no target is set.
     /// </summary>
     public string StatusOf(decimal value)
     {
@@ -97,7 +173,7 @@ public sealed class Marker : Entity
         return DistanceToTarget(value) == 0 ? "in_target" : "normal";
     }
 
-    /// <summary>How far a value is from the personal target (or the lab range without a target); 0 inside.</summary>
+    /// <summary>How far a value is from the target (or the lab range without a target); 0 inside.</summary>
     public decimal DistanceToTarget(decimal value)
     {
         var low = TargetMin ?? (TargetMax is null ? LabMin : null);
@@ -126,10 +202,10 @@ public sealed class Marker : Entity
         return "stable";
     }
 
-    /// <summary>The day it should be measured again; null when measured once and that is enough.</summary>
-    public DateOnly? NextDueOn(DateOnly? lastDay, DateOnly today) => lastDay is not { } last
+    /// <summary>The day to measure again; today when never measured, null when measured once and that is enough.</summary>
+    public static DateOnly? NextDueOn(int frequencyMonths, DateOnly? lastDay, DateOnly today) => lastDay is not { } last
         ? today
-        : FrequencyMonths == 0 ? null : last.AddMonths(FrequencyMonths);
+        : frequencyMonths == 0 ? null : last.AddMonths(frequencyMonths);
 }
 
 /// <summary>A laboratory analysis (ADR 0018): a day, a laboratory, an optional document, and one value per marker measured.</summary>
@@ -152,7 +228,7 @@ public sealed class Analysis : Entity
     private Analysis() { }
 
     public static Analysis Create(Guid householdId, Guid ownerUserId, Guid memberProfileId, DateOnly day, string? laboratory, string? notes,
-        IEnumerable<(Marker Marker, decimal Value)> values, DateOnly today)
+        IEnumerable<AnalysisEntry> values, DateOnly today)
     {
         if (householdId == Guid.Empty || ownerUserId == Guid.Empty || memberProfileId == Guid.Empty)
             throw new ArgumentException("Foyer, compte et profil obligatoires.");
@@ -161,7 +237,7 @@ public sealed class Analysis : Entity
         return analysis;
     }
 
-    public void Update(DateOnly day, string? laboratory, string? notes, IEnumerable<(Marker Marker, decimal Value)> values, DateOnly today)
+    public void Update(DateOnly day, string? laboratory, string? notes, IEnumerable<AnalysisEntry> values, DateOnly today)
     {
         if (day > today) throw new ArgumentException("Une analyse ne peut pas être dans le futur.");
         var lab = string.IsNullOrWhiteSpace(laboratory) ? null : laboratory.Trim();
@@ -173,28 +249,60 @@ public sealed class Analysis : Entity
         if (list.Any(v => v.Marker.OwnerUserId != OwnerUserId || v.Marker.HouseholdId != HouseholdId)) throw new ArgumentException("Marqueur introuvable.");
         if (list.Select(v => v.Marker.Id).Distinct().Count() != list.Count) throw new ArgumentException("Une seule valeur par marqueur.");
         if (list.Any(v => v.Value is < -1_000_000 or > 1_000_000)) throw new ArgumentException("Valeur hors limites.");
+        if (list.Any(v => v.LabMin > v.LabMax)) throw new ArgumentException("Plage du compte rendu : le minimum dépasse le maximum.");
+        if (list.Any(v => v.Unit?.Trim().Length > 30)) throw new ArgumentException("Unité : 30 caractères maximum.");
         Day = day;
         Laboratory = lab;
         Notes = text;
         _values.Clear();
-        _values.AddRange(list.Select(v => new AnalysisValue(v.Marker.Id, v.Value)));
+        _values.AddRange(list.Select(v => new AnalysisValue(v.Marker.Id, v.Value,
+            string.IsNullOrWhiteSpace(v.Unit) ? v.Marker.Unit : v.Unit.Trim(), v.LabMin, v.LabMax)));
     }
 
     public void LinkDocument(Guid? documentId) => DocumentId = documentId;
+
+    /// <summary>
+    /// Moves a value from a profile's own marker to the catalogue entry it is linked to (ADR 0033): same number and unit, and
+    /// the old marker's lab range kept on the value when the value had none. Refused when the analysis already has a value
+    /// for the target marker.
+    /// </summary>
+    public void MoveValue(Guid fromMarkerId, Marker to, decimal? labMin, decimal? labMax)
+    {
+        var index = _values.FindIndex(v => v.MarkerId == fromMarkerId);
+        if (index < 0) return;
+        if (_values.Any(v => v.MarkerId == to.Id))
+            throw new ArgumentException($"L'analyse du {Day:dd/MM/yyyy} a déjà une valeur pour « {to.Name} ».");
+        var old = _values[index];
+        var keepOld = old.LabMin is not null || old.LabMax is not null;
+        _values[index] = new AnalysisValue(to.Id, old.Value, old.Unit, keepOld ? old.LabMin : labMin, keepOld ? old.LabMax : labMax);
+    }
 }
 
+/// <summary>One value to save: the number and unit of the report (the marker's unit when omitted) and the report's lab range.</summary>
+public sealed record AnalysisEntry(Marker Marker, decimal Value, string? Unit = null, decimal? LabMin = null, decimal? LabMax = null);
+
+/// <summary>A value as written on the report: its number, its unit and, when the report gives one, its lab range (ADR 0033).</summary>
 public sealed class AnalysisValue
 {
     public Guid MarkerId { get; private set; }
     public decimal Value { get; private set; }
+    public string Unit { get; private set; } = "";
+    /// <summary>The range printed on the report, in <see cref="Unit"/>; it places the value before the catalogue's.</summary>
+    public decimal? LabMin { get; private set; }
+    public decimal? LabMax { get; private set; }
 
     private AnalysisValue() { }
 
-    internal AnalysisValue(Guid markerId, decimal value)
+    internal AnalysisValue(Guid markerId, decimal value, string unit, decimal? labMin, decimal? labMax)
     {
         MarkerId = markerId;
         Value = value;
+        Unit = unit;
+        LabMin = labMin;
+        LabMax = labMax;
     }
+
+    public bool HasLabRange => LabMin is not null || LabMax is not null;
 }
 
 /// <summary>

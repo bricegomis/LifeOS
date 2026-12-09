@@ -24,6 +24,7 @@ internal sealed class MemberProfileConfiguration : IEntityTypeConfiguration<Memb
             .HasPrecision(5, 2)
             .IsRequired();
 
+        builder.Property(profile => profile.Sex).HasMaxLength(10);
         builder.Property(profile => profile.CreatedAt).IsRequired();
         builder.Property(profile => profile.UpdatedAt).IsRequired();
     }

@@ -57,46 +57,75 @@ public sealed record SymptomDayDto(DateOnly Day, bool Calm, int? MaxIntensity, I
 /// <summary>The journal from <paramref name="From"/> to <paramref name="Today"/>, newest day first, and the symptom list.</summary>
 public sealed record SymptomJournalDto(DateOnly Today, DateOnly From, IReadOnlyList<SymptomDayDto> Days, IReadOnlyList<SymptomTypeDto> Types);
 
-public sealed record MarkerValueDto(Guid AnalysisId, DateOnly Day, decimal Value, string Status);
+/// <param name="Value">In the marker's unit; null when the value's unit cannot be converted.</param>
+/// <param name="Status">Null when the value cannot be placed.</param>
+/// <param name="RawValue">As written on the report, in <paramref name="RawUnit"/>.</param>
+/// <param name="LabMin">The range that placed the value, in the report's unit when <paramref name="LabOrigin"/> is report.</param>
+/// <param name="LabOrigin">report (printed on the report), catalog, own; null without a range.</param>
+public sealed record MarkerValueDto(Guid AnalysisId, DateOnly Day, decimal? Value, string? Status, decimal RawValue, string RawUnit,
+    decimal? LabMin, decimal? LabMax, string? LabOrigin)
+{
+    public static MarkerValueDto From(MarkerValueReading v) =>
+        new(v.Input.AnalysisId, v.Input.Day, v.Value, v.Status, v.Input.Value, v.Input.Unit, v.LabMin, v.LabMax, v.LabOrigin);
+}
 
+/// <param name="Url">https link, or null.</param>
+/// <param name="Kind">recommandation, etude, revue, formation or laboratoire.</param>
+/// <param name="Supports">plage, cible, frequence, depistage, texte.</param>
+public sealed record MarkerSourceDto(string Title, string? Url, string Kind, IReadOnlyList<string> Supports, string? Note);
+
+/// <param name="Kind">own: the profile's own marker, editable; common: a shared catalogue entry (ADR 0033), read-only but for the personal settings.</param>
+/// <param name="CatalogKey">The catalogue entry, for a common marker.</param>
+/// <param name="Followed">Shown by default and counted in to do; a common marker not followed stays available.</param>
+/// <param name="Units">Accepted units, the marker's own first (values in another one are converted by an exact factor).</param>
+/// <param name="LabMin">Today's lab range for the profile, in <paramref name="Unit"/> (catalogue band or own marker).</param>
+/// <param name="LabBand">The catalogue band it comes from ("homme, 18-50 ans"); null for an own marker.</param>
+/// <param name="TargetOrigin">own, personal (replaces the catalogue's) or catalog; null without a target.</param>
+/// <param name="TargetReason">Why a personal target replaces the catalogue's.</param>
 /// <param name="FrequencyMonths">0: once.</param>
+/// <param name="PersonalFrequencyMonths">For a common marker, the profile's own frequency; null = the catalogue's.</param>
 /// <param name="Status">Of the last value: below_lab, above_lab, in_target, normal (in the lab range, outside the target) or in_lab (in the lab range, no target set).</param>
 /// <param name="Trend">From the previous value: better, worse, stable, in_target or in_lab (no target set); null with less than two values.</param>
-/// <param name="NextDueOn">When to measure it again; today when never measured, null when once is enough.</param>
+/// <param name="NextDueOn">When to measure it again; today when never measured, null when once is enough or not followed.</param>
 /// <param name="Due">To measure within 30 days, or late.</param>
 /// <param name="Values">Oldest first.</param>
-/// <param name="Description">What it measures and what it is used for.</param>
-/// <param name="WhenLow">What a value below the range can mean.</param>
-/// <param name="WhenHigh">What a value above the range can mean.</param>
-public sealed record MarkerDto(Guid Id, string Name, string Unit, decimal? LabMin, decimal? LabMax, decimal? TargetMin, decimal? TargetMax,
-    int FrequencyMonths, IReadOnlyList<string> Panels, bool IsArchived, IReadOnlyList<MarkerValueDto> Values, string? Status, string? Trend,
-    DateOnly? NextDueOn, bool Due, bool Late, string? Description, string? WhenLow, string? WhenHigh)
+/// <param name="NeedsFacts">The catalogue has a range for a sex or an age the profile has not given.</param>
+/// <param name="ReviewedOn">Last review of the catalogue card; null until the sourcing pass.</param>
+public sealed record MarkerDto(Guid Id, string Kind, string? CatalogKey, bool Followed, string Name, IReadOnlyList<string> Aliases, string Unit,
+    IReadOnlyList<string> Units, decimal? LabMin, decimal? LabMax, string? LabBand, decimal? TargetMin, decimal? TargetMax, string? TargetOrigin,
+    string? TargetBand, string? TargetReason, int FrequencyMonths, int? PersonalFrequencyMonths, IReadOnlyList<string> Panels, bool IsArchived,
+    IReadOnlyList<MarkerValueDto> Values, string? Status, string? Trend, DateOnly? NextDueOn, bool Due, bool Late, string? Description,
+    string? WhenLow, string? WhenHigh, IReadOnlyList<MarkerSourceDto> Sources, DateOnly? ReviewedOn, bool NeedsFacts)
 {
-    public static MarkerDto From(Marker m, IEnumerable<Analysis> analyses, DateOnly today)
+    /// <param name="id">The row's id, or for a catalogue entry without row its stable id for the account.</param>
+    public static MarkerDto From(Guid id, MarkerReading r)
     {
-        var values = analyses.SelectMany(a => a.Values.Where(v => v.MarkerId == m.Id).Select(v => (a.Id, a.Day, v.Value)))
-            .OrderBy(v => v.Day).Select(v => new MarkerValueDto(v.Id, v.Day, v.Value, m.StatusOf(v.Value))).ToList();
-        var last = values.LastOrDefault();
-        var previous = values.Count > 1 ? values[^2].Value : (decimal?)null;
-        var next = m.NextDueOn(last?.Day, today);
-        return new(m.Id, m.Name, m.Unit, m.LabMin, m.LabMax, m.TargetMin, m.TargetMax, m.FrequencyMonths, m.Panels, m.IsArchived, values,
-            last?.Status, last is null ? null : m.TrendOf(previous, last.Value), next, !m.IsArchived && next <= today.AddDays(30), !m.IsArchived && next < today,
-            m.Description, m.WhenLow, m.WhenHigh);
+        var values = r.Values.Select(MarkerValueDto.From).ToList();
+        if (r.Entry is { } e)
+            return new(id, "common", e.Key, r.Followed, e.Name, e.AliasList, e.Unit, e.AcceptedUnits, r.Scale.LabMin, r.Scale.LabMax,
+                r.LabBand?.Label, r.Scale.TargetMin, r.Scale.TargetMax, r.TargetOrigin, r.TargetOrigin == "catalog" ? r.TargetBand?.Label : null,
+                r.TargetOrigin == "personal" ? r.Row?.TargetReason : null, r.FrequencyMonths, r.Row?.FrequencyMonths, e.PanelList, false, values,
+                r.Status, r.Trend, r.NextDueOn, r.Due, r.Late, e.Description, e.WhenLow, e.WhenHigh,
+                e.SourceList.Select(s => new MarkerSourceDto(s.Title, s.Url, s.Kind, s.Supports ?? [], s.Note)).ToList(), e.ReviewedOn, r.NeedsFacts);
+        var m = r.Row!;
+        return new(m.Id, "own", null, r.Followed, m.Name, [], m.Unit, [m.Unit], m.LabMin, m.LabMax, null, m.TargetMin, m.TargetMax, r.TargetOrigin,
+            null, null, r.FrequencyMonths, null, m.Panels, m.IsArchived, values, r.Status, r.Trend, r.NextDueOn, r.Due, r.Late,
+            m.Description, m.WhenLow, m.WhenHigh, [], null, false);
     }
 }
 
 /// <param name="Panels">Every panel name used by the markers.</param>
-public sealed record MarkerListDto(DateOnly Today, IReadOnlyList<MarkerDto> Markers, IReadOnlyList<string> Panels);
+/// <param name="Sex">The profile's sex (homme, femme) or null; with <paramref name="BirthDate"/>, what the catalogue's ranges need.</param>
+public sealed record MarkerListDto(DateOnly Today, IReadOnlyList<MarkerDto> Markers, IReadOnlyList<string> Panels, string? Sex = null, DateOnly? BirthDate = null);
 
-public sealed record AnalysisValueDto(Guid MarkerId, string MarkerName, string Unit, decimal Value, string Status);
+/// <param name="Unit">The marker's unit, the one of <paramref name="Value"/>.</param>
+/// <param name="Value">Converted into the marker's unit; null when it cannot be.</param>
+/// <param name="RawValue">As written on the report, in <paramref name="RawUnit"/>.</param>
+/// <param name="LabMin">The range printed on the report, in <paramref name="RawUnit"/>; null when none was typed.</param>
+public sealed record AnalysisValueDto(Guid MarkerId, string MarkerName, string Unit, decimal? Value, string? Status, decimal RawValue, string RawUnit,
+    decimal? LabMin, decimal? LabMax);
 
-public sealed record AnalysisDto(Guid Id, DateOnly Day, string? Laboratory, string? Notes, Guid? DocumentId, IReadOnlyList<AnalysisValueDto> Values)
-{
-    public static AnalysisDto From(Analysis a, IReadOnlyDictionary<Guid, Marker> markers) =>
-        new(a.Id, a.Day, a.Laboratory, a.Notes, a.DocumentId, a.Values.Where(v => markers.ContainsKey(v.MarkerId))
-            .Select(v => { var m = markers[v.MarkerId]; return new AnalysisValueDto(m.Id, m.Name, m.Unit, v.Value, m.StatusOf(v.Value)); })
-            .OrderBy(v => v.MarkerName).ToList());
-}
+public sealed record AnalysisDto(Guid Id, DateOnly Day, string? Laboratory, string? Notes, Guid? DocumentId, IReadOnlyList<AnalysisValueDto> Values);
 
 /// <param name="Id">Null for a value read from Garmin (it cannot be deleted here).</param>
 /// <param name="Status">below_target, in_target or above_target; null without a target.</param>

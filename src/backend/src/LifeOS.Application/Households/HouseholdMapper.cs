@@ -22,7 +22,9 @@ internal static class HouseholdMapper
                     profile.DisplayName,
                     profile.PortionCoefficient,
                     profile.CreatedAt,
-                    profile.UpdatedAt))
+                    profile.UpdatedAt,
+                    profile.Sex,
+                    profile.BirthDate))
                 .ToList(),
             household.CreatedAt,
             household.UpdatedAt);

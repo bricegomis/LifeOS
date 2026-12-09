@@ -133,10 +133,17 @@
   (all year, or a cure repeated after a pause; a week is 7 days, a month 30); one
   `SupplementIntake` per day taken; monthly cost and streak are computed on read. Symptoms:
   `SymptomType` (the owner's list, seeded with defaults on first read), `SymptomEntry` (1-10)
-  and `CalmDay` ("rien à signaler", dropped when a symptom is noted that day). A `Marker` has a
-  lab range, a personal target, a frequency (0 = once), panels and three optional texts (`Description`, `WhenLow`,
-  `WhenHigh`, written by hand or by the assistant); an `Analysis` holds one value
-  per marker; status, trend and next due day are computed on read. `MeasureType` (defaults on
+  and `CalmDay` ("rien à signaler", dropped when a symptom is noted that day). A `Marker` is the profile's own (lab range, target, frequency 0 = once, panels, three
+  texts written by hand or by the assistant) or the account's follow row of a **common** marker (ADR 0033, `CatalogKey`):
+  the cards are `CatalogMarker`s of `Api/Health/Catalog/markers.json`, read once by the singleton `MarkerCatalogData`
+  (startup fails when `MarkerCatalogRules.Problems` finds one), never copied to the database; the row (id
+  `MarkerCatalogRules.FollowId(owner, key)`, the same before it exists) is created on the first value, setting or follow,
+  holds the personal target, its reason and frequency, archived = not followed. Ranges and targets by sex and age band
+  (`RangesFor`, most specific wins, age on the value's day) use the first profile's `Sex`/`BirthDate`; screening decides
+  which never-measured entries are followed. An `Analysis` holds one value per marker with the report's `Unit`, `LabMin`,
+  `LabMax`; `MarkerReading` converts with the entry's declared factors (or the HbA1c formula), the report range placing
+  the value first. `LinkAsync` turns an own marker into a common one (values moved, variants relinked). Status, trend
+  and next due day are computed on read. `MeasureType` (defaults on
   first read; an optional `Source` such as `garmin_resting_heart_rate` merges the owner's `DailyWellness` days on read,
   a hand-typed `Measurement` of the same day winning) and `Measurement`. A `HealthDocument` (type, title, day, doctor, notes) owns its
   encrypted files (20 at most; photos, PDF, text, Word/Excel/OpenDocument, ZIP — `HealthDocumentFile.Formats`, type from the extension, signature checked; the app creates a document with its files in one request, `POST /api/health/documents/with-files`); an analysis may point to it (set null on delete). An

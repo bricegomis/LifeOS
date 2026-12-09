@@ -24,7 +24,20 @@ public sealed record MarkerRequest(
     [property: StringLength(Marker.MaxTextLength)] string? WhenLow = null,
     [property: StringLength(Marker.MaxTextLength)] string? WhenHigh = null);
 
-public sealed record AnalysisValueRequest(Guid MarkerId, decimal Value);
+/// <param name="TargetMin">Personal target replacing the catalogue's; both empty = the catalogue's.</param>
+/// <param name="TargetReason">Why ("cible de mon cardiologue").</param>
+/// <param name="FrequencyMonths">Months between two measures (0 = once); null = the catalogue's.</param>
+public sealed record MarkerSettingsRequest(decimal? TargetMin, decimal? TargetMax,
+    [property: StringLength(Marker.MaxReasonLength)] string? TargetReason, [property: Range(0, 120)] int? FrequencyMonths);
+
+/// <param name="CatalogKey">The catalogue entry the own marker becomes (ADR 0033).</param>
+public sealed record MarkerLinkRequest([property: Required, StringLength(80)] string CatalogKey);
+
+/// <param name="Value">As written on the report.</param>
+/// <param name="Unit">As written on the report; the marker's unit when omitted. Another accepted unit is converted on read.</param>
+/// <param name="LabMin">The range printed on the report (in <paramref name="Unit"/>), optional.</param>
+public sealed record AnalysisValueRequest(Guid MarkerId, decimal Value, [property: StringLength(30)] string? Unit = null,
+    decimal? LabMin = null, decimal? LabMax = null);
 
 /// <param name="Day">Day of the sample; today when omitted.</param>
 /// <param name="DocumentId">The report it was read from (a health document); none when omitted.</param>
@@ -57,6 +70,15 @@ public static class AnalysesEndpoints
         markers.MapPost("/{id:guid}/archive", async (Guid id, bool? restore, HouseholdContext household, AnalysisLibrary library, CancellationToken ct) =>
             await library.UpdateMarkerAsync(household, id, null, !(restore ?? false), ct) is { } marker ? Results.Ok(marker) : Results.NotFound())
             .Produces<MarkerDto>().ProducesProblem(StatusCodes.Status404NotFound);
+        markers.MapPut("/{id:guid}/settings", async (Guid id, MarkerSettingsRequest request, HouseholdContext household, AnalysisLibrary library, CancellationToken ct) =>
+            await library.SettingsAsync(household, id, request, ct) is { } marker ? Results.Ok(marker) : Results.NotFound())
+            .Produces<MarkerDto>().ProducesValidationProblem().ProducesProblem(StatusCodes.Status404NotFound);
+        markers.MapPost("/{id:guid}/follow", async (Guid id, bool? stop, HouseholdContext household, AnalysisLibrary library, CancellationToken ct) =>
+            await library.FollowAsync(household, id, !(stop ?? false), ct) is { } marker ? Results.Ok(marker) : Results.NotFound())
+            .Produces<MarkerDto>().ProducesProblem(StatusCodes.Status404NotFound);
+        markers.MapPost("/{id:guid}/link", async (Guid id, MarkerLinkRequest request, HouseholdContext household, AnalysisLibrary library, CancellationToken ct) =>
+            await library.LinkAsync(household, id, request.CatalogKey, ct) is { } marker ? Results.Ok(marker) : Results.NotFound())
+            .Produces<MarkerDto>().ProducesValidationProblem().ProducesProblem(StatusCodes.Status404NotFound);
 
         var analyses = app.MapGroup("/api/health/analyses").RequireAuthorization().WithTags("Santé").AddRequestValidation();
         analyses.MapGet("/", async (HouseholdContext household, AnalysisLibrary library, CancellationToken ct) =>
@@ -96,25 +118,81 @@ public static class AnalysesEndpoints
 /// <summary>
 /// The caller's markers, analyses and body measures (ADR 0018), shared by the endpoints and the
 /// assistant tools: positions, trends and due dates are computed on read. Null or false means "not the caller's".
+/// Markers are the profile's own and the shared catalogue's (ADR 0033): an entry has, for the account, the stable id
+/// <see cref="MarkerCatalogRules.FollowId"/>; its row is made the first time it gets a value, a setting or a follow choice.
 /// </summary>
-public sealed class AnalysisLibrary(LifeOSDbContext db, HealthOwners owners, TimeProvider clock)
+public sealed class AnalysisLibrary(LifeOSDbContext db, HealthOwners owners, MarkerCatalogData catalog, TimeProvider clock)
 {
     private DateOnly Today => HealthClock.Today(clock);
 
+    /// <summary>Everything a marker is read with: the account's rows and values, and the profile's sex and birth date.</summary>
+    private sealed record Library(Guid UserId, List<Marker> Rows, ILookup<Guid, MarkerValueInput> Values, ProfileFacts Facts)
+    {
+        public Marker? Row(Guid id) => Rows.FirstOrDefault(m => m.Id == id);
+    }
+
+    private async Task<Library> LoadAsync(HouseholdContext household, CancellationToken ct)
+    {
+        var rows = await MyMarkers(household).ToListAsync(ct);
+        var analyses = await MyAnalyses(household).AsNoTracking().ToListAsync(ct);
+        var values = analyses.SelectMany(a => a.Values.Select(v => (v.MarkerId, Input: new MarkerValueInput(a.Id, a.Day, v.Value, v.Unit, v.LabMin, v.LabMax))))
+            .ToLookup(v => v.MarkerId, v => v.Input);
+        return new Library(household.UserId, rows, values, await FactsAsync(household, ct));
+    }
+
+    /// <summary>The sex and birth date of the health profile (household core), for the catalogue's ranges.</summary>
+    private async Task<ProfileFacts> FactsAsync(HouseholdContext household, CancellationToken ct)
+    {
+        var profile = await db.MemberProfiles.AsNoTracking().Where(p => p.HouseholdId == household.HouseholdId)
+            .OrderBy(p => p.CreatedAt).ThenBy(p => p.Id).Select(p => new { p.Sex, p.BirthDate }).FirstOrDefaultAsync(ct);
+        return profile is null ? ProfileFacts.Unknown : new ProfileFacts(profile.Sex, profile.BirthDate);
+    }
+
+    private CatalogMarker? EntryOf(Library lib, Guid id, Marker? row) =>
+        row is not null ? catalog.Find(row.CatalogKey) : catalog.All.FirstOrDefault(e => MarkerCatalogRules.FollowId(lib.UserId, e.Key) == id);
+
+    private MarkerDto Read(Library lib, Guid id, Marker? row, CatalogMarker? entry)
+    {
+        var reading = entry is null
+            ? MarkerReading.Own(row!, lib.Values[id], Today)
+            : MarkerReading.Common(entry, row, lib.Facts, lib.Values[id], Today);
+        return MarkerDto.From(id, reading);
+    }
+
+    private List<MarkerDto> ReadAll(Library lib, bool includeArchived)
+    {
+        var own = lib.Rows.Where(r => catalog.Find(r.CatalogKey) is null && (includeArchived || !r.IsArchived))
+            .Select(r => Read(lib, r.Id, r, null));
+        var common = catalog.All.Select(e =>
+        {
+            var id = MarkerCatalogRules.FollowId(lib.UserId, e.Key);
+            return Read(lib, id, lib.Row(id), e);
+        });
+        return own.Concat(common).OrderBy(m => m.IsArchived).ThenByDescending(m => m.Followed).ThenByDescending(m => m.Late).ThenByDescending(m => m.Due)
+            .ThenBy(m => m.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+    }
+
     public async Task<MarkerListDto> MarkersAsync(HouseholdContext household, bool includeArchived, CancellationToken ct)
     {
-        var markers = await MyMarkers(household).Where(m => includeArchived || !m.IsArchived).ToListAsync(ct);
-        var analyses = await MyAnalyses(household).ToListAsync(ct);
-        var today = Today;
-        var dtos = markers.Select(m => MarkerDto.From(m, analyses, today))
-            .OrderBy(m => m.IsArchived).ThenByDescending(m => m.Late).ThenByDescending(m => m.Due).ThenBy(m => m.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
-        return new MarkerListDto(today, dtos, markers.SelectMany(m => m.Panels).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.CurrentCultureIgnoreCase).ToList());
+        var lib = await LoadAsync(household, ct);
+        var dtos = ReadAll(lib, includeArchived);
+        return new MarkerListDto(Today, dtos, dtos.SelectMany(m => m.Panels).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.CurrentCultureIgnoreCase).ToList(),
+            lib.Facts.Sex, lib.Facts.BirthDate);
     }
 
     public async Task<MarkerDto?> MarkerAsync(HouseholdContext household, Guid id, CancellationToken ct)
     {
-        var marker = await MyMarkers(household).SingleOrDefaultAsync(m => m.Id == id, ct);
-        return marker is null ? null : MarkerDto.From(marker, await MyAnalyses(household).ToListAsync(ct), Today);
+        var lib = await LoadAsync(household, ct);
+        var row = lib.Row(id);
+        var entry = EntryOf(lib, id, row);
+        return row is null && entry is null ? null : Read(lib, id, row, entry);
+    }
+
+    /// <summary>The stable ids of the catalogue's entries for this account, with the account's own markers (genotype links).</summary>
+    public async Task<IReadOnlySet<Guid>> MarkerIdsAsync(HouseholdContext household, CancellationToken ct)
+    {
+        var ids = await MyMarkers(household).Select(m => m.Id).ToListAsync(ct);
+        return ids.Concat(catalog.All.Select(e => MarkerCatalogRules.FollowId(household.UserId, e.Key))).ToHashSet();
     }
 
     public async Task<MarkerDto> CreateMarkerAsync(HouseholdContext household, MarkerRequest r, CancellationToken ct)
@@ -125,14 +203,17 @@ public sealed class AnalysisLibrary(LifeOSDbContext db, HealthOwners owners, Tim
         marker.Describe(r.Description, r.WhenLow, r.WhenHigh);
         db.Markers.Add(marker);
         await db.SaveChangesAsync(ct);
-        return MarkerDto.From(marker, [], Today);
+        return MarkerDto.From(marker.Id, MarkerReading.Own(marker, [], Today));
     }
 
-    /// <summary>Replaces a marker (<paramref name="r"/>) or archives / restores it (<paramref name="archive"/>).</summary>
+    /// <summary>Replaces an own marker (<paramref name="r"/>) or archives / restores it (<paramref name="archive"/>).</summary>
     public async Task<MarkerDto?> UpdateMarkerAsync(HouseholdContext household, Guid id, MarkerRequest? r, bool? archive, CancellationToken ct)
     {
-        var marker = await MyMarkers(household).SingleOrDefaultAsync(m => m.Id == id, ct);
-        if (marker is null) return null;
+        var lib = await LoadAsync(household, ct);
+        var marker = lib.Row(id);
+        if (marker is null || catalog.Find(marker.CatalogKey) is not null)
+            return EntryOf(lib, id, marker) is null ? null
+                : throw new ArgumentException("Marqueur commun : seules la cible et la fréquence personnelles se modifient, et on choisit de le suivre ou non.");
         if (r is not null)
         {
             marker.Update(r.Name, r.Unit, r.LabMin, r.LabMax, r.TargetMin, r.TargetMax, r.FrequencyMonths, r.Panels);
@@ -141,41 +222,115 @@ public sealed class AnalysisLibrary(LifeOSDbContext db, HealthOwners owners, Tim
         if (archive == true) marker.Archive();
         if (archive == false) marker.Restore();
         await db.SaveChangesAsync(ct);
-        return MarkerDto.From(marker, await MyAnalyses(household).ToListAsync(ct), Today);
+        return Read(lib, id, marker, null);
+    }
+
+    /// <summary>The personal target and frequency of a catalogue entry (ADR 0033).</summary>
+    public async Task<MarkerDto?> SettingsAsync(HouseholdContext household, Guid id, MarkerSettingsRequest r, CancellationToken ct)
+    {
+        var lib = await LoadAsync(household, ct);
+        var row = lib.Row(id);
+        var entry = EntryOf(lib, id, row);
+        if (entry is null) return row is null ? null : throw new ArgumentException("Un marqueur à toi se règle dans sa fiche.");
+        row ??= await FollowRowAsync(household, lib, entry, ct);
+        row.SetPersonal(r.TargetMin, r.TargetMax, r.TargetReason, r.FrequencyMonths);
+        await db.SaveChangesAsync(ct);
+        return Read(lib, id, row, entry);
+    }
+
+    /// <summary>Follows a catalogue entry, or stops following it (it stays in the catalogue, without alert).</summary>
+    public async Task<MarkerDto?> FollowAsync(HouseholdContext household, Guid id, bool follow, CancellationToken ct)
+    {
+        var lib = await LoadAsync(household, ct);
+        var row = lib.Row(id);
+        var entry = EntryOf(lib, id, row);
+        if (entry is null) return row is null ? null : throw new ArgumentException("Un marqueur à toi s'archive ou se rétablit.");
+        row ??= await FollowRowAsync(household, lib, entry, ct);
+        if (follow) row.Restore(); else row.Archive();
+        await db.SaveChangesAsync(ct);
+        return Read(lib, id, row, entry);
+    }
+
+    /// <summary>
+    /// Links an own marker to a catalogue entry (ADR 0033), chosen explicitly: its values move to the entry with their
+    /// number and unit, its lab range goes onto those that had none, its target and frequency become personal settings
+    /// only when they differ from the catalogue's, the genotype links follow, and the own marker is deleted.
+    /// </summary>
+    public async Task<MarkerDto?> LinkAsync(HouseholdContext household, Guid id, string catalogKey, CancellationToken ct)
+    {
+        var lib = await LoadAsync(household, ct);
+        var own = lib.Row(id);
+        if (own is null) return null;
+        if (catalog.Find(own.CatalogKey) is not null) throw new ArgumentException("Ce marqueur est déjà un marqueur commun.");
+        var entry = catalog.Find(catalogKey.Trim()) ?? throw new ArgumentException($"Entrée du catalogue inconnue : « {catalogKey} ».");
+        if (entry.AcceptedUnit(own.Unit) is null)
+            throw new ArgumentException($"L'unité « {own.Unit} » n'est pas acceptée par « {entry.Name} » ({string.Join(", ", entry.AcceptedUnits)}).");
+        var targetId = MarkerCatalogRules.FollowId(household.UserId, entry.Key);
+        var target = lib.Row(targetId) ?? await FollowRowAsync(household, lib, entry, ct);
+        target.Restore();
+
+        var analyses = await MyAnalyses(household).Where(a => a.Values.Any(v => v.MarkerId == own.Id)).ToListAsync(ct);
+        foreach (var analysis in analyses) analysis.MoveValue(own.Id, target, own.LabMin, own.LabMax);
+
+        var band = entry.RangesFor(lib.Facts, Today).Target;
+        var (min, max) = (Convert(entry, own.TargetMin, own.Unit), Convert(entry, own.TargetMax, own.Unit));
+        var sameTarget = (min, max) == (band?.TargetMin, band?.TargetMax) || (min is null && max is null);
+        if (!target.HasPersonalTarget && !sameTarget) target.SetPersonal(min, max, "Reprise de ton ancienne fiche.", target.FrequencyMonths);
+        if (target.FrequencyMonths is null && own.FrequencyMonths is { } f && f != entry.FrequencyMonths)
+            target.SetPersonal(target.TargetMin, target.TargetMax, target.TargetReason, f);
+
+        var variants = await db.GeneticVariants.Where(v => v.HouseholdId == household.HouseholdId && v.OwnerUserId == household.UserId).ToListAsync(ct);
+        foreach (var variant in variants) variant.ReplaceMarker(own.Id, target.Id);
+        db.Markers.Remove(own);
+        await db.SaveChangesAsync(ct);
+        return await MarkerAsync(household, targetId, ct);
+    }
+
+    private static decimal? Convert(CatalogMarker entry, decimal? value, string unit) => value is { } v ? entry.ToReference(v, unit) : null;
+
+    private async Task<Marker> FollowRowAsync(HouseholdContext household, Library lib, CatalogMarker entry, CancellationToken ct)
+    {
+        var owner = await owners.ResolveAsync(household, ct);
+        var row = Marker.Follow(owner.HouseholdId, owner.UserId, owner.ProfileId, entry);
+        db.Markers.Add(row);
+        lib.Rows.Add(row);
+        return row;
     }
 
     public async Task<List<AnalysisDto>> AnalysesAsync(HouseholdContext household, CancellationToken ct)
     {
-        var markers = await MyMarkers(household).ToDictionaryAsync(m => m.Id, ct);
-        return (await MyAnalyses(household).ToListAsync(ct)).OrderByDescending(a => a.Day).Select(a => AnalysisDto.From(a, markers)).ToList();
+        var lib = await LoadAsync(household, ct);
+        var analyses = await MyAnalyses(household).AsNoTracking().ToListAsync(ct);
+        return analyses.OrderByDescending(a => a.Day).Select(a => AnalysisDto(lib, a)).ToList();
     }
 
     public async Task<AnalysisDto?> AnalysisAsync(HouseholdContext household, Guid id, CancellationToken ct)
     {
-        var analysis = await MyAnalyses(household).SingleOrDefaultAsync(a => a.Id == id, ct);
-        return analysis is null ? null : AnalysisDto.From(analysis, await MyMarkers(household).ToDictionaryAsync(m => m.Id, ct));
+        var analysis = await MyAnalyses(household).AsNoTracking().SingleOrDefaultAsync(a => a.Id == id, ct);
+        return analysis is null ? null : AnalysisDto(await LoadAsync(household, ct), analysis);
     }
 
     public async Task<AnalysisDto> CreateAnalysisAsync(HouseholdContext household, AnalysisRequest r, CancellationToken ct)
     {
         var owner = await owners.ResolveAsync(household, ct);
-        var markers = await MyMarkers(household).ToDictionaryAsync(m => m.Id, ct);
-        var analysis = Analysis.Create(owner.HouseholdId, owner.UserId, owner.ProfileId, r.Day ?? Today, r.Laboratory, r.Notes, Values(r, markers), Today);
+        var lib = await LoadAsync(household, ct);
+        var values = await EntriesAsync(household, lib, r, ct);
+        var analysis = Analysis.Create(owner.HouseholdId, owner.UserId, owner.ProfileId, r.Day ?? Today, r.Laboratory, r.Notes, values, Today);
         analysis.LinkDocument(await DocumentAsync(household, r.DocumentId, ct));
         db.Analyses.Add(analysis);
         await db.SaveChangesAsync(ct);
-        return AnalysisDto.From(analysis, markers);
+        return (await AnalysisAsync(household, analysis.Id, ct))!;
     }
 
     public async Task<AnalysisDto?> UpdateAnalysisAsync(HouseholdContext household, Guid id, AnalysisRequest r, CancellationToken ct)
     {
         var analysis = await MyAnalyses(household).SingleOrDefaultAsync(a => a.Id == id, ct);
         if (analysis is null) return null;
-        var markers = await MyMarkers(household).ToDictionaryAsync(m => m.Id, ct);
-        analysis.Update(r.Day ?? analysis.Day, r.Laboratory, r.Notes, Values(r, markers), Today);
+        var lib = await LoadAsync(household, ct);
+        analysis.Update(r.Day ?? analysis.Day, r.Laboratory, r.Notes, await EntriesAsync(household, lib, r, ct), Today);
         analysis.LinkDocument(await DocumentAsync(household, r.DocumentId, ct));
         await db.SaveChangesAsync(ct);
-        return AnalysisDto.From(analysis, markers);
+        return await AnalysisAsync(household, id, ct);
     }
 
     public async Task<bool> RemoveAnalysisAsync(HouseholdContext household, Guid id, CancellationToken ct)
@@ -185,6 +340,54 @@ public sealed class AnalysisLibrary(LifeOSDbContext db, HealthOwners owners, Tim
         db.Analyses.Remove(analysis);
         await db.SaveChangesAsync(ct);
         return true;
+    }
+
+    /// <summary>
+    /// The values to save: an own marker takes its own unit only; a catalogue entry takes its accepted units (the catalogue's
+    /// spelling is kept) and gets its row, followed, the first time it has a value.
+    /// </summary>
+    private async Task<List<AnalysisEntry>> EntriesAsync(HouseholdContext household, Library lib, AnalysisRequest r, CancellationToken ct)
+    {
+        var entries = new List<AnalysisEntry>();
+        foreach (var v in r.Values)
+        {
+            var row = lib.Row(v.MarkerId);
+            var entry = EntryOf(lib, v.MarkerId, row);
+            if (row is null && entry is null) throw new ArgumentException("Marqueur introuvable dans ta liste.");
+            string? unit;
+            if (entry is not null)
+            {
+                if (row is null) { row = await FollowRowAsync(household, lib, entry, ct); }
+                if (row.IsArchived) row.Restore();
+                unit = v.Unit is null ? entry.Unit : entry.AcceptedUnit(v.Unit)
+                    ?? throw new ArgumentException($"Unité « {v.Unit} » non acceptée pour « {entry.Name} » : {string.Join(", ", entry.AcceptedUnits)}.");
+            }
+            else
+            {
+                if (v.Unit is not null && !CatalogUnit.Same(v.Unit, row!.Unit))
+                    throw new ArgumentException($"« {row.Name} » se saisit en {row.Unit} (pas de conversion pour un marqueur à toi).");
+                unit = row!.Unit;
+            }
+            entries.Add(new AnalysisEntry(row, v.Value, unit, v.LabMin, v.LabMax));
+        }
+        return entries;
+    }
+
+    private AnalysisDto AnalysisDto(Library lib, Analysis a)
+    {
+        var values = a.Values.Select(v =>
+        {
+            var row = lib.Row(v.MarkerId);
+            var entry = EntryOf(lib, v.MarkerId, row);
+            if (row is null && entry is null) return null;
+            var reading = entry is null
+                ? MarkerReading.Own(row!, lib.Values[v.MarkerId], Today)
+                : MarkerReading.Common(entry, row, lib.Facts, lib.Values[v.MarkerId], Today);
+            var placed = reading.Values.FirstOrDefault(x => x.Input.AnalysisId == a.Id);
+            return new AnalysisValueDto(v.MarkerId, entry?.Name ?? row!.Name, entry?.Unit ?? row!.Unit, placed?.Value, placed?.Status, v.Value, v.Unit,
+                v.LabMin, v.LabMax);
+        }).OfType<AnalysisValueDto>().OrderBy(v => v.MarkerName, StringComparer.CurrentCultureIgnoreCase).ToList();
+        return new(a.Id, a.Day, a.Laboratory, a.Notes, a.DocumentId, values);
     }
 
     public async Task<List<MeasureTypeDto>> MeasuresAsync(HouseholdContext household, CancellationToken ct)
@@ -246,9 +449,6 @@ public sealed class AnalysisLibrary(LifeOSDbContext db, HealthOwners owners, Tim
         await db.SaveChangesAsync(ct);
         return true;
     }
-
-    private static IEnumerable<(Marker, decimal)> Values(AnalysisRequest r, IReadOnlyDictionary<Guid, Marker> markers) =>
-        r.Values.Select(v => (markers.TryGetValue(v.MarkerId, out var m) ? m : throw new ArgumentException("Marqueur introuvable dans ta liste."), v.Value));
 
     /// <summary>A document of the same account, once documents exist; refused otherwise.</summary>
     private async Task<Guid?> DocumentAsync(HouseholdContext household, Guid? id, CancellationToken ct)

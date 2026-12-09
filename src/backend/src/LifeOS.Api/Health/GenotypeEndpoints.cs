@@ -57,7 +57,7 @@ public static class GenotypeEndpoints
 /// The caller's followed genetic variants and genotype file (ADR 0026), shared by the endpoints and the
 /// assistant tools. The API reads the genotype file only for the asked rsIDs and interprets nothing.
 /// </summary>
-public sealed class GenotypeLibrary(LifeOSDbContext db, HealthOwners owners, HealthDocumentLibrary documents, TimeProvider clock)
+public sealed class GenotypeLibrary(LifeOSDbContext db, HealthOwners owners, HealthDocumentLibrary documents, MarkerCatalogData catalog, TimeProvider clock)
 {
     public const int MaxLookup = 500;
     public const int MaxVariants = 300;
@@ -180,8 +180,12 @@ public sealed class GenotypeLibrary(LifeOSDbContext db, HealthOwners owners, Hea
     private static IEnumerable<Guid> Markers(GeneticVariantRequest r, IReadOnlySet<Guid> mine) =>
         (r.MarkerIds ?? []).Select(m => mine.Contains(m) ? m : throw new ArgumentException("Marqueur introuvable dans ta liste."));
 
-    private async Task<IReadOnlySet<Guid>> MarkerIdsAsync(HouseholdContext household, CancellationToken ct) =>
-        (await db.Markers.Where(m => m.HouseholdId == household.HouseholdId && m.OwnerUserId == household.UserId).Select(m => m.Id).ToListAsync(ct)).ToHashSet();
+    /// <summary>The account's own markers and the catalogue's entries (their stable ids for the account, ADR 0033).</summary>
+    private async Task<IReadOnlySet<Guid>> MarkerIdsAsync(HouseholdContext household, CancellationToken ct)
+    {
+        var own = await db.Markers.Where(m => m.HouseholdId == household.HouseholdId && m.OwnerUserId == household.UserId).Select(m => m.Id).ToListAsync(ct);
+        return own.Concat(catalog.All.Select(e => MarkerCatalogRules.FollowId(household.UserId, e.Key))).ToHashSet();
+    }
 
     private IQueryable<GeneticVariant> MyVariants(HouseholdContext household) =>
         db.GeneticVariants.Where(v => v.HouseholdId == household.HouseholdId && v.OwnerUserId == household.UserId);

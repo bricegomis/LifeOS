@@ -39,7 +39,8 @@ public sealed class HealthAnalysesTests(PostgresContainerFixture postgres)
         Assert.Equal(("in_target", "better", false, 2), (f.Status, f.Trend, f.Due, f.Values.Count));
         Assert.Equal(today.AddDays(-40).AddMonths(6), f.NextDueOn);
         Assert.False(list.Markers.Single(m => m.Id == homocysteine.Id).Due); // measured once, once is enough
-        Assert.Equal(["Bilan fer", "Métabolisme"], list.Panels);
+        Assert.Contains("Bilan fer", list.Panels);
+        Assert.Contains("Métabolisme", list.Panels);
         Assert.Equal(2, (await Read<List<AnalysisDto>>(await client.GetAsync("/api/health/analyses"))).Count);
 
         Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("/api/health/analyses", new AnalysisRequest(null, null, null, null, []))).StatusCode);
@@ -79,7 +80,8 @@ public sealed class HealthAnalysesTests(PostgresContainerFixture postgres)
         var analysis = await Read<AnalysisDto>(await client.PostAsJsonAsync("/api/health/analyses", new AnalysisRequest(null, null, null, null, [new AnalysisValueRequest(marker.Id, 2.4m)])));
         var weight = (await Read<List<MeasureTypeDto>>(await client.GetAsync("/api/health/measures"))).First();
 
-        Assert.Empty((await Read<MarkerListDto>(await other.GetAsync("/api/health/markers?includeArchived=true"))).Markers);
+        var seen = (await Read<MarkerListDto>(await other.GetAsync("/api/health/markers?includeArchived=true"))).Markers;
+        Assert.All(seen, m => Assert.Equal(("common", 0), (m.Kind, m.Values.Count))); // only the shared catalogue, none of the first account's
         Assert.Empty(await Read<List<AnalysisDto>>(await other.GetAsync("/api/health/analyses")));
         Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync($"/api/health/analyses/{analysis.Id}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync($"/api/health/markers/{marker.Id}")).StatusCode);

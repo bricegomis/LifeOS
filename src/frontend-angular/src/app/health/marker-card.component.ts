@@ -4,7 +4,7 @@ import { HealthImageComponent } from './health-image.component'
 import { dateLabel, rangeLabel, STATUS, TREND, valueLabel } from './marker-rules'
 import type { MarkerDto } from './health.models'
 
-/** A marker as a card (ADR 0018): last value, position against the target, trend and whether to measure it again. */
+/** A marker as a card (ADR 0018, ADR 0033): last value, position against the target, trend, whether to measure it again or not followed. */
 @Component({
   selector: 'app-marker-card',
   standalone: true,
@@ -20,10 +20,10 @@ import type { MarkerDto } from './health.models'
           @if (m.status) { <span class="lo-tag" [class]="'lo-tag ' + status[m.status].tag">{{ status[m.status].label }}</span> }
           @if (m.trend) { <span class="lo-tag" [class.is-ok]="m.trend === 'better' || m.trend === 'in_target'" [class.is-off]="m.trend === 'worse'">{{ trend[m.trend] }}</span> }
           @if (m.due) { <span class="lo-tag" [class.is-off]="m.late || !m.values.length" [class.is-warn]="!m.late && m.values.length">{{ !m.values.length ? 'À faire' : m.late ? 'À refaire, en retard' : 'À refaire bientôt' }}</span> }
-          @if (m.isArchived) { <span class="lo-tag">Archivé</span> }
+          @if (m.isArchived) { <span class="lo-tag">Archivé</span> } @else if (!m.followed) { <span class="lo-tag">Non suivi</span> }
         </span>
       </span>
-      @if (last(); as l) { <span class="value"><strong>{{ valueLabel(l.value, m.unit) }}</strong><span class="lo-muted">{{ m.values.length }} mesure{{ m.values.length > 1 ? 's' : '' }}</span></span> }
+      @if (last(); as l) { <span class="value"><strong>{{ l.value === null ? valueLabel(l.rawValue, l.rawUnit) : valueLabel(l.value, m.unit) }}</strong><span class="lo-muted">{{ m.values.length }} mesure{{ m.values.length > 1 ? 's' : '' }}</span></span> }
     </a>
   `,
   styles: [`

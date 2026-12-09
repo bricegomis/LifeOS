@@ -15,6 +15,9 @@ export interface MemberProfileDto {
   id: string
   displayName: string
   portionCoefficient: number
+  /** « homme » or « femme », for the health catalogue's ranges (ADR 0033). */
+  sex?: string | null
+  birthDate?: string | null
   createdAt: string
   updatedAt: string
 }
