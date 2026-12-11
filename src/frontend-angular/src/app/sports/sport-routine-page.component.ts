@@ -20,7 +20,7 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
 
 /**
  * Doing a routine (ADR 0014, ADR 0015): today's open pass with one "Série faite" button per exercise
- * that fills set after set, the passes of the day.
+ * that fills set after set, the routine's exercises when no pass is open, the passes of the day.
  */
 @Component({
   selector: 'app-sport-routine-page',
@@ -89,6 +89,33 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
           <p class="lo-muted">Pas prévue aujourd’hui. {{ nextDayLabel(report.today, report.nextPlannedDay) }}</p>
         }
 
+        @if (!pass()) {
+          <section class="lo-section" aria-labelledby="exercises">
+            <div class="lo-section-head">
+              <h2 id="exercises">Exercices</h2>
+              <span class="lo-muted">{{ report.routine.lines.length }} exercice{{ report.routine.lines.length > 1 ? 's' : '' }}</span>
+            </div>
+            @for (line of report.routine.lines; track line.exerciseId) {
+              <article class="lo-card lo-media-card exercise preview">
+                <a class="exercise-photo" [routerLink]="['/sports/exercise', line.exerciseId]" [attr.aria-label]="'Fiche de ' + line.exerciseName" tabindex="-1">
+                  <app-exercise-image [exerciseId]="line.exerciseId" [hasImage]="line.hasImage" [size]="previewSize" [fill]="true" [alt]="'Photo : ' + line.exerciseName" />
+                </a>
+                <div class="exercise-body">
+                  <div class="exercise-text">
+                    <a class="exercise-name" [routerLink]="['/sports/exercise', line.exerciseId]" [attr.title]="'Voir la fiche de ' + line.exerciseName">
+                      {{ line.exerciseName }}<mat-icon svgIcon="chevron_right" aria-hidden="true" />
+                    </a>
+                    <span class="exercise-target">{{ targetText(line) }}</span>
+                    @if (line.instructions) { <span class="lo-muted">{{ line.instructions }}</span> }
+                  </div>
+                </div>
+              </article>
+            } @empty {
+              <p class="lo-muted">Aucun exercice dans cette routine.</p>
+            }
+          </section>
+        }
+
         <section class="lo-section" aria-labelledby="passes">
           <h2 id="passes">Passages du jour</h2>
           @if (report.todaySessions.length) {
@@ -125,6 +152,7 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
     .start-row { display: flex; flex-wrap: wrap; gap: 8px; }
     .free { min-height: 48px; }
     .exercise { min-height: 112px; }
+    .exercise.preview { min-height: 80px; }
     .exercise.is-done { border-color: var(--mat-sys-primary); }
     .exercise-body { display: flex; min-width: 0; flex: 1 1 auto; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 16px; }
     .exercise-text { display: flex; min-width: 0; flex: 1 1 220px; flex-direction: column; gap: 2px; }
@@ -164,6 +192,7 @@ export class SportRoutinePageComponent implements OnInit {
   readonly report = signal<RoutineReportDto | null>(null)
   readonly pass = computed(() => { const report = this.report(); return report ? openPass(report) : null })
   readonly photoSize = globalThis.matchMedia?.('(max-width: 760px)').matches ? 96 : 128
+  readonly previewSize = 80
 
   readonly daysLabel = daysLabel
   readonly targetText = targetText
