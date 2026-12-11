@@ -1114,6 +1114,99 @@
     "reviewedOn": null
   },
   {
+    "key": "cholesterol-non-hdl",
+    "name": "Cholestérol non-HDL",
+    "aliases": [
+      "Non-HDL-C",
+      "Cholestérol non HDL",
+      "LDL + VLDL"
+    ],
+    "unit": "g/L",
+    "units": [
+      {
+        "unit": "mmol/L",
+        "factor": 0.3867,
+        "formula": null
+      },
+      {
+        "unit": "mg/dL",
+        "factor": 0.01,
+        "formula": null
+      }
+    ],
+    "panels": [
+      "Bilan lipidique"
+    ],
+    "description": "Cholestérol porté par toutes les particules athérogènes (LDL, VLDL, IDL, Lp(a)) : cholestérol total moins HDL, souvent donné directement par le laboratoire. Utile surtout quand les triglycérides sont élevés ou que le LDL calculé est peu fiable.",
+    "whenLow": "Bas, c'est plutôt favorable ; très bas sans traitement, en parler au médecin.",
+    "whenHigh": "Risque d'athérosclérose sur le long terme, comme le LDL, en comptant aussi les particules riches en triglycérides. Leviers : moins de graisses saturées et de produits ultra-transformés, moins de sucres rapides et d'alcool si les triglycérides montent, plus de fibres solubles (avoine, légumineuses), activité physique. L'objectif dépend du risque cardiovasculaire : < 1,30 g/L à risque modéré, < 1,00 à risque élevé, < 0,85 à risque très élevé (ESC/EAS).",
+    "ranges": [
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": 2.0,
+        "targetMin": null,
+        "targetMax": null
+      },
+      {
+        "sex": "tous",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": null,
+        "targetMax": 1.3
+      }
+    ],
+    "frequencyMonths": 12,
+    "screening": [
+      {
+        "sex": "homme",
+        "ageFrom": 40,
+        "ageTo": null,
+        "note": "Bilan lipidique (HAS) : homme dès 40 ans"
+      },
+      {
+        "sex": "femme",
+        "ageFrom": 50,
+        "ageTo": null,
+        "note": "Bilan lipidique (HAS) : femme dès 50 ans"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Plage imprimée sur un compte rendu de laboratoire français (Bioliance), adulte",
+        "url": null,
+        "kind": "laboratoire",
+        "supports": [
+          "plage"
+        ],
+        "note": "< 2,00 g/L (< 5,17 mmol/L)."
+      },
+      {
+        "title": "ESC/EAS, Guidelines for the management of dyslipidaemias (2019)",
+        "url": null,
+        "kind": "recommandation",
+        "supports": [
+          "cible"
+        ],
+        "note": "Objectif secondaire selon le risque (SCORE2) : < 3,4 mmol/L (1,30 g/L) à risque modéré, < 2,6 mmol/L (1,00 g/L) à risque élevé, < 2,2 mmol/L (0,85 g/L) à risque très élevé, soit la cible LDL + 0,8 mmol/L. La cible retenue est celle du risque modéré ; une cible plus basse se règle en cible personnelle. À vérifier dans la passe de sourcing."
+      },
+      {
+        "title": "HAS, Principales dyslipidémies : stratégies de prise en charge (2017)",
+        "url": null,
+        "kind": "recommandation",
+        "supports": [
+          "depistage"
+        ],
+        "note": "À vérifier dans la passe de sourcing."
+      }
+    ],
+    "reviewedOn": null
+  },
+  {
     "key": "cholesterol-total",
     "name": "Cholestérol total",
     "aliases": [

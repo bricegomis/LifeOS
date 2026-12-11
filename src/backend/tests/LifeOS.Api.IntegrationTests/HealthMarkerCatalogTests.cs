@@ -36,6 +36,44 @@ public sealed class HealthMarkerCatalogTests(PostgresContainerFixture postgres)
     }
 
     [Fact]
+    public void Non_hdl_cholesterol_follows_the_lipid_entries_with_a_risk_based_target()
+    {
+        var catalog = new MarkerCatalogData();
+        var ldl = catalog.Find("cholesterol-ldl")!;
+        var nonHdl = catalog.Find("cholesterol-non-hdl")!;
+        Assert.Equal("Cholestérol non-HDL", nonHdl.Name);
+        Assert.Equal(["Non-HDL-C", "Cholestérol non HDL", "LDL + VLDL"], nonHdl.Aliases!);
+        Assert.Equal((ldl.Unit, ldl.FrequencyMonths), (nonHdl.Unit, nonHdl.FrequencyMonths));
+        Assert.Equal(ldl.Units!, nonHdl.Units!);
+        Assert.Equal(ldl.Panels!, nonHdl.Panels!);
+        Assert.Equal(ldl.Screening!, nonHdl.Screening!);
+        Assert.Equal(1.91m, nonHdl.ToReference(1.91m, "g/L"));
+        Assert.Equal(1.91m, decimal.Round(nonHdl.ToReference(4.94m, "mmol/L")!.Value, 2)); // 1 g/L = 2.586 mmol/L
+        Assert.Equal(1.91m, nonHdl.ToReference(191, "mg/dL"));
+
+        var man = new LifeOS.Domain.Health.ProfileFacts("homme", new DateOnly(1985, 3, 1));
+        var (lab, target) = nonHdl.RangesFor(man, new DateOnly(2026, 12, 11));
+        Assert.Equal(((decimal?)null, (decimal?)2.0m), (lab!.LabMin, lab.LabMax)); // Bioliance: < 2.00 g/L
+        Assert.Equal(((decimal?)null, (decimal?)1.3m), (target!.TargetMin, target.TargetMax)); // ESC/EAS, moderate risk
+    }
+
+    [Fact]
+    public async Task A_non_hdl_value_in_mmol_per_litre_is_placed_against_the_report_range()
+    {
+        await using var factory = new LifeOSApiFactory(postgres.ConnectionString);
+        using var client = factory.CreateClient().AsUser(Guid.NewGuid());
+        await SetFacts(client, "homme", new DateOnly(1985, 3, 1));
+        var nonHdl = await Common(client, "cholesterol-non-hdl");
+        Assert.Equal((true, true, (decimal?)2.0m, (decimal?)1.3m), (nonHdl.Followed, nonHdl.Due, nonHdl.LabMax, nonHdl.TargetMax)); // lipid screening, man from 40
+
+        var analysis = await Read<AnalysisDto>(await client.PostAsJsonAsync("/api/health/analyses", new AnalysisRequest(new DateOnly(2026, 12, 11), "Bioliance", null, null,
+            [new AnalysisValueRequest(nonHdl.Id, 4.94m, "mmol/L", null, 5.17m)])));
+        var value = Assert.Single(analysis.Values);
+        Assert.Equal((4.94m, "mmol/L", (decimal?)1.91m), (value.RawValue, value.RawUnit, value.Value is { } v ? decimal.Round(v, 2) : null));
+        Assert.Equal("normal", value.Status); // inside the report's < 5.17 mmol/L, above the 1.30 g/L target
+    }
+
+    [Fact]
     public async Task A_new_account_reads_the_catalogue_with_the_ranges_of_its_profile()
     {
         await using var factory = new LifeOSApiFactory(postgres.ConnectionString);

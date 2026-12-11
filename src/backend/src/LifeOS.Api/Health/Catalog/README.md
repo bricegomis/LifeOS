@@ -21,3 +21,6 @@ Premier contenu (2026-12-09) : les fiches de l'utilisateur rendues génériques.
 français pour un adulte ; cibles de la formation Centenaire ; pour les marqueurs qui dépendent du sexe, plages et cibles
 données pour un homme seulement. `reviewedOn` reste vide jusqu'à la passe de sourcing, qui ajoutera les bandes femme et
 enfant, les sources officielles et les fréquences recommandées.
+
+« Cholestérol non-HDL » fait exception : plage d'un compte rendu Bioliance et cible ESC/EAS du risque cardiovasculaire
+modéré (< 1,30 g/L) ; le catalogue n'a pas de niveau de risque, une cible plus basse se règle en cible personnelle.
