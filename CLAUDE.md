@@ -3,7 +3,7 @@
 # Claude Code notes for LifeOS
 
 LifeOS is a personal, household-scoped **life planner**: food, sport, tasks and
-health, tied together by a week planner (the product's core, to be rebuilt). Today
+health, tied together by a week planner (the product's core, to be rebuilt; meals first, ADR 0035). Today
 only food and sport templates exist. The user writes in French; product docs and UI strings are French,
 code, identifiers and code comments are English.
 
@@ -108,6 +108,16 @@ code, identifiers and code comments are English.
   missing from the 5th) at the top of the bell; a bell keeping 30 days of notifications, working without VAPID keys; an MCP
   tool `send_notification` (5 a day) for Claude's evening check of tomorrow, which reads Google Agenda itself; dated sport
   sessions and Google Agenda wait for the planner).
+- Meal planner (step 4, accepted 2026-12-12, mockup to make and validate before any code): ADR 0035 (a « Semainier »
+  domain whose V1 holds only meals, proposed by Claude over any number of days and accepted, edited or refused by the
+  user; a planned meal has a date, a moment (breakfast, lunch, dinner, default times, never typed), a place, the profiles
+  present and elements — a library recipe or food with its snapshot, free text, « À choisir » with a role, a « Déjà prêt »
+  mark — or « Rien à prévoir »; no portions, Claude uses the profiles' portion coefficient in the conversation; planner
+  rules are free text read and written by Claude, not checked by the app; Claude reads Google Agenda, the API never does;
+  stock, shopping and batch stay in the conversation, preparations become todos the user agrees to; phone tab
+  « Semainier » replaces Alimentation (amends ADR 0023 and 0024), the current meal gets a « Maintenant » tile and today's
+  meals show on the home page and offline; Planning module owns slots, proposals and rules, Food owns the meal content;
+  sport sessions and routines come in the next lot).
 - Step 1 bis target: ADR 0011 (conversational assistant through an MCP endpoint in the
   API; Supabase removed, the API signs users in with Google and becomes the OAuth
   server; the assistant acts with the account's rights, writes libraries directly
@@ -160,8 +170,9 @@ code, identifiers and code comments are English.
   unknown nutrition stays unknown and makes totals incomplete.
 - Reviews: optional integer 0..10 and/or comment, per food or recipe and per household
   profile. 0 ≠ "non noté". Strong FKs, no polymorphic target.
-- There is no week planner for now (ADR 0008). When it comes back, planned meals keep
-  snapshots: editing a recipe never rewrites planned weeks.
+- There is no week planner in the code yet (first one removed, ADR 0008; the new one is ADR 0035). Planned meals
+  keep snapshots: editing a recipe never rewrites planned weeks. A meal element points only to a library recipe or
+  food (a real household FK, never matched by name), never to a suggested or rejected recipe.
 - Module boundaries (ADR 0009): a module never reads another module's tables or
   entities, only its published read contract; domain modules know neither each other
   nor Planning; cross-domain rules live in Planning as signals computed on read.
