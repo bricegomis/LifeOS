@@ -53,7 +53,7 @@ import type { ExerciseCompletionDto, ExerciseDto, RoutineDto } from './sports.mo
             <section class="gallery" aria-label="Photos">
               @if (photo(); as current) {
                 <div class="frame">
-                  <app-exercise-image [exerciseId]="e.id" [photoId]="current.id" [fill]="true" [size]="0" [alt]="e.name + (current.caption ? ', ' + current.caption : '')" />
+                  <app-exercise-image [exerciseId]="e.id" [photoId]="current.id" [fill]="true" [size]="0" [alt]="e.name + (current.caption ? ', ' + current.caption : '')" [zoomable]="true" />
                   @if (current.caption || e.photos.length > 1) {
                     <span class="caption">{{ current.caption }}{{ current.caption && e.photos.length > 1 ? ' · ' : '' }}{{ e.photos.length > 1 ? (index() + 1) + '/' + e.photos.length : '' }}</span>
                   }

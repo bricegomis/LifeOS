@@ -1,5 +1,6 @@
 import { Component, computed, input } from '@angular/core'
 import { authenticatedImageUrl } from '@/app/shared/ui/authenticated-image'
+import { ImageZoomDirective } from '@/app/shared/ui/image-zoom'
 import { initial } from './reading-rules'
 
 /**
@@ -9,10 +10,11 @@ import { initial } from './reading-rules'
 @Component({
   selector: 'app-book-cover',
   standalone: true,
+  imports: [ImageZoomDirective],
   host: { class: 'lo-media', '[style.width]': 'width()', '[style.aspect-ratio]': '"2 / 3"' },
   template: `
     @if (url(); as source) {
-      <img [src]="source" [alt]="alt()" />
+      <img [loZoom]="zoomable()" [src]="source" [alt]="alt()" />
     } @else if (showTitle()) {
       <span class="blank" [attr.aria-hidden]="alt() ? null : true" [attr.role]="alt() ? 'img' : null" [attr.aria-label]="alt() || null">
         <span class="blank-title">{{ title() }}</span>
@@ -40,6 +42,8 @@ export class BookCoverComponent {
   /** Changes when the cover was replaced, to reload it. */
   readonly version = input('')
   readonly alt = input('')
+  /** A click shows the picture in full size (detail pages). */
+  readonly zoomable = input(false)
   /** CSS width; the height follows the 2:3 ratio. */
   readonly width = input('100%')
   /** The title on a blank cover; the initial alone on small ones. */

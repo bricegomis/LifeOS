@@ -7,7 +7,7 @@
   @if (food(); as food) {
     <div class="food-hero">
       <app-food-image [path]="'/food/foods/' + food.id + '/image'" [hasImage]="food.hasImage" [version]="food.updatedAt"
-        [name]="food.name" [alt]="'Photo de ' + food.name" label="Photo de l’aliment" width="180px" height="180px" />
+        [name]="food.name" [alt]="'Photo de ' + food.name" label="Photo de l’aliment" width="180px" height="180px" [zoomable]="true" />
       <div class="food-hero-text">
         <h1>{{ food.name }}</h1>
         <div class="lo-tags">

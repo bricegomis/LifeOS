@@ -32,7 +32,7 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
         </header>
         <div class="hero">
           <app-health-image [path]="s.hasImage ? '/health/supplements/' + s.id + '/image' : null" [name]="s.name" [version]="s.updatedAt" [size]="96"
-            [alt]="s.hasImage ? 'Photo : ' + s.name : 'Pas de photo'" />
+            [alt]="s.hasImage ? 'Photo : ' + s.name : 'Pas de photo'" [zoomable]="true" />
           <div class="hero-text">
             <h2 class="hero-title">{{ s.name }}</h2>
             <span class="lo-muted">{{ doseLabel(s) }} · {{ momentLabel(s.moment) }}</span>

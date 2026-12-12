@@ -49,7 +49,7 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
 
         <div class="hero">
           <app-task-image kind="projects" [todoId]="p.id" [hasImage]="p.hasImage" [title]="p.title" [version]="p.updatedAt" [size]="96"
-            [alt]="p.hasImage ? 'Photo : ' + p.title : 'Pas de photo'" />
+            [alt]="p.hasImage ? 'Photo : ' + p.title : 'Pas de photo'" [zoomable]="true" />
           <div class="hero-text">
             @if (d.ancestors.length) {
               <nav class="crumbs" aria-label="Projets parents">

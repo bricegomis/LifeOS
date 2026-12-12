@@ -48,7 +48,7 @@ interface Action { label: string, icon: string, main: boolean, run: () => void }
         <div class="layout">
           <div class="side">
             <app-title-poster class="poster" [titleId]="t.id" [hasImage]="t.hasImage" [title]="t.title" [version]="t.updatedAt"
-              [alt]="t.hasImage ? 'Affiche : ' + t.title : ''" />
+              [alt]="t.hasImage ? 'Affiche : ' + t.title : ''" [zoomable]="true" />
             <div class="facts">
               <h2 class="title">{{ t.title }}</h2>
               <span class="info"><mat-icon [svgIcon]="kind().icon" />{{ info() }}</span>

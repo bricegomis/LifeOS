@@ -46,7 +46,7 @@ interface Action { label: string, icon: string, main: boolean, pressed?: boolean
         <div class="layout">
           <div class="side">
             <app-game-box class="box" [gameId]="g.id" [hasImage]="g.hasImage" [name]="g.name" [version]="g.updatedAt"
-              [alt]="g.hasImage ? 'Boîte : ' + g.name : ''" />
+              [alt]="g.hasImage ? 'Boîte : ' + g.name : ''" [zoomable]="true" />
             <div class="facts">
               <h2 class="name lo-phone-only">{{ g.name }}</h2>
               @if (facts().length) {
