@@ -87,7 +87,9 @@ proposé (chaque point commence par un cadrage, puis une maquette validée) :
    à faire par l'utilisateur plus tard) : générer les clés VAPID (`npx web-push generate-vapid-keys`), les donner au
    conteneur API dans la pile Portainer (`WEBPUSH_PUBLIC_KEY`, `WEBPUSH_PRIVATE_KEY`, `WEBPUSH_SUBJECT`), redémarrer l'API, puis
    sur l'iPhone (web app de l'écran d'accueil, iOS 16.4+) régler les heures dans Paramètres › Notifications, activer
-   l'appareil et envoyer un essai. Ajuster ensuite le contenu des rappels à l'usage.
+   l'appareil et envoyer un essai. Les notifications de l'[ADR 0034](architecture/decisions/0034-notifications.md) (cloche, tâches
+   à l'heure, série en jeu, « À traiter », messages de Claude) sont terminées depuis le 2026-12-12 ; reste à les essayer à l'usage
+   et à ajuster ce qui gêne.
 3. **iPhone, première partie** (étape 6 sans le semainier) : les notifications sont
    livrées par la web app (ADR 0024) ; restent le widget « à faire aujourd'hui »,
    retrait du code Swift du widget « prochain événement » et de la Live Activity de

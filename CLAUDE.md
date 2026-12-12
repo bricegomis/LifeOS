@@ -101,7 +101,7 @@ code, identifiers and code comments are English.
   « recommended screening » decides what a never-measured marker shows as to do; each value keeps its report unit, converted
   by exact factors declared per marker (no other conversion); profiles get an optional sex and birth date; existing markers
   linked explicitly (page button or `link_marker_to_catalog`); profiles may still create their own markers).
-- Notifications (accepted 2026-12-09, mockup validated, delivered by lots): ADR 0034 (mixed: the morning, noon and evening
+- Notifications (accepted 2026-12-09, mockup validated, delivered 2026-12-09, closed 2026-12-12; to be tried in use and adjusted): ADR 0034 (mixed: the morning, noon and evening
   summaries of ADR 0024 stay, what has a time is sent alone; an optional time and « Me prévenir » (none, at the time, 15 min,
   1 h before) on todos and household routines; « Série en jeu » at 20:00 for challenges and sport routines not done; weekly goals
   in the evening summary; « À traiter » (Claude's pending proposals, Garmin not synced for 24 h, last month's bank statement
