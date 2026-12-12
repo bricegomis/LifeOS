@@ -262,6 +262,16 @@ module publie son contrat de lecture (tâches à placer, durée, échéance, ét
 **But.** Le cœur du produit : un calendrier qui arrive rempli, que l'utilisateur
 valide et qui s'ajuste aux imprévus.
 
+**Cadrage en cours.** [ADR 0035](architecture/decisions/0035-meal-planner.md), proposée le 2026-12-12 :
+
+- une V1 limitée aux repas, proposés par Claude sur un nombre de jours libre ;
+- un repas composé d'éléments ;
+- des règles en texte libre ;
+- Google Agenda lu par Claude ;
+- stock, courses et batch tenus dans la conversation.
+
+Elle remplacera le contenu prévu ci-dessous une fois acceptée.
+
 **Contenu prévu.** Livré en lots successifs, dans cet ordre :
 
 1. Éléments planifiés horodatés et vue calendrier (jour, semaine), page d'accueil.
