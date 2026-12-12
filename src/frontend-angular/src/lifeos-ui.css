@@ -159,3 +159,9 @@ button.lo-table-row:hover, a.lo-table-row:hover { background: color-mix(in srgb,
 @media (max-width: 760px) {
   .lo-panel { padding: 16px; }
 }
+
+/* Full-size picture (shared/ui/image-zoom.ts): a click on a zoomable photo shows it whole on a dark backdrop. */
+img.lo-zoomable { cursor: zoom-in; }
+img.lo-zoomable:focus-visible { outline: 3px solid var(--mat-sys-primary); outline-offset: -3px; }
+.lo-image-viewer-backdrop { background: color-mix(in srgb, var(--mat-sys-scrim) 88%, transparent); }
+.lo-image-viewer .mat-mdc-dialog-surface { background: transparent; box-shadow: none; overflow: visible; }

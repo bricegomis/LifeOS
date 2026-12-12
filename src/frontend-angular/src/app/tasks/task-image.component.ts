@@ -1,5 +1,6 @@
 import { Component, computed, input } from '@angular/core'
 import { authenticatedImageUrl } from '@/app/shared/ui/authenticated-image'
+import { ImageZoomDirective } from '@/app/shared/ui/image-zoom'
 import { initial } from './task-format'
 
 /**
@@ -9,10 +10,11 @@ import { initial } from './task-format'
 @Component({
   selector: 'app-task-image',
   standalone: true,
+  imports: [ImageZoomDirective],
   host: { class: 'lo-media', '[style.width.px]': 'size()', '[style.height.px]': 'size()' },
   template: `
     @if (url(); as source) {
-      <img [src]="source" [alt]="alt()" />
+      <img [loZoom]="zoomable()" [src]="source" [alt]="alt()" />
     } @else {
       <span class="initial" [style.font-size.px]="size() * 0.42" role="img" [attr.aria-label]="alt() ? 'Pas de photo, initiale ' + letter() : null"
         [attr.aria-hidden]="alt() ? null : true">{{ letter() }}</span>
@@ -36,6 +38,8 @@ export class TaskImageComponent {
   /** Changes when the image was replaced, to reload it. */
   readonly version = input('')
   readonly alt = input('')
+  /** A click shows the picture in full size (detail pages). */
+  readonly zoomable = input(false)
   readonly size = input(56)
   readonly letter = computed(() => initial(this.title()))
   readonly url = authenticatedImageUrl(() => {

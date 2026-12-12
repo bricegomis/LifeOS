@@ -39,7 +39,7 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
 
         <div class="hero">
           <app-task-image [todoId]="t.id" [hasImage]="t.hasImage" [title]="t.title" [version]="t.updatedAt" [size]="96"
-            [alt]="t.hasImage ? 'Photo : ' + t.title : 'Pas de photo'" />
+            [alt]="t.hasImage ? 'Photo : ' + t.title : 'Pas de photo'" [zoomable]="true" />
           <div class="hero-text">
             <h2 class="hero-title" [class.is-closed]="t.state !== 'open'">{{ t.title }}</h2>
             <span class="lo-muted">{{ t.dueOn ? 'Échéance : ' + day(t.dueOn).toLocaleLowerCase('fr') : 'Sans échéance' }}</span>

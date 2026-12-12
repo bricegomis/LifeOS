@@ -39,7 +39,7 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
 
         <div class="hero">
           <app-task-image kind="routines" [todoId]="r.id" [hasImage]="r.hasImage" [title]="r.title" [version]="r.updatedAt" [size]="96"
-            [alt]="r.hasImage ? 'Photo : ' + r.title : 'Pas de photo'" />
+            [alt]="r.hasImage ? 'Photo : ' + r.title : 'Pas de photo'" [zoomable]="true" />
           <div class="hero-text">
             <h2 class="hero-title">{{ r.title }}</h2>
             <span class="lo-muted">{{ recurrence(d) }}</span>

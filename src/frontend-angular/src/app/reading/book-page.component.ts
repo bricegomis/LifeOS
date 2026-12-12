@@ -45,7 +45,7 @@ interface Action { label: string, icon: string, main: boolean, run: () => void }
         <div class="layout">
           <div class="side">
             <app-book-cover class="cover" [bookId]="b.id" [hasImage]="b.hasImage" [title]="b.title" [version]="b.updatedAt"
-              [alt]="b.hasImage ? 'Couverture : ' + b.title : ''" />
+              [alt]="b.hasImage ? 'Couverture : ' + b.title : ''" [zoomable]="true" />
             <div class="facts">
               <h2 class="title">{{ b.title }}</h2>
               @if (b.authors) { <span class="lo-muted">{{ b.authors }}</span> }

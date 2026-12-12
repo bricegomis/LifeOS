@@ -38,7 +38,7 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
         <div class="intro">
           <app-book-cover width="112px" [seriesId]="d.series.hasImage ? d.series.id : ''" [bookId]="d.series.coverBookId ?? ''"
             [hasImage]="d.series.hasImage || !!d.series.coverBookId" [title]="d.series.name" [version]="d.series.updatedAt"
-            [alt]="d.series.hasImage ? 'Jaquette : ' + d.series.name : ''" />
+            [alt]="d.series.hasImage ? 'Jaquette : ' + d.series.name : 'Couverture du premier tome'" [zoomable]="true" />
           <div class="intro-text">
             <p class="lo-muted summary">{{ summary() }}</p>
             @if (d.series.totalTomes) {

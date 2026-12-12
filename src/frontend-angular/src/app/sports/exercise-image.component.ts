@@ -1,6 +1,7 @@
 import { Component, input } from '@angular/core'
 import { MatIconModule } from '@angular/material/icon'
 import { authenticatedImageUrl } from '@/app/shared/ui/authenticated-image'
+import { ImageZoomDirective } from '@/app/shared/ui/image-zoom'
 
 /**
  * An exercise photo served by the API (authenticated, so loaded as a blob); an image icon without one
@@ -9,11 +10,11 @@ import { authenticatedImageUrl } from '@/app/shared/ui/authenticated-image'
 @Component({
   selector: 'app-exercise-image',
   standalone: true,
-  imports: [MatIconModule],
+  imports: [ImageZoomDirective, MatIconModule],
   host: { class: 'lo-media', '[class.is-fill]': 'fill()', '[style.width.px]': 'size()', '[style.height.px]': 'fill() ? null : size()' },
   template: `
     @if (url(); as source) {
-      <img [src]="source" [alt]="alt()" />
+      <img [loZoom]="zoomable()" [src]="source" [alt]="alt()" />
     } @else {
       <span class="placeholder" role="img" [attr.aria-label]="alt() ? 'Pas de photo' : null" [attr.aria-hidden]="alt() ? null : true">
         <mat-icon svgIcon="image" />
@@ -38,6 +39,8 @@ export class ExerciseImageComponent {
   /** Changes when the image was replaced, to reload it. */
   readonly version = input<number | string>(0)
   readonly alt = input('')
+  /** A click shows the picture in full size (detail pages). */
+  readonly zoomable = input(false)
   readonly size = input(56)
   /** Full height of a card, `size` wide. */
   readonly fill = input(false)

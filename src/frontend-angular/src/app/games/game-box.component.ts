@@ -1,5 +1,6 @@
 import { Component, computed, input } from '@angular/core'
 import { authenticatedImageUrl } from '@/app/shared/ui/authenticated-image'
+import { ImageZoomDirective } from '@/app/shared/ui/image-zoom'
 import { initial } from './games-rules'
 
 /**
@@ -9,10 +10,11 @@ import { initial } from './games-rules'
 @Component({
   selector: 'app-game-box',
   standalone: true,
+  imports: [ImageZoomDirective],
   host: { class: 'lo-media', '[style.width]': 'width() || null', '[style.aspect-ratio]': '"1 / 1"' },
   template: `
     @if (url(); as source) {
-      <img [src]="source" [alt]="alt()" />
+      <img [loZoom]="zoomable()" [src]="source" [alt]="alt()" />
     } @else if (showName()) {
       <span class="blank" [attr.aria-hidden]="alt() ? null : true" [attr.role]="alt() ? 'img' : null" [attr.aria-label]="alt() || null">
         <span class="blank-name" lang="fr">{{ name() }}</span>
@@ -39,6 +41,8 @@ export class GameBoxComponent {
   /** Changes when the box was replaced, to reload it. */
   readonly version = input('')
   readonly alt = input('')
+  /** A click shows the picture in full size (detail pages). */
+  readonly zoomable = input(false)
   /** CSS width (none: the width the page's CSS gives, full width by default); square. */
   readonly width = input('')
   /** The name on a blank box; the initial alone on small ones. */

@@ -1,5 +1,6 @@
 import { Component, computed, input } from '@angular/core'
 import { authenticatedImageUrl } from '@/app/shared/ui/authenticated-image'
+import { ImageZoomDirective } from '@/app/shared/ui/image-zoom'
 import { tintFor } from './tint'
 
 /**
@@ -9,9 +10,10 @@ import { tintFor } from './tint'
 @Component({
   selector: 'app-food-image',
   standalone: true,
+  imports: [ImageZoomDirective],
   template: `
     @if (url(); as source) {
-      <img class="lo-thumb" [src]="source" [alt]="alt()" [style.width]="width()" [style.height]="height()" />
+      <img [loZoom]="zoomable()" class="lo-thumb" [src]="source" [alt]="alt()" [style.width]="width()" [style.height]="height()" />
     } @else {
       <span class="lo-thumb placeholder" [attr.role]="alt() ? 'img' : null" [attr.aria-label]="alt() || null"
         [attr.aria-hidden]="alt() ? null : 'true'" [style.width]="width()" [style.height]="height()" [style.background]="tint()">
@@ -32,6 +34,8 @@ export class FoodImageComponent {
   readonly version = input('')
   readonly name = input('')
   readonly alt = input('')
+  /** A click shows the picture in full size (detail pages). */
+  readonly zoomable = input(false)
   readonly label = input('')
   readonly width = input('48px')
   readonly height = input('48px')
