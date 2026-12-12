@@ -36,3 +36,19 @@ Contenu : les fiches de l'utilisateur rendues génériques (2026-12-09), puis re
 - **Sources** : chaque lien a été ouvert et son titre vérifié (PubMed, HAS, OMS, KDIGO) ; un chiffre cité dans une note
   vient du résumé ou du texte de la source. La recommandation HAS de 2017 sur les dyslipidémies, abrogée en 2018, n'est plus
   citée.
+
+## Cibles qui s'écartent des recommandations
+
+Gardées telles quelles par décision de l'utilisateur (2026-12-12) ; chaque fiche cite la recommandation à côté de la cible.
+Les revoir ici, puis dans `markers.json`, si une meilleure source les remplace.
+
+| Marqueur | Cible du catalogue (formation Centenaire) | Ce que disent les recommandations |
+| --- | --- | --- |
+| Cholestérol LDL | 1,00 – 2,00 g/L | ESC/EAS 2019 : < 1,16 g/L à risque faible, < 1,00 modéré, < 0,70 élevé, < 0,55 très élevé ; la borne haute dépasse l'objectif du risque faible |
+| Cholestérol total | 1,60 – 2,80 g/L | ESC/EAS 2019 : pas d'objectif sur le total, la décision repose sur le LDL et le risque global |
+| Vitamine D | 70 – 100 ng/mL | Endocrine Society 2024 : pas de dosage de routine, aucune valeur optimale établie ; 100 ng/mL est le seuil de surdosage de beaucoup de laboratoires |
+| Vitamine B12 | 900 – 1000 pg/mL | BSH 2014 : carence probable sous 200 pg/mL, aucune cible haute ; au-dessus des plages des laboratoires (197 – 771) |
+| Testostérone totale | 7 – 9 ng/mL | Travison 2017 : 2,64 – 9,16 ng/mL chez l'homme jeune en bonne santé, médiane 5,3 |
+
+Une cible plus basse ou plus haute pour soi se règle en cible personnelle, avec sa raison, sans toucher au catalogue.
+
