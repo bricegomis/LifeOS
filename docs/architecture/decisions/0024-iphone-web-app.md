@@ -1,7 +1,8 @@
 # ADR 0024 — iPhone : la web app « Faire »
 
 Statut : accepté, 2026-11-29 ; hors ligne, onglet « Maintenant » et notifications livrés le même jour. Plan 3 de la revue UX du 2026-11-28. Avance une partie de l'étape 6
-de la [roadmap](../../01-roadmap.md) sans Capacitor. Complète l'[ADR 0023](0023-navigation-and-day.md).
+de la [roadmap](../../01-roadmap.md) sans Capacitor. Complète l'[ADR 0023](0023-navigation-and-day.md). Modifiée par
+l'[ADR 0035](0035-meal-planner.md) (onglet Semainier, repas dans « Maintenant » et hors ligne).
 
 ## Contexte
 
@@ -57,6 +58,8 @@ L'expérience iPhone passe par **la web app**, pas par Capacitor (décision de l
 - Sur téléphone, un premier onglet **Maintenant** (choix de l'utilisateur) montre le moment présent
   en grandes tuiles : la routine sportive à démarrer, les prises du moment, le défi du jour, la nuit,
   puis les deux ou trois choses suivantes. L'onglet Aujourd'hui garde la journée complète.
+- À la livraison du semainier ([ADR 0035](0035-meal-planner.md)), le repas du moment a sa tuile dans
+  « Maintenant », et les repas du jour sont gardés sur l'appareil comme les autres lectures de l'accueil.
 
 ## Conséquences
 

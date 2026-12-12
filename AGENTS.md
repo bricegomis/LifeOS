@@ -13,7 +13,7 @@
   episode, viewings per profile, suggestions), Board games (household game library rated per profile, extensions, BGG rating,
   suggestions) and the synthesis module Budget (private to the
   account). `src/garmin-sync` copies Garmin Connect through the import endpoints.
-  The week planner was removed (ADR 0008) and will be rebuilt later.
+  The first week planner was removed (ADR 0008); the new one, meals first, is decided (ADR 0035), not yet in code.
 - Products are commercial price references subordinate to foods, not a competing library.
 - Target (ADR 0009): modular monolith with Food, Sport, Tasks, Health and Planning
   modules, plus synthesis modules such as Budget (ADR 0020); the planner is the core, filled by proposals from an external AI agent
@@ -48,6 +48,7 @@
   ADR 0032 (assistant tips: a floating sparkle with example requests to Claude on the module pages),
   ADR 0033 (health: shared marker catalogue, ranges and targets by sex and age, declared unit conversions),
   ADR 0034 (notifications: tasks at their time, streaks at stake, « À traiter », the bell, Claude's messages),
+  ADR 0035 (step 4 meal planner: meals proposed by Claude, made of elements, free-text rules, no stock nor shopping list),
   ADR 0009 (target architecture and module boundary rules).
 - Prefer simple implementations; no unnecessary dependencies or speculative features.
 - Preserve household isolation and historical snapshots, IDs, aliases, sources and prices.

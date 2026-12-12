@@ -1,6 +1,6 @@
 # ADR 0035 — Semainier des repas : repas proposés par Claude, composés d'éléments
 
-Statut : proposé, 2026-12-12. Cadrage de l'étape 4 de la [roadmap](../../01-roadmap.md), mené avec l'utilisateur du
+Statut : accepté, 2026-12-12. Cadrage de l'étape 4 de la [roadmap](../../01-roadmap.md), mené avec l'utilisateur du
 2026-12-08 au 2026-12-12. Maquette à faire et à valider avant tout code. Applique
 l'[ADR 0009](0009-modular-monolith-and-planning-core.md) (Planning, propositions, agent externe, snapshots) et
 l'[ADR 0011](0011-conversational-assistant-mcp.md) (l'assistant propose, l'utilisateur valide). S'appuie sur
@@ -199,9 +199,10 @@ Le détail se fixe avec la maquette. Ce qui est décidé :
 
 ## Conséquences
 
-- La roadmap passe l'étape 4 en cadrage. Les ADR 0023 et 0024 sont modifiées pour la barre d'onglets, et l'ADR 0024
+- La roadmap décrit l'étape 4 selon cette ADR. Les ADR 0023 et 0024 sont modifiées pour la barre d'onglets, et l'ADR 0024
   pour l'onglet « Maintenant » et le hors-ligne.
-- À l'acceptation, `docs/PROJECT.md`, `docs/02-core-model.md`, `CLAUDE.md` et `AGENTS.md` décrivent le semainier.
+- `docs/PROJECT.md`, `docs/02-core-model.md`, `CLAUDE.md` et `AGENTS.md` décrivent le semainier décidé ; `PROJECT.md`
+  le décrit comme livré à chaque lot.
 - L'exclusion du stock et de la liste de courses reste en place.
 - Le premier semainier a montré qu'un modèle trop riche tue l'usage. Ici, chaque ajout (stock, courses, règles
   structurées) attend un besoin vu à l'usage.
