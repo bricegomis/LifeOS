@@ -101,3 +101,18 @@ profils pour qui elle est pensée ; elle se modifie comme toute recette, puis s'
 garde la mention de Claude) ou s'écarte avec une raison facultative, que Claude relit pour ne pas reproposer la même
 idée. Seule une recette de la bibliothèque reçoit des avis, s'archive et sort dans le contrat de lecture ; une
 suggestion ou une recette écartée se supprime.
+
+## Repas planifiés (à venir)
+
+Décidés par l'[ADR 0035](architecture/decisions/0035-meal-planner.md), pas encore dans le code. Le module Planning porte
+les créneaux, les propositions de Claude et les règles du semainier (texte libre) ; l'Alimentation porte le contenu d'un
+repas et le publie au Planning par son contrat.
+
+Un repas planifié a une date, un moment (petit-déjeuner, midi, soir ; au plus un repas par date et par moment), un
+lieu (Maison, Travail, À emporter), les profils présents, une note, et un à plusieurs **éléments**, ou l'état « Rien à
+prévoir ». Un élément a un rôle facultatif (rôles des aliments) et un contenu : une recette **de la bibliothèque**
+(jamais suggérée ni écartée) ou un aliment, chacun par un vrai lien du foyer avec son snapshot ; un texte libre ; ou
+« À choisir » avec une indication. La marque « Déjà prêt » dit qu'il n'y a qu'à réchauffer ou sortir (batch, restes).
+Pas de portions : Claude calcule les quantités dans la conversation avec le coefficient de portion des profils
+présents. Modifier une recette ne réécrit jamais un repas planifié ; un aliment ou une recette archivés gardent leurs
+repas. Ni stock, ni liste de courses.

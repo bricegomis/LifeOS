@@ -12,7 +12,7 @@ Vision : [00-vision.md](00-vision.md).
 | 1 bis | Assistant Claude | LifeOS se remplit et se consulte en discutant avec Claude (MCP) |
 | 2 | Sport | Séances réalisées, récurrence et bilan, utilisables seuls |
 | 3 | Tâches | Routines, todos et projets, utilisables seuls |
-| 4 | Semainier | Calendrier rempli par un agent IA, propositions à valider |
+| 4 | Semainier | Repas proposés par Claude et validés par l'utilisateur, puis le sport (cadré, ADR 0035) |
 | 5 | Santé | Dossier de santé privé, relié au semainier |
 | 6 | iPhone natif | Hors ligne, widgets, notifications |
 | 7 | Budget | Budget mensuel, alimenté par les relevés et les compléments (livré) |
@@ -262,24 +262,30 @@ module publie son contrat de lecture (tâches à placer, durée, échéance, ét
 **But.** Le cœur du produit : un calendrier qui arrive rempli, que l'utilisateur
 valide et qui s'ajuste aux imprévus.
 
-**Contenu prévu.** Livré en lots successifs, dans cet ordre :
+**Décisions prises.** Cadrage fait du 2026-12-08 au 2026-12-12 :
+[ADR 0035](architecture/decisions/0035-meal-planner.md), acceptée le 2026-12-12.
 
-1. Éléments planifiés horodatés et vue calendrier (jour, semaine), page d'accueil.
-2. Repas planifiés avec snapshot de recette et portions par profil.
-3. Coche « fait / sauté » reliée aux modules Sport, Tâches et Alimentation.
-4. Signaux, dont le bilan énergétique par personne et par jour.
-5. Règles de planification stockées par l'API, propositions et écran de validation.
-6. Jeton d'agent, contrat d'API de l'agent, puis l'agent IA planifié lui-même.
-7. Agenda externe en lecture seule (ADR dédiée).
+- Le Semainier est un domaine du menu. La V1 ne contient que les repas, proposés par Claude sur un nombre de jours
+  libre, acceptés, modifiés ou refusés par l'utilisateur.
+- Un repas planifié : date, moment (petit-déjeuner, midi, soir), lieu, profils présents, et des éléments (recette ou
+  aliment de la bibliothèque avec snapshot, texte libre, « À choisir », marque « Déjà prêt »), ou « Rien à prévoir ».
+  Pas de portions : Claude adapte les quantités avec le coefficient de portion des profils.
+- Règles du semainier en texte libre, lues et écrites par Claude, non vérifiées par l'appli.
+- Google Agenda lu par Claude, jamais par l'API.
+- Stock, courses et batch restent dans la conversation ; les préparations deviennent des todos créés avec l'accord
+  de l'utilisateur.
+- Téléphone : l'onglet Semainier remplace l'Alimentation ; le repas du moment a sa tuile dans « Maintenant », les
+  repas du jour sont sur l'accueil et lisibles hors ligne.
 
-**À cadrer.**
+**Déroulé.**
 
-- Vues du calendrier et horaires par défaut des repas.
-- Objectif calorique par personne : saisi à la main, ou dérivé plus tard de la santé ?
-- Règles de planification : lesquelles, sous quelle forme (texte libre, champs) ?
-- Rythme de l'agent : quand prépare-t-il la semaine, quand réagit-il aux signaux ?
-- Où tourne l'agent, avec quel budget, et quel fournisseur d'agenda externe ?
-- Forme et granularité des propositions (semaine entière, jour, élément).
+1. **Cadrage fonctionnel.** Fait (ADR 0035).
+2. **Maquette cliquable** : page semaine sur ordinateur, vue téléphone, popup d'un repas, bandeau de proposition,
+   repas sur l'accueil « Aujourd'hui ». À faire, à valider avant tout code.
+3. **Repas planifiés, propositions et règles** (module Planning, contenu des repas dans l'Alimentation), écrans et
+   outils de l'assistant, en lots fixés après la maquette.
+4. **Sport dans le semainier** : séances prévues et routines du jour, avec son propre cadrage.
+5. Ensuite : tâches, santé, loisirs et bilan énergétique dans le semainier, chacun quand l'usage le demande.
 
 **Terminé quand.** La semaine est prête sans saisie manuelle, l'utilisateur la
 valide en quelques minutes, et une séance manquée produit une proposition

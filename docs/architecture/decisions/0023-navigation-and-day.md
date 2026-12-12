@@ -7,7 +7,8 @@ saisie rapide ; palette Ctrl K et panneau de détail ; accueil par moments avec 
 (migration `RoutineMoments`) (2026-11-28). Modifie
 l'[ADR 0015](0015-sport-pages-and-routine-sessions.md) (plus de barre d'onglets sur téléphone),
 l'[ADR 0016](0016-angular-material-ui-kit.md) (conventions d'écran), l'[ADR 0017](0017-tasks-module.md)
-(saisie rapide) et l'[ADR 0021](0021-today-home.md) (accueil rangé par moment).
+(saisie rapide) et l'[ADR 0021](0021-today-home.md) (accueil rangé par moment). Modifiée par
+l'[ADR 0035](0035-meal-planner.md) (onglet Semainier).
 
 ## Contexte
 
@@ -24,7 +25,8 @@ coche immédiate, chargement, tutoiement) est livré ; ce plan traite la navigat
 
 - Une barre d'onglets en bas remplace le menu ☰ : **Aujourd'hui, Tâches, Sport, Alimentation,
   Plus** (choix de l'utilisateur, 2026-11-28). Depuis l'[ADR 0024](0024-iphone-web-app.md), le premier
-  onglet est « Maintenant », qui mène aussi à toute la journée.
+  onglet est « Maintenant », qui mène aussi à toute la journée. À la livraison du semainier, l'onglet
+  **Semainier** prend la place de l'Alimentation, qui passe dans « Plus » ([ADR 0035](0035-meal-planner.md)).
 - **Plus** ouvre une feuille avec Santé, Budget, Lecture et Paramètres, chacun avec ce qui
   l'attend (prises du jour, opérations à ranger, livres en cours).
 - Dans un module, les pages sont des **puces** en haut de page (Sport : Aujourd'hui, Séances,
