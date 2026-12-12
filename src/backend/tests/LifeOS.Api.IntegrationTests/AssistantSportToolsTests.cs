@@ -82,7 +82,12 @@ public sealed class AssistantSportToolsTests(PostgresContainerFixture postgres)
         Assert.Contains("Mesure", await Error(mcp, "create_exercise", new() { ["name"] = "Yoga", ["measure"] = "minutes" }));
         Assert.Contains("introuvable", await Error(neighbour, "complete_exercise", new() { ["routineId"] = routineId, ["exerciseId"] = exerciseId }));
         Assert.Empty((await Call(neighbour, "list_routines", new())).EnumerateArray());
-        Assert.Empty((await Call(neighbour, "list_exercises", new())).EnumerateArray());
+        Assert.Empty((await Call(neighbour, "list_exercises", new())).GetProperty("items").EnumerateArray());
+        // A light list by default (no instructions), the full card with detail = full.
+        var light = await Call(mcp, "list_exercises", new());
+        Assert.True(light.GetProperty("total").GetInt32() >= 1);
+        Assert.DoesNotContain("\"instructions\"", light.GetRawText());
+        Assert.Contains("\"instructions\"", (await Call(mcp, "list_exercises", new() { ["detail"] = "full", ["limit"] = 1 })).GetRawText());
 
         var found = (await Call(mcp, "search_exercises", new() { ["query"] = "rotation externe elastique" })).EnumerateArray().ToList();
         var band = found.Single(e => e.GetProperty("shared").GetBoolean());

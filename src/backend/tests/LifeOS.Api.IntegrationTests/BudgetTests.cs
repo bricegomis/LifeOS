@@ -175,6 +175,7 @@ public sealed class BudgetTests(PostgresContainerFixture postgres)
         Assert.Equal(1, rule.GetProperty("classified").GetInt32());
 
         var pending = await Call(mcp, "list_budget_operations", new() { ["month"] = "2026-10", ["filter"] = "unclassified", ["query"] = "paypal" });
+        Assert.Equal((1, false), (pending.GetProperty("count").GetInt32(), pending.TryGetProperty("nextOffset", out _)));
         var paypal = pending.GetProperty("operations")[0].GetProperty("id").GetString();
         var result = await Call(mcp, "classify_budget_operation", new() { ["operationId"] = paypal, ["lineId"] = giftsId });
         Assert.Equal("assistant", result.GetProperty("operation").GetProperty("classifiedBy").GetString());

@@ -39,22 +39,22 @@ public sealed class RecipeAssistantTools
     [Description("Liste les recettes du foyer dont le nom contient le texte donné (toutes si vide), éventuellement " +
         "filtrées par catégorie, dans un état : library (la bibliothèque, par défaut), suggested (vos suggestions en attente) " +
         "ou rejected (suggestions écartées, avec la raison de l'utilisateur). À appeler avant de créer ou de suggérer une " +
-        "recette pour éviter les doublons ; lisez les écartées pour ne pas reproposer la même idée.")]
-    public static async Task<List<AssistantRecipeSummary>> SearchRecipes(IHttpContextAccessor accessor, RecipeLibrary recipes,
+        "recette pour éviter les doublons ; lisez les écartées pour ne pas reproposer la même idée. Une ligne légère par recette ; " +
+        "get_recipe donne la fiche complète. " + AssistantPage.PagingHelp)]
+    public static async Task<AssistantPage<AssistantRecipeSummary>> SearchRecipes(IHttpContextAccessor accessor, RecipeLibrary recipes,
         [Description("Texte cherché dans le nom, sans tenir compte de la casse.")] string? query = null,
         [Description("Catégorie exacte (par exemple « plat »).")] string? tag = null,
         [Description("Inclure les recettes archivées.")] bool includeArchived = false,
-        [Description("Nombre maximum de résultats.")] int limit = 50,
+        [Description("Recettes par page : 50 par défaut, 500 au plus.")] int limit = 50,
         [Description("library (par défaut), suggested ou rejected.")] string state = Recipe.LibraryState,
+        [Description("Rang de la première recette de la page (0 par défaut) : le nextOffset de la page précédente.")] int offset = 0,
         CancellationToken ct = default)
     {
         var household = await AssistantRequest.HouseholdAsync(accessor);
         var found = await recipes.ListAsync(household.HouseholdId, query, includeArchived, ct, state.Trim().ToLowerInvariant());
-        return found
+        return AssistantPage.Of(found
             .Where(r => string.IsNullOrWhiteSpace(tag) || r.Tags.Contains(tag.Trim(), StringComparer.OrdinalIgnoreCase))
-            .Take(Math.Clamp(limit, 1, 500))
-            .Select(AssistantRecipeSummary.From)
-            .ToList();
+            .Select(AssistantRecipeSummary.From), offset, limit, 500);
     }
 
     [McpServerTool(Name = "get_recipe", ReadOnly = true, Title = "Fiche d'une recette")]

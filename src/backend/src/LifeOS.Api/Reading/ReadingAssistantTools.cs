@@ -4,6 +4,14 @@ using ModelContextProtocol.Server;
 
 namespace LifeOS.Api.Reading;
 
+/// <summary>A book in a list, without its readings, quotes and notes (get_book has them).</summary>
+public sealed record BookListItemDto(Guid Id, string Title, string Authors, string Format, string State, List<string> Genres,
+    Guid? SeriesId, string? SeriesName, decimal? Tome, int? LastRating, int ReadCount, bool HasImage)
+{
+    public static BookListItemDto From(BookDto b) => new(b.Id, b.Title, b.Authors, b.Format, b.State, b.Genres, b.SeriesId, b.SeriesName,
+        b.Tome, b.LastRating, b.ReadCount, b.HasImage);
+}
+
 /// <summary>
 /// Reading tools for the assistant (ADR 0011, ADR 0022): books, their readings and quotes, series, through the same
 /// libraries as the endpoints. Recommending what to read next is the assistant's job, from these reads; the API calls
@@ -22,16 +30,24 @@ public sealed class ReadingAssistantTools
 
     [McpServerTool(Name = "search_books", ReadOnly = true, Title = "Chercher des livres")]
     [Description("Cherche dans la bibliothèque de lecture du foyer (titre, auteurs, série, genres, sans tenir compte des accents ni " +
-        "des majuscules ; chaque mot doit être trouvé). Chaque livre vient avec ses lectures (dates, note, avis) et ses citations. " +
-        "En cours d'abord, puis à lire, lus, arrêtés, pas envie. " + StateHelp)]
-    public static async Task<List<BookDto>> SearchBooks(IHttpContextAccessor accessor, BookLibrary books,
+        "des majuscules ; chaque mot doit être trouvé). En cours d'abord, puis à lire, lus, arrêtés, pas envie. Par défaut (detail = list), " +
+        "une ligne légère par livre : id, title, authors, format, state, genres, série et tome, lastRating, readCount, hasImage ; " +
+        "detail = full ajoute les lectures (dates, note, avis), les citations et les notes (50 livres au plus par page), get_book lit un livre. " +
+        AssistantPage.PagingHelp + " " + StateHelp)]
+    public static async Task<object> SearchBooks(IHttpContextAccessor accessor, BookLibrary books,
         [Description("Texte cherché ; vide = tous.")] string? query = null,
         [Description("all (par défaut : tous sauf pas envie), any (tous), toread, reading, read, stopped ou notwanted.")] string? state = null,
         [Description(FormatHelp)] string? format = null,
-        string? genre = null, Guid? seriesId = null, CancellationToken ct = default)
+        string? genre = null, Guid? seriesId = null,
+        [Description("list (par défaut, lignes légères) ou full (avec lectures et citations).")] string? detail = null,
+        [Description("Livres par page : 100 par défaut, 500 au plus en list, 50 en full.")] int limit = 100,
+        [Description("Rang du premier livre de la page (0 par défaut) : le nextOffset de la page précédente.")] int offset = 0,
+        CancellationToken ct = default)
     {
+        var full = AssistantPage.WantsFull(detail, "list");
         var household = await AssistantRequest.HouseholdAsync(accessor);
-        return await books.SearchAsync(household.HouseholdId, state, query, format, genre, seriesId, ct);
+        var found = await books.SearchAsync(household.HouseholdId, state, query, format, genre, seriesId, ct);
+        return full ? AssistantPage.Of(found, offset, limit, 50) : AssistantPage.Of(found.Select(BookListItemDto.From), offset, limit, 500);
     }
 
     [McpServerTool(Name = "get_book", ReadOnly = true, Title = "Livre")]

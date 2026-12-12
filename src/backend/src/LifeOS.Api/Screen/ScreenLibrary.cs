@@ -141,6 +141,8 @@ public sealed record ScreenProfileStateDto(Guid MemberProfileId, string Name, st
 /// <param name="Profiles">Every profile of the household, the main one first.</param>
 /// <param name="EpisodesSeen">Episodes ticked in the viewing shown (in progress, else the last one).</param>
 /// <param name="NextEpisode">The next episode to watch in the viewing in progress, or the first one of a series never started.</param>
+/// <param name="Seasons">Each season with its counts and rating (episodes only on a single title); null when the assistant
+/// asked for the summary only.</param>
 /// <param name="Viewings">Oldest first.</param>
 public sealed record ScreenTitleDto(
     Guid Id,
@@ -167,7 +169,7 @@ public sealed record ScreenTitleDto(
     DateOnly? LastFinishedOn,
     bool HasImage,
     ScreenPublicRatingsDto PublicRatings,
-    List<ScreenSeasonDto> Seasons,
+    List<ScreenSeasonDto>? Seasons,
     List<ScreenViewingDto> Viewings,
     List<ScreenProfileStateDto> Profiles,
     DateTimeOffset UpdatedAt)
@@ -297,7 +299,8 @@ public sealed class ScreenLibrary(LifeOSDbContext db, ScreenImageStorage images,
         title.Update(r.Title, r.Year, r.DurationMinutes, r.Production, r.Genres, r.Notes, clock.GetUtcNow());
         if (r.Summary is not null) title.SetSummary(r.Summary, clock.GetUtcNow());
         await db.SaveChangesAsync(ct);
-        if (title.RatingsCheckedAt is null) await TryLookUpRatingsAsync(title, ct);
+        // A summary removed goes back to TMDB's at once.
+        if (title.RatingsCheckedAt is null || (r.Summary is not null && title.Summary is null)) await TryLookUpRatingsAsync(title, ct);
         return ScreenTitleDto.From(title, true, await profiles.AllAsync(householdId, ct));
     }
 
@@ -315,6 +318,66 @@ public sealed class ScreenLibrary(LifeOSDbContext db, ScreenImageStorage images,
         if (result.Tmdb is null && result.Omdb is null)
             throw new ArgumentException("Les sites de notes n'ont pas répondu ; réessaie plus tard.");
         return ScreenTitleDto.From(title, true, await profiles.AllAsync(householdId, ct));
+    }
+
+    public const int MaxBatchRefresh = 50;
+    public static readonly TimeSpan RecentlyChecked = TimeSpan.FromHours(24);
+
+    /// <summary>
+    /// Asks the rating sites again for several titles of the household, one result line each; a title that fails never stops the
+    /// others. Without <paramref name="force"/>, a title checked in the last 24 hours is skipped; with
+    /// <paramref name="onlyMissingSummary"/>, a title that has a summary is skipped. Without ids, picks up to
+    /// <see cref="MaxBatchRefresh"/> titles of the household that would not be skipped, the least recently checked first.
+    /// </summary>
+    public async Task<List<ScreenRefreshResultDto>> RefreshRatingsBatchAsync(Guid householdId, IReadOnlyList<Guid>? ids, bool force,
+        bool onlyMissingSummary, CancellationToken ct)
+    {
+        if (!publicRatings.Enabled)
+            throw new ArgumentException("Les notes du public ne sont pas configurées : ajoute une clé TMDB ou OMDb sur le serveur.");
+        if (ids is { Count: > MaxBatchRefresh }) throw new ArgumentException($"Au plus {MaxBatchRefresh} titres par appel.");
+        var recent = clock.GetUtcNow() - RecentlyChecked;
+        if (ids is { Count: > 0 })
+        {
+            var wanted = ids.Distinct().ToList();
+            var found = await db.ScreenTitles.Where(t => t.HouseholdId == householdId && wanted.Contains(t.Id)).ToDictionaryAsync(t => t.Id, ct);
+            var results = new List<ScreenRefreshResultDto>();
+            foreach (var id in wanted)
+                results.Add(found.TryGetValue(id, out var title)
+                    ? await RefreshOneAsync(title, force, onlyMissingSummary, recent, ct)
+                    : new ScreenRefreshResultDto(id, null, "notfound", "Titre introuvable dans ton foyer.", false, null));
+            return results;
+        }
+        var titles = await db.ScreenTitles.Where(t => t.HouseholdId == householdId
+                && (!onlyMissingSummary || t.Summary == null)
+                && (force || t.RatingsCheckedAt == null || t.RatingsCheckedAt < recent))
+            .OrderBy(t => t.RatingsCheckedAt != null).ThenBy(t => t.RatingsCheckedAt).ThenBy(t => t.CreatedAt).Take(MaxBatchRefresh).ToListAsync(ct);
+        var lines = new List<ScreenRefreshResultDto>();
+        foreach (var title in titles) lines.Add(await RefreshOneAsync(title, force, onlyMissingSummary, recent, ct));
+        return lines;
+    }
+
+    private async Task<ScreenRefreshResultDto> RefreshOneAsync(ScreenTitle title, bool force, bool onlyMissingSummary, DateTimeOffset recent,
+        CancellationToken ct)
+    {
+        ScreenRefreshResultDto Line(string status, string? message, bool summaryUpdated = false) =>
+            new(title.Id, title.Title, status, message, summaryUpdated, title.TmdbId);
+        if (onlyMissingSummary && !string.IsNullOrWhiteSpace(title.Summary)) return Line("skipped", "A déjà un résumé.");
+        if (!force && title.RatingsCheckedAt >= recent) return Line("skipped", "Vérifié il y a moins de 24 h (force = true pour redemander).");
+        var summary = title.Summary;
+        try
+        {
+            var result = await LookUpRatingsAsync(title, ct);
+            return result.Tmdb is null && result.Omdb is null
+                ? Line("error", "Les sites de notes n'ont pas répondu ; réessaie plus tard.")
+                : Line("ok", result.Tmdb is null ? "TMDB n'a rien trouvé : donnez le bon tmdbId avec refresh_screen_ratings." : null,
+                    title.Summary != summary);
+        }
+        catch (Exception e) when (!ct.IsCancellationRequested)
+        {
+            logger.LogWarning(e, "Notes du public non récupérées pour le titre {TitleId}.", title.Id);
+            return Line("error", e is ArgumentException ? e.Message : "Les sites de notes n'ont pas répondu ; réessaie plus tard.",
+                title.Summary != summary);
+        }
     }
 
     /// <summary>
