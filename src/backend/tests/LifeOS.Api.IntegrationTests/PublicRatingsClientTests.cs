@@ -39,7 +39,7 @@ public sealed class PublicRatingsClientTests
         """;
     private const string Details = """
         {"id":976893,"title":"Perfect Days","original_title":"Perfect Days","vote_average":7.846,"vote_count":812,
-         "poster_path":"/abc.jpg","imdb_id":"tt27503384","external_ids":{"imdb_id":"tt27503384"}}
+         "overview":"Hirayama nettoie les toilettes publiques de Tokyo.","poster_path":"/abc.jpg","imdb_id":"tt27503384","external_ids":{"imdb_id":"tt27503384"}}
         """;
     private const string Omdb = """
         {"Response":"True","imdbID":"tt27503384","imdbRating":"7.9","imdbVotes":"45,210","Metascore":"80",
@@ -59,7 +59,8 @@ public sealed class PublicRatingsClientTests
         var result = await client.LookupAsync(new PublicRatingsQuery("film", "Perfect days", 2023, null, null), default);
 
         Assert.True(result.Complete);
-        Assert.Equal(new TmdbAnswer(976893, "tt27503384", 7.8m, 812, "https://image.tmdb.org/t/p/w500/abc.jpg"), result.Tmdb);
+        Assert.Equal(new TmdbAnswer(976893, "tt27503384", 7.8m, 812, "https://image.tmdb.org/t/p/w500/abc.jpg",
+            "Hirayama nettoie les toilettes publiques de Tokyo."), result.Tmdb);
         Assert.Equal(new OmdbAnswer("tt27503384", 7.9m, 45210, 96, 80), result.Omdb);
         Assert.Contains("language=fr-FR", sites.Asked[0].Query);
         Assert.Contains("year=2023", sites.Asked[0].Query);

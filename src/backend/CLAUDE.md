@@ -188,7 +188,8 @@
   The port `Application/Screen/IPublicRatingsSource` is `Infrastructure/Screen/PublicRatingsClient` (TMDB in French, then
   OMDb by IMDb id; a failing site never stops the other; keys `PublicRatings:TmdbApiKey`/`OmdbApiKey`, none = disabled).
   `ScreenLibrary` looks up at creation and on a title/year change (never failing the action), stores TMDB's poster when
-  there is none, and `POST /api/screen/titles/{id}/ratings` (tool `refresh_screen_ratings`) asks again with an optional
+  there is none, keeps TMDB's French synopsis as `Summary` (`ApplyTmdbSummary`, `SummaryFromTmdb`; a summary written with
+  `SetSummary` is never replaced, a lost match clears TMDB's; `ScreenTitleRequest.Summary` null = unchanged), and `POST /api/screen/titles/{id}/ratings` (tool `refresh_screen_ratings`) asks again with an optional
   TMDB id; `PublicRatingsRefresher` (hosted, hourly) retries titles not checked and refreshes those older than 30 days.
 - Board games (ADR 0029, module `Games`): a `BoardGame` belongs to the household (no profile), with players, duration (min
   and max minutes), minimum age, year, authors, publisher, free categories (`text[]`), notes and an optional `BaseGameId`

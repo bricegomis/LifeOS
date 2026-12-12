@@ -14,6 +14,7 @@ public sealed class ScreenTitle : Entity
 {
     public const int MaxTitleLength = 200;
     public const int MaxNotesLength = 4000;
+    public const int MaxSummaryLength = 4000;
     public const int MaxGenres = 10;
     public const int MaxGenreLength = 40;
     public const int MaxReasonLength = 300;
@@ -62,6 +63,10 @@ public sealed class ScreenTitle : Entity
     public string? Production { get; private set; }
     public List<string> Genres { get; private set; } = [];
     public string? Notes { get; private set; }
+    /// <summary>The French plot summary: TMDB's synopsis, or a text written by the user or the assistant.</summary>
+    public string? Summary { get; private set; }
+    /// <summary>The summary is TMDB's: a later lookup refreshes it and a lost match clears it; a written one is never replaced.</summary>
+    public bool SummaryFromTmdb { get; private set; }
     public bool NotWanted { get; private set; }
     public string? NotWantedReason { get; private set; }
     /// <summary>The day the assistant suggested the title, while the suggestion waits for an answer.</summary>
@@ -545,6 +550,28 @@ public sealed class ScreenTitle : Entity
         Metacritic = metacritic;
     }
 
+    /// <summary>
+    /// Keeps TMDB's French synopsis when the title has no summary or only TMDB's; a summary written by hand stays.
+    /// </summary>
+    public void ApplyTmdbSummary(string? overview)
+    {
+        if (Summary is not null && !SummaryFromTmdb) return;
+        var text = string.IsNullOrWhiteSpace(overview) ? null : overview.Trim();
+        if (text is { Length: > MaxSummaryLength }) text = text[..MaxSummaryLength];
+        Summary = text;
+        SummaryFromTmdb = text is not null;
+    }
+
+    /// <summary>A summary written by the user or the assistant (null or blank removes it; TMDB may then fill it again).</summary>
+    public void SetSummary(string? summary, DateTimeOffset now)
+    {
+        var text = Clean(summary, MaxSummaryLength, "Résumé");
+        if (text == Summary) return;
+        Summary = text;
+        SummaryFromTmdb = false;
+        UpdatedAt = now;
+    }
+
     /// <summary>Every rating site configured answered: the title is next looked up when its ratings are refreshed.</summary>
     public void MarkRatingsChecked(DateTimeOffset now) => RatingsCheckedAt = now;
 
@@ -570,6 +597,7 @@ public sealed class ScreenTitle : Entity
         TmdbId = null;
         ImdbId = null;
         RatingsCheckedAt = null;
+        if (SummaryFromTmdb) { Summary = null; SummaryFromTmdb = false; }
     }
 
     public static bool IsImdbId(string id) =>

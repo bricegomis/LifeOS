@@ -28,6 +28,7 @@ internal sealed class ScreenTitleConfiguration : IEntityTypeConfiguration<Screen
         builder.Property(t => t.Production).HasMaxLength(10);
         builder.Property(t => t.Genres).HasColumnName("genres").IsRequired();
         builder.Property(t => t.Notes).HasMaxLength(ScreenTitle.MaxNotesLength);
+        builder.Property(t => t.Summary).HasMaxLength(ScreenTitle.MaxSummaryLength);
         builder.Property(t => t.NotWantedReason).HasMaxLength(ScreenTitle.MaxReasonLength);
         builder.Property(t => t.SuggestionReason).HasMaxLength(ScreenTitle.MaxSuggestionLength);
         builder.Property(t => t.SuggestedFor).HasColumnName("suggested_for").IsRequired();

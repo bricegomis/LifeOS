@@ -64,4 +64,29 @@ public sealed class ScreenPublicRatingsTests
         film.MatchTmdb(12345);
         Assert.Equal((12345, (string?)null, (DateTimeOffset?)null), (film.TmdbId, film.ImdbId, film.RatingsCheckedAt));
     }
+
+    [Fact]
+    public void Tmdb_summary_fills_an_empty_one_is_refreshed_and_never_replaces_a_written_one()
+    {
+        var film = Film();
+        film.ApplyTmdbSummary("  Hirayama nettoie les toilettes de Tokyo.  ");
+        Assert.Equal(("Hirayama nettoie les toilettes de Tokyo.", true), (film.Summary, film.SummaryFromTmdb));
+        film.ApplyTmdbSummary("Nouveau synopsis.");
+        Assert.Equal("Nouveau synopsis.", film.Summary);
+
+        // A lost match drops TMDB's summary.
+        film.Update("Perfect Days", 2024, 124, null, ["Drame"], null, Now);
+        Assert.Equal(((string?)null, false), (film.Summary, film.SummaryFromTmdb));
+
+        film.SetSummary("Écrit à la main.", Now);
+        film.ApplyTmdbSummary("Synopsis TMDB.");
+        film.Update("Perfect Days", 2025, 124, null, ["Drame"], null, Now);
+        Assert.Equal(("Écrit à la main.", false), (film.Summary, film.SummaryFromTmdb));
+
+        film.SetSummary(" ", Now);
+        Assert.Null(film.Summary);
+        film.ApplyTmdbSummary("Synopsis TMDB.");
+        Assert.Equal(("Synopsis TMDB.", true), (film.Summary, film.SummaryFromTmdb));
+        Assert.Throws<ArgumentException>(() => film.SetSummary(new string('a', ScreenTitle.MaxSummaryLength + 1), Now));
+    }
 }

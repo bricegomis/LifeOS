@@ -29,6 +29,8 @@ public sealed class ScreenAssistantTools
     public const string DuplicateHelp = "Avant de créer ou de suggérer un titre, cherchez-le avec search_screen_titles (state = any) : s'il " +
         "existe déjà, ne le recréez pas ; en cas de doute sur un doublon, demandez à l'utilisateur.";
     public const string RatingHelp = "Note entière de 0 à 10 (0 est une note) ; vide = non noté.";
+    public const string SummaryHelp = "Résumé de l'intrigue en français, sans divulgâcher la fin. LifeOS le prend sur TMDB quand TMDB " +
+        "en a un en français (summaryFromTmdb) ; ne l'écrivez que s'il manque ou se trompe de titre : un résumé écrit n'est plus remplacé par TMDB.";
     public const string PosterHelp = "Adresse https de l'affiche (JPEG, PNG ou WebP, 10 Mo maximum) ; l'image elle-même, pas la page qui la contient.";
 
     [McpServerTool(Name = "search_screen_titles", ReadOnly = true, Title = "Chercher des films et séries")]
@@ -88,6 +90,7 @@ public sealed class ScreenAssistantTools
         [Description("Pour state = watched : l'avis de l'utilisateur.")] string? review = null,
         [Description("Pour state = watched : " + ViewersHelp)] List<ScreenViewerRequest>? viewers = null,
         [Description(PosterHelp)] string? posterUrl = null,
+        [Description(SummaryHelp + " Vide = celui de TMDB.")] string? summary = null,
         CancellationToken ct = default)
     {
         var household = await AssistantRequest.HouseholdAsync(accessor);
@@ -95,7 +98,7 @@ public sealed class ScreenAssistantTools
         if (code == "suggested") throw new ArgumentException("Pour proposer un titre, utilisez suggest_screen_title.");
         var pastWatched = code == "watched";
         var created = await library.CreateAsync(household.HouseholdId, AssistantRequest.Validated(new ScreenTitleCreateRequest(
-            kind, title, year, durationMinutes, production, genres, notes, pastWatched ? "towatch" : code)), ct);
+            kind, title, year, durationMinutes, production, genres, notes, pastWatched ? "towatch" : code, Summary: summary)), ct);
         if (pastWatched)
             created = (await library.AddPastViewingAsync(household.HouseholdId, created.Id, AssistantRequest.Validated(
                 new ScreenPastViewingRequest("watched", null, finishedOn, rating, review, null, false, Validated(viewers))), ct)).OrNotFound("Titre");
@@ -152,14 +155,16 @@ public sealed class ScreenAssistantTools
 
     [McpServerTool(Name = "update_screen_title", Idempotent = true, Title = "Modifier un film ou une série")]
     [Description("Remplace la fiche d'un titre (un champ omis devient vide ; le statut de production omis d'une série redevient running ; " +
-        "le type, les épisodes et les visionnages ne changent pas). " + ProductionHelp)]
+        "le type, les épisodes et les visionnages ne changent pas ; le résumé omis reste tel quel). " + ProductionHelp)]
     public static async Task<ScreenTitleDto> UpdateScreenTitle(IHttpContextAccessor accessor, ScreenLibrary library,
         Guid titleId, string title, int? year = null, [Description("Pour un film : durée en minutes.")] int? durationMinutes = null,
         [Description(ProductionHelp)] string? production = null, [Description(GenresHelp)] List<string>? genres = null,
-        string? notes = null, CancellationToken ct = default)
+        string? notes = null,
+        [Description(SummaryHelp + " Omis = inchangé ; une chaîne vide le retire (TMDB peut alors le remplir à nouveau).")] string? summary = null,
+        CancellationToken ct = default)
     {
         var household = await AssistantRequest.HouseholdAsync(accessor);
-        var request = AssistantRequest.Validated(new ScreenTitleRequest(title, year, durationMinutes, production, genres, notes));
+        var request = AssistantRequest.Validated(new ScreenTitleRequest(title, year, durationMinutes, production, genres, notes, summary));
         return (await library.UpdateAsync(household.HouseholdId, titleId, request, ct)).OrNotFound("Titre");
     }
 

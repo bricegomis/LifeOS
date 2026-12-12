@@ -111,6 +111,11 @@ export interface TitleDialogResult { title: ScreenTitleDto | null, message: stri
           <input matInput name="genres" maxlength="400" placeholder="Ex. SF, Thriller" [(ngModel)]="draft.genres" />
           <mat-hint>Séparés par des virgules.{{ knownGenres().length ? ' Déjà utilisés : ' + knownGenres().join(', ') + '.' : '' }}</mat-hint>
         </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Résumé</mat-label>
+          <textarea matInput name="summary" rows="4" maxlength="4000" [(ngModel)]="draft.summary"></textarea>
+          <mat-hint>{{ summaryHint() }}</mat-hint>
+        </mat-form-field>
         <mat-form-field appearance="outline">
           <mat-label>Remarques</mat-label>
           <textarea matInput name="notes" rows="3" maxlength="4000" [(ngModel)]="draft.notes"></textarea>
@@ -157,6 +162,7 @@ export class TitleDialogComponent {
     state: 'towatch' as ScreenTitleCreateRequest['state'],
     genres: this.title?.genres.join(', ') ?? '',
     notes: this.title?.notes ?? '',
+    summary: this.title?.summary ?? '',
   }
   private file: File | null = null
   private readonly initial = formSnapshot(this.draft)
@@ -164,6 +170,12 @@ export class TitleDialogComponent {
   constructor() {
     inject(DestroyRef).onDestroy(() => this.releasePreview())
     firstValueFrom(this.api.genres()).then(list => this.knownGenres.set(list), () => { /* no hint */ })
+  }
+
+  summaryHint(): string {
+    return this.title?.summaryFromTmdb && this.draft.summary === (this.title.summary ?? '')
+      ? 'Repris de TMDB. Si tu le modifies, TMDB ne le remplacera plus.'
+      : 'Vide : LifeOS reprend le synopsis français de TMDB quand il existe.'
   }
 
   productionHelp(): string { return PRODUCTIONS[this.draft.production].help }
@@ -200,6 +212,8 @@ export class TitleDialogComponent {
     const request = {
       title: name, year, durationMinutes: duration, production: film ? null : d.production, genres: parseGenres(d.genres),
       notes: d.notes.trim() || null,
+      // Sent only when changed, so TMDB's summary stays TMDB's.
+      summary: d.summary.trim() === (this.title?.summary ?? '') ? null : d.summary.trim(),
     }
     this.busy.set(true); this.error.set('')
     try {
