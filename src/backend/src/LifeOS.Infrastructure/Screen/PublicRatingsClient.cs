@@ -22,7 +22,7 @@ public sealed class PublicRatingsOptions
 }
 
 /// <summary>
-/// Asks TMDB, then OMDb (ADR 0027). TMDB is searched in French with the title, year and type (or read by its id when known),
+/// Asks TMDB, then OMDb (ADR 0027). TMDB's details in French also give the synopsis kept as the title's summary. TMDB is searched in French with the title, year and type (or read by its id when known),
 /// keeping the result whose title matches exactly, else the first one; OMDb is asked with the IMDb id TMDB gave, else with
 /// the original title and year. A site that fails is logged and skipped; the other still answers.
 /// </summary>
@@ -83,7 +83,7 @@ public sealed class PublicRatingsClient(HttpClient http, IOptions<PublicRatingsO
         var rating = votes > 0 ? Decimal(root, "vote_average") : null;
         var poster = String(root, "poster_path") is { } path ? O.TmdbImageBaseUrl.TrimEnd('/') + path : null;
         var original = String(root, type == "tv" ? "original_name" : "original_title");
-        return (new TmdbAnswer(id, imdb is { } i && IsImdb(i) ? i : null, rating, votes, poster), original);
+        return (new TmdbAnswer(id, imdb is { } i && IsImdb(i) ? i : null, rating, votes, poster, String(root, "overview")), original);
     }
 
     /// <summary>The best result of a search: an exact title (or original title) of the year given, else the first one.</summary>

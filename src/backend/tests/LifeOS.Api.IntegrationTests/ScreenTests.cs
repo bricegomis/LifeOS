@@ -40,7 +40,8 @@ public sealed class ScreenTests(PostgresContainerFixture postgres)
             Asked.Add(query);
             var id = query.TmdbId ?? 976893;
             return Task.FromResult(new PublicRatingsResult(
-                new TmdbAnswer(id, id == 976893 ? "tt27503384" : "tt0000042", id == 976893 ? 7.8m : 6.1m, 812, "https://image.tmdb.org/t/p/w500/a.jpg"),
+                new TmdbAnswer(id, id == 976893 ? "tt27503384" : "tt0000042", id == 976893 ? 7.8m : 6.1m, 812, "https://image.tmdb.org/t/p/w500/a.jpg",
+                    $"Synopsis {id}."),
                 new OmdbAnswer(null, 7.9m, 45210, 96, null), true));
         }
     }
@@ -71,6 +72,7 @@ public sealed class ScreenTests(PostgresContainerFixture postgres)
                 film.PublicRatings.RottenTomatoes, film.PublicRatings.Metacritic));
         Assert.NotNull(film.PublicRatings.CheckedAt);
         Assert.True(film.HasImage);
+        Assert.Equal(("Synopsis 976893.", true), (film.Summary, film.SummaryFromTmdb));
 
         // A wrong match is fixed with the right TMDB id; the poster already there is kept.
         film = await Read<ScreenTitleDto>(await client.PostAsJsonAsync($"{Titles}/{film.Id}/ratings", new ScreenRatingsRefreshRequest(42)));
@@ -85,6 +87,15 @@ public sealed class ScreenTests(PostgresContainerFixture postgres)
             new ScreenTitleRequest("Perfect Days", 2023, 125, null, null, "En VO")));
         Assert.Equal(new PublicRatingsQuery("film", "Perfect Days", 2023, null, null), ratings.Asked[^1]);
         Assert.Equal(976893, film.PublicRatings.TmdbId);
+        Assert.Equal("Synopsis 976893.", film.Summary);
+
+        // A summary written by hand stays, whatever TMDB answers; a request without summary keeps it.
+        film = await Read<ScreenTitleDto>(await client.PutAsJsonAsync($"{Titles}/{film.Id}",
+            new ScreenTitleRequest("Perfect Days", 2023, 125, null, null, "En VO", "Mon résumé.")));
+        film = await Read<ScreenTitleDto>(await client.PostAsJsonAsync($"{Titles}/{film.Id}/ratings", new ScreenRatingsRefreshRequest(42)));
+        film = await Read<ScreenTitleDto>(await client.PutAsJsonAsync($"{Titles}/{film.Id}",
+            new ScreenTitleRequest("Perfect Days", 2023, 125, null, null, "En VO")));
+        Assert.Equal(("Mon résumé.", false), (film.Summary, film.SummaryFromTmdb));
 
         using var other = app.CreateClient().AsUser(Guid.NewGuid());
         Assert.Equal(HttpStatusCode.NotFound,

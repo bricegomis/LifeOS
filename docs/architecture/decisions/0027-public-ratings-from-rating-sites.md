@@ -37,6 +37,12 @@ quelle source, pour quoi faire et ce qui se passe quand elle ne répond pas.
   ce site restent, et le titre est redemandé à la relance suivante. Un échec ne bloque jamais l'ajout.
 - **Affiche** : si le titre n'en a pas, celle de TMDB est téléchargée et rangée comme une affiche envoyée (volume
   `lifeos_screen_images`). Une affiche déjà là n'est jamais remplacée.
+- **Résumé** (extension du 2026-12-12, demande de l'utilisateur) : la même réponse de TMDB en français donne le synopsis,
+  gardé comme résumé du titre et affiché sur sa page (« Résumé », mention « Synopsis TMDB »). Il est rafraîchi à chaque
+  réponse de TMDB et oublié avec la correspondance. Un résumé écrit par l'utilisateur (fenêtre « Modifier ») ou par
+  l'assistant (`create_screen_title`, `update_screen_title`) n'est jamais remplacé par TMDB ; vidé, TMDB peut le remplir à
+  nouveau. Sans synopsis français sur TMDB, pas de résumé (aucune traduction, aucun repli sur l'anglais). Les titres déjà
+  là sont redemandés par la relance horaire pour recevoir le leur.
 - **Changer le titre ou l'année** d'une fiche oublie la correspondance : le titre est cherché à nouveau.
 - **Correction** : si TMDB a trouvé un autre film ou une autre série, l'utilisateur colle l'adresse de la bonne page
   TMDB (ou son numéro) dans la fenêtre « Notes du public » de la fiche ; l'assistant peut faire de même

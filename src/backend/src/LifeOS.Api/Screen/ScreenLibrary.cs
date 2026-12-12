@@ -13,18 +13,21 @@ namespace LifeOS.Api.Screen;
 
 /// <param name="Production">For a series: running (default), ended or cancelled (stopped by its makers without a real ending).</param>
 /// <param name="DurationMinutes">For a film.</param>
+/// <param name="Summary">The French plot summary: null keeps it as it is (TMDB's or written), blank removes it, a text replaces it.</param>
 public sealed record ScreenTitleRequest(
     [property: Required, StringLength(ScreenTitle.MaxTitleLength)] string Title,
     [property: Range(ScreenTitle.MinYear, ScreenTitle.MaxYear)] int? Year,
     [property: Range(1, ScreenTitle.MaxDurationMinutes)] int? DurationMinutes,
     string? Production,
     List<string>? Genres,
-    [property: StringLength(ScreenTitle.MaxNotesLength)] string? Notes);
+    [property: StringLength(ScreenTitle.MaxNotesLength)] string? Notes,
+    [property: StringLength(ScreenTitle.MaxSummaryLength)] string? Summary = null);
 
 /// <param name="Kind">film or series, fixed at creation.</param>
 /// <param name="State">How the title enters the library: towatch (default), watched (already seen, without dates), notwanted,
 /// or suggested (by the assistant, with <paramref name="SuggestionReason"/>).</param>
 /// <param name="ProfileIds">For watched: who saw it; for suggested: for whom. Empty = the main profile.</param>
+/// <param name="Summary">The French plot summary; empty = TMDB's synopsis when it has one.</param>
 public sealed record ScreenTitleCreateRequest(
     [property: Required] string Kind,
     [property: Required, StringLength(ScreenTitle.MaxTitleLength)] string Title,
@@ -35,7 +38,8 @@ public sealed record ScreenTitleCreateRequest(
     [property: StringLength(ScreenTitle.MaxNotesLength)] string? Notes = null,
     string? State = null,
     [property: StringLength(ScreenTitle.MaxSuggestionLength)] string? SuggestionReason = null,
-    List<Guid>? ProfileIds = null);
+    List<Guid>? ProfileIds = null,
+    [property: StringLength(ScreenTitle.MaxSummaryLength)] string? Summary = null);
 
 public sealed record ScreenSeasonCreateRequest([property: Range(1, ScreenTitle.MaxEpisodesPerSeason)] int EpisodeCount);
 
@@ -147,6 +151,8 @@ public sealed record ScreenTitleDto(
     string? Production,
     List<string> Genres,
     string? Notes,
+    string? Summary,
+    bool SummaryFromTmdb,
     string State,
     string? NotWantedReason,
     DateOnly? SuggestedOn,
@@ -191,7 +197,7 @@ public sealed record ScreenTitleDto(
         var main = states.FirstOrDefault() ?? new ScreenProfileStateDto(Guid.Empty, "", t.State, false, 0, null, null);
         int Rank(Guid profileId) => profiles.Ids.IndexOf(profileId) is var i and >= 0 ? i : int.MaxValue;
         return new ScreenTitleDto(
-            t.Id, t.Kind, t.Title, t.Year, t.DurationMinutes, t.Production, t.Genres.ToList(), t.Notes, main.State,
+            t.Id, t.Kind, t.Title, t.Year, t.DurationMinutes, t.Production, t.Genres.ToList(), t.Notes, t.Summary, t.SummaryFromTmdb, main.State,
             t.NotWantedReason, t.SuggestedOn, t.SuggestionReason, t.SuggestedFor.OrderBy(Rank).ToList(), main.LastRating, main.WatchCount,
             t.Episodes.Count, seasons.Sum(s => s.Seen), t.NextEpisode is { } next ? Episode(next) : null, t.CurrentViewing?.StartedOn,
             main.LastFinishedOn, t.HasImage,
@@ -264,6 +270,7 @@ public sealed class ScreenLibrary(LifeOSDbContext db, ScreenImageStorage images,
         var now = clock.GetUtcNow();
         var household = await profiles.AllAsync(householdId, ct);
         var title = ScreenTitle.Create(householdId, r.Kind, r.Title, r.Year, r.DurationMinutes, r.Production, r.Genres, r.Notes, now);
+        if (!string.IsNullOrWhiteSpace(r.Summary)) title.SetSummary(r.Summary, now);
         var today = ScreenClock.Today(clock);
         switch (string.IsNullOrWhiteSpace(r.State) ? "towatch" : r.State.Trim())
         {
@@ -288,6 +295,7 @@ public sealed class ScreenLibrary(LifeOSDbContext db, ScreenImageStorage images,
         var title = await FindAsync(householdId, id, ct);
         if (title is null) return null;
         title.Update(r.Title, r.Year, r.DurationMinutes, r.Production, r.Genres, r.Notes, clock.GetUtcNow());
+        if (r.Summary is not null) title.SetSummary(r.Summary, clock.GetUtcNow());
         await db.SaveChangesAsync(ct);
         if (title.RatingsCheckedAt is null) await TryLookUpRatingsAsync(title, ct);
         return ScreenTitleDto.From(title, true, await profiles.AllAsync(householdId, ct));
@@ -336,12 +344,17 @@ public sealed class ScreenLibrary(LifeOSDbContext db, ScreenImageStorage images,
 
     /// <summary>
     /// Keeps what each site answered (a site that failed keeps its previous ratings), marks the title checked when every
-    /// configured site answered, and stores TMDB's poster when the title has none.
+    /// configured site answered, keeps TMDB's French synopsis unless a summary was written, and stores TMDB's poster when
+    /// the title has none.
     /// </summary>
     private async Task<PublicRatingsResult> LookUpRatingsAsync(ScreenTitle title, CancellationToken ct)
     {
         var result = await publicRatings.LookupAsync(new PublicRatingsQuery(title.Kind, title.Title, title.Year, title.TmdbId, title.ImdbId), ct);
-        if (result.Tmdb is { } tmdb) title.ApplyTmdb(tmdb.TmdbId, tmdb.ImdbId, tmdb.Rating, tmdb.Votes);
+        if (result.Tmdb is { } tmdb)
+        {
+            title.ApplyTmdb(tmdb.TmdbId, tmdb.ImdbId, tmdb.Rating, tmdb.Votes);
+            title.ApplyTmdbSummary(tmdb.Overview);
+        }
         if (result.Omdb is { } omdb) title.ApplyOmdb(omdb.ImdbId, omdb.Imdb, omdb.ImdbVotes, omdb.RottenTomatoes, omdb.Metacritic);
         if (result.Complete) title.MarkRatingsChecked(clock.GetUtcNow());
         await db.SaveChangesAsync(ct);

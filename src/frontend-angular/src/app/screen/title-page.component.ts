@@ -27,7 +27,7 @@ interface Action { label: string, icon: string, main: boolean, run: () => void }
 /**
  * One film or series (ADR 0025): poster, type, year, duration or production status, genres; its state with the actions
  * it allows; for a series, foldable seasons with their episodes to tick (« Vu jusqu'ici » ticks the ones before) and
- * their rating; the viewings, most recent first, with rating, review and season ratings, the last one's rating under the state; remarks. Changes go through windows.
+ * their rating; the viewings, most recent first, with rating, review and season ratings, the last one's rating under the state; the French summary; remarks. Changes go through windows.
  */
 @Component({
   selector: 'app-title-page',
@@ -118,6 +118,17 @@ interface Action { label: string, icon: string, main: boolean, run: () => void }
                     }
                   }
                 </div>
+              }
+            </section>
+
+            <section class="lo-section" aria-labelledby="title-summary">
+              <div class="lo-section-head"><h2 id="title-summary">Résumé</h2></div>
+              @if (t.summary) {
+                <p class="summary">{{ t.summary }}</p>
+                @if (t.summaryFromTmdb) { <span class="lo-help">Synopsis TMDB.</span> }
+              } @else {
+                <p class="lo-muted summary">Pas de résumé en français pour l’instant : TMDB n’en a pas, ou ses notes ne sont pas encore récupérées.
+                  Tu peux en écrire un avec « Modifier ».</p>
               }
             </section>
 
@@ -312,6 +323,7 @@ interface Action { label: string, icon: string, main: boolean, run: () => void }
     .rating { flex: 0 0 auto; font: var(--mat-sys-title-large); font-weight: 700; }
     .rating .lo-muted { font: var(--mat-sys-label-medium); }
     .notes { margin: 0; white-space: pre-line; }
+    .summary { margin: 0; white-space: pre-line; line-height: 1.5; }
     .public { display: flex; flex-direction: column; gap: 4px; }
     .public-head { display: flex; align-items: center; justify-content: space-between; gap: 4px; font: var(--mat-sys-label-large); }
     .public-edit { color: var(--mat-sys-on-surface-variant); }

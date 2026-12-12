@@ -5,7 +5,8 @@ public sealed record PublicRatingsQuery(string Kind, string Title, int? Year, in
 
 /// <summary>TMDB's answer: null ids and rating when it found nothing.</summary>
 /// <param name="PosterUrl">The poster TMDB knows, used when the title has none.</param>
-public sealed record TmdbAnswer(int? TmdbId, string? ImdbId, decimal? Rating, int? Votes, string? PosterUrl);
+/// <param name="Overview">TMDB's synopsis in French, null when TMDB has none in French.</param>
+public sealed record TmdbAnswer(int? TmdbId, string? ImdbId, decimal? Rating, int? Votes, string? PosterUrl, string? Overview = null);
 
 /// <summary>OMDb's answer (IMDb, Rotten Tomatoes on 100, Metacritic on 100): all null when it found nothing.</summary>
 public sealed record OmdbAnswer(string? ImdbId, decimal? Imdb, int? ImdbVotes, int? RottenTomatoes, int? Metacritic);

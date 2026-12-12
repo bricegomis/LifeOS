@@ -85,6 +85,9 @@ export interface ScreenTitleDto {
   production: Production | null
   genres: string[]
   notes: string | null
+  /** The French plot summary: TMDB's synopsis, or written by hand or by Claude. */
+  summary: string | null
+  summaryFromTmdb: boolean
   state: ScreenState
   notWantedReason: string | null
   suggestedOn: string | null
@@ -114,6 +117,8 @@ export interface ScreenTitleRequest {
   production: Production | null
   genres: string[]
   notes: string | null
+  /** Null keeps the summary as it is, an empty string removes it. */
+  summary?: string | null
 }
 
 export interface ScreenTitleCreateRequest extends ScreenTitleRequest {
