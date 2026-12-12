@@ -40,14 +40,22 @@ public sealed class RoutineAssistantTools
 
     [McpServerTool(Name = "list_exercises", ReadOnly = true, Title = "Exercices du foyer")]
     [Description("Liste les exercices propres au foyer et les exercices communs qu'il utilise (routines, historique, propositions), " +
-        "archivés compris si demandé : nom, consigne, mesure, charge habituelle (defaultLoadKg, vide = au poids du corps), fiche (type, " +
-        "contraction, niveau, maison ou salle, matériel, muscles principaux et secondaires, indications, précautions, variantes, vidéo) " +
-        "et photos. Pour trouver un exercice parmi tous, search_exercises. " + SharedHelp + " " + MeasureHelp)]
-    public static async Task<List<ExerciseDto>> ListExercises(IHttpContextAccessor accessor, ExerciseLibrary exercises,
-        bool includeArchived = false, CancellationToken ct = default)
+        "archivés compris si demandé. Par défaut (detail = list), une ligne légère par exercice : nom, commun ou non, mesure, type, " +
+        "contraction, niveau, maison ou salle, matériel, muscles principaux et secondaires, photo. detail = full donne la fiche complète " +
+        "(consigne, charge habituelle defaultLoadKg, indications, précautions, variantes, vidéo, photos), 50 exercices au plus par page ; " +
+        "get_exercise lit un exercice. Pour trouver un exercice parmi tous, search_exercises. " + AssistantPage.PagingHelp + " " +
+        SharedHelp + " " + MeasureHelp)]
+    public static async Task<object> ListExercises(IHttpContextAccessor accessor, ExerciseLibrary exercises,
+        bool includeArchived = false,
+        [Description("list (par défaut, lignes légères) ou full (fiches complètes).")] string? detail = null,
+        [Description("Exercices par page : 100 par défaut, 500 au plus en list, 50 en full.")] int limit = 100,
+        [Description("Rang du premier exercice de la page (0 par défaut) : le nextOffset de la page précédente.")] int offset = 0,
+        CancellationToken ct = default)
     {
+        var full = AssistantPage.WantsFull(detail, "list");
         var household = await AssistantRequest.HouseholdAsync(accessor);
-        return await exercises.ListAsync(household.HouseholdId, includeArchived, all: false, ct);
+        var found = await exercises.ListAsync(household.HouseholdId, includeArchived, all: false, ct);
+        return full ? AssistantPage.Of(found, offset, limit, 50) : AssistantPage.Of(found.Select(ExerciseSummaryDto.From), offset, limit, 500);
     }
 
     [McpServerTool(Name = "create_exercise", Title = "Créer un exercice")]

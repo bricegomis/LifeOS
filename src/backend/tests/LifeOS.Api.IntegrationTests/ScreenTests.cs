@@ -115,7 +115,7 @@ public sealed class ScreenTests(PostgresContainerFixture postgres)
     }
 
     private static Guid Episode(ScreenTitleDto title, int season, int number) =>
-        title.Seasons.Single(s => s.Number == season).Episodes!.Single(e => e.Number == number).Id;
+        title.Seasons!.Single(s => s.Number == season).Episodes!.Single(e => e.Number == number).Id;
 
     [Fact]
     public async Task A_series_is_followed_episode_by_episode_rated_per_season_and_watched_again_from_zero()
@@ -130,7 +130,7 @@ public sealed class ScreenTests(PostgresContainerFixture postgres)
         show = await Read<ScreenTitleDto>(await client.PostAsJsonAsync($"{Titles}/{show.Id}/seasons", new ScreenSeasonCreateRequest(3)));
         show = await Read<ScreenTitleDto>(await client.PutAsJsonAsync($"{Titles}/{show.Id}/seasons/2/episodes",
             new ScreenEpisodesRequest([new(1, "Hello, Ms. Cobel", new DateOnly(2025, 1, 17)), new(2, null, null)])));
-        Assert.Equal([(1, 3), (2, 2)], show.Seasons.Select(s => (s.Number, s.EpisodeCount)));
+        Assert.Equal([(1, 3), (2, 2)], show.Seasons!.Select(s => (s.Number, s.EpisodeCount)));
         Assert.Equal((1, 1), (show.NextEpisode!.Season, show.NextEpisode.Number));
 
         show = await Read<ScreenTitleDto>(await client.PostAsJsonAsync($"{Titles}/{show.Id}/episodes/{Episode(show, 1, 3)}/tick",
@@ -138,7 +138,7 @@ public sealed class ScreenTests(PostgresContainerFixture postgres)
         Assert.Equal(("watching", 3, 2, 1), (show.State, show.EpisodesSeen, show.NextEpisode!.Season, show.NextEpisode.Number));
         Assert.Equal("Hello, Ms. Cobel", show.NextEpisode.Title);
         show = await Read<ScreenTitleDto>(await client.PutAsJsonAsync($"{Titles}/{show.Id}/seasons/1/rating", new ScreenSeasonRatingRequest(9)));
-        Assert.Equal(9, show.Seasons[0].Rating);
+        Assert.Equal(9, show.Seasons![0].Rating);
         Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync($"{Titles}/{show.Id}/seasons/1/rating",
             new ScreenSeasonRatingRequest(11))).StatusCode);
 
@@ -169,7 +169,7 @@ public sealed class ScreenTests(PostgresContainerFixture postgres)
         Assert.Equal(("watching", 1), (show.State, show.EpisodesSeen));
 
         show = await Read<ScreenTitleDto>(await client.DeleteAsync($"{Titles}/{show.Id}/seasons/2"));
-        Assert.Single(show.Seasons);
+        Assert.Single(show.Seasons!);
         show = await Read<ScreenTitleDto>(await client.DeleteAsync($"{Titles}/{show.Id}/viewings/{show.Viewings[^1].Id}"));
         Assert.Equal("watched", show.State);
     }
@@ -289,13 +289,13 @@ public sealed class ScreenTests(PostgresContainerFixture postgres)
         var ticked = await Call(mcp, "tick_screen_episode", new() { ["titleId"] = bearId, ["season"] = 1, ["episode"] = 5, ["upTo"] = true });
         Assert.Equal(("watching", 5), (ticked.GetProperty("state").GetString(), ticked.GetProperty("episodesSeen").GetInt32()));
         Assert.Contains("S1E9", await Error(mcp, "tick_screen_episode", new() { ["titleId"] = bearId, ["season"] = 1, ["episode"] = 9 }));
-        var rated = await Call(mcp, "rate_screen_season", new() { ["titleId"] = bearId, ["season"] = 1, ["rating"] = 9 });
+        var rated = await Call(mcp, "rate_screen_season", new() { ["titleId"] = bearId, ["season"] = 1, ["rating"] = 9, ["detail"] = "full" });
         Assert.Equal(9, rated.GetProperty("seasons")[0].GetProperty("rating").GetInt32());
 
         var dark = await Call(mcp, "create_screen_title", new()
         {
             ["kind"] = "film", ["title"] = "Oppenheimer", ["durationMinutes"] = 180, ["state"] = "watched",
-            ["finishedOn"] = "2023-07-22", ["rating"] = 8, ["review"] = "Dense",
+            ["finishedOn"] = "2023-07-22", ["rating"] = 8, ["review"] = "Dense", ["detail"] = "full",
         });
         Assert.Equal(("watched", 8), (dark.GetProperty("state").GetString(), dark.GetProperty("lastRating").GetInt32()));
 
@@ -309,12 +309,132 @@ public sealed class ScreenTests(PostgresContainerFixture postgres)
         Assert.Equal("notwanted", (await Call(mcp, "set_screen_not_wanted", new() { ["titleId"] = suggestedId, ["reason"] = "Vu le pitch" }))
             .GetProperty("state").GetString());
         Assert.Contains("Pas pour moi", await Error(mcp, "suggest_screen_title", new() { ["titleId"] = suggestedId, ["reason"] = "Encore" }));
-        Assert.Single((await Call(mcp, "search_screen_titles", new() { ["state"] = "notwanted" })).EnumerateArray());
-        Assert.Single((await Call(mcp, "search_screen_titles", new() { ["state"] = "inprogress" })).EnumerateArray());
+        Assert.Single((await Call(mcp, "search_screen_titles", new() { ["state"] = "notwanted" })).GetProperty("items").EnumerateArray());
+        Assert.Single((await Call(mcp, "search_screen_titles", new() { ["state"] = "inprogress" })).GetProperty("items").EnumerateArray());
 
         Assert.Contains("introuvable", await Error(neighbour, "get_screen_title", new() { ["titleId"] = bearId }));
         Assert.Contains("introuvable", await Error(neighbour, "tick_screen_episode", new() { ["titleId"] = bearId, ["season"] = 1, ["episode"] = 6 }));
-        Assert.Empty((await Call(neighbour, "search_screen_titles", new() { ["state"] = "any" })).EnumerateArray());
+        Assert.Empty((await Call(neighbour, "search_screen_titles", new() { ["state"] = "any" })).GetProperty("items").EnumerateArray());
+    }
+
+    [Fact]
+    public async Task The_assistant_gets_compact_answers_light_lists_and_patches_a_title()
+    {
+        await using var factory = new LifeOSApiFactory(postgres.ConnectionString);
+        await using var mcp = await factory.CreateClient().AsUser(Guid.NewGuid()).ConnectMcpAsync();
+
+        // A long series: 3 seasons of 40 titled episodes.
+        var created = await CallText(mcp, "create_screen_title", new()
+        {
+            ["kind"] = "series", ["title"] = "Abbott Elementary", ["year"] = 2021, ["genres"] = new[] { "Comédie" }, ["notes"] = "Mockumentaire",
+        });
+        var show = JsonDocument.Parse(created).RootElement;
+        var id = show.GetProperty("id").GetString();
+        Assert.Equal(["created"], show.GetProperty("changed").EnumerateArray().Select(c => c.GetString()));
+        foreach (var season in new[] { 1, 2, 3 })
+        {
+            var filled = await CallText(mcp, "set_screen_episodes", new()
+            {
+                ["titleId"] = id, ["season"] = season,
+                ["episodes"] = Enumerable.Range(1, 40).Select(n => new { number = n, title = $"Un épisode au titre assez long {season}x{n}" }).ToArray(),
+            });
+            Assert.True(filled.Length < 600, filled);
+            Assert.False(JsonDocument.Parse(filled).RootElement.TryGetProperty("seasons", out _), filled);
+        }
+
+        // Writes answer a few fields and what changed, whatever the length of the series.
+        var ticked = await CallText(mcp, "tick_screen_episode", new() { ["titleId"] = id, ["season"] = 2, ["episode"] = 10, ["upTo"] = true });
+        var tick = JsonDocument.Parse(ticked).RootElement;
+        Assert.True(ticked.Length < 600, ticked);
+        Assert.Equal(("watching", 50, 120), (tick.GetProperty("state").GetString(), tick.GetProperty("episodesSeen").GetInt32(),
+            tick.GetProperty("episodesTotal").GetInt32()));
+        Assert.Contains("episodesSeen", tick.GetProperty("changed").EnumerateArray().Select(c => c.GetString()));
+        Assert.Equal(["id", "kind", "title", "year", "state", "production", "summaryFromTmdb", "hasSummary", "publicRatings", "episodesTotal",
+            "episodesSeen", "changed"], tick.EnumerateObject().Select(p => p.Name));
+        var full = await CallText(mcp, "rate_screen_season", new() { ["titleId"] = id, ["season"] = 1, ["rating"] = 8, ["detail"] = "full" });
+        Assert.True(full.Length > 20 * ticked.Length, $"{full.Length} vs {ticked.Length}");
+        Assert.Contains("detail", await Error(mcp, "rate_screen_season", new() { ["titleId"] = id, ["season"] = 1, ["detail"] = "tout" }));
+
+        // update_screen_title is a patch: omitted fields stay, clear empties the ones named.
+        var patched = await Call(mcp, "update_screen_title", new() { ["titleId"] = id, ["summary"] = "Une école de Philadelphie." });
+        Assert.Equal(["summary"], patched.GetProperty("changed").EnumerateArray().Select(c => c.GetString()));
+        Assert.Equal((true, false), (patched.GetProperty("hasSummary").GetBoolean(), patched.GetProperty("summaryFromTmdb").GetBoolean()));
+        var sheet = await Call(mcp, "get_screen_title", new() { ["titleId"] = id });
+        Assert.Equal(("Abbott Elementary", 2021, "Mockumentaire", "Comédie"), (sheet.GetProperty("title").GetString(),
+            sheet.GetProperty("year").GetInt32(), sheet.GetProperty("notes").GetString(), sheet.GetProperty("genres")[0].GetString()));
+        Assert.True(!sheet.TryGetProperty("seasons", out var none) || none.ValueKind == JsonValueKind.Null);
+        patched = await Call(mcp, "update_screen_title", new() { ["titleId"] = id, ["clear"] = new[] { "genres", "notes" }, ["production"] = "ended" });
+        Assert.Equal(["production", "genres", "notes"], patched.GetProperty("changed").EnumerateArray().Select(c => c.GetString()));
+        Assert.Contains("clear", await Error(mcp, "update_screen_title", new() { ["titleId"] = id, ["clear"] = new[] { "title" } }));
+
+        // get_screen_title: seasons without episodes, or one season with its episodes, or everything.
+        var seasons = (await Call(mcp, "get_screen_title", new() { ["titleId"] = id, ["detail"] = "seasons" })).GetProperty("seasons");
+        Assert.Equal([(1, 40, 40, (int?)8), (2, 40, 10, null), (3, 40, 0, null)], seasons.EnumerateArray().Select(s => (s.GetProperty("number").GetInt32(),
+            s.GetProperty("episodeCount").GetInt32(), s.GetProperty("seen").GetInt32(),
+            s.TryGetProperty("rating", out var rating) ? rating.GetInt32() : (int?)null)));
+        Assert.All(seasons.EnumerateArray(), s => Assert.True(!s.TryGetProperty("episodes", out var e) || e.ValueKind == JsonValueKind.Null));
+        var second = Assert.Single((await Call(mcp, "get_screen_title", new() { ["titleId"] = id, ["season"] = 2 })).GetProperty("seasons").EnumerateArray());
+        Assert.Equal(40, second.GetProperty("episodes").GetArrayLength());
+        Assert.Equal(120, (await Call(mcp, "get_screen_title", new() { ["titleId"] = id, ["detail"] = "full" })).GetProperty("seasons")
+            .EnumerateArray().Sum(s => s.GetProperty("episodes").GetArrayLength()));
+        Assert.Contains("Saison 9", await Error(mcp, "get_screen_title", new() { ["titleId"] = id, ["season"] = 9 }));
+
+        // The search answers light rows by page, with a total and filters on what is missing.
+        for (var n = 1; n <= 30; n++)
+            await Call(mcp, "create_screen_title", new() { ["kind"] = "film", ["title"] = $"Film {n:00}", ["genres"] = new[] { "Drame" } });
+        var page = await CallText(mcp, "search_screen_titles", new() { ["state"] = "any", ["limit"] = 10, ["offset"] = 10 });
+        var listed = JsonDocument.Parse(page).RootElement;
+        Assert.Equal((31, 10, 20), (listed.GetProperty("total").GetInt32(), listed.GetProperty("items").GetArrayLength(),
+            listed.GetProperty("nextOffset").GetInt32()));
+        Assert.True(page.Length < 10 * 350, page);
+        foreach (var field in new[] { "seasons", "viewings", "profiles", "summary\"" }) Assert.DoesNotContain($"\"{field}", page);
+        var last = await Call(mcp, "search_screen_titles", new() { ["state"] = "any", ["limit"] = 10, ["offset"] = 30 });
+        Assert.Equal((1, false), (last.GetProperty("items").GetArrayLength(), last.TryGetProperty("nextOffset", out _)));
+        var written = await Call(mcp, "search_screen_titles", new() { ["state"] = "any", ["missingSummary"] = false });
+        Assert.Equal("Abbott Elementary", Assert.Single(written.GetProperty("items").EnumerateArray()).GetProperty("title").GetString());
+        Assert.Equal(30, (await Call(mcp, "search_screen_titles", new() { ["missingSummary"] = true })).GetProperty("total").GetInt32());
+        Assert.Equal(31, (await Call(mcp, "search_screen_titles", new() { ["missingTmdbId"] = true })).GetProperty("total").GetInt32());
+        var fullPage = await Call(mcp, "search_screen_titles", new() { ["query"] = "abbott", ["detail"] = "full" });
+        Assert.Equal(3, Assert.Single(fullPage.GetProperty("items").EnumerateArray()).GetProperty("seasons").GetArrayLength());
+    }
+
+    [Fact]
+    public async Task The_assistant_refreshes_the_ratings_and_summaries_of_several_titles_at_once()
+    {
+        var ratings = new FakeRatings();
+        await using var factory = new LifeOSApiFactory(postgres.ConnectionString);
+        await using var app = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+        {
+            services.AddSingleton<IPublicRatingsSource>(ratings).AddSingleton<IRemoteImageSource, FakePosters>();
+            services.Remove(services.Single(d => d.ImplementationType == typeof(PublicRatingsRefresher)));
+        }));
+        await using var mcp = await app.CreateClient().AsUser(Guid.NewGuid()).ConnectMcpAsync();
+        await using var neighbour = await app.CreateClient().AsUser(Guid.NewGuid()).ConnectMcpAsync();
+        var ids = new List<string>();
+        foreach (var name in new[] { "Le Stratagème phénicien", "Dune", "Coco" })
+            ids.Add((await Call(mcp, "create_screen_title", new() { ["kind"] = "film", ["title"] = name })).GetProperty("id").GetString()!);
+
+        // Checked at creation: skipped unless forced; an id of another household is not found.
+        var stranger = Guid.NewGuid().ToString();
+        var lines = await Call(mcp, "refresh_screen_titles_batch", new() { ["titleIds"] = new[] { ids[0], ids[1], stranger } });
+        Assert.Equal(["skipped", "skipped", "notfound"], lines.EnumerateArray().Select(l => l.GetProperty("status").GetString()));
+        var asked = ratings.Asked.Count;
+        lines = await Call(mcp, "refresh_screen_titles_batch", new() { ["titleIds"] = ids, ["force"] = true });
+        Assert.All(lines.EnumerateArray(), l => Assert.Equal(("ok", 976893), (l.GetProperty("status").GetString(), l.GetProperty("tmdbIdUsed").GetInt32())));
+        Assert.Equal(asked + 3, ratings.Asked.Count);
+        Assert.True(lines.GetRawText().Length < 3 * 250, lines.GetRawText());
+
+        // A summary written then removed goes back to TMDB's at once; onlyMissingSummary skips titles that have one.
+        await Call(mcp, "update_screen_title", new() { ["titleId"] = ids[0], ["summary"] = "Un magnat et sa fille." });
+        var back = await Call(mcp, "update_screen_title", new() { ["titleId"] = ids[0], ["summary"] = "" });
+        Assert.Equal((true, true), (back.GetProperty("hasSummary").GetBoolean(), back.GetProperty("summaryFromTmdb").GetBoolean()));
+        Assert.Empty((await Call(mcp, "refresh_screen_titles_batch", new() { ["onlyMissingSummary"] = true, ["force"] = true })).EnumerateArray());
+        Assert.Equal(3, (await Call(mcp, "refresh_screen_titles_batch", new() { ["force"] = true })).GetArrayLength());
+        Assert.Empty((await Call(neighbour, "refresh_screen_titles_batch", new() { ["force"] = true })).EnumerateArray());
+        Assert.Contains("50", await Error(mcp, "refresh_screen_titles_batch", new()
+        {
+            ["titleIds"] = Enumerable.Range(0, 51).Select(_ => Guid.NewGuid()).ToArray(),
+        }));
     }
 
     [Fact]
@@ -412,6 +532,13 @@ public sealed class ScreenTests(PostgresContainerFixture postgres)
         var text = Text(result);
         Assert.True(result.IsError != true, $"{tool} failed: {text}");
         return JsonDocument.Parse(text).RootElement.Clone();
+    }
+
+    private static async Task<string> CallText(McpClient mcp, string tool, Dictionary<string, object?> arguments)
+    {
+        var result = await mcp.CallToolAsync(tool, Json(arguments));
+        Assert.True(result.IsError != true, $"{tool} failed: {Text(result)}");
+        return Text(result);
     }
 
     private static async Task<string> Error(McpClient mcp, string tool, Dictionary<string, object?> arguments)

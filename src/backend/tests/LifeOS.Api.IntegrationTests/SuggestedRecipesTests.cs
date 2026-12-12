@@ -99,7 +99,7 @@ public sealed class SuggestedRecipesTests(PostgresContainerFixture postgres)
         // Rejected with a reason, read back by Claude; then deleted.
         var rejected = await Call(mcp, "reject_recipe_suggestion", new() { ["recipeId"] = curry, ["reason"] = "trop épicé" });
         Assert.Equal("rejected", rejected.GetProperty("state").GetString());
-        var listed = Assert.Single((await Call(mcp, "search_recipes", new() { ["state"] = "rejected" })).EnumerateArray());
+        var listed = Assert.Single((await Call(mcp, "search_recipes", new() { ["state"] = "rejected" })).GetProperty("items").EnumerateArray());
         Assert.Equal("trop épicé", listed.GetProperty("rejectReason").GetString());
         Assert.Equal(HttpStatusCode.BadRequest, (await http.PostAsJsonAsync($"/api/food/recipes/{curry}/reject", new RejectRecipeRequest(null))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await http.DeleteAsync($"/api/food/recipes/{dhalId}/suggestion")).StatusCode);

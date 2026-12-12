@@ -5,6 +5,13 @@ using ModelContextProtocol.Server;
 
 namespace LifeOS.Api.Budget;
 
+/// <summary>A page of a month's operations for the assistant.</summary>
+/// <param name="Total">Sum of every operation matching the filters, all pages together.</param>
+/// <param name="Count">Operations matching the filters, all pages together.</param>
+/// <param name="NextOffset">The offset of the next page; null on the last one.</param>
+public sealed record BudgetOperationPageDto(string Month, int UnclassifiedCount, decimal Total, int Count, int Offset, int Limit,
+    int? NextOffset, IReadOnlyList<BudgetOperationDto> Operations, IReadOnlyList<BudgetAccountDto> Accounts);
+
 /// <summary>
 /// Budget tools for the assistant (ADR 0011, ADR 0020), through the same library as the endpoints. They act with the account's
 /// rights: only the caller's own budget. Statements are imported in the app; the assistant creates lines and rules and
@@ -82,11 +89,21 @@ public sealed class BudgetAssistantTools
 
     [McpServerTool(Name = "list_budget_operations", ReadOnly = true, Title = "Opérations du budget")]
     [Description("Les opérations d'un mois (relevés importés et saisies), avec leur ligne. filter : all, unclassified (à ranger) ou spread " +
-        "(achats étalés qui comptent dans le mois). Le libellé bancaire commence par CARTE, PRLV SEPA, VIR…")]
-    public static async Task<BudgetOperationListDto> ListBudgetOperations(IHttpContextAccessor accessor, BudgetLibrary library,
+        "(achats étalés qui comptent dans le mois). Le libellé bancaire commence par CARTE, PRLV SEPA, VIR… Les opérations viennent par " +
+        "pages : count (toutes), offset, limit, nextOffset (à redonner en offset pour la suite ; vide = dernière page) ; total est la " +
+        "somme de toutes.")]
+    public static async Task<BudgetOperationPageDto> ListBudgetOperations(IHttpContextAccessor accessor, BudgetLibrary library,
         [Description(MonthHelp)] string? month = null, string filter = "all",
-        [Description("Texte cherché dans les libellés, sans majuscules ni accents.")] string? query = null, CancellationToken ct = default) =>
-        await library.ListOperationsAsync(await AssistantRequest.HouseholdAsync(accessor), month, filter, query, ct);
+        [Description("Texte cherché dans les libellés, sans majuscules ni accents.")] string? query = null,
+        [Description("Opérations par page : 100 par défaut, 500 au plus.")] int limit = 100,
+        [Description("Rang de la première opération de la page (0 par défaut).")] int offset = 0,
+        CancellationToken ct = default)
+    {
+        var list = await library.ListOperationsAsync(await AssistantRequest.HouseholdAsync(accessor), month, filter, query, ct);
+        var page = AssistantPage.Of(list.Operations, offset, limit, 500);
+        return new BudgetOperationPageDto(list.Month, list.UnclassifiedCount, list.Total, page.Total, page.Offset, page.Limit, page.NextOffset,
+            page.Items, list.Accounts);
+    }
 
     [McpServerTool(Name = "classify_budget_operation", Idempotent = true, Title = "Ranger une opération")]
     [Description("Range une opération dans une ligne, avec un étalement facultatif (un achat qui couvre plusieurs mois). ruleText crée aussi la règle " +

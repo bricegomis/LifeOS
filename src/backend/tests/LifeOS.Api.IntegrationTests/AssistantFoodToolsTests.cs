@@ -127,7 +127,7 @@ public sealed class AssistantFoodToolsTests(PostgresContainerFixture postgres)
 
             // Another household sees nothing and cannot reach these ids.
             Assert.Empty((await Call(neighbour, "search_foods", new())).EnumerateArray());
-            Assert.Empty((await Call(neighbour, "search_recipes", new())).EnumerateArray());
+            Assert.Empty((await Call(neighbour, "search_recipes", new())).GetProperty("items").EnumerateArray());
             Assert.Empty((await Call(neighbour, "list_stores", new())).EnumerateArray());
             Assert.Contains("introuvable", await Error(neighbour, "get_food", new() { ["foodId"] = riceId }));
             Assert.Contains("introuvable", await Error(neighbour, "get_recipe", new() { ["recipeId"] = recipeId }));
@@ -160,7 +160,7 @@ public sealed class AssistantFoodToolsTests(PostgresContainerFixture postgres)
             ["name"] = "Fantôme", ["servings"] = 1,
             ["ingredients"] = new object[] { new { foodId = Guid.NewGuid(), quantity = 1, unit = "g" } },
         }));
-        Assert.Empty((await Call(mcp, "search_recipes", new() { ["includeArchived"] = true })).EnumerateArray());
+        Assert.Empty((await Call(mcp, "search_recipes", new() { ["includeArchived"] = true })).GetProperty("items").EnumerateArray());
         Assert.Contains("foodId", await Error(mcp, "list_reviews", new()));
     }
 

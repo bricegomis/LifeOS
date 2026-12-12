@@ -198,8 +198,16 @@ public sealed class ReadingTests(PostgresContainerFixture postgres)
         var greyId = grey.GetProperty("id").GetString();
         Assert.Equal("notwanted", (await Call(mcp, "set_book_not_wanted", new() { ["bookId"] = greyId, ["reason"] = "Pas mon genre" }))
             .GetProperty("state").GetString());
-        Assert.Equal(2, (await Call(mcp, "search_books", new() { ["query"] = "dune" })).GetArrayLength());
-        Assert.Single((await Call(mcp, "search_books", new() { ["state"] = "notwanted" })).EnumerateArray());
+        Assert.Equal(2, (await Call(mcp, "search_books", new() { ["query"] = "dune" })).GetProperty("items").GetArrayLength());
+        Assert.Single((await Call(mcp, "search_books", new() { ["state"] = "notwanted" })).GetProperty("items").EnumerateArray());
+        // A light list by page, without readings nor quotes; detail = full keeps them.
+        var page = await Call(mcp, "search_books", new() { ["state"] = "any", ["limit"] = 2 });
+        Assert.Equal((3, 2, 2), (page.GetProperty("total").GetInt32(), page.GetProperty("items").GetArrayLength(), page.GetProperty("nextOffset").GetInt32()));
+        Assert.DoesNotContain("\"readings\"", page.GetRawText());
+        Assert.Equal(9, page.GetProperty("items").EnumerateArray().Single(b => b.GetProperty("title").GetString() == "Dune").GetProperty("lastRating").GetInt32());
+        Assert.Single((await Call(mcp, "search_books", new() { ["state"] = "any", ["offset"] = 2 })).GetProperty("items").EnumerateArray());
+        Assert.Equal("Culte", (await Call(mcp, "search_books", new() { ["query"] = "dune", ["detail"] = "full" })).GetProperty("items")
+            .EnumerateArray().Single(b => b.GetProperty("title").GetString() == "Dune").GetProperty("readings")[0].GetProperty("review").GetString());
         Assert.Equal([3, 4, 5, 6], (await Call(mcp, "get_book_series", new() { ["seriesId"] = seriesId }))
             .GetProperty("series").GetProperty("missingTomes").EnumerateArray().Select(n => n.GetInt32()));
         var quoted = await Call(mcp, "add_book_quote", new() { ["bookId"] = duneId, ["text"] = "La peur tue l'esprit." });
@@ -209,7 +217,7 @@ public sealed class ReadingTests(PostgresContainerFixture postgres)
         Assert.Contains("introuvable", await Error(neighbour, "get_book", new() { ["bookId"] = duneId }));
         Assert.Contains("introuvable", await Error(neighbour, "get_book_series", new() { ["seriesId"] = seriesId }));
         Assert.Contains("introuvable", await Error(neighbour, "create_book", new() { ["title"] = "Ailleurs", ["seriesId"] = seriesId }));
-        Assert.Empty((await Call(neighbour, "search_books", new() { ["state"] = "any" })).EnumerateArray());
+        Assert.Empty((await Call(neighbour, "search_books", new() { ["state"] = "any" })).GetProperty("items").EnumerateArray());
     }
 
     [Fact]

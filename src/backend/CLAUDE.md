@@ -190,7 +190,7 @@
   `ScreenLibrary` looks up at creation and on a title/year change (never failing the action), stores TMDB's poster when
   there is none, keeps TMDB's French synopsis as `Summary` (`ApplyTmdbSummary`, `SummaryFromTmdb`; a summary written with
   `SetSummary` is never replaced, a lost match clears TMDB's; `ScreenTitleRequest.Summary` null = unchanged), and `POST /api/screen/titles/{id}/ratings` (tool `refresh_screen_ratings`) asks again with an optional
-  TMDB id; `PublicRatingsRefresher` (hosted, hourly) retries titles not checked and refreshes those older than 30 days.
+  TMDB id, `RefreshRatingsBatchAsync` (tool `refresh_screen_titles_batch`) up to 50 titles with one result line each; `PublicRatingsRefresher` (hosted, hourly) retries titles not checked and refreshes those older than 30 days.
 - Board games (ADR 0029, module `Games`): a `BoardGame` belongs to the household (no profile), with players, duration (min
   and max minutes), minimum age, year, authors, publisher, free categories (`text[]`), notes and an optional `BaseGameId`
   (an extension, composite FK in the household; an extension has no extension, checked by `GameLibrary`; deleting a base game
@@ -284,4 +284,8 @@
   violations reach the assistant as readable errors (call-tool filter in
   `AssistantSetup`); not found is `AssistantRequest.NotFound`. Images by URL go through
   `IRemoteImageSource` (https, public addresses only, 10 MB, 20 s).
-  Tool descriptions are French documentation, not prompts.
+  Tool descriptions are French documentation, not prompts. Answers stay small so Claude can chain many calls: list tools
+  answer light rows by page (`AssistantPage`: `limit`, `offset`, `total`, `nextOffset`; `detail = full` for the full rows,
+  fewer per page) and `get_*` reads one item; the films and series write tools answer `ScreenTitleBriefDto` with `changed`
+  (the sheet's fields that differ before and after), the full sheet with `detail = full`. The MCP serializer omits null
+  properties. `update_screen_title` is a patch (omitted = unchanged, `clear` empties named fields), unlike `PUT` from the app.
