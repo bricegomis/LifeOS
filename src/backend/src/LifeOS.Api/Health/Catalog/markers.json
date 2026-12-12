@@ -19,7 +19,7 @@
     ],
     "description": "Déchet de la dégradation des purines (viandes, abats, fruits de mer, bière) et du fructose, éliminé par les reins.",
     "whenLow": "Rarement significatif.",
-    "whenHigh": "Fructose et sodas, alcool (bière surtout), excès de viandes et abats, surpoids, résistance à l'insuline, déshydratation ; risque de goutte et de calculs, signe d'un foie et d'un métabolisme surchargés.",
+    "whenHigh": "Fructose et sodas, alcool (bière surtout), excès de viandes et abats, surpoids, résistance à l'insuline, déshydratation ; risque de goutte et de calculs, signe d'un foie et d'un métabolisme surchargés. En cas de goutte traitée, l'objectif est sous 60 mg/L (EULAR).",
     "ranges": [
       {
         "sex": "homme",
@@ -42,9 +42,18 @@
           "cible"
         ],
         "note": "Valeurs pour un homme. 3,0 – 5,5 mg/dL, soit 30 – 55 mg/L."
+      },
+      {
+        "title": "EULAR, Recommendations for the management of gout (2016)",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/27457514/",
+        "kind": "recommandation",
+        "supports": [
+          "texte"
+        ],
+        "note": "Chez la personne goutteuse traitée : uricémie < 6 mg/dL (60 mg/L, 360 µmol/L), < 5 mg/dL en cas de goutte sévère."
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "alat",
@@ -87,6 +96,15 @@
         "labMax": null,
         "targetMin": null,
         "targetMax": 25.0
+      },
+      {
+        "sex": "femme",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": null,
+        "labMax": null,
+        "targetMin": null,
+        "targetMax": 25.0
       }
     ],
     "frequencyMonths": 12,
@@ -109,9 +127,18 @@
           "cible"
         ],
         "note": "Valeurs pour un homme."
+      },
+      {
+        "title": "American College of Gastroenterology, Evaluation of abnormal liver chemistries (2017)",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/27995906/",
+        "kind": "recommandation",
+        "supports": [
+          "cible"
+        ],
+        "note": "Limite haute d'une ALAT « saine » : 29 – 33 UI/L chez l'homme, 19 – 25 UI/L chez la femme ; au-dessus, la hausse mérite d'être explorée."
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "albumine",
@@ -157,7 +184,7 @@
         "note": null
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "anti-thyroglobuline",
@@ -204,7 +231,7 @@
         "note": null
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "anti-tpo",
@@ -249,9 +276,18 @@
           "cible"
         ],
         "note": null
+      },
+      {
+        "title": "European Thyroid Association, Management of subclinical hypothyroidism (2013)",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/24783053/",
+        "kind": "recommandation",
+        "supports": [
+          "texte"
+        ],
+        "note": "Anti-TPO à doser devant une TSH élevée ; positifs, ils annoncent un risque plus grand d'hypothyroïdie."
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "anti-transglutaminase-iga",
@@ -296,9 +332,18 @@
           "plage"
         ],
         "note": null
+      },
+      {
+        "title": "European Society for the Study of Coeliac Disease, Guideline for coeliac disease (2019)",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/31210940/",
+        "kind": "recommandation",
+        "supports": [
+          "texte"
+        ],
+        "note": "Dépistage par anticorps anti-transglutaminase IgA avec dosage des IgA totales, en mangeant du gluten ; diagnostic confirmé par biopsie chez l'adulte."
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "anti-vhc",
@@ -313,31 +358,33 @@
     "panels": [
       "Sérologies infectieuses"
     ],
-    "description": "Dépistage d'un contact avec le virus de l'hépatite C. Une fois suffit si négatif et sans nouvelle exposition.",
+    "description": "Dépistage d'un contact avec le virus de l'hépatite C. En France, il est proposé selon les facteurs de risque (transfusion avant 1992, drogue, tatouage ou soins à risque, pays de forte endémie…), souvent avec le test du VIH. Une fois suffit si négatif et sans nouvelle exposition.",
     "whenLow": "Sous le seuil : négatif.",
     "whenHigh": "Au-dessus du seuil : contact avec le virus ; une recherche du virus lui-même (ARN) dit s'il est encore présent. À voir avec le médecin.",
     "ranges": [],
     "frequencyMonths": 0,
-    "screening": [
-      {
-        "sex": "tous",
-        "ageFrom": 18,
-        "ageTo": null,
-        "note": "Dépistage de l'hépatite C au moins une fois à l'âge adulte (HAS)"
-      }
-    ],
+    "screening": [],
     "sources": [
       {
-        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
-        "url": null,
-        "kind": "formation",
+        "title": "HAS, Réévaluation de la stratégie de dépistage de l'infection à VIH en France (2017)",
+        "url": "https://www.has-sante.fr/jcms/c_2024411/fr/reevaluation-de-la-strategie-de-depistage-de-l-infection-a-vih-en-france",
+        "kind": "recommandation",
         "supports": [
-          "cible"
+          "depistage"
         ],
-        "note": "Négatif."
+        "note": "Test du VIH proposé au moins une fois entre 15 et 70 ans ; les tests de l'hépatite B et de l'hépatite C peuvent lui être associés selon les facteurs de risque. Pas de dépistage de toute la population pour les hépatites."
+      },
+      {
+        "title": "HAS, Stratégies de dépistage biologique des hépatites virales B et C (2011)",
+        "url": "https://www.has-sante.fr/jcms/c_1050355/fr/strategies-de-depistage-biologique-des-hepatites-virales-b-et-c",
+        "kind": "recommandation",
+        "supports": [
+          "texte"
+        ],
+        "note": "Hépatite C : anticorps anti-VHC, puis recherche du virus (ARN) si positif. Hépatite B : antigène HBs avec les anticorps anti-HBc et anti-HBs."
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "antigene-hbs",
@@ -352,31 +399,33 @@
     "panels": [
       "Sérologies infectieuses"
     ],
-    "description": "Dépistage d'une infection en cours par le virus de l'hépatite B. Une fois suffit si négatif et sans nouvelle exposition.",
+    "description": "Dépistage d'une infection en cours par le virus de l'hépatite B. En France, il est proposé selon les facteurs de risque (pays de forte endémie, entourage d'une personne porteuse, partenaires multiples…), avec les anticorps anti-HBc et anti-HBs qui disent si l'on est vacciné ou guéri. Une fois suffit si négatif et sans nouvelle exposition.",
     "whenLow": "Sous le seuil : négatif, pas d'infection en cours.",
     "whenHigh": "Au-dessus du seuil : infection par l'hépatite B possible, à confirmer et à voir rapidement avec le médecin.",
     "ranges": [],
     "frequencyMonths": 0,
-    "screening": [
-      {
-        "sex": "tous",
-        "ageFrom": 18,
-        "ageTo": null,
-        "note": "Dépistage de l'hépatite B au moins une fois à l'âge adulte (HAS)"
-      }
-    ],
+    "screening": [],
     "sources": [
       {
-        "title": "Formation Centenaire (Albin Périgault), valeurs optimales",
-        "url": null,
-        "kind": "formation",
+        "title": "HAS, Réévaluation de la stratégie de dépistage de l'infection à VIH en France (2017)",
+        "url": "https://www.has-sante.fr/jcms/c_2024411/fr/reevaluation-de-la-strategie-de-depistage-de-l-infection-a-vih-en-france",
+        "kind": "recommandation",
         "supports": [
-          "cible"
+          "depistage"
         ],
-        "note": "Négatif."
+        "note": "Test du VIH proposé au moins une fois entre 15 et 70 ans ; les tests de l'hépatite B et de l'hépatite C peuvent lui être associés selon les facteurs de risque. Pas de dépistage de toute la population pour les hépatites."
+      },
+      {
+        "title": "HAS, Stratégies de dépistage biologique des hépatites virales B et C (2011)",
+        "url": "https://www.has-sante.fr/jcms/c_1050355/fr/strategies-de-depistage-biologique-des-hepatites-virales-b-et-c",
+        "kind": "recommandation",
+        "supports": [
+          "texte"
+        ],
+        "note": "Hépatite C : anticorps anti-VHC, puis recherche du virus (ARN) si positif. Hépatite B : antigène HBs avec les anticorps anti-HBc et anti-HBs."
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "apob",
@@ -398,7 +447,7 @@
     ],
     "description": "Apolipoprotéine B : une par particule qui peut se déposer dans les artères (LDL, VLDL, Lp(a)). Compte les particules athérogènes, plus fidèle au risque que le seul LDL.",
     "whenLow": "Plutôt favorable.",
-    "whenHigh": "Plus de particules qui encrassent les artères, même avec un LDL correct. Mêmes leviers que le LDL (graisses saturées, fibres, activité, poids) ; génétique parfois.",
+    "whenHigh": "Plus de particules qui encrassent les artères, même avec un LDL correct. Mêmes leviers que le LDL (graisses saturées, fibres, activité, poids) ; génétique parfois. Objectif selon le risque cardiovasculaire : < 1,00 g/L à risque modéré, < 0,80 à risque élevé, < 0,65 à risque très élevé (ESC/EAS).",
     "ranges": [
       {
         "sex": "tous",
@@ -421,9 +470,18 @@
           "cible"
         ],
         "note": null
+      },
+      {
+        "title": "ESC/EAS, Guidelines for the management of dyslipidaemias (2019)",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/31504418/",
+        "kind": "recommandation",
+        "supports": [
+          "texte"
+        ],
+        "note": "Objectif secondaire d'ApoB selon le risque : < 1,00 g/L à risque modéré, < 0,80 à risque élevé, < 0,65 à risque très élevé."
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "asat",
@@ -490,7 +548,7 @@
         "note": "Valeurs pour un homme."
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "basophiles",
@@ -560,7 +618,7 @@
         "note": "< 0,1 G/L, soit < 100 /mm3."
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "bicarbonates",
@@ -608,7 +666,7 @@
         "note": null
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "bilirubine-directe",
@@ -654,7 +712,7 @@
         "note": null
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "bilirubine-indirecte",
@@ -701,7 +759,7 @@
         "note": null
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "bilirubine-totale",
@@ -747,7 +805,7 @@
         "note": null
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "calcium",
@@ -794,7 +852,7 @@
         "note": null
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "ccmh",
@@ -859,7 +917,7 @@
         "note": null
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "chlore",
@@ -925,7 +983,7 @@
         "note": null
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "cholesterol-hdl",
@@ -980,13 +1038,13 @@
         "sex": "homme",
         "ageFrom": 40,
         "ageTo": null,
-        "note": "Bilan lipidique (HAS) : homme dès 40 ans"
+        "note": "Bilan lipidique dans l'évaluation du risque cardiovasculaire : homme dès 40 ans (ESC 2021)"
       },
       {
         "sex": "femme",
         "ageFrom": 50,
         "ageTo": null,
-        "note": "Bilan lipidique (HAS) : femme dès 50 ans"
+        "note": "Bilan lipidique dans l'évaluation du risque cardiovasculaire : femme dès 50 ans ou après la ménopause (ESC 2021)"
       }
     ],
     "sources": [
@@ -1009,16 +1067,25 @@
         "note": "Valeurs pour un homme."
       },
       {
-        "title": "HAS, Principales dyslipidémies : stratégies de prise en charge (2017)",
-        "url": null,
+        "title": "ESC, Guidelines on cardiovascular disease prevention in clinical practice (2021)",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/34458905/",
         "kind": "recommandation",
         "supports": [
           "depistage"
         ],
-        "note": "À vérifier dans la passe de sourcing."
+        "note": "Évaluation systématique du risque cardiovasculaire, bilan lipidique compris, envisageable chez l'homme de plus de 40 ans et la femme de plus de 50 ans ou ménopausée, sans facteur de risque connu."
+      },
+      {
+        "title": "ESC/EAS, Guidelines for the management of dyslipidaemias (2019)",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/31504418/",
+        "kind": "recommandation",
+        "supports": [
+          "texte"
+        ],
+        "note": "Le HDL n'a pas d'objectif de traitement ; il sert au calcul du risque. Le monter par des médicaments ne réduit pas le risque."
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "cholesterol-ldl",
@@ -1046,7 +1113,7 @@
     ],
     "description": "Le « mauvais » cholestérol : il se dépose dans les artères. C'est le principal levier de prévention cardiovasculaire.",
     "whenLow": "Bas, c'est plutôt favorable ; très bas sans traitement, en parler au médecin.",
-    "whenHigh": "Risque d'athérosclérose sur le long terme. Leviers : moins de graisses saturées (charcuterie, fromage, beurre, viande grasse) et de produits ultra-transformés, plus de fibres solubles (avoine, légumineuses), activité physique ; génétique parfois (hypercholestérolémie familiale). L'objectif dépend des autres facteurs de risque.",
+    "whenHigh": "Risque d'athérosclérose sur le long terme. Leviers : moins de graisses saturées (charcuterie, fromage, beurre, viande grasse) et de produits ultra-transformés, plus de fibres solubles (avoine, légumineuses), activité physique ; génétique parfois (hypercholestérolémie familiale). L'objectif dépend du risque cardiovasculaire : < 1,16 g/L à risque faible, < 1,00 à risque modéré, < 0,70 à risque élevé, < 0,55 à risque très élevé (ESC/EAS).",
     "ranges": [
       {
         "sex": "tous",
@@ -1073,13 +1140,13 @@
         "sex": "homme",
         "ageFrom": 40,
         "ageTo": null,
-        "note": "Bilan lipidique (HAS) : homme dès 40 ans"
+        "note": "Bilan lipidique dans l'évaluation du risque cardiovasculaire : homme dès 40 ans (ESC 2021)"
       },
       {
         "sex": "femme",
         "ageFrom": 50,
         "ageTo": null,
-        "note": "Bilan lipidique (HAS) : femme dès 50 ans"
+        "note": "Bilan lipidique dans l'évaluation du risque cardiovasculaire : femme dès 50 ans ou après la ménopause (ESC 2021)"
       }
     ],
     "sources": [
@@ -1099,19 +1166,28 @@
         "supports": [
           "cible"
         ],
-        "note": "Plage plus large que ce que visent beaucoup de cardiologues en prévention ; il la complète par l'ApoB (< 0,9 g/L)."
+        "note": "Il la complète par l'ApoB (< 0,9 g/L)."
       },
       {
-        "title": "HAS, Principales dyslipidémies : stratégies de prise en charge (2017)",
-        "url": null,
+        "title": "ESC, Guidelines on cardiovascular disease prevention in clinical practice (2021)",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/34458905/",
         "kind": "recommandation",
         "supports": [
           "depistage"
         ],
-        "note": "À vérifier dans la passe de sourcing."
+        "note": "Évaluation systématique du risque cardiovasculaire, bilan lipidique compris, envisageable chez l'homme de plus de 40 ans et la femme de plus de 50 ans ou ménopausée, sans facteur de risque connu."
+      },
+      {
+        "title": "ESC/EAS, Guidelines for the management of dyslipidaemias (2019)",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/31504418/",
+        "kind": "recommandation",
+        "supports": [
+          "texte"
+        ],
+        "note": "Objectif de LDL selon le risque cardiovasculaire : < 1,16 g/L (3,0 mmol/L) à risque faible, < 1,00 g/L (2,6) à risque modéré, < 0,70 g/L (1,8) à risque élevé, < 0,55 g/L (1,4) à risque très élevé. La cible de la formation (jusqu'à 2,00 g/L) est plus large que l'objectif du risque faible."
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "cholesterol-non-hdl",
@@ -1166,13 +1242,13 @@
         "sex": "homme",
         "ageFrom": 40,
         "ageTo": null,
-        "note": "Bilan lipidique (HAS) : homme dès 40 ans"
+        "note": "Bilan lipidique dans l'évaluation du risque cardiovasculaire : homme dès 40 ans (ESC 2021)"
       },
       {
         "sex": "femme",
         "ageFrom": 50,
         "ageTo": null,
-        "note": "Bilan lipidique (HAS) : femme dès 50 ans"
+        "note": "Bilan lipidique dans l'évaluation du risque cardiovasculaire : femme dès 50 ans ou après la ménopause (ESC 2021)"
       }
     ],
     "sources": [
@@ -1187,24 +1263,24 @@
       },
       {
         "title": "ESC/EAS, Guidelines for the management of dyslipidaemias (2019)",
-        "url": null,
+        "url": "https://pubmed.ncbi.nlm.nih.gov/31504418/",
         "kind": "recommandation",
         "supports": [
           "cible"
         ],
-        "note": "Objectif secondaire selon le risque (SCORE2) : < 3,4 mmol/L (1,30 g/L) à risque modéré, < 2,6 mmol/L (1,00 g/L) à risque élevé, < 2,2 mmol/L (0,85 g/L) à risque très élevé, soit la cible LDL + 0,8 mmol/L. La cible retenue est celle du risque modéré ; une cible plus basse se règle en cible personnelle. À vérifier dans la passe de sourcing."
+        "note": "Objectif secondaire selon le risque cardiovasculaire : < 3,4 mmol/L (1,30 g/L) à risque modéré, < 2,6 mmol/L (1,00 g/L) à risque élevé, < 2,2 mmol/L (0,85 g/L) à risque très élevé. La cible retenue est celle du risque modéré ; une cible plus basse se règle en cible personnelle."
       },
       {
-        "title": "HAS, Principales dyslipidémies : stratégies de prise en charge (2017)",
-        "url": null,
+        "title": "ESC, Guidelines on cardiovascular disease prevention in clinical practice (2021)",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/34458905/",
         "kind": "recommandation",
         "supports": [
           "depistage"
         ],
-        "note": "À vérifier dans la passe de sourcing."
+        "note": "Évaluation systématique du risque cardiovasculaire, bilan lipidique compris, envisageable chez l'homme de plus de 40 ans et la femme de plus de 50 ans ou ménopausée, sans facteur de risque connu."
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "cholesterol-total",
@@ -1258,13 +1334,13 @@
         "sex": "homme",
         "ageFrom": 40,
         "ageTo": null,
-        "note": "Bilan lipidique (HAS) : homme dès 40 ans"
+        "note": "Bilan lipidique dans l'évaluation du risque cardiovasculaire : homme dès 40 ans (ESC 2021)"
       },
       {
         "sex": "femme",
         "ageFrom": 50,
         "ageTo": null,
-        "note": "Bilan lipidique (HAS) : femme dès 50 ans"
+        "note": "Bilan lipidique dans l'évaluation du risque cardiovasculaire : femme dès 50 ans ou après la ménopause (ESC 2021)"
       }
     ],
     "sources": [
@@ -1287,16 +1363,25 @@
         "note": null
       },
       {
-        "title": "HAS, Principales dyslipidémies : stratégies de prise en charge (2017)",
-        "url": null,
+        "title": "ESC, Guidelines on cardiovascular disease prevention in clinical practice (2021)",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/34458905/",
         "kind": "recommandation",
         "supports": [
           "depistage"
         ],
-        "note": "À vérifier dans la passe de sourcing."
+        "note": "Évaluation systématique du risque cardiovasculaire, bilan lipidique compris, envisageable chez l'homme de plus de 40 ans et la femme de plus de 50 ans ou ménopausée, sans facteur de risque connu."
+      },
+      {
+        "title": "ESC/EAS, Guidelines for the management of dyslipidaemias (2019)",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/31504418/",
+        "kind": "recommandation",
+        "supports": [
+          "texte"
+        ],
+        "note": "Pas d'objectif pour le cholestérol total : la décision repose sur le LDL et le risque cardiovasculaire global."
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "clairance-cockcroft",
@@ -1316,8 +1401,18 @@
     "ranges": [],
     "frequencyMonths": 12,
     "screening": [],
-    "sources": [],
-    "reviewedOn": null
+    "sources": [
+      {
+        "title": "KDIGO, Clinical practice guideline for the evaluation and management of chronic kidney disease (2024)",
+        "url": "https://kdigo.org/wp-content/uploads/2024/03/KDIGO-2024-CKD-Guideline.pdf",
+        "kind": "recommandation",
+        "supports": [
+          "texte"
+        ],
+        "note": "Le DFG estimé par CKD-EPI est l'estimation de référence ; Cockcroft-Gault reste utilisé pour adapter certaines doses."
+      }
+    ],
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "cortisol-urinaire-24h",
@@ -1364,7 +1459,7 @@
         "note": null
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "creatinine",
@@ -1431,9 +1526,18 @@
           "cible"
         ],
         "note": "Valeurs pour un homme."
+      },
+      {
+        "title": "KDIGO, Clinical practice guideline for the evaluation and management of chronic kidney disease (2024)",
+        "url": "https://kdigo.org/wp-content/uploads/2024/03/KDIGO-2024-CKD-Guideline.pdf",
+        "kind": "recommandation",
+        "supports": [
+          "texte"
+        ],
+        "note": "La créatinine sert à estimer le DFG (équation CKD-EPI), qui classe la fonction rénale."
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "crp-us",
@@ -1497,9 +1601,18 @@
           "cible"
         ],
         "note": null
+      },
+      {
+        "title": "AHA/CDC, Markers of inflammation and cardiovascular disease (2003)",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/12551878/",
+        "kind": "recommandation",
+        "supports": [
+          "texte"
+        ],
+        "note": "CRP ultrasensible : < 1 mg/L risque faible, 1 à 3 mg/L moyen, > 3 mg/L élevé ; deux dosages à distance, à jeun ou non, hors infection."
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "cst",
@@ -1541,7 +1654,7 @@
         "note": "Valeurs pour un homme."
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "dfg",
@@ -1581,9 +1694,19 @@
           "cible"
         ],
         "note": "> 75 à 90 selon l'âge ; 90 retenu ici."
+      },
+      {
+        "title": "KDIGO, Clinical practice guideline for the evaluation and management of chronic kidney disease (2024)",
+        "url": "https://kdigo.org/wp-content/uploads/2024/03/KDIGO-2024-CKD-Guideline.pdf",
+        "kind": "recommandation",
+        "supports": [
+          "plage",
+          "texte"
+        ],
+        "note": "Catégories de DFG : G1 ≥ 90, G2 60 – 89, G3a 45 – 59, G3b 30 – 44, G4 15 – 29, G5 < 15 mL/min/1,73 m². G1 ou G2 ne sont une maladie rénale qu'avec un autre signe d'atteinte (albumine dans les urines)."
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "eosinophiles",
@@ -1653,7 +1776,7 @@
         "note": "< 0,3 G/L, soit < 300 /mm3."
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "estradiol",
@@ -1700,7 +1823,7 @@
         "note": "Valeurs pour un homme."
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "fer-serique",
@@ -1747,7 +1870,7 @@
         "note": "Valeurs pour un homme. Certains labos le rendent en µmol/L."
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "ferritine",
@@ -1767,8 +1890,8 @@
       "Bilan martial"
     ],
     "description": "Protéine qui stocke le fer : reflète les réserves de fer du corps.",
-    "whenLow": "Réserves de fer basses, même sans anémie : fatigue, baisse de performance, chute de cheveux, jambes sans repos. Causes : apports faibles, saignements, sport d'endurance (pertes accrues).",
-    "whenHigh": "Inflammation ou infection (la ferritine monte alors sans excès de fer), foie gras, alcool, ou surcharge en fer (hémochromatose, à vérifier avec le coefficient de saturation de la transferrine).",
+    "whenLow": "Réserves de fer basses, même sans anémie : fatigue, baisse de performance, chute de cheveux, jambes sans repos. Sous 15 µg/L, carence certaine (sous 70 en cas d'inflammation). Causes : apports faibles, règles abondantes, saignements, sport d'endurance.",
+    "whenHigh": "Inflammation ou infection (la ferritine monte alors sans excès de fer), foie gras, alcool, ou surcharge en fer (hémochromatose) : au-dessus de 200 µg/L chez l'homme et de 150 chez la femme, vérifier le coefficient de saturation de la transferrine.",
     "ranges": [
       {
         "sex": "homme",
@@ -1787,6 +1910,15 @@
         "labMax": null,
         "targetMin": 80.0,
         "targetMax": 150.0
+      },
+      {
+        "sex": "femme",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": 15.0,
+        "labMax": 150.0,
+        "targetMin": null,
+        "targetMax": null
       }
     ],
     "frequencyMonths": 12,
@@ -1809,9 +1941,19 @@
           "cible"
         ],
         "note": "Valeurs pour un homme. En µg/L = ng/mL."
+      },
+      {
+        "title": "OMS, Guideline on use of ferritin concentrations to assess iron status in individuals and populations (2020)",
+        "url": "https://www.who.int/publications/i/item/9789240000124",
+        "kind": "recommandation",
+        "supports": [
+          "plage",
+          "texte"
+        ],
+        "note": "Adulte en bonne santé : carence en fer sous 15 µg/L (sous 70 µg/L en cas d'infection ou d'inflammation) ; au-dessus de 200 µg/L chez l'homme et de 150 µg/L chez la femme, risque de surcharge à explorer."
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "fib-4",
@@ -1868,9 +2010,18 @@
           "cible"
         ],
         "note": null
+      },
+      {
+        "title": "EASL-EASD-EASO, Clinical practice guidelines on MASLD (2024)",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/38851997/",
+        "kind": "recommandation",
+        "supports": [
+          "texte"
+        ],
+        "note": "Score sanguin (FIB-4) d'abord, puis élastographie si besoin, pour écarter ou confirmer une fibrose avancée."
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "fibrinogene",
@@ -1916,7 +2067,7 @@
         "note": null
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "folates-erythrocytaires",
@@ -1963,7 +2114,7 @@
         "note": null
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "fsh",
@@ -2009,7 +2160,7 @@
         "note": "Valeurs pour un homme."
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "gamma-gt",
@@ -2075,7 +2226,7 @@
         "note": "Valeurs pour un homme."
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "glycemie-a-jeun",
@@ -2102,7 +2253,7 @@
     ],
     "description": "Taux de sucre dans le sang après au moins 8 h de jeûne.",
     "whenLow": "Sous 0,70 g/L : hypoglycémie possible (malaise, sueurs, tremblements) ; jeûne prolongé, gros effort, alcool.",
-    "whenHigh": "De 1,10 à 1,25 g/L : hyperglycémie modérée (prédiabète) ; à partir de 1,26 g/L à deux reprises : diabète. Le stress, une mauvaise nuit ou un repas tardif riche la veille peuvent la faire monter un peu ; l'HbA1c donne la tendance de fond.",
+    "whenHigh": "De 1,10 à 1,25 g/L : hyperglycémie modérée à jeun (prédiabète), à refaire chaque année ; à partir de 1,26 g/L confirmé par un 2e dosage : diabète. Le stress, une mauvaise nuit ou un repas tardif riche la veille peuvent la faire monter un peu ; l'HbA1c donne la tendance de fond.",
     "ranges": [
       {
         "sex": "tous",
@@ -2114,13 +2265,13 @@
         "targetMax": 0.85
       }
     ],
-    "frequencyMonths": 12,
+    "frequencyMonths": 36,
     "screening": [
       {
         "sex": "tous",
         "ageFrom": 45,
         "ageTo": null,
-        "note": "Dépistage du diabète de type 2 dès 45 ans en cas de facteur de risque (HAS)"
+        "note": "Glycémie à jeun après 45 ans en cas de facteur de risque (surpoids, diabète d'un parent, hypertension…), tous les 3 ans si normale (HAS)"
       }
     ],
     "sources": [
@@ -2132,9 +2283,30 @@
           "cible"
         ],
         "note": null
+      },
+      {
+        "title": "HAS (ANAES), Principes de dépistage du diabète de type 2 (2003)",
+        "url": "https://www.has-sante.fr/upload/docs/application/pdf/diabete_rap_2003.pdf",
+        "kind": "recommandation",
+        "supports": [
+          "depistage",
+          "frequence"
+        ],
+        "note": "Glycémie veineuse à jeun après 45 ans en présence d'au moins un facteur de risque, à refaire tous les 3 ans si normale."
+      },
+      {
+        "title": "HAS, Parcours de soins du patient adulte vivant avec un diabète de type 2 : 14 messages clés (2025)",
+        "url": "https://www.has-sante.fr/upload/docs/application/pdf/2025-07/parcours_de_soins_du_patient_adulte_vivant_avec_un_diabete_de_type_2_-_14_messages_cles_pour_ameliorer_votre_pratique.pdf",
+        "kind": "recommandation",
+        "supports": [
+          "depistage",
+          "frequence",
+          "texte"
+        ],
+        "note": "Repérage des personnes à risque (questionnaire FINDRISC) ; prédiabète entre 1,10 et 1,25 g/L, glycémie à jeun refaite chaque année ; diabète à partir de 1,26 g/L confirmé par un 2e dosage."
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "hba1c",
@@ -2155,7 +2327,7 @@
     "panels": [
       "Biochimie sanguine"
     ],
-    "description": "Part de l'hémoglobine liée au sucre : reflète la glycémie moyenne des 2 à 3 derniers mois.",
+    "description": "Part de l'hémoglobine liée au sucre : reflète la glycémie moyenne des 2 à 3 derniers mois. En France, le diagnostic du diabète repose sur la glycémie à jeun ; l'HbA1c sert surtout au suivi.",
     "whenLow": "Rarement significatif ; faussement basse en cas de perte de sang ou de renouvellement rapide des globules rouges.",
     "whenHigh": "De 5,7 à 6,4 % : risque accru (prédiabète) ; 6,5 % et plus : diabète. Faussement haute en cas de carence en fer. Activité physique, sucres rapides en moins et poids abdominal en baisse la font redescendre.",
     "ranges": [
@@ -2178,7 +2350,7 @@
         "targetMax": 5.3
       }
     ],
-    "frequencyMonths": 12,
+    "frequencyMonths": 36,
     "screening": [],
     "sources": [
       {
@@ -2198,9 +2370,19 @@
           "cible"
         ],
         "note": null
+      },
+      {
+        "title": "American Diabetes Association, Diagnosis and classification of diabetes, Standards of Care in Diabetes (2026)",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/41358893/",
+        "kind": "recommandation",
+        "supports": [
+          "texte",
+          "frequence"
+        ],
+        "note": "HbA1c : 5,7 – 6,4 % prédiabète, ≥ 6,5 % diabète ; dépistage au moins tous les 3 ans si normal, chaque année en cas de prédiabète."
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "hematies",
@@ -2271,7 +2453,7 @@
         "note": "Valeurs pour un homme."
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "hematocrite",
@@ -2330,7 +2512,7 @@
         "note": "Valeurs pour un homme."
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "hemoglobine",
@@ -2370,6 +2552,15 @@
         "labMax": null,
         "targetMin": 14.0,
         "targetMax": 16.0
+      },
+      {
+        "sex": "femme",
+        "ageFrom": 18,
+        "ageTo": null,
+        "labMin": 12.0,
+        "labMax": null,
+        "targetMin": null,
+        "targetMax": null
       }
     ],
     "frequencyMonths": 12,
@@ -2392,9 +2583,18 @@
           "cible"
         ],
         "note": "Valeurs pour un homme."
+      },
+      {
+        "title": "OMS, Guideline on haemoglobin cutoffs to define anaemia in individuals and populations (2024)",
+        "url": "https://www.who.int/publications/i/item/9789240088542",
+        "kind": "recommandation",
+        "supports": [
+          "plage"
+        ],
+        "note": "Anémie : hémoglobine < 13 g/dL chez l'homme, < 12 g/dL chez la femme hors grossesse ; ajuster pour le tabac et l'altitude."
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "homa",
@@ -2434,7 +2634,7 @@
         "note": null
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "idp",
@@ -2475,7 +2675,7 @@
         "note": null
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "iga-totales",
@@ -2514,9 +2714,18 @@
           "plage"
         ],
         "note": null
+      },
+      {
+        "title": "European Society for the Study of Coeliac Disease, Guideline for coeliac disease (2019)",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/31210940/",
+        "kind": "recommandation",
+        "supports": [
+          "texte"
+        ],
+        "note": "IgA totales dosées avec les anti-transglutaminase IgA : un déficit en IgA rend ce test faussement négatif."
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "indice-anisocytose",
@@ -2576,7 +2785,7 @@
         "note": null
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "insuline-a-jeun",
@@ -2622,7 +2831,7 @@
         "note": null
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "leucocytes",
@@ -2692,7 +2901,7 @@
         "note": null
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "lh",
@@ -2738,7 +2947,7 @@
         "note": "Valeurs pour un homme."
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "lpa",
@@ -2760,7 +2969,7 @@
     ],
     "description": "Particule de cholestérol dont le taux est fixé surtout par la génétique : un dosage une fois dans la vie suffit. Facteur de risque cardiovasculaire indépendant du LDL.",
     "whenLow": "Favorable.",
-    "whenHigh": "Risque cardiovasculaire génétique accru ; l'hygiène de vie la change peu. Raison de viser plus bas les autres facteurs (LDL, ApoB, tension) et d'en parler au médecin ; intéressant aussi pour la famille.",
+    "whenHigh": "Risque cardiovasculaire génétique accru, qui croît avec la valeur : vers 100 mg/dL, il est environ doublé. L'hygiène de vie la change peu ; raison de viser plus bas les autres facteurs (LDL, ApoB, tension) et d'en parler au médecin. Intéressant aussi pour la famille (dépistage des proches).",
     "ranges": [
       {
         "sex": "tous",
@@ -2778,7 +2987,7 @@
         "sex": "tous",
         "ageFrom": 18,
         "ageTo": null,
-        "note": "Une fois dans la vie à l'âge adulte (consensus de la Société européenne d'athérosclérose, 2022)"
+        "note": "Au moins une fois chez l'adulte (European Atherosclerosis Society, 2022)"
       }
     ],
     "sources": [
@@ -2790,9 +2999,20 @@
           "cible"
         ],
         "note": "Certains labos la rendent en nmol/L (unités non convertibles simplement)."
+      },
+      {
+        "title": "European Atherosclerosis Society, Lipoprotein(a) in atherosclerotic cardiovascular disease and aortic stenosis (consensus, 2022)",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/36036785/",
+        "kind": "recommandation",
+        "supports": [
+          "depistage",
+          "frequence",
+          "texte"
+        ],
+        "note": "Lp(a) à mesurer au moins une fois chez l'adulte ; une Lp(a) de 100 mg/dL (≈ 250 nmol/L) double environ le risque cardiovasculaire, quel que soit le risque de départ. Pas de cible chiffrée."
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "lymphocytes",
@@ -2861,7 +3081,7 @@
         "note": "1,5 – 3,5 G/L, soit 1500 – 3500 /mm3. Il suit aussi leur part (30 – 40 % des leucocytes)."
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "monocytes",
@@ -2930,7 +3150,7 @@
         "note": "< 0,6 G/L, soit < 600 /mm3."
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "neutrophiles",
@@ -3000,7 +3220,7 @@
         "note": "1,8 – 4,5 G/L, soit 1800 – 4500 /mm3."
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "phosphatases-alcalines",
@@ -3066,7 +3286,7 @@
         "note": null
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "phosphore",
@@ -3113,7 +3333,7 @@
         "note": "2,5 – 3,5 mg/dL, soit 25 – 35 mg/L (certains labos le rendent en mmol/L)."
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "plaquettes",
@@ -3183,7 +3403,7 @@
         "note": null
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "potassium",
@@ -3248,7 +3468,7 @@
         "note": "Plage étroite : un potassium un peu haut est souvent un faux résultat de prélèvement."
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "psa-total",
@@ -3268,7 +3488,7 @@
     "panels": [
       "Dépistage cancer"
     ],
-    "description": "Antigène prostatique spécifique : protéine de la prostate, utilisée pour le dépistage du cancer de la prostate et le suivi de son volume. Son intérêt et l'âge de départ se discutent avec le médecin.",
+    "description": "Antigène prostatique spécifique : protéine de la prostate, utilisée pour la détection précoce du cancer de la prostate et le suivi de son volume. La HAS ne recommande pas de dépistage systématique : doser ou non se décide avec le médecin, après information sur les bénéfices et les risques.",
     "whenLow": "Favorable.",
     "whenHigh": "Grosse prostate bénigne, inflammation ou infection, vélo ou éjaculation dans les 48 h, plus rarement un cancer ; c'est surtout la hausse d'une année sur l'autre qui compte, à voir avec le médecin.",
     "ranges": [
@@ -3293,9 +3513,19 @@
           "cible"
         ],
         "note": "Valeurs pour un homme."
+      },
+      {
+        "title": "HAS, Détection précoce du cancer de la prostate",
+        "url": "https://www.has-sante.fr/jcms/c_1623737/fr/depistage-du-cancer-de-la-prostate",
+        "kind": "recommandation",
+        "supports": [
+          "depistage",
+          "texte"
+        ],
+        "note": "Un dépistage organisé par dosage du PSA n'est pas recommandé, ni en population générale ni chez les hommes à haut risque ; un dosage individuel se décide après information par le médecin."
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "quicki",
@@ -3333,7 +3563,7 @@
         "note": null
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "shbg",
@@ -3374,7 +3604,7 @@
         "note": "Valeurs pour un homme."
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "sodium",
@@ -3439,7 +3669,7 @@
         "note": null
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "syphilis",
@@ -3481,7 +3711,7 @@
         "note": null
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "t3-libre",
@@ -3528,7 +3758,7 @@
         "note": null
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "t4-libre",
@@ -3575,7 +3805,7 @@
         "note": null
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "tcmh",
@@ -3634,7 +3864,7 @@
         "note": null
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "testosterone-totale",
@@ -3682,10 +3912,28 @@
         "supports": [
           "cible"
         ],
-        "note": "Valeurs pour un homme. 700 – 900 ng/dL, soit 7 – 9 ng/mL (unité des labos français ; certains la rendent en nmol/L). Cible haute par rapport aux normes."
+        "note": "Valeurs pour un homme. 700 – 900 ng/dL, soit 7 – 9 ng/mL (unité des labos français ; certains la rendent en nmol/L). Cible haute : au-dessus de la médiane (5,3 ng/mL) des hommes jeunes et en bonne santé."
+      },
+      {
+        "title": "Travison et al., Harmonized reference ranges for circulating testosterone levels in men (2017)",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/28324103/",
+        "kind": "etude",
+        "supports": [
+          "plage"
+        ],
+        "note": "Hommes de 19 à 39 ans, non obèses : 264 – 916 ng/dL (2,64 – 9,16 ng/mL), médiane 531 ng/dL, dosages harmonisés sur la méthode de référence du CDC."
+      },
+      {
+        "title": "Endocrine Society, Testosterone therapy in men with hypogonadism (2018)",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/29562364/",
+        "kind": "recommandation",
+        "supports": [
+          "texte"
+        ],
+        "note": "Un déficit se diagnostique sur des symptômes et une testostérone basse de façon nette et répétée, prise de sang le matin à jeun."
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "thrombocrite",
@@ -3725,7 +3973,7 @@
         "note": null
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "transferrine",
@@ -3771,7 +4019,7 @@
         "note": null
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "triglycerides",
@@ -3824,13 +4072,13 @@
         "sex": "homme",
         "ageFrom": 40,
         "ageTo": null,
-        "note": "Bilan lipidique (HAS) : homme dès 40 ans"
+        "note": "Bilan lipidique dans l'évaluation du risque cardiovasculaire : homme dès 40 ans (ESC 2021)"
       },
       {
         "sex": "femme",
         "ageFrom": 50,
         "ageTo": null,
-        "note": "Bilan lipidique (HAS) : femme dès 50 ans"
+        "note": "Bilan lipidique dans l'évaluation du risque cardiovasculaire : femme dès 50 ans ou après la ménopause (ESC 2021)"
       }
     ],
     "sources": [
@@ -3853,16 +4101,25 @@
         "note": null
       },
       {
-        "title": "HAS, Principales dyslipidémies : stratégies de prise en charge (2017)",
-        "url": null,
+        "title": "ESC, Guidelines on cardiovascular disease prevention in clinical practice (2021)",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/34458905/",
         "kind": "recommandation",
         "supports": [
           "depistage"
         ],
-        "note": "À vérifier dans la passe de sourcing."
+        "note": "Évaluation systématique du risque cardiovasculaire, bilan lipidique compris, envisageable chez l'homme de plus de 40 ans et la femme de plus de 50 ans ou ménopausée, sans facteur de risque connu."
+      },
+      {
+        "title": "ESC/EAS, Guidelines for the management of dyslipidaemias (2019)",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/31504418/",
+        "kind": "recommandation",
+        "supports": [
+          "texte"
+        ],
+        "note": "Des triglycérides à jeun sous 1,7 mmol/L (1,50 g/L) indiquent un risque plus faible ; pas d'objectif de traitement chiffré."
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "tsh",
@@ -3926,9 +4183,19 @@
           "cible"
         ],
         "note": null
+      },
+      {
+        "title": "European Thyroid Association, Management of subclinical hypothyroidism (2013)",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/24783053/",
+        "kind": "recommandation",
+        "supports": [
+          "plage",
+          "texte"
+        ],
+        "note": "TSH de l'adulte : 0,4 – 4,0 mU/L ; sous traitement, viser la moitié basse (0,4 – 2,5). Des anticorps anti-TPO positifs augmentent le risque d'évoluer vers une hypothyroïdie."
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "uree",
@@ -3992,7 +4259,7 @@
         "note": null
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "vgm",
@@ -4057,7 +4324,7 @@
         "note": null
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "vitamine-b12",
@@ -4078,7 +4345,7 @@
       "Marqueurs - Vitamines"
     ],
     "description": "Vitamine nécessaire aux globules rouges et au système nerveux. On la trouve uniquement dans les produits animaux.",
-    "whenLow": "Alimentation végétale sans complément, mauvaise absorption (gastrite, metformine, anti-acides au long cours). Fatigue, anémie à gros globules, fourmillements, troubles de la mémoire.",
+    "whenLow": "Alimentation végétale sans complément, mauvaise absorption (gastrite, metformine, anti-acides au long cours). Fatigue, anémie à gros globules, fourmillements, troubles de la mémoire. Sous 200 pg/mL (148 pmol/L), carence probable ; entre 200 et 350, possible : l'homocystéine ou l'acide méthylmalonique aident à trancher.",
     "whenHigh": "Le plus souvent une supplémentation ; sans complément, une valeur très élevée se discute avec le médecin.",
     "ranges": [
       {
@@ -4120,9 +4387,18 @@
           "cible"
         ],
         "note": "Plus haute que la plupart des références ; au-dessus de la limite du labo sans complément, en parler au médecin."
+      },
+      {
+        "title": "British Society for Haematology, Diagnosis and treatment of cobalamin and folate disorders (2014)",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/24942828/",
+        "kind": "recommandation",
+        "supports": [
+          "texte"
+        ],
+        "note": "Sous 148 pmol/L (≈ 200 pg/mL), une carence en B12 est probable ; une valeur normale ne l'exclut pas devant des signes évocateurs. Aucune cible haute."
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "vitamine-d",
@@ -4144,9 +4420,9 @@
     "panels": [
       "Marqueurs - Vitamines"
     ],
-    "description": "Forme de réserve de la vitamine D, fabriquée par la peau au soleil. Rôle dans la solidité des os, les muscles et l'immunité.",
+    "description": "Forme de réserve de la vitamine D, fabriquée par la peau au soleil. Rôle dans la solidité des os, les muscles et l'immunité. L'Endocrine Society (2024) ne recommande pas de la doser en routine chez l'adulte en bonne santé.",
     "whenLow": "Très fréquent en hiver et sans soleil : sous 20 ng/mL carence, de 20 à 30 insuffisance. Fatigue, douleurs musculaires, fragilité osseuse. Se corrige par supplémentation.",
-    "whenHigh": "Au-delà de 100 ng/mL : surdosage possible (supplémentation trop forte), avec risque d'excès de calcium. De 30 à 60 est généralement considéré comme optimal.",
+    "whenHigh": "Au-delà de 100 ng/mL : surdosage possible (supplémentation trop forte), avec risque d'excès de calcium. Aucune valeur optimale n'est établie pour prévenir les maladies.",
     "ranges": [
       {
         "sex": "tous",
@@ -4187,9 +4463,20 @@
           "cible"
         ],
         "note": "Plus haute que le consensus (30 – 60 ng/mL) et proche du seuil de surdosage retenu par beaucoup de labos (100) : monter la dose progressivement, avec contrôle."
+      },
+      {
+        "title": "Endocrine Society, Vitamin D for the prevention of disease (2024)",
+        "url": "https://pubmed.ncbi.nlm.nih.gov/38828931/",
+        "kind": "recommandation",
+        "supports": [
+          "depistage",
+          "frequence",
+          "texte"
+        ],
+        "note": "Ne recommande pas de doser la 25-OH vitamine D en routine chez l'adulte en bonne santé, ni de dosage de contrôle ; ne fixe aucune valeur optimale pour la prévention des maladies."
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "vpm",
@@ -4254,7 +4541,7 @@
         "note": "En fL (µ3)."
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   },
   {
     "key": "zinc",
@@ -4305,6 +4592,6 @@
         "note": null
       }
     ],
-    "reviewedOn": null
+    "reviewedOn": "2026-12-12"
   }
 ]

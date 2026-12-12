@@ -17,10 +17,22 @@ Une entrée :
 - `sources` (`title`, `url` https, `kind` : recommandation, etude, revue, formation, laboratoire ; `supports` : plage, cible,
   frequence, depistage, texte ; `note`) et `reviewedOn` (dernière revue de la fiche).
 
-Premier contenu (2026-12-09) : les fiches de l'utilisateur rendues génériques. Plages des comptes rendus de laboratoires
-français pour un adulte ; cibles de la formation Centenaire ; pour les marqueurs qui dépendent du sexe, plages et cibles
-données pour un homme seulement. `reviewedOn` reste vide jusqu'à la passe de sourcing, qui ajoutera les bandes femme et
-enfant, les sources officielles et les fréquences recommandées.
+Contenu : les fiches de l'utilisateur rendues génériques (2026-12-09), puis revues une à une le 2026-12-12 (`reviewedOn`).
 
-« Cholestérol non-HDL » fait exception : plage d'un compte rendu Bioliance et cible ESC/EAS du risque cardiovasculaire
-modéré (< 1,30 g/L) ; le catalogue n'a pas de niveau de risque, une cible plus basse se règle en cible personnelle.
+- **Plages** : celles des comptes rendus de laboratoires français pour un adulte (homme pour les marqueurs qui dépendent du
+  sexe) ; bandes femme seulement là où une recommandation donne un seuil par sexe (hémoglobine et ferritine de l'OMS, ALAT de
+  l'ACG). Pour une femme, les autres marqueurs sexués n'ont pas de plage du catalogue : la plage du compte rendu place la
+  valeur. Pas de bande enfant : la santé suit le profil du compte, un adulte.
+- **Cibles** : celles de la formation Centenaire, gardées comme cibles par défaut (ADR 0033, partie 4) ; quand une
+  recommandation dit autre chose, la fiche cite la recommandation avec ses chiffres, sans remplacer la cible. Exception :
+  « Cholestérol non-HDL », cible ESC/EAS du risque cardiovasculaire modéré (< 1,30 g/L) ; le catalogue n'a pas de niveau de
+  risque, une cible plus basse se règle en cible personnelle.
+- **Fréquences** : une fois pour ce qui ne change pas (Lp(a), sérologies, anticorps), tous les 3 ans pour la glycémie et
+  l'HbA1c (HAS, ADA : dépistage d'un adulte à résultat normal), sinon une fois par an, choix du projet faute de
+  recommandation pour un adulte sans maladie.
+- **Dépistage recommandé** : bilan lipidique (homme dès 40 ans, femme dès 50, ESC 2021), Lp(a) une fois (EAS 2022),
+  glycémie dès 45 ans (HAS, en cas de facteur de risque, que le catalogue ne peut pas savoir). Les hépatites B et C ne sont
+  pas « à faire » pour tous : la HAS les propose selon les facteurs de risque. Le PSA n'est pas recommandé (HAS).
+- **Sources** : chaque lien a été ouvert et son titre vérifié (PubMed, HAS, OMS, KDIGO) ; un chiffre cité dans une note
+  vient du résumé ou du texte de la source. La recommandation HAS de 2017 sur les dyslipidémies, abrogée en 2018, n'est plus
+  citée.
