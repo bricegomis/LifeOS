@@ -66,7 +66,8 @@ Un repas planifié a :
   défaut du foyer, par moment (ADR 0009 § 4) ;
 - un **lieu** : Maison, Travail ou À emporter (pique-nique, sortie) ;
 - les **profils présents** (Moi, Mia, Léo), pour savoir qui mange. **Pas de portions en V1** : c'est jugé trop
-  complexe. Claude adapte les quantités dans la conversation (courses, todos de préparation) ;
+  complexe. Claude adapte les quantités dans la conversation (courses, todos de préparation), avec le coefficient de
+  portion de chaque profil présent (page Foyer) ;
 - de **1 à plusieurs éléments** (ci-dessous), ou l'état **« Rien à prévoir »** avec une précision facultative
   (« au restaurant », « chez les grands-parents ») : Claude ne remplit pas un créneau marqué ainsi ;
 - une **note** facultative.
@@ -78,7 +79,7 @@ Il y a au plus un repas par date et par moment.
 - un **rôle** facultatif, pris dans les rôles des aliments ([ADR 0012](0012-food-classification.md)) : Protéine,
   Féculent, Légume, etc. ;
 - un **contenu**, au choix :
-  - une **recette** de la bibliothèque, avec son snapshot (nom, rendement, ingrédients), car modifier la recette ne
+  - une **recette** de la bibliothèque (jamais une recette suggérée ou écartée, ADR 0030), avec son snapshot (nom, rendement, ingrédients), car modifier la recette ne
     réécrit jamais un repas planifié ;
   - un **aliment** de la bibliothèque (« boîte de sardines », « banane »), avec son snapshot ;
   - un **texte libre** (« omelette », « fromage de chèvre ») ;
@@ -99,6 +100,7 @@ recette archivés gardent leurs repas planifiés.
 - Pour la préparer, il lit :
   - les besoins de chaque profil et la cuisine du foyer (ADR 0030) ;
   - la bibliothèque de recettes, avec les avis ;
+  - les profils du foyer et leur coefficient de portion ;
   - les **règles du semainier** (ci-dessous) ;
   - les repas déjà planifiés ou passés, pour varier ;
   - **Google Agenda**, que Claude lit lui-même : présence des enfants, télétravail, vacances, sorties.
@@ -148,10 +150,13 @@ Le détail se fixe avec la maquette. Ce qui est décidé :
   actions. Les règles du semainier s'ouvrent dans une popup. Un repas se modifie dans une popup courte : lieu, présents,
   éléments.
 - **Téléphone** : aujourd'hui et demain d'abord, dans l'ordre des moments ; la suite en faisant défiler.
-- **Barre d'onglets du téléphone** (modifie l'[ADR 0023](0023-navigation-and-day.md)) : Maintenant, Tâches, Sport,
+- **Barre d'onglets du téléphone** (modifie l'[ADR 0023](0023-navigation-and-day.md) et
+  l'[ADR 0024](0024-iphone-web-app.md)) : Maintenant, Tâches, Sport,
   **Semainier**, Plus. Le Semainier prend la place de l'Alimentation, qui passe dans « Plus ».
 - **Ordinateur** : le Semainier est un domaine du menu latéral. Sa position se fixe avec la maquette.
 - **Accueil « Aujourd'hui »** ([ADR 0021](0021-today-home.md)) : les repas du jour, chacun à son moment.
+- **Onglet « Maintenant »** et **hors ligne** ([ADR 0024](0024-iphone-web-app.md)) : le repas du moment a sa tuile
+  dans « Maintenant », et les repas du jour restent lisibles sans réseau, comme les autres lectures du jour.
 - **Horaires par défaut** : petit-déjeuner 8 h (il varie selon la présence des enfants, le travail ou le télétravail),
   midi 12 h 30, soir 18 h 30. Ils servent au tri et, plus tard, aux rappels.
 - Pas d'heure à saisir, pas de nutrition affichée par défaut (le premier semainier montrait partout des
@@ -194,7 +199,8 @@ Le détail se fixe avec la maquette. Ce qui est décidé :
 
 ## Conséquences
 
-- La roadmap passe l'étape 4 en cadrage. L'ADR 0023 est modifiée pour la barre d'onglets.
+- La roadmap passe l'étape 4 en cadrage. Les ADR 0023 et 0024 sont modifiées pour la barre d'onglets, et l'ADR 0024
+  pour l'onglet « Maintenant » et le hors-ligne.
 - À l'acceptation, `docs/PROJECT.md`, `docs/02-core-model.md`, `CLAUDE.md` et `AGENTS.md` décrivent le semainier.
 - L'exclusion du stock et de la liste de courses reste en place.
 - Le premier semainier a montré qu'un modèle trop riche tue l'usage. Ici, chaque ajout (stock, courses, règles
