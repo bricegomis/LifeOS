@@ -1,6 +1,6 @@
 # ADR 0036 — Sport dans le semainier : séances prévues validées par Garmin, routines placées par Claude
 
-Statut : accepté, 2026-12-13 ; lot 0 (Sport) et lot 1 (API du Planning et outils de Claude) livrés le 2026-12-13, lots 2 et 3 à venir. Cadrage mené avec l'utilisateur le 2026-12-13, maquette validée le même jour. Étend l'[ADR 0035](0035-meal-planner.md) (le semainier, lot « sport »), applique
+Statut : accepté, 2026-12-13 ; lot 0 (Sport), lot 1 (API du Planning et outils de Claude) et lot 2 (page Semainier) livrés le 2026-12-13, lot 3 à venir. Cadrage mené avec l'utilisateur le 2026-12-13, maquette validée le même jour. Étend l'[ADR 0035](0035-meal-planner.md) (le semainier, lot « sport »), applique
 l'[ADR 0009](0009-modular-monolith-and-planning-core.md) (Planning, propositions, agent externe) et s'appuie sur les
 [ADR 0013](0013-sport-module.md) (séances, objectifs de la semaine), [ADR 0014](0014-sport-daily-routines.md) et
 [ADR 0015](0015-sport-pages-and-routine-sessions.md) (routines, passages), [ADR 0019](0019-garmin-import.md) (séances Garmin),
@@ -162,7 +162,14 @@ nouveau stockage de fichiers.
    « marche » (la randonnée est une grosse séance) ; une séance prévue d'une routine n'est jamais appariée à une séance
    faite ; « Faite » ne crée rien pour une routine ni quand une séance faite la valide déjà ; une nouvelle proposition fait
    expirer les séances encore en attente des mêmes jours.
-2. Page Semainier : blocs, popup, bandeau, avertissements, « À valider », barre du téléphone.
+2. Page Semainier : blocs, popup, bandeau, avertissements, « À valider », barre du téléphone (livré le 2026-12-13).
+   Fixé à l'implémentation : les blocs qui se chevauchent (repas et séances) se partagent la colonne côte à côte ; une
+   séance faite se place à l'heure réelle de la séance faite ; seules les séances prévues, proposées ou à valider se
+   glissent ; « Faite » et « Pas faite » sont dans la popup (« Finalement faite » ou « Remettre à valider » ensuite,
+   « Annuler « Faite » » pour une séance marquée faite à la main) ; une séance faite ouvre la page de la séance faite ;
+   les jours de gêne sont teintés et notés dans l'en-tête (zones et intensité) ; le bandeau compte repas et séances et
+   « Voir la semaine » mène à une proposition hors des jours affichés ; « + Séance » propose aujourd'hui à 18 h 30
+   pendant 45 min.
 3. Accueil, « Maintenant », notifications « Me prévenir » et « À traiter ».
 
 ### Rythme de la synchro Garmin

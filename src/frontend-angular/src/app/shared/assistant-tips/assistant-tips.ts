@@ -18,7 +18,7 @@ export const ASSISTANT_TIPS: Record<string, AssistantTip> = {
   ] },
   '/planning': { label: 'Semainier', examples: [
     'Propose-moi les repas de la semaine prochaine, en regardant mon agenda',
-    'Jeudi soir on est invités, mets « Rien à prévoir »',
+    'Place mes séances de sport de la semaine prochaine pour tenir mes objectifs',
     'Ajoute à mes règles : poisson le mercredi, batch cooking le dimanche',
   ] },
   '/needs': { label: 'Besoins', examples: [

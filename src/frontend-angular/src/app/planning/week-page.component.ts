@@ -5,23 +5,49 @@ import { MatButtonModule } from '@angular/material/button'
 import { MatDialog } from '@angular/material/dialog'
 import { MatIconModule } from '@angular/material/icon'
 import { MatSnackBar } from '@angular/material/snack-bar'
+import { RouterLink } from '@angular/router'
 import { firstValueFrom, map } from 'rxjs'
 import { apiErrorMessage } from '@/app/core/api/lifeos-api.service'
 import { HANDSET_QUERY } from '@/app/shared/ui/breakpoints'
 import { openEditor } from '@/app/shared/ui/editor-dialog'
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
+import { sportIcon } from '@/app/shared/ui/sport-icons'
 import { MealDialogComponent, type MealDialogData, type MealDialogResult } from './meal-dialog.component'
-import { PlanningApiService } from './planning-api.service'
-import type { MealMoment, MealProfile, MealProposalDto, PlannedMealDto } from './planning.models'
+import { type GarminLine, PlanningApiService } from './planning-api.service'
+import type {
+  MealMoment, MealProfile, MealProposalDto, PlannedMealDto, PlannedSessionDto, PlannerSportWeekDto, RoutineChoice, SportChoice, TemplateChoice,
+} from './planning.models'
 import {
   addDays, type CalendarDay, calendarDay, clock, DAY_END, DAY_START, daysFrom, type DragMode, dragTarget, freeMoments, mealSummary, minutesOf,
-  momentAt, mondayOf, pendingLabel, shownMeals, timeOf, topOf, weekTitle,
+  momentAt, mondayOf, pendingLabel, shownMeals, STEP, timeOf, topOf, weekTitle,
 } from './planner-rules'
 import { RulesDialogComponent } from './rules-dialog.component'
+import { SessionDialogComponent, type SessionDialogData, type SessionDialogResult } from './session-dialog.component'
+import {
+  DEFAULT_SESSION_DURATION, DEFAULT_SESSION_START, dayNote, discomfortText, goalLine, isDraggable, isShown, lanes, parisMinutes, sessionIcon,
+  sessionMeta, sessionSlot, sessionTitle, STATE_LABELS,
+} from './session-rules'
+import { WeekSportStripComponent } from './week-sport-strip.component'
 
-interface Drag { meal: PlannedMealDto, mode: DragMode, dx: number, dy: number, columnWidth: number, moved: boolean }
+/** A meal or a sport session drawn in a day column, side by side with the blocks whose times overlap. */
+interface Block {
+  kind: 'meal' | 'session'
+  id: string
+  date: string
+  start: number
+  duration: number
+  col: number
+  cols: number
+  meal?: PlannedMealDto
+  session?: PlannedSessionDto
+}
 
-/** A finger must stay this long on a meal before it follows the finger; moving earlier scrolls the page instead. */
+interface Drag { block: Block, mode: DragMode, dx: number, dy: number, columnWidth: number, moved: boolean }
+
+/** The 15-minute ghost under the pointer, or the range pulled to create a session (computer). */
+interface Ghost { date: string, from: number, to: number }
+
+/** A finger must stay this long on a block before it follows the finger; moving earlier scrolls the page instead. */
 const LONG_PRESS_MS = 400
 const LONG_PRESS_SLOP = 10
 
@@ -30,16 +56,21 @@ function localToday(): string {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
 }
 
+const parisDay = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' })
+
 /**
- * The Semainier (ADR 0035): a week calendar from 6:00 to 21:00 on the computer, one day at a time on the phone, drawn by quarter hours. A meal sits at its
- * time, as tall as its duration; it is dragged to another time or day (onto a taken moment, the two meals swap) and its top
- * or bottom edge changes its duration. Claude's proposed meals show in the waiting colour with a banner to accept or refuse
- * them all; each one opens to be accepted, edited then accepted, or refused. The planner rules open in a window.
+ * The Semainier (ADR 0035, ADR 0036): a week calendar from 6:00 to 21:00 on the computer, one day at a time on the phone, drawn by
+ * quarter hours. Meals and the main profile's sport sessions sit at their time, side by side when they overlap (a warning on
+ * both); a block is dragged to another time or day and its top or bottom edge changes its duration. A click on an empty time, or
+ * a pull over the duration, adds a session (computer); « + » adds one on the phone. A session shows its state (prévue, faite —
+ * by Garmin, a typed session, a routine pass or by hand —, à valider, pas faite, proposée), the sport really done when Garmin
+ * took over, and the days still bothered after a session are pink. The goals of the week show done / planned / proposed.
+ * Claude's proposals (meals and sessions) show in the waiting colour with a banner to accept or refuse them all.
  */
 @Component({
   selector: 'app-week-page',
   standalone: true,
-  imports: [MatButtonModule, MatIconModule, SkeletonComponent],
+  imports: [MatButtonModule, MatIconModule, RouterLink, SkeletonComponent, WeekSportStripComponent],
   templateUrl: './week-page.component.html',
   styleUrl: './week-page.component.css',
 })
@@ -54,17 +85,25 @@ export class WeekPageComponent implements OnInit, OnDestroy {
   /** First day shown: the Monday of the week on the computer, a day on the phone. */
   readonly first = signal(this.phone() ? localToday() : mondayOf(localToday()))
   readonly meals = signal<PlannedMealDto[]>([])
+  readonly sessions = signal<PlannedSessionDto[]>([])
   readonly proposals = signal<MealProposalDto[]>([])
+  readonly sportWeek = signal<PlannerSportWeekDto | null>(null)
   readonly profiles = signal<MealProfile[]>([])
+  readonly sports = signal<SportChoice[]>([])
+  readonly templates = signal<TemplateChoice[]>([])
+  readonly routines = signal<RoutineChoice[]>([])
+  readonly garmin = signal<GarminLine | null>(null)
   readonly rules = signal('')
   readonly loading = signal(true)
   readonly error = signal('')
   readonly explain = signal(false)
   readonly drag = signal<Drag | null>(null)
+  readonly ghostSlot = signal<Ghost | null>(null)
   readonly now = signal(this.minutesNow())
   private timer: ReturnType<typeof setInterval> | undefined
-  /** The click that ends a drag must not open the meal. */
+  /** The click that ends a drag must not open the block. */
   private justDragged = false
+  private pulling = false
   private scrollPending = true
   private swipe: { x: number, y: number } | null = null
 
@@ -72,24 +111,76 @@ export class WeekPageComponent implements OnInit, OnDestroy {
   readonly hour = computed(() => this.phone() ? 160 : 64)
   readonly height = computed(() => (DAY_END - DAY_START) / 60 * this.hour())
   readonly days = computed<CalendarDay[]>(() => daysFrom(this.first(), this.phone() ? 1 : 7))
+  readonly monday = computed(() => mondayOf(this.first()))
   readonly title = computed(() => this.phone() ? calendarDay(this.first()).label : weekTitle(this.first()))
   /** The phone's day strip: the seven days of the shown day's week. */
-  readonly strip = computed(() => daysFrom(mondayOf(this.first()), 7))
+  readonly strip = computed(() => daysFrom(this.monday(), 7))
   /** Lines and labels of the time column: every quarter hour on the phone, every hour on the computer. */
   readonly ticks = computed(() => {
     const step = this.phone() ? 15 : 60
     return Array.from({ length: (DAY_END - DAY_START) / step + 1 }, (_, i) => DAY_START + i * step)
   })
   readonly shown = computed(() => shownMeals(this.meals()))
+  readonly shownSessions = computed(() => this.sessions().filter(isShown))
   readonly pending = computed(() => this.meals().filter(m => m.state === 'pending'))
   readonly isCurrent = computed(() => this.days().some(d => d.date === this.today()))
-  /** The proposals with a meal waiting in the days shown. */
-  readonly banner = computed(() => this.proposals().filter(p => p.meals.some(m => m.state === 'pending')))
-  readonly bannerCount = computed(() => this.banner().reduce((sum, p) => sum + p.meals.filter(m => m.state === 'pending').length, 0))
+
+  /** Every block of a day, meals and sessions, with its lane. */
+  readonly blocks = computed(() => {
+    const byDay = new Map<string, Block[]>()
+    const add = (block: Omit<Block, 'col' | 'cols'>) => {
+      const list = byDay.get(block.date) ?? []
+      list.push({ ...block, col: 0, cols: 1 })
+      byDay.set(block.date, list)
+    }
+    for (const meal of this.shown()) add({ kind: 'meal', id: meal.id, date: meal.date, start: minutesOf(meal.start), duration: meal.durationMinutes, meal })
+    for (const session of this.shownSessions()) {
+      const slot = sessionSlot(session)
+      add({ kind: 'session', id: session.id, date: session.date, start: slot.start, duration: slot.duration, session })
+    }
+    for (const list of byDay.values()) {
+      const placed = lanes(list.map(b => ({ id: `${b.kind}:${b.id}`, start: b.start, duration: b.duration })))
+      for (const block of list) Object.assign(block, placed.get(`${block.kind}:${block.id}`))
+    }
+    return byDay
+  })
+
+  // Proposals: meals and sessions together
+
+  readonly banner = computed(() => this.proposals().filter(p => p.meals.some(m => m.state === 'pending') || p.sessions.some(s => s.state === 'pending')))
+  readonly bannerMeals = computed(() => this.banner().reduce((sum, p) => sum + p.meals.filter(m => m.state === 'pending').length, 0))
+  readonly bannerSessions = computed(() => this.banner().reduce((sum, p) => sum + p.sessions.filter(s => s.state === 'pending').length, 0))
+  readonly bannerTitle = computed(() => {
+    const parts = []
+    if (this.bannerMeals()) parts.push(`${this.bannerMeals()} repas`)
+    if (this.bannerSessions()) parts.push(`${this.bannerSessions()} séance${this.bannerSessions() > 1 ? 's' : ''}`)
+    return `Claude propose ${parts.join(' et ')}`
+  })
+  /** The first day of a waiting proposal, when none of its items is in the days shown. */
+  readonly proposalDay = computed(() => {
+    const dates = this.banner().flatMap(p => [...p.meals.filter(m => m.state === 'pending'), ...p.sessions.filter(s => s.state === 'pending')].map(i => i.date)).sort()
+    const shown = new Set(this.days().map(d => d.date))
+    return dates.length && !dates.some(d => shown.has(d)) ? dates[0]! : null
+  })
+
+  // Sport of the week
+
+  readonly goals = computed(() => (this.sportWeek()?.goals ?? []).map(goalLine))
+  readonly toValidate = computed(() => this.sessions().filter(s => s.state === 'tovalidate' && s.date >= this.monday() && s.date <= addDays(this.monday(), 6)).length)
+  readonly garminText = computed(() => {
+    const g = this.garmin()
+    if (!g || g.state === 'never') return ''
+    const last = g.lastSuccessAt ? `Dernière synchro ${this.when(g.lastSuccessAt)}` : 'Pas encore synchronisé'
+    return g.nextSyncAt ? `${last} · prochaine ${this.when(g.nextSyncAt)}` : last
+  })
 
   ngOnInit(): void {
     firstValueFrom(this.api.profiles()).then(list => this.profiles.set(list), () => undefined)
     firstValueFrom(this.api.rules()).then(rules => this.rules.set(rules.text), () => undefined)
+    firstValueFrom(this.api.sports()).then(list => this.sports.set(list), () => undefined)
+    firstValueFrom(this.api.templates()).then(list => this.templates.set(list), () => undefined)
+    firstValueFrom(this.api.routines()).then(list => this.routines.set(list), () => undefined)
+    firstValueFrom(this.api.garmin()).then(line => this.garmin.set(line), () => undefined)
     void this.load()
     this.timer = setInterval(() => { this.now.set(this.minutesNow()); this.today.set(localToday()) }, 60_000)
   }
@@ -97,15 +188,20 @@ export class WeekPageComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void { clearInterval(this.timer) }
 
   async load(): Promise<void> {
-    const days = this.days()
+    const days = this.days(), monday = this.monday()
     this.error.set('')
     try {
-      const [meals, proposals] = await Promise.all([
+      // Sessions are read for the whole week: the goals strip counts those to validate even when the phone shows one day.
+      const [meals, sessions, proposals, sportWeek] = await Promise.all([
         firstValueFrom(this.api.meals(days[0]!.date, days[days.length - 1]!.date)),
+        firstValueFrom(this.api.sessions(monday, addDays(monday, 6))),
         firstValueFrom(this.api.proposals()),
+        firstValueFrom(this.api.sportWeek(monday)).catch(() => null),
       ])
       this.meals.set(meals)
+      this.sessions.set(sessions)
       this.proposals.set(proposals)
+      this.sportWeek.set(sportWeek)
     } catch (error) { this.error.set(apiErrorMessage(error)) }
     finally {
       this.loading.set(false)
@@ -113,10 +209,9 @@ export class WeekPageComponent implements OnInit, OnDestroy {
     }
   }
 
-  /** On the phone, brings the current time (today) or the first meal of the day into view. */
+  /** On the phone, brings the current time (today) or the first block of the day into view. */
   private scrollToAnchor(): void {
-    const el = this.host.nativeElement
-    el.querySelector('.now, .meal')?.scrollIntoView({ block: 'center' })
+    this.host.nativeElement.querySelector('.now, .block')?.scrollIntoView({ block: 'center' })
   }
 
   // Navigation
@@ -129,7 +224,7 @@ export class WeekPageComponent implements OnInit, OnDestroy {
 
   selectDay(date: string): void {
     this.scrollPending = true
-    this.first.set(date)
+    this.first.set(this.phone() ? date : mondayOf(date))
     void this.load()
   }
 
@@ -155,56 +250,80 @@ export class WeekPageComponent implements OnInit, OnDestroy {
 
   // Calendar
 
-  mealsOf(day: string): PlannedMealDto[] { return this.shown().filter(m => m.date === day) }
+  blocksOf(day: string): Block[] { return this.blocks().get(day) ?? [] }
   freeOf(day: string) { return freeMoments(day, this.shown()) }
   top(minutes: number): number { return topOf(minutes, this.hour()) }
   clock = clock
   summary(meal: PlannedMealDto) { return mealSummary(meal, this.profiles()) }
-  startOf(meal: PlannedMealDto): number { return minutesOf(meal.start) }
-  range(meal: PlannedMealDto): string { return `${clock(minutesOf(meal.start))} – ${clock(minutesOf(meal.end))}` }
+  range(block: Block): string { return `${clock(block.start)} – ${clock(block.start + block.duration)}` }
   nowShown(day: string): boolean { return day === this.today() && this.now() >= DAY_START && this.now() <= DAY_END }
+  sessionTitle = sessionTitle
+  sessionMeta = sessionMeta
+  stateLabel(session: PlannedSessionDto): string { return STATE_LABELS[session.state] }
+  sessionIcon(session: PlannedSessionDto): string { return sessionIcon(session, sportIcon) }
+  isDraggable(block: Block): boolean { return block.kind === 'meal' || isDraggable(block.session!) }
+  /** A planned or proposed session overlapping a meal, and the meal it overlaps, carry the warning. */
+  warns(block: Block): boolean {
+    if (block.kind === 'meal') return block.meal!.sessionOverlaps.some(id => this.shownSessions().some(s => s.id === id && s.state === 'planned'))
+    const s = block.session!
+    return (s.state === 'planned' || s.state === 'pending') && s.mealOverlaps.length > 0
+  }
+  sessionsOf(day: string): PlannedSessionDto[] { return this.shownSessions().filter(s => s.date === day) }
+  noteOf(day: string): string { return dayNote(this.sessionsOf(day)) }
+  soreOf(day: string): string { return discomfortText((this.sportWeek()?.discomfort ?? []).filter(d => d.date === day)) }
+  soreTitle(day: string): string {
+    const list = (this.sportWeek()?.discomfort ?? []).filter(d => d.date === day)
+    return list.map(d => `Gêne après ${d.sportLabel.toLowerCase()} : ${d.zoneLabels.join(', ').toLowerCase()}, ${d.maxIntensity}/10`
+      + (d.preventedTraining ? ', empêche de s’entraîner' : '')).join(' ; ')
+  }
 
-  /** Where the dragged meal is drawn while it moves. */
-  ghost(meal: PlannedMealDto): { top: number, height: number, shift: number } | null {
+  /** Lane geometry: a lone block takes the whole column, overlapping ones share it. */
+  left(block: Block): string { return `calc(${block.col * 100 / block.cols}% + 3px)` }
+  width(block: Block): string { return `calc(${100 / block.cols}% - 6px)` }
+
+  /** Where the dragged block is drawn while it moves. */
+  ghost(block: Block): { top: number, height: number, shift: number } | null {
     const drag = this.drag()
-    if (!drag?.moved || drag.meal.id !== meal.id) return null
+    if (!drag?.moved || drag.block.id !== block.id || drag.block.kind !== block.kind) return null
     const target = this.target(drag)
     return { top: this.top(target.start), height: target.duration / 60 * this.hour(), shift: target.dayShift * drag.columnWidth }
   }
 
   private target(drag: Drag) {
-    const index = this.days().findIndex(d => d.date === drag.meal.date)
-    return dragTarget(minutesOf(drag.meal.start), drag.meal.durationMinutes, drag.mode, Math.round(drag.dx / drag.columnWidth), drag.dy,
+    const index = this.days().findIndex(d => d.date === drag.block.date)
+    return dragTarget(drag.block.start, drag.block.duration, drag.mode, Math.round(drag.dx / drag.columnWidth), drag.dy,
       this.hour(), index, this.days().length)
   }
 
-  armed(meal: PlannedMealDto): boolean { const d = this.drag(); return !!d && d.meal.id === meal.id }
+  armed(block: Block): boolean { const d = this.drag(); return !!d && d.block.id === block.id && d.block.kind === block.kind }
+  heightOf(block: Block): number { return (this.ghost(block)?.height ?? block.duration / 60 * this.hour()) }
 
   /**
-   * Mouse: the meal follows the pointer at once. Finger: only after a long press (a short vibration tells it is held), so that
-   * a swipe on a meal still scrolls the page; once held, the page no longer scrolls and the meal follows the finger.
+   * Mouse: the block follows the pointer at once. Finger: only after a long press (a short vibration tells it is held), so that
+   * a swipe on a block still scrolls the page; once held, the page no longer scrolls and the block follows the finger.
    */
-  startDrag(event: PointerEvent, meal: PlannedMealDto, mode: DragMode): void {
+  startDrag(event: PointerEvent, block: Block, mode: DragMode): void {
     if (event.button !== 0) return
     if (mode !== 'move') event.stopPropagation()
+    if (!this.isDraggable(block)) return
     const touch = event.pointerType === 'touch'
     const column = (event.currentTarget as HTMLElement).closest('.day-col')!.getBoundingClientRect()
     const x = event.clientX, y = event.clientY
     let held = !touch
     let timer: ReturnType<typeof setTimeout> | undefined
-    if (held) this.drag.set({ meal, mode, dx: 0, dy: 0, columnWidth: column.width, moved: false })
+    if (held) this.drag.set({ block, mode, dx: 0, dy: 0, columnWidth: column.width, moved: false })
     else timer = setTimeout(() => {
       held = true
       navigator.vibrate?.(15)
-      this.drag.set({ meal, mode, dx: 0, dy: 0, columnWidth: column.width, moved: false })
+      this.drag.set({ block, mode, dx: 0, dy: 0, columnWidth: column.width, moved: false })
     }, LONG_PRESS_MS)
-    const block = (e: TouchEvent) => { if (held && e.cancelable) e.preventDefault() }
+    const blockScroll = (e: TouchEvent) => { if (held && e.cancelable) e.preventDefault() }
     const end = () => {
       clearTimeout(timer)
       window.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', up)
       window.removeEventListener('pointercancel', cancel)
-      window.removeEventListener('touchmove', block)
+      window.removeEventListener('touchmove', blockScroll)
     }
     const move = (e: PointerEvent) => {
       const dx = e.clientX - x, dy = e.clientY - y
@@ -221,7 +340,7 @@ export class WeekPageComponent implements OnInit, OnDestroy {
         setTimeout(() => { this.justDragged = false })
         void this.drop(drag)
       } else {
-        // A long press released without moving must not open the meal.
+        // A long press released without moving must not open the block.
         if (touch && wasHeld) { this.justDragged = true; setTimeout(() => { this.justDragged = false }, 400) }
         this.drag.set(null)
       }
@@ -231,31 +350,103 @@ export class WeekPageComponent implements OnInit, OnDestroy {
     window.addEventListener('pointerup', up)
     window.addEventListener('pointercancel', cancel)
     // Registered now, while the finger is down: a touchmove listener added later cannot stop the scroll.
-    window.addEventListener('touchmove', block, { passive: false })
+    window.addEventListener('touchmove', blockScroll, { passive: false })
   }
 
   private async drop(drag: Drag): Promise<void> {
-    const target = this.target(drag)
-    const date = addDays(drag.meal.date, target.dayShift)
-    const unchanged = date === drag.meal.date && target.start === minutesOf(drag.meal.start) && target.duration === drag.meal.durationMinutes
-    if (unchanged) { this.drag.set(null); return }
-    const swapped = drag.meal.state === 'planned' && this.shown().some(m => m.id !== drag.meal.id && m.state === 'planned' && m.date === date
-      && m.moment === momentAt(target.start))
-    // Shown at once; the server swaps the other meal if the moment is taken.
-    this.meals.update(list => list.map(m => m.id === drag.meal.id
-      ? { ...m, date, start: timeOf(target.start), end: timeOf(target.start + target.duration), durationMinutes: target.duration, moment: momentAt(target.start) }
-      : m))
+    const target = this.target(drag), block = drag.block
+    const date = addDays(block.date, target.dayShift)
+    if (date === block.date && target.start === block.start && target.duration === block.duration) { this.drag.set(null); return }
+    const request = { date, start: timeOf(target.start), durationMinutes: target.duration }
+    const moved = { date, start: timeOf(target.start), end: timeOf(target.start + target.duration), durationMinutes: target.duration }
+    let message: string
+    if (block.kind === 'meal') {
+      const meal = block.meal!
+      const swapped = meal.state === 'planned' && this.shown().some(m => m.id !== meal.id && m.state === 'planned' && m.date === date
+        && m.moment === momentAt(target.start))
+      // Shown at once; the server swaps the other meal if the moment is taken.
+      this.meals.update(list => list.map(m => m.id === meal.id ? { ...m, ...moved, moment: momentAt(target.start) } : m))
+      message = drag.mode === 'move'
+        ? `Déplacé à ${clock(target.start)}${swapped ? ' ; échangé avec le repas qui y était' : ''}`
+        : `Repas de ${clock(target.start)} à ${clock(target.start + target.duration)}`
+    } else {
+      this.sessions.update(list => list.map(s => s.id === block.id ? { ...s, ...moved } : s))
+      message = drag.mode === 'move' ? `Séance déplacée à ${clock(target.start)}` : `Séance de ${clock(target.start)} à ${clock(target.start + target.duration)}`
+    }
     this.drag.set(null)
     try {
-      await firstValueFrom(this.api.move(drag.meal.id, { date, start: timeOf(target.start), durationMinutes: target.duration }))
-      this.snack.open(drag.mode === 'move'
-        ? `Déplacé à ${clock(target.start)}${swapped ? ' ; échangé avec le repas qui y était' : ''}`
-        : `Repas de ${clock(target.start)} à ${clock(target.start + target.duration)}`, undefined, { duration: 3000 })
+      if (block.kind === 'meal') await firstValueFrom(this.api.move(block.id, request))
+      else await firstValueFrom(this.api.moveSession(block.id, request))
+      this.snack.open(message, undefined, { duration: 3000 })
     } catch (error) { this.snack.open(apiErrorMessage(error), 'OK', { duration: 6000 }) }
     await this.load()
   }
 
+  // Creating a session on the computer: hover shows a 15-minute ghost, a click adds 45 minutes there, a pull sets the duration
+
+  private slotAt(event: PointerEvent): number {
+    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
+    const minutes = DAY_START + Math.floor((event.clientY - rect.top) / this.hour() * 60 / STEP) * STEP
+    return Math.max(DAY_START, Math.min(DAY_END - STEP, minutes))
+  }
+
+  hoverSlot(date: string, event: PointerEvent): void {
+    if (this.pulling || this.drag() || event.pointerType === 'touch') return
+    const at = this.slotAt(event), g = this.ghostSlot()
+    if (!g || g.date !== date || g.from !== at) this.ghostSlot.set({ date, from: at, to: at + STEP })
+  }
+
+  leaveSlot(): void { if (!this.pulling) this.ghostSlot.set(null) }
+
+  pullSlot(date: string, event: PointerEvent): void {
+    if (event.button !== 0 || event.pointerType === 'touch') return
+    event.preventDefault()
+    const layer = event.currentTarget as HTMLElement
+    const origin = this.slotAt(event)
+    let moved = false
+    this.pulling = true
+    this.ghostSlot.set({ date, from: origin, to: origin + STEP })
+    const at = (e: PointerEvent) => {
+      const rect = layer.getBoundingClientRect()
+      const minutes = DAY_START + Math.floor((e.clientY - rect.top) / this.hour() * 60 / STEP) * STEP
+      return Math.max(DAY_START, Math.min(DAY_END - STEP, minutes))
+    }
+    const move = (e: PointerEvent) => {
+      const t = at(e)
+      if (t !== origin) moved = true
+      this.ghostSlot.set({ date, from: Math.min(origin, t), to: Math.max(origin, t) + STEP })
+    }
+    const up = () => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+      this.pulling = false
+      const g = this.ghostSlot()
+      this.ghostSlot.set(null)
+      if (!g) return
+      const duration = moved ? g.to - g.from : Math.min(DEFAULT_SESSION_DURATION, DAY_END - g.from)
+      this.openSession(null, date, g.from, duration)
+    }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+  }
+
+  ghostLabel(g: Ghost): string {
+    const span = g.to - g.from
+    return `${clock(g.from)}–${clock(g.to)}${span > STEP ? ' · ' + (span < 60 ? `${span} min` : `${Math.floor(span / 60)} h${span % 60 ? ' ' + String(span % 60).padStart(2, '0') : ''}`) : ''}`
+  }
+
+  /** « + Séance » : today when shown, else the first day shown, at 18:30. */
+  newSession(): void {
+    const date = this.days().some(d => d.date === this.today()) ? this.today() : this.days()[0]!.date
+    this.openSession(null, date, DEFAULT_SESSION_START, DEFAULT_SESSION_DURATION)
+  }
+
   // Windows and decisions
+
+  openBlock(block: Block): void {
+    if (block.kind === 'meal') this.open(block.meal!, block.date, block.meal!.moment)
+    else this.openSession(block.session!, block.date, block.start, block.duration)
+  }
 
   open(meal: PlannedMealDto | null, date: string, moment: MealMoment): void {
     if (this.drag() || this.justDragged) return
@@ -270,12 +461,43 @@ export class WeekPageComponent implements OnInit, OnDestroy {
     })
   }
 
+  openSession(session: PlannedSessionDto | null, date: string, start: number, duration: number): void {
+    if (this.drag() || this.justDragged) return
+    const days = daysFrom(addDays(mondayOf(date), -7), 21)
+    const from = session ? minutesOf(session.start) : start, span = session ? session.durationMinutes : duration
+    const ref = openEditor<SessionDialogComponent, SessionDialogData, SessionDialogResult>(this.dialog, SessionDialogComponent, {
+      session, date, start, duration, days, sports: this.sports(), templates: this.templates(), routines: this.routines(),
+      overlaps: this.overlapText(session?.date ?? date, from, span), draggable: !this.phone(),
+    })
+    ref.afterClosed().subscribe(result => {
+      if (!result) return
+      this.snack.open(result.message, undefined, { duration: 3000 })
+      void this.load()
+    })
+  }
+
+  /** « le repas « Poulet, riz » (12:30–13:30) », the meals of the plan a session at this time would overlap. */
+  private overlapText(date: string, start: number, duration: number): string {
+    const meals = this.shown().filter(m => m.state === 'planned' && m.date === date
+      && minutesOf(m.start) < start + duration && start < minutesOf(m.start) + m.durationMinutes)
+    return meals.map(m => `le repas « ${this.summary(m).title} » (${clock(minutesOf(m.start))}–${clock(minutesOf(m.end))})`).join(' et ')
+  }
+
   async decideAll(accept: boolean): Promise<void> {
     try {
       for (const proposal of this.banner()) await firstValueFrom(this.api.decide(proposal.id, accept))
-      this.snack.open(accept ? 'Repas acceptés' : 'Repas refusés', undefined, { duration: 3000 })
+      this.snack.open(accept ? 'Proposition acceptée' : 'Proposition refusée', undefined, { duration: 3000 })
     } catch (error) { this.snack.open(apiErrorMessage(error), 'OK', { duration: 6000 }) }
     await this.load()
+  }
+
+  seeProposal(): void { const day = this.proposalDay(); if (day) this.selectDay(day) }
+
+  async syncGarmin(): Promise<void> {
+    try {
+      this.garmin.set(await firstValueFrom(this.api.requestGarminSync()))
+      this.snack.open('Synchro Garmin demandée : les séances arrivent dans quelques minutes', undefined, { duration: 4000 })
+    } catch (error) { this.snack.open(apiErrorMessage(error), 'OK', { duration: 6000 }) }
   }
 
   openRules(): void {
@@ -285,6 +507,13 @@ export class WeekPageComponent implements OnInit, OnDestroy {
       this.rules.set(text)
       this.snack.open('Règles enregistrées', undefined, { duration: 3000 })
     })
+  }
+
+  /** « 9 h 00 » today, « 12 déc. 9 h 00 » another day (Paris time). */
+  private when(instant: string): string {
+    const minutes = parisMinutes(instant), day = parisDay.format(new Date(instant))
+    const time = `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')}`
+    return day === this.today() ? time : `${calendarDay(day).label.split(' ').slice(1).join(' ')} ${time}`
   }
 
   private minutesNow(): number { const d = new Date(); return d.getHours() * 60 + d.getMinutes() }

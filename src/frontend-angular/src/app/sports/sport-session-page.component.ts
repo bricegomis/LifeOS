@@ -21,11 +21,7 @@ import { decimal, duration, integer, longDay, sessionPace, sessionTitle, timeRan
 import { SportsApiService } from './sports-api.service'
 import type { ExerciseDto, SessionPhotoDto, SportOption, SportSessionDto, SportTemplateDto } from './sports.models'
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
-
-const SPORT_ICONS: Record<string, string> = {
-  running: 'directions_run', walking: 'directions_walk', hiking: 'hiking', cycling: 'directions_bike', swimming: 'pool',
-  crossfit: 'sports_gymnastics', strength: 'fitness_center', bodyweight: 'fitness_center', mobility: 'self_improvement',
-}
+import { sportIcon } from '@/app/shared/ui/sport-icons'
 
 /**
  * One session (ADR 0019): the watch's values, heart rate zones, effort and feeling; then its follow-up (ADR 0036): notes,
@@ -229,7 +225,7 @@ export class SportSessionPageComponent implements OnInit {
   readonly longDay = longDay
   readonly timeRange = timeRange
 
-  icon(sport: string): string { return SPORT_ICONS[sport] ?? 'sports' }
+  icon(sport: string): string { return sportIcon(sport) }
 
   async ngOnInit(): Promise<void> {
     const id = this.route.snapshot.paramMap.get('id') ?? ''

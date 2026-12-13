@@ -1,12 +1,19 @@
 import { inject, Injectable } from '@angular/core'
 import { map, type Observable } from 'rxjs'
 import { LifeosApiService } from '@/app/core/api/lifeos-api.service'
-import type { LibraryChoice, MealMoveRequest, MealProfile, MealProposalDto, PlannedMealDto, PlannedMealRequest, PlannerRulesDto } from './planning.models'
+import type {
+  LibraryChoice, MealMoveRequest, MealProfile, MealProposalDto, PlannedMealDto, PlannedMealRequest, PlannedSessionDto, PlannedSessionRequest,
+  PlannerRulesDto, PlannerSportWeekDto, RoutineChoice, SportChoice, TemplateChoice,
+} from './planning.models'
 
 const id = (value: string) => encodeURIComponent(value)
 const meals = '/planning/meals'
+const sessions = '/planning/sessions'
 
-/** Every HTTP call of the Semainier (ADR 0035). Recipes and foods are read through the Food endpoints, never its code. */
+/**
+ * Every HTTP call of the Semainier (ADR 0035, ADR 0036). Recipes and foods are read through the Food endpoints, sports, templates,
+ * routines and Garmin through the Sport and account endpoints, never their code.
+ */
 @Injectable({ providedIn: 'root' })
 export class PlanningApiService {
   private readonly api = inject(LifeosApiService)
@@ -18,6 +25,43 @@ export class PlanningApiService {
   delete(mealId: string): Observable<void> { return this.api.delete(`${meals}/${id(mealId)}`) }
   accept(mealId: string): Observable<PlannedMealDto> { return this.api.post<PlannedMealDto>(`${meals}/${id(mealId)}/accept`, {}) }
   refuse(mealId: string, reason: string | null): Observable<PlannedMealDto> { return this.api.post<PlannedMealDto>(`${meals}/${id(mealId)}/refuse`, { reason }) }
+
+  sessions(from: string, to: string): Observable<PlannedSessionDto[]> { return this.api.get<PlannedSessionDto[]>(sessions, { from, to }) }
+  createSession(request: PlannedSessionRequest): Observable<PlannedSessionDto> { return this.api.post<PlannedSessionDto>(sessions, request) }
+  updateSession(sessionId: string, request: PlannedSessionRequest): Observable<PlannedSessionDto> {
+    return this.api.put<PlannedSessionDto>(`${sessions}/${id(sessionId)}`, request)
+  }
+  moveSession(sessionId: string, request: MealMoveRequest): Observable<PlannedSessionDto> {
+    return this.api.post<PlannedSessionDto>(`${sessions}/${id(sessionId)}/move`, request)
+  }
+  deleteSession(sessionId: string): Observable<void> { return this.api.delete(`${sessions}/${id(sessionId)}`) }
+  acceptSession(sessionId: string): Observable<PlannedSessionDto> { return this.api.post<PlannedSessionDto>(`${sessions}/${id(sessionId)}/accept`, {}) }
+  refuseSession(sessionId: string, reason: string | null): Observable<PlannedSessionDto> {
+    return this.api.post<PlannedSessionDto>(`${sessions}/${id(sessionId)}/refuse`, { reason })
+  }
+  /** « Faite » : a done session is created in Sport with the planned values (none for a routine). */
+  sessionDone(sessionId: string): Observable<PlannedSessionDto> { return this.api.post<PlannedSessionDto>(`${sessions}/${id(sessionId)}/done`, {}) }
+  sessionNotDone(sessionId: string, reason: string | null): Observable<PlannedSessionDto> {
+    return this.api.post<PlannedSessionDto>(`${sessions}/${id(sessionId)}/not-done`, { reason })
+  }
+  /** Forgets « Faite » or « Pas faite » ; a done session created by « Faite » stays in Sport. */
+  clearSessionOutcome(sessionId: string): Observable<PlannedSessionDto> {
+    return this.api.delete<PlannedSessionDto>(`${sessions}/${id(sessionId)}/outcome`)
+  }
+  sportWeek(day: string): Observable<PlannerSportWeekDto> { return this.api.get<PlannerSportWeekDto>(`/planning/sport-weeks/${id(day)}`) }
+
+  sports(): Observable<SportChoice[]> { return this.api.get<{ sports: SportChoice[] }>('/sport/catalog').pipe(map(catalog => catalog.sports)) }
+  /** Active session templates of the household. */
+  templates(): Observable<TemplateChoice[]> {
+    return this.api.get<(TemplateChoice & { isArchived: boolean })[]>('/sport/templates').pipe(map(list => list.filter(t => !t.isArchived)
+      .map(t => ({ id: t.id, name: t.name, sport: t.sport, durationMinutes: t.durationMinutes, distanceKm: t.distanceKm }))))
+  }
+  /** The main profile's routines. */
+  routines(): Observable<RoutineChoice[]> {
+    return this.api.get<{ routine: RoutineChoice }[]>('/sport/routines').pipe(map(list => list.map(r => ({ id: r.routine.id, name: r.routine.name }))))
+  }
+  garmin(): Observable<GarminLine> { return this.api.get<GarminLine>('/account/garmin') }
+  requestGarminSync(): Observable<GarminLine> { return this.api.post<GarminLine>('/account/garmin/sync', {}) }
 
   proposals(): Observable<MealProposalDto[]> { return this.api.get<MealProposalDto[]>('/planning/proposals') }
   decide(proposalId: string, accept: boolean, reason: string | null = null): Observable<MealProposalDto> {
@@ -37,3 +81,6 @@ export class PlanningApiService {
       .pipe(map(list => list.filter(f => !f.isArchived).map(f => ({ id: f.id, name: f.name }))))
   }
 }
+
+/** What the Semainier shows of the Garmin link: the last and next sync (ADR 0019, ADR 0036). */
+export interface GarminLine { state: string, lastSuccessAt: string | null, nextSyncAt: string | null, syncRequested: boolean }
