@@ -16,6 +16,11 @@ export const ASSISTANT_TIPS: Record<string, AssistantTip> = {
     'Complète les aliments marqués « À compléter »',
     'Trouve une photo pour chaque aliment qui n’en a pas',
   ] },
+  '/planning': { label: 'Semainier', examples: [
+    'Propose-moi les repas de la semaine prochaine, en regardant mon agenda',
+    'Jeudi soir on est invités, mets « Rien à prévoir »',
+    'Ajoute à mes règles : poisson le mercredi, batch cooking le dimanche',
+  ] },
   '/needs': { label: 'Besoins', examples: [
     'J’ai mangé 40 g de lentilles corail ce midi, ça a bien passé',
     'Note que Léo doit éviter les arachides',

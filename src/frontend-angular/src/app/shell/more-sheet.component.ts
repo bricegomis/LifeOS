@@ -10,9 +10,10 @@ import { moreSummaries, type MoreSummaries } from './more-summaries'
 export interface MoreSheetData { today: string, month: string }
 export type MoreSheetResult = 'sign-out' | undefined
 
-interface MoreEntry { key: keyof MoreSummaries | 'settings', path: string, label: string, icon: string }
+interface MoreEntry { key: keyof MoreSummaries | 'food' | 'settings', path: string, label: string, icon: string }
 
 const ENTRIES: MoreEntry[] = [
+  { key: 'food', path: '/recipes', label: 'Alimentation', icon: 'restaurant' },
   { key: 'health', path: '/health', label: 'Santé', icon: 'favorite' },
   { key: 'budget', path: '/budget', label: 'Budget', icon: 'account_balance_wallet' },
   { key: 'reading', path: '/reading', label: 'Livres et BD', icon: 'menu_book' },
@@ -63,7 +64,7 @@ export class MoreSheetComponent implements OnInit {
   readonly summaries = signal<MoreSummaries>({ health: '', budget: '', reading: '', screen: '', games: '' })
 
   sub(entry: MoreEntry): string {
-    return entry.key === 'settings' ? 'Profils, Garmin, accès' : this.summaries()[entry.key]
+    return entry.key === 'settings' ? 'Profils, Garmin, accès' : entry.key === 'food' ? 'Recettes, aliments, besoins' : this.summaries()[entry.key]
   }
 
   async ngOnInit(): Promise<void> {

@@ -200,9 +200,9 @@ Fixés par la maquette validée :
 
 1. **API** : module Planning (repas planifiés, propositions décidées repas par repas, règles), contenu des repas dans
    l'Alimentation, routes `/api/planning/...`, outils MCP.
-2. **Page Semainier** : calendrier, glisser, popup d'un repas, règles, bandeau de proposition.
-3. **Accueil et téléphone** : repas du jour sur « Aujourd'hui », tuile dans « Maintenant », hors ligne, barre
-   d'onglets.
+2. **Page Semainier** : calendrier, glisser, popup d'un repas, règles, bandeau de proposition, et la barre d'onglets du
+   téléphone (la page doit y être accessible dès sa livraison).
+3. **Accueil** : repas du jour sur « Aujourd'hui », tuile dans « Maintenant », hors ligne.
 
 ## Hors V1
 

@@ -1,0 +1,80 @@
+<div class="lo-page is-wide">
+  <header class="head">
+    <div class="nav">
+      <button mat-icon-button type="button" (click)="shift(-1)" [attr.aria-label]="phone() ? 'Jours précédents' : 'Semaine précédente'"><mat-icon svgIcon="chevron_left" /></button>
+      <h1 class="lo-bar-title">{{ phone() ? 'Semainier' : title() }}</h1>
+      <button mat-icon-button type="button" (click)="shift(1)" [attr.aria-label]="phone() ? 'Jours suivants' : 'Semaine suivante'"><mat-icon svgIcon="chevron_right" /></button>
+      @if (!isCurrent()) { <button mat-button type="button" (click)="thisWeek()">{{ phone() ? "Aujourd'hui" : 'Cette semaine' }}</button> }
+    </div>
+    <button mat-stroked-button type="button" (click)="openRules()"><mat-icon svgIcon="rule" />Règles</button>
+  </header>
+
+  @if (error()) { <p class="lo-error" role="alert">{{ error() }}</p> }
+
+  @if (bannerCount()) {
+    <section class="banner" aria-label="Proposition de Claude">
+      <mat-icon svgIcon="star_shine" />
+      <div class="banner-text">
+        <strong>Claude propose {{ bannerCount() }} repas</strong>
+        @if (!phone() || explain()) {
+          @for (p of banner(); track p.id) { <p>{{ p.explanation }}</p> }
+          <p class="hint">Ouvre un repas pour l'accepter, le modifier ou le refuser.</p>
+        } @else {
+          <button mat-button type="button" class="more" (click)="explain.set(true)">Voir l'explication</button>
+        }
+      </div>
+      <div class="banner-actions">
+        <button mat-flat-button type="button" (click)="decideAll(true)"><mat-icon svgIcon="done_all" />Tout accepter</button>
+        <button mat-button type="button" (click)="decideAll(false)">Tout refuser</button>
+      </div>
+    </section>
+  }
+
+  @if (loading()) {
+    <app-skeleton variant="page" />
+  } @else {
+    <div class="calendar" [style.--days]="days().length">
+      <div class="corner"></div>
+      @for (d of days(); track d.date) {
+        <div class="day-head" [class.is-today]="d.date === today()">
+          <span class="dow">{{ d.dow }}</span><span class="num">{{ d.num }}</span>
+        </div>
+      }
+      <div class="hours" [style.height.px]="height()">
+        @for (h of hours; track h) { <span class="hour" [style.top.px]="top(h * 60)">{{ h }} h</span> }
+      </div>
+      @for (d of days(); track d.date) {
+        <div class="day-col" [class.is-today]="d.date === today()" [style.height.px]="height()">
+          @for (h of hours; track h) { <span class="line" [style.top.px]="top(h * 60)"></span> }
+          @for (m of freeOf(d.date); track m.id) {
+            <button type="button" class="ghost-add" [style.top.px]="top(m.start)" [style.height.px]="hour()"
+              (click)="open(null, d.date, m.id)" [attr.aria-label]="'Ajouter le ' + m.label.toLowerCase() + ' du ' + d.label">
+              <mat-icon svgIcon="add" /><span>{{ m.label }}</span>
+            </button>
+          }
+          @for (meal of mealsOf(d.date); track meal.id) {
+            @let s = summary(meal);
+            @let g = ghost(meal);
+            <div class="meal" role="button" tabindex="0"
+              [class.is-pending]="meal.state === 'pending'" [class.is-nothing]="meal.nothing" [class.is-short]="(g ? g.height : meal.durationMinutes / 60 * hour()) < 56" [class.is-dragging]="!!g"
+              [style.top.px]="g ? g.top : top(startOf(meal))" [style.height.px]="g ? g.height : meal.durationMinutes / 60 * hour()"
+              [style.transform]="g ? 'translateX(' + g.shift + 'px)' : null"
+              (pointerdown)="startDrag($event, meal, 'move')" (click)="open(meal, meal.date, meal.moment)" (keydown.enter)="open(meal, meal.date, meal.moment)"
+              [attr.aria-label]="range(meal) + ', ' + s.title + (meal.state === 'pending' ? ', proposé par Claude' : '')">
+              @if (!phone()) { <span class="grip top" (pointerdown)="startDrag($event, meal, 'top')" aria-hidden="true"></span> }
+              <span class="time">
+                @if (meal.state === 'pending') { <mat-icon svgIcon="star_shine" /> }
+                {{ range(meal) }}
+              </span>
+              <span class="title">{{ s.title }}</span>
+              @if (s.meta) { <span class="meta"><mat-icon [svgIcon]="s.icon" />{{ s.meta }}</span> }
+              @if (s.ready) { <span class="ready"><mat-icon svgIcon="check_circle" />{{ s.ready }}</span> }
+              @if (!phone()) { <span class="grip bottom" (pointerdown)="startDrag($event, meal, 'bottom')" aria-hidden="true"></span> }
+            </div>
+          }
+          @if (nowShown(d.date)) { <span class="now" [style.top.px]="top(now())" aria-hidden="true"></span> }
+        </div>
+      }
+    </div>
+  }
+</div>

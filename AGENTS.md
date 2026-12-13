@@ -13,7 +13,7 @@
   episode, viewings per profile, suggestions), Board games (household game library rated per profile, extensions, BGG rating,
   suggestions) and the synthesis module Budget (private to the
   account). `src/garmin-sync` copies Garmin Connect through the import endpoints.
-  The first week planner was removed (ADR 0008); the new one, meals first, is decided (ADR 0035, mockup validated): its API and Claude's tools exist, its pages come next.
+  The first week planner was removed (ADR 0008); the new one, meals first, is decided (ADR 0035, mockup validated): its API, Claude's tools and the Semainier page exist, the home page's meals come next.
 - Products are commercial price references subordinate to foods, not a competing library.
 - Target (ADR 0009): modular monolith with Food, Sport, Tasks, Health and Planning
   modules, plus synthesis modules such as Budget (ADR 0020); the planner is the core, filled by proposals from an external AI agent

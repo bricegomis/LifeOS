@@ -163,6 +163,11 @@ import KitchenIcon from '@material-symbols/svg-400/rounded/kitchen.svg'
 import SentimentNeutralIcon from '@material-symbols/svg-400/rounded/sentiment_neutral.svg'
 import ScienceIcon from '@material-symbols/svg-400/rounded/science.svg'
 import StarShineIcon from '@material-symbols/svg-400/rounded/star_shine.svg'
+import EditNoteIcon from '@material-symbols/svg-400/rounded/edit_note.svg'
+import ShuffleIcon from '@material-symbols/svg-400/rounded/shuffle.svg'
+import BackpackIcon from '@material-symbols/svg-400/rounded/backpack.svg'
+import WorkIcon from '@material-symbols/svg-400/rounded/work.svg'
+import EventBusyIcon from '@material-symbols/svg-400/rounded/event_busy.svg'
 import LinkIcon from '@material-symbols/svg-400/rounded/link.svg'
 
 /**
@@ -333,6 +338,11 @@ export const ICONS: Record<string, string> = {
   science: ScienceIcon,
   star_shine: StarShineIcon,
   link: LinkIcon,
+  edit_note: EditNoteIcon,
+  shuffle: ShuffleIcon,
+  backpack: BackpackIcon,
+  work: WorkIcon,
+  event_busy: EventBusyIcon,
 }
 
 export function provideLifeosIcons() {

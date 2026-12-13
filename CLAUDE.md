@@ -173,7 +173,7 @@ code, identifiers and code comments are English.
   unknown nutrition stays unknown and makes totals incomplete.
 - Reviews: optional integer 0..10 and/or comment, per food or recipe and per household
   profile. 0 ≠ "non noté". Strong FKs, no polymorphic target.
-- The week planner (ADR 0035) holds meals only; its API and Claude's tools exist, its pages come next. Planned meals
+- The week planner (ADR 0035) holds meals only; its API, Claude's tools and the Semainier page exist, the home page's meals come next. Planned meals
   keep snapshots: editing a recipe never rewrites planned weeks. A meal element points only to a library recipe or
   food (a real household FK, never matched by name), never to a suggested or rejected recipe.
 - Module boundaries (ADR 0009): a module never reads another module's tables or

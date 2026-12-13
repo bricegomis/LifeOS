@@ -46,6 +46,9 @@
   table comparing the ratings; one page per game `games/game/:id` with ten stars per profile (`shared/ui/rating-stars`), the
   BoardGameGeek pill and window `games/bgg-dialog.component.ts`, extensions; boxes through `games/game-box.component.ts`; rules
   in `games/games-rules.ts`),
+  `planning` (Semainier, ADR 0035: the week page `/planning`, a calendar from 6:00 to 21:00, seven days on the computer
+  and two on the phone, meals dragged to move or resized by their edges (computer only), the proposal banner, the meal window
+  `planning/meal-dialog.component.ts` and the rules window; rules in `planning/planner-rules.ts`),
   `household` (settings: profiles, notifications `reminders-settings.component.ts` with `SwPush`, ADR 0024, rules in
   `reminder-rules.ts`, versions, account; the bell's page `/notifications`, ADR 0034, `notifications-page.component.ts`, whose
   state is `core/notifications/notifications.service.ts` shared with the shell's bell, rules in `core/notifications/notification-rules.ts`), and `today` (the day at a glance, `/today`, the home page, ADR 0021:

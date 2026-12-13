@@ -21,7 +21,7 @@ export interface NavigationBlock {
 
 /**
  * Left menu of the computer (ADR 0016): one block per domain that opens on its pages; a block of a single page
- * (Aujourd'hui) is a plain link at the menu's root. The phone uses
+ * (Aujourd'hui, Semainier) is a plain link at the menu's root. The phone uses
  * the tab bar, the « Plus » sheet and the page chips built from the same blocks (ADR 0023).
  */
 export const NAVIGATION_BLOCKS: NavigationBlock[] = [
@@ -30,6 +30,12 @@ export const NAVIGATION_BLOCKS: NavigationBlock[] = [
     title: 'Aujourd’hui',
     icon: 'home',
     items: [{ path: '/today', label: 'Aujourd’hui' }],
+  },
+  {
+    id: 'planning',
+    title: 'Semainier',
+    icon: 'calendar_month',
+    items: [{ path: '/planning', label: 'Semainier' }],
   },
   {
     id: 'food',
@@ -118,10 +124,11 @@ export interface PhoneTab { id: string, label: string, icon: string, path: strin
 export const PHONE_TABS: PhoneTab[] = [
   // « Maintenant » (ADR 0024): the present moment; Aujourd'hui is one tap away from it.
   { id: 'now', label: 'Maintenant', icon: 'bolt', path: '/now', blocks: ['home'] },
+  // « Semainier » (ADR 0035): the week's meals; Alimentation moves into « Plus ».
+  { id: 'planning', label: 'Semainier', icon: 'calendar_month', path: '/planning', blocks: ['planning'] },
   { id: 'tasks', label: 'Tâches', icon: 'task_alt', path: '/tasks', blocks: ['tasks'] },
   { id: 'sport', label: 'Sport', icon: 'fitness_center', path: '/sports', blocks: ['sport'] },
-  { id: 'food', label: 'Alimentation', icon: 'restaurant', path: '/recipes', blocks: ['food'] },
-  { id: 'more', label: 'Plus', icon: 'more_horiz', path: null, blocks: ['health', 'budget', 'leisure', 'settings'] },
+  { id: 'more', label: 'Plus', icon: 'more_horiz', path: null, blocks: ['food', 'health', 'budget', 'leisure', 'settings'] },
 ]
 
 /** Tab of a URL: the one holding its domain; Paramètres, Notifications and the domains of « Plus » light up « Plus ». */

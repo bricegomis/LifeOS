@@ -8,13 +8,14 @@ import {
 
 describe('navigation', () => {
   it('groups every page in one block per domain', () => {
-    assert.deepEqual(NAVIGATION_BLOCKS.map(block => block.title), ['Aujourd’hui', 'Alimentation', 'Sport', 'Tâches', 'Santé', 'Budget', 'Loisirs'])
+    assert.deepEqual(NAVIGATION_BLOCKS.map(block => block.title), ['Aujourd’hui', 'Semainier', 'Alimentation', 'Sport', 'Tâches', 'Santé', 'Budget', 'Loisirs'])
     assert.deepEqual(NAVIGATION_BLOCKS[0]!.items.map(item => item.path), ['/today'])
-    assert.deepEqual(NAVIGATION_BLOCKS[1]!.items.map(item => item.path), ['/recipes', '/foods', '/needs', '/products', '/stores', '/tickets'])
-    assert.deepEqual(NAVIGATION_BLOCKS[2]!.items.map(item => item.label),
+    assert.deepEqual(NAVIGATION_BLOCKS[1]!.items.map(item => item.path), ['/planning'])
+    assert.deepEqual(NAVIGATION_BLOCKS[2]!.items.map(item => item.path), ['/recipes', '/foods', '/needs', '/products', '/stores', '/tickets'])
+    assert.deepEqual(NAVIGATION_BLOCKS[3]!.items.map(item => item.label),
       ['Aujourd’hui', 'Séances', 'Progression', 'VO2max', 'Routines', 'Exercices', 'Défis', 'Objectifs', 'Séances types', 'Garmin'])
-    assert.equal(NAVIGATION_BLOCKS[2]!.items[0]!.exact, true)
-    assert.deepEqual(NAVIGATION_BLOCKS[3]!.items.map(item => item.path), ['/tasks', '/tasks/all', '/tasks/routines', '/tasks/projects'])
+    assert.equal(NAVIGATION_BLOCKS[3]!.items[0]!.exact, true)
+    assert.deepEqual(NAVIGATION_BLOCKS[4]!.items.map(item => item.path), ['/tasks', '/tasks/all', '/tasks/routines', '/tasks/projects'])
   })
 
   it('finds the block and page of a URL for the open block and the phone title', () => {
@@ -71,17 +72,19 @@ describe('navigation', () => {
   it('keeps only the domain of the current page open after a navigation', () => {
     assert.deepEqual([...openBlocksAfterNavigation('/sports/routines')], ['sport'])
     assert.deepEqual([...openBlocksAfterNavigation('/recipes/3')], ['food'])
+    assert.deepEqual([...openBlocksAfterNavigation('/planning')], ['planning'])
     assert.deepEqual([...openBlocksAfterNavigation('/settings')], [])
   })
 
-  it('puts the phone tab bar on Maintenant, Tâches, Sport, Alimentation and Plus', () => {
-    assert.deepEqual(PHONE_TABS.map(tab => tab.label), ['Maintenant', 'Tâches', 'Sport', 'Alimentation', 'Plus'])
+  it('puts the phone tab bar on Maintenant, Semainier, Tâches, Sport and Plus', () => {
+    assert.deepEqual(PHONE_TABS.map(tab => tab.label), ['Maintenant', 'Semainier', 'Tâches', 'Sport', 'Plus'])
     assert.equal(phoneTabOf('/today'), 'now')
     assert.equal(phoneTabOf('/now'), 'now')
     assert.equal(pageTitle('/now'), 'Maintenant')
     assert.equal(phoneTabOf('/tasks/todo/3'), 'tasks')
     assert.equal(phoneTabOf('/sports/routine/4/run'), 'sport')
-    assert.equal(phoneTabOf('/foods/12'), 'food')
+    assert.equal(phoneTabOf('/planning'), 'planning')
+    assert.equal(phoneTabOf('/foods/12'), 'more')
     assert.equal(phoneTabOf('/health/supplements'), 'more')
     assert.equal(phoneTabOf('/budget/line/2'), 'more')
     assert.equal(phoneTabOf('/reading'), 'more')
