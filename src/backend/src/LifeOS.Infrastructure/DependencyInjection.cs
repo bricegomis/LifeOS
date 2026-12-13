@@ -72,6 +72,9 @@ public static class DependencyInjection
         // Sport module: published read contract (ADR 0013)
         services.AddScoped<ISportReadData, EfSportReadData>();
         services.AddScoped<SportReadContract>();
+        // Sport module: what the planner reads and the session « Faite » creates (ADR 0036)
+        services.AddScoped<ISportPlannerData, EfSportPlannerData>();
+        services.AddScoped<SportPlannerContract>();
 
         // Tasks module: published read contract (ADR 0017)
         services.AddScoped<ITaskReadData, EfTaskReadData>();

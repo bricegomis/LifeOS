@@ -6,7 +6,8 @@ namespace LifeOS.Api.Planning;
 public static class PlanningModule
 {
     /// <summary>Management code shared by the planner endpoints and the assistant tools (ADR 0035).</summary>
-    public static IServiceCollection AddPlanningLibraries(this IServiceCollection services) => services.AddScoped<MealPlanLibrary>();
+    public static IServiceCollection AddPlanningLibraries(this IServiceCollection services) =>
+        services.AddScoped<MealPlanLibrary>().AddScoped<SessionPlanLibrary>();
 
     public static IEndpointRouteBuilder MapPlanningEndpoints(this IEndpointRouteBuilder app)
     {
@@ -40,6 +41,48 @@ public static class PlanningModule
         meals.MapPost("/{id:guid}/refuse", async (Guid id, MealRefuseRequest request, HouseholdContext household, MealPlanLibrary library, CancellationToken ct) =>
             Found(await library.RefuseMealAsync(household.HouseholdId, id, request.Reason, ct)))
             .Produces<PlannedMealDto>().ProducesValidationProblem().ProducesProblem(StatusCodes.Status404NotFound);
+
+        // Sport sessions of the planner (ADR 0036)
+        var sessions = app.MapGroup("/api/planning/sessions").RequireAuthorization().WithTags("Semainier").AddRequestValidation();
+        sessions.MapGet("/", async (DateOnly from, DateOnly to, bool? decided, HouseholdContext household, SessionPlanLibrary library, CancellationToken ct) =>
+            Results.Ok(await library.ListAsync(household.HouseholdId, from, to, decided == true, ct)))
+            .Produces<List<PlannedSessionDto>>().ProducesValidationProblem();
+        sessions.MapGet("/{id:guid}", async (Guid id, HouseholdContext household, SessionPlanLibrary library, CancellationToken ct) =>
+            Found(await library.GetAsync(household.HouseholdId, id, ct)))
+            .Produces<PlannedSessionDto>().ProducesProblem(StatusCodes.Status404NotFound);
+        sessions.MapPost("/", async (PlannedSessionRequest request, HouseholdContext household, SessionPlanLibrary library, CancellationToken ct) =>
+        {
+            var session = await library.CreateAsync(household.HouseholdId, request, ct);
+            return Results.Created($"/api/planning/sessions/{session.Id}", session);
+        }).Produces<PlannedSessionDto>(StatusCodes.Status201Created).ProducesValidationProblem();
+        sessions.MapPut("/{id:guid}", async (Guid id, PlannedSessionRequest request, HouseholdContext household, SessionPlanLibrary library, CancellationToken ct) =>
+            Found(await library.UpdateAsync(household.HouseholdId, id, request, ct)))
+            .Produces<PlannedSessionDto>().ProducesValidationProblem().ProducesProblem(StatusCodes.Status404NotFound);
+        sessions.MapPost("/{id:guid}/move", async (Guid id, SessionMoveRequest request, HouseholdContext household, SessionPlanLibrary library, CancellationToken ct) =>
+            Found(await library.MoveAsync(household.HouseholdId, id, request, ct)))
+            .Produces<PlannedSessionDto>().ProducesValidationProblem().ProducesProblem(StatusCodes.Status404NotFound);
+        sessions.MapDelete("/{id:guid}", async (Guid id, HouseholdContext household, SessionPlanLibrary library, CancellationToken ct) =>
+            await library.DeleteAsync(household.HouseholdId, id, ct) ? Results.NoContent() : Results.NotFound())
+            .Produces(StatusCodes.Status204NoContent).ProducesValidationProblem().ProducesProblem(StatusCodes.Status404NotFound);
+        sessions.MapPost("/{id:guid}/accept", async (Guid id, HouseholdContext household, SessionPlanLibrary library, CancellationToken ct) =>
+            Found(await library.AcceptAsync(household.HouseholdId, id, ct)))
+            .Produces<PlannedSessionDto>().ProducesValidationProblem().ProducesProblem(StatusCodes.Status404NotFound);
+        sessions.MapPost("/{id:guid}/refuse", async (Guid id, SessionRefuseRequest request, HouseholdContext household, SessionPlanLibrary library, CancellationToken ct) =>
+            Found(await library.RefuseAsync(household.HouseholdId, id, request.Reason, ct)))
+            .Produces<PlannedSessionDto>().ProducesValidationProblem().ProducesProblem(StatusCodes.Status404NotFound);
+        sessions.MapPost("/{id:guid}/done", async (Guid id, SessionDoneRequest request, HouseholdContext household, SessionPlanLibrary library, CancellationToken ct) =>
+            Found(await library.MarkDoneAsync(household.HouseholdId, id, request, ct)))
+            .Produces<PlannedSessionDto>().ProducesValidationProblem().ProducesProblem(StatusCodes.Status404NotFound);
+        sessions.MapPost("/{id:guid}/not-done", async (Guid id, SessionNotDoneRequest request, HouseholdContext household, SessionPlanLibrary library,
+                CancellationToken ct) =>
+            Found(await library.MarkNotDoneAsync(household.HouseholdId, id, request.Reason, ct)))
+            .Produces<PlannedSessionDto>().ProducesValidationProblem().ProducesProblem(StatusCodes.Status404NotFound);
+        sessions.MapDelete("/{id:guid}/outcome", async (Guid id, HouseholdContext household, SessionPlanLibrary library, CancellationToken ct) =>
+            Found(await library.ClearOutcomeAsync(household.HouseholdId, id, ct)))
+            .Produces<PlannedSessionDto>().ProducesProblem(StatusCodes.Status404NotFound);
+        app.MapGet("/api/planning/sport-weeks/{day}", async (DateOnly day, HouseholdContext household, SessionPlanLibrary library, CancellationToken ct) =>
+            Results.Ok(await library.WeekAsync(household.HouseholdId, day, ct)))
+            .RequireAuthorization().WithTags("Semainier").Produces<PlannerSportWeekDto>().ProducesValidationProblem();
 
         var proposals = app.MapGroup("/api/planning/proposals").RequireAuthorization().WithTags("Semainier").AddRequestValidation();
         proposals.MapGet("/", async (bool? all, HouseholdContext household, MealPlanLibrary library, CancellationToken ct) =>

@@ -71,9 +71,10 @@ public sealed class PlanningAssistantTools
         return await library.ProposeAsync(household.HouseholdId, AssistantRequest.Validated(new MealProposalRequest(explanation, meals.ToList())), ct);
     }
 
-    [McpServerTool(Name = "list_meal_proposals", ReadOnly = true, Title = "Propositions de repas")]
-    [Description("Les propositions de repas qui ont encore un repas en attente, avec chaque repas et son état (pending, planned une fois " +
-        "accepté, refused avec la raison, expired) ; all = true pour les 20 dernières propositions, décidées comprises.")]
+    [McpServerTool(Name = "list_meal_proposals", ReadOnly = true, Title = "Propositions du semainier")]
+    [Description("Les propositions du semainier qui ont encore un repas ou une séance en attente, avec chaque repas et chaque séance et " +
+        "leur état (pending, planned une fois accepté, refused avec la raison, expired) ; all = true pour les 20 dernières propositions, " +
+        "décidées comprises.")]
     public static async Task<List<MealProposalDto>> ListMealProposals(IHttpContextAccessor accessor, MealPlanLibrary library, bool all = false,
         CancellationToken ct = default)
     {
@@ -81,26 +82,27 @@ public sealed class PlanningAssistantTools
         return await library.ListProposalsAsync(household.HouseholdId, all, ct);
     }
 
-    [McpServerTool(Name = "accept_proposed_meals", Title = "Accepter des repas proposés")]
-    [Description("À la demande de l'utilisateur seulement : accepte des repas d'une proposition (mealIds ; vide = tous ceux en attente). " +
-        "Chacun entre dans le plan et remplace le repas prévu à son moment.")]
+    [McpServerTool(Name = "accept_proposed_meals", Title = "Accepter des repas et séances proposés")]
+    [Description("À la demande de l'utilisateur seulement : accepte des repas (mealIds) et des séances (sessionIds) d'une proposition ; " +
+        "sans aucun id, tout ce qui attend encore. Chaque repas entre dans le plan et remplace le repas prévu à son moment ; chaque séance " +
+        "entre dans le plan à côté des autres.")]
     public static async Task<MealProposalDto> AcceptProposedMeals(IHttpContextAccessor accessor, MealPlanLibrary library, Guid proposalId,
-        Guid[]? mealIds = null, CancellationToken ct = default)
+        Guid[]? mealIds = null, Guid[]? sessionIds = null, CancellationToken ct = default)
     {
         var household = await AssistantRequest.HouseholdAsync(accessor);
-        return (await library.DecideAsync(household.HouseholdId, proposalId, true, new ProposalDecisionRequest(mealIds?.ToList()), ct))
-            .OrNotFound("Proposition");
+        return (await library.DecideAsync(household.HouseholdId, proposalId, true,
+            new ProposalDecisionRequest(mealIds?.ToList(), null, sessionIds?.ToList()), ct)).OrNotFound("Proposition");
     }
 
-    [McpServerTool(Name = "refuse_proposed_meals", Title = "Refuser des repas proposés")]
-    [Description("À la demande de l'utilisateur seulement : refuse des repas d'une proposition (mealIds ; vide = tous ceux en attente), " +
-        "avec sa raison si elle est donnée. Le repas prévu à ce moment reste.")]
+    [McpServerTool(Name = "refuse_proposed_meals", Title = "Refuser des repas et séances proposés")]
+    [Description("À la demande de l'utilisateur seulement : refuse des repas (mealIds) et des séances (sessionIds) d'une proposition ; " +
+        "sans aucun id, tout ce qui attend encore ; avec sa raison si elle est donnée. Le repas prévu à ce moment reste.")]
     public static async Task<MealProposalDto> RefuseProposedMeals(IHttpContextAccessor accessor, MealPlanLibrary library, Guid proposalId,
-        Guid[]? mealIds = null, string? reason = null, CancellationToken ct = default)
+        Guid[]? mealIds = null, string? reason = null, Guid[]? sessionIds = null, CancellationToken ct = default)
     {
         var household = await AssistantRequest.HouseholdAsync(accessor);
         return (await library.DecideAsync(household.HouseholdId, proposalId, false,
-            AssistantRequest.Validated(new ProposalDecisionRequest(mealIds?.ToList(), reason)), ct)).OrNotFound("Proposition");
+            AssistantRequest.Validated(new ProposalDecisionRequest(mealIds?.ToList(), reason, sessionIds?.ToList())), ct)).OrNotFound("Proposition");
     }
 
     [McpServerTool(Name = "update_planned_meal", Title = "Modifier un repas du semainier")]
@@ -117,5 +119,131 @@ public sealed class PlanningAssistantTools
         var request = AssistantRequest.Validated(new PlannedMealRequest(date, moment, start, durationMinutes, place, profileIds?.ToList(),
             nothing, nothingNote, note, elements?.ToList()));
         return (await library.UpdateAsync(household.HouseholdId, mealId, request, ct)).OrNotFound("Repas");
+    }
+
+    // Sport sessions (ADR 0036)
+
+    public const string SessionHelp = "Une séance prévue (profil principal) : date (AAAA-MM-JJ), start (HH:mm, par pas de 15 minutes, entre " +
+        "06:00 et 21:00), durationMinutes (approximative, 15 au moins, par pas de 15 ; défaut : celle de la séance type, sinon 60), et soit " +
+        "sport (code de get_sport_catalog : running, cycling, crossfit, strength, swimming… ; la marche ne se planifie pas, c'est un « en " +
+        "plus »), soit templateId (une séance type, list_sport_templates : son sport, sa durée et sa distance sont recopiés puis modifiables), " +
+        "soit routineId (une routine du profil, list_routines : sport « Renforcement » par défaut, faite en passage de routine) ; " +
+        "distanceKm facultative pour un sport à distance, note facultative, remindMinutesBefore (« Me prévenir » : 0 à l'heure, 15 ou 60 " +
+        "minutes avant, vide = rien). Plusieurs séances le même jour sont permises.";
+
+    [McpServerTool(Name = "get_planned_sessions", ReadOnly = true, Title = "Séances du semainier")]
+    [Description("Les séances de sport du semainier entre deux dates (62 jours au plus), avec leur état : planned (à faire), done (doneBy : " +
+        "garmin ou session quand une séance faite du même jour l'a validée, avec doneSession, la séance réellement faite, qui prend le dessus ; " +
+        "routine pour un passage terminé ; hand pour « Faite » à la main), tovalidate (jour passé sans rien), notdone (avec notDoneReason), " +
+        "pending (proposée, en attente) ; mealOverlaps liste les repas du plan qui chevauchent la séance. decided = true ajoute les séances " +
+        "proposées refusées ou expirées. Lisez les semaines passées (prévu / fait, raisons) avant de proposer pour ne pas surcharger.")]
+    public static async Task<List<PlannedSessionDto>> GetPlannedSessions(IHttpContextAccessor accessor, SessionPlanLibrary library,
+        DateOnly from, DateOnly to, bool decided = false, CancellationToken ct = default)
+    {
+        var household = await AssistantRequest.HouseholdAsync(accessor);
+        return await library.ListAsync(household.HouseholdId, from, to, decided, ct);
+    }
+
+    [McpServerTool(Name = "get_sport_planner_week", ReadOnly = true, Title = "Sport de la semaine du semainier")]
+    [Description("Le sport d'une semaine du semainier (day = un jour de la semaine) : chaque objectif avec achieved (séances réellement " +
+        "faites), planned (séances du plan encore à faire) et proposed (séances proposées en attente) ; les séances faites qui ne valident " +
+        "aucune séance prévue (marche, sortie non prévue) ; les jours encore gênés après une séance (« Suites de la séance », zones et " +
+        "intensité). Les routines ne comptent dans aucun objectif.")]
+    public static async Task<PlannerSportWeekDto> GetSportPlannerWeek(IHttpContextAccessor accessor, SessionPlanLibrary library, DateOnly day,
+        CancellationToken ct = default)
+    {
+        var household = await AssistantRequest.HouseholdAsync(accessor);
+        return await library.WeekAsync(household.HouseholdId, day, ct);
+    }
+
+    [McpServerTool(Name = "propose_sport_sessions", Title = "Proposer des séances de sport")]
+    [Description("Propose des séances de sport sur les jours demandés (et, si besoin, des repas déplacés après une séance) ; rien ne change " +
+        "dans le plan tant que l'utilisateur n'a pas accepté, séance par séance. Avant de proposer, lisez : get_sport_guidelines (consignes), " +
+        "list_weekly_goals et get_sport_planner_week (fait / prévu / proposé), get_planned_sessions des semaines passées (prévu / fait, " +
+        "séances pas faites et leurs raisons : ne surchargez pas, toutes les routines ne sont pas à placer), les séances faites récentes et " +
+        "leurs « Suites » (list_sport_sessions, get_sport_session), get_sleep_and_recovery (sommeil, VFC, Body Battery : pas de semaine " +
+        "allégée automatique, tenez compte de la récupération), les muscles des exercices des routines (list_routines, get_exercise) pour ne " +
+        "pas charger deux fois les mêmes zones, les repas du plan (le repas se place juste après la séance, jamais avant) et Google Agenda. " +
+        "L'appli ne vérifie pas ces règles : expliquez vos choix et dites quand vous vous écartez d'une consigne. Une nouvelle proposition " +
+        "fait expirer les séances encore en attente des mêmes jours. " + SessionHelp)]
+    public static async Task<MealProposalDto> ProposeSportSessions(IHttpContextAccessor accessor, MealPlanLibrary library,
+        [Description("Explication courte affichée en bandeau : la logique de la semaine, la récupération, les consignes suivies ou non.")] string explanation,
+        [Description("Les séances proposées.")] PlannedSessionRequest[] sessions,
+        [Description("Facultatif : des repas proposés en même temps (un repas déplacé après une séance). " + MealHelp)] PlannedMealRequest[]? meals = null,
+        CancellationToken ct = default)
+    {
+        var household = await AssistantRequest.HouseholdAsync(accessor);
+        foreach (var session in sessions) AssistantRequest.Validated(session);
+        foreach (var meal in meals ?? []) AssistantRequest.Validated(meal);
+        return await library.ProposeAsync(household.HouseholdId,
+            AssistantRequest.Validated(new MealProposalRequest(explanation, meals?.ToList(), sessions.ToList())), ct);
+    }
+
+    [McpServerTool(Name = "plan_sport_session", Title = "Ajouter une séance au semainier")]
+    [Description("À la demande explicite de l'utilisateur seulement (« mets-moi un footing jeudi à 7 h ») : ajoute directement une séance " +
+        "au plan. Pour organiser la semaine, proposez plutôt avec propose_sport_sessions. " + SessionHelp)]
+    public static async Task<PlannedSessionDto> PlanSportSession(IHttpContextAccessor accessor, SessionPlanLibrary library, DateOnly date,
+        TimeOnly start, int? durationMinutes = null, string? sport = null, Guid? templateId = null, Guid? routineId = null,
+        decimal? distanceKm = null, string? note = null, int? remindMinutesBefore = null, CancellationToken ct = default)
+    {
+        var household = await AssistantRequest.HouseholdAsync(accessor);
+        return await library.CreateAsync(household.HouseholdId, AssistantRequest.Validated(new PlannedSessionRequest(date, start,
+            durationMinutes, sport, templateId, routineId, distanceKm, note, remindMinutesBefore)), ct);
+    }
+
+    [McpServerTool(Name = "update_planned_session", Title = "Modifier une séance du semainier")]
+    [Description("À la demande de l'utilisateur seulement : remplace une séance du plan, ou une séance proposée encore en attente, par la " +
+        "fiche donnée (tous les champs ; relisez-la d'abord avec get_planned_sessions). " + SessionHelp)]
+    public static async Task<PlannedSessionDto> UpdatePlannedSession(IHttpContextAccessor accessor, SessionPlanLibrary library, Guid sessionId,
+        DateOnly date, TimeOnly start, int? durationMinutes = null, string? sport = null, Guid? templateId = null, Guid? routineId = null,
+        decimal? distanceKm = null, string? note = null, int? remindMinutesBefore = null, CancellationToken ct = default)
+    {
+        var household = await AssistantRequest.HouseholdAsync(accessor);
+        return (await library.UpdateAsync(household.HouseholdId, sessionId, AssistantRequest.Validated(new PlannedSessionRequest(date, start,
+            durationMinutes, sport, templateId, routineId, distanceKm, note, remindMinutesBefore)), ct)).OrNotFound("Séance prévue");
+    }
+
+    [McpServerTool(Name = "delete_planned_session", Destructive = true, Title = "Retirer une séance du semainier")]
+    [Description("À la demande de l'utilisateur seulement : retire une séance du plan. Une séance faite créée par « Faite » reste dans le " +
+        "Sport. Une séance proposée se refuse (refuse_proposed_meals), elle ne se retire pas.")]
+    public static async Task<string> DeletePlannedSession(IHttpContextAccessor accessor, SessionPlanLibrary library, Guid sessionId,
+        CancellationToken ct = default)
+    {
+        var household = await AssistantRequest.HouseholdAsync(accessor);
+        if (!await library.DeleteAsync(household.HouseholdId, sessionId, ct)) throw AssistantRequest.NotFound("Séance prévue");
+        return "Séance retirée du semainier.";
+    }
+
+    [McpServerTool(Name = "mark_planned_session_done", Title = "Marquer une séance prévue faite")]
+    [Description("À la demande de l'utilisateur seulement, pour une séance du plan d'aujourd'hui ou d'un jour passé que la montre n'a pas " +
+        "vue : la marque faite et crée la séance réalisée dans le Sport avec les valeurs prévues (ou start, durationMinutes, sport, " +
+        "distanceKm donnés) ; rien n'est créé pour une routine ni quand une séance faite la valide déjà.")]
+    public static async Task<PlannedSessionDto> MarkPlannedSessionDone(IHttpContextAccessor accessor, SessionPlanLibrary library, Guid sessionId,
+        TimeOnly? start = null, int? durationMinutes = null, string? sport = null, decimal? distanceKm = null, CancellationToken ct = default)
+    {
+        var household = await AssistantRequest.HouseholdAsync(accessor);
+        return (await library.MarkDoneAsync(household.HouseholdId, sessionId,
+            AssistantRequest.Validated(new SessionDoneRequest(start, durationMinutes, sport, distanceKm)), ct)).OrNotFound("Séance prévue");
+    }
+
+    [McpServerTool(Name = "mark_planned_session_not_done", Title = "Marquer une séance prévue pas faite")]
+    [Description("À la demande de l'utilisateur seulement : marque une séance du plan « pas faite », avec sa raison si elle est donnée " +
+        "(fatigue, gêne, imprévu) ; vous la relirez avant de proposer les semaines suivantes.")]
+    public static async Task<PlannedSessionDto> MarkPlannedSessionNotDone(IHttpContextAccessor accessor, SessionPlanLibrary library,
+        Guid sessionId, string? reason = null, CancellationToken ct = default)
+    {
+        var household = await AssistantRequest.HouseholdAsync(accessor);
+        return (await library.MarkNotDoneAsync(household.HouseholdId, sessionId,
+            AssistantRequest.Validated(new SessionNotDoneRequest(reason)).Reason, ct)).OrNotFound("Séance prévue");
+    }
+
+    [McpServerTool(Name = "reset_planned_session", Title = "Annuler « faite » ou « pas faite »")]
+    [Description("À la demande de l'utilisateur seulement : oublie « faite » ou « pas faite » posé à la main ; Garmin et la routine " +
+        "décident de nouveau. Une séance réalisée créée par « Faite » reste dans le Sport (delete_sport_session si l'utilisateur le veut).")]
+    public static async Task<PlannedSessionDto> ResetPlannedSession(IHttpContextAccessor accessor, SessionPlanLibrary library, Guid sessionId,
+        CancellationToken ct = default)
+    {
+        var household = await AssistantRequest.HouseholdAsync(accessor);
+        return (await library.ClearOutcomeAsync(household.HouseholdId, sessionId, ct)).OrNotFound("Séance prévue");
     }
 }

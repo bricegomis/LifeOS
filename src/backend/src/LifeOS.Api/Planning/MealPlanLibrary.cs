@@ -33,23 +33,29 @@ public sealed record MealEatenRequest(bool Eaten);
 
 public sealed record MealRefuseRequest([property: StringLength(PlannedMeal.MaxReasonLength)] string? Reason = null);
 
-/// <param name="MealIds">The proposal's meals to decide; none = every meal still waiting.</param>
+/// <param name="MealIds">The proposal's meals to decide.</param>
+/// <param name="SessionIds">The proposal's sport sessions to decide (ADR 0036); with no ids at all, every meal and session still waiting.</param>
 public sealed record ProposalDecisionRequest(List<Guid>? MealIds = null,
-    [property: StringLength(PlannedMeal.MaxReasonLength)] string? Reason = null);
+    [property: StringLength(PlannedMeal.MaxReasonLength)] string? Reason = null, List<Guid>? SessionIds = null);
 
+/// <summary>Claude's proposal: meals, sport sessions (ADR 0036) or both, at least one.</summary>
 public sealed record MealProposalRequest(
     [property: Required, StringLength(MealProposal.MaxExplanationLength)] string Explanation,
-    [property: Required] List<PlannedMealRequest> Meals);
+    List<PlannedMealRequest>? Meals = null,
+    List<PlannedSessionRequest>? Sessions = null);
 
 public sealed record PlannerRulesRequest([property: StringLength(PlannerRules.MaxTextLength)] string? Text);
 
 /// <param name="State">planned (in the plan), pending (proposed, waiting), refused or expired.</param>
+/// <param name="SessionOverlaps">Sport sessions of the plan whose time overlaps this meal (ADR 0036): a warning, nothing is moved.</param>
 public sealed record PlannedMealDto(Guid Id, DateOnly Date, string Moment, TimeOnly Start, TimeOnly End, int DurationMinutes,
     string Place, IReadOnlyList<Guid> ProfileIds, bool Nothing, string? NothingNote, string? Note,
-    IReadOnlyList<MealElementDto> Elements, string State, Guid? ProposalId, string? RefuseReason, bool Eaten);
+    IReadOnlyList<MealElementDto> Elements, string State, Guid? ProposalId, string? RefuseReason, bool Eaten,
+    IReadOnlyList<Guid> SessionOverlaps);
 
+/// <summary>A proposal with its meals and sport sessions; the counts cover both.</summary>
 public sealed record MealProposalDto(Guid Id, string Explanation, DateTimeOffset CreatedAt, DateOnly From, DateOnly To,
-    int Pending, int Accepted, int Refused, int Expired, IReadOnlyList<PlannedMealDto> Meals);
+    int Pending, int Accepted, int Refused, int Expired, IReadOnlyList<PlannedMealDto> Meals, IReadOnlyList<PlannedSessionDto> Sessions);
 
 public sealed record PlannerRulesDto(string Text, DateTimeOffset? UpdatedAt);
 
@@ -58,7 +64,7 @@ public sealed record PlannerRulesDto(string Text, DateTimeOffset? UpdatedAt);
 /// proposals decided meal by meal, and the planner rules. The meal's content is Food's, written and read through
 /// <see cref="MealContentContract"/> in the same unit of work.
 /// </summary>
-public sealed class MealPlanLibrary(LifeOSDbContext db, MealContentContract contents, TimeProvider clock)
+public sealed class MealPlanLibrary(LifeOSDbContext db, MealContentContract contents, SessionPlanLibrary sessions, TimeProvider clock)
 {
     public const int MaxRangeDays = 62;
 
@@ -136,17 +142,24 @@ public sealed class MealPlanLibrary(LifeOSDbContext db, MealContentContract cont
 
     // Proposals
 
-    /// <summary>Claude's proposal: each meal waits for the user. A newer proposal expires the waiting meals of the same moments.</summary>
+    /// <summary>
+    /// Claude's proposal: each meal and each sport session waits for the user. A newer proposal expires the waiting meals of the
+    /// same moments and the waiting sessions of the same days.
+    /// </summary>
     public async Task<MealProposalDto> ProposeAsync(Guid householdId, MealProposalRequest request, CancellationToken ct)
     {
-        if (request.Meals.Count == 0) throw new ArgumentException("Une proposition propose au moins un repas.");
-        if (request.Meals.Count > MealProposal.MaxMeals) throw new ArgumentException($"Au plus {MealProposal.MaxMeals} repas par proposition.");
+        var items = request.Meals ?? [];
+        var planned = request.Sessions ?? [];
+        if (items.Count == 0 && planned.Count == 0) throw new ArgumentException("Une proposition propose au moins un repas ou une séance.");
+        if (items.Count > MealProposal.MaxMeals) throw new ArgumentException($"Au plus {MealProposal.MaxMeals} repas par proposition.");
+        if (planned.Count > MealProposal.MaxSessions) throw new ArgumentException($"Au plus {MealProposal.MaxSessions} séances par proposition.");
         var now = clock.GetUtcNow();
         var today = Today;
         var proposal = MealProposal.Create(householdId, request.Explanation, now);
         db.MealProposals.Add(proposal);
+        await sessions.StageProposalAsync(householdId, proposal.Id, planned, ct);
         var meals = new List<PlannedMeal>();
-        foreach (var item in request.Meals)
+        foreach (var item in items)
         {
             var meal = PlannedMeal.Propose(householdId, proposal.Id, item.Date, StartOf(item), item.DurationMinutes ?? MealMoments.DefaultDuration, today, now);
             if (meals.Any(m => m.Date == meal.Date && m.Moment == meal.Moment))
@@ -169,8 +182,10 @@ public sealed class MealPlanLibrary(LifeOSDbContext db, MealContentContract cont
         var today = Today;
         var ids = all
             ? await db.MealProposals.Where(p => p.HouseholdId == householdId).OrderByDescending(p => p.CreatedAt).Take(20).Select(p => p.Id).ToListAsync(ct)
-            : await db.PlannedMeals.Where(m => m.HouseholdId == householdId && m.Decision == PlannedMeal.Pending && m.Date >= today)
-                .Select(m => m.ProposalId!.Value).Distinct().ToListAsync(ct);
+            : (await db.PlannedMeals.Where(m => m.HouseholdId == householdId && m.Decision == PlannedMeal.Pending && m.Date >= today)
+                .Select(m => m.ProposalId!.Value).Distinct().ToListAsync(ct))
+                .Union(await db.PlannedSessions.Where(s => s.HouseholdId == householdId && s.Decision == PlannedMeal.Pending && s.Date >= today)
+                    .Select(s => s.ProposalId!.Value).Distinct().ToListAsync(ct)).ToList();
         return await ProposalsAsync(householdId, ids, ct);
     }
 
@@ -204,27 +219,43 @@ public sealed class MealPlanLibrary(LifeOSDbContext db, MealContentContract cont
         return await GetAsync(householdId, id, ct);
     }
 
-    /// <summary>« Tout accepter » or « Tout refuser »: the given meals of the proposal, else every meal still waiting.</summary>
+    /// <summary>
+    /// « Tout accepter » or « Tout refuser »: the given meals and sessions of the proposal, else every meal and session still waiting.
+    /// </summary>
     public async Task<MealProposalDto?> DecideAsync(Guid householdId, Guid proposalId, bool accept, ProposalDecisionRequest request, CancellationToken ct)
     {
         if (!await db.MealProposals.AnyAsync(p => p.HouseholdId == householdId && p.Id == proposalId, ct)) return null;
         var today = Today;
+        var now = clock.GetUtcNow();
         var meals = await db.PlannedMeals.Where(m => m.HouseholdId == householdId && m.ProposalId == proposalId).ToListAsync(ct);
+        var planned = await db.PlannedSessions.Where(s => s.HouseholdId == householdId && s.ProposalId == proposalId).ToListAsync(ct);
         List<PlannedMeal> chosen;
-        if (request.MealIds is { Count: > 0 } ids)
+        List<PlannedSession> chosenSessions;
+        if (request.MealIds is { Count: > 0 } || request.SessionIds is { Count: > 0 })
         {
+            var ids = request.MealIds ?? [];
+            var sessionIds = request.SessionIds ?? [];
             chosen = meals.Where(m => ids.Contains(m.Id)).ToList();
             if (chosen.Count != ids.Distinct().Count()) throw new ArgumentException("Repas introuvable dans cette proposition.");
+            chosenSessions = planned.Where(s => sessionIds.Contains(s.Id)).ToList();
+            if (chosenSessions.Count != sessionIds.Distinct().Count()) throw new ArgumentException("Séance introuvable dans cette proposition.");
         }
         else
         {
             chosen = meals.Where(m => m.IsPendingOn(today)).ToList();
-            if (chosen.Count == 0) throw new ArgumentException("Plus aucun repas de cette proposition n'attend de réponse.");
+            chosenSessions = planned.Where(s => s.IsPendingOn(today)).ToList();
+            if (chosen.Count == 0 && chosenSessions.Count == 0)
+                throw new ArgumentException("Plus aucun repas ni aucune séance de cette proposition n'attend de réponse.");
         }
         foreach (var meal in chosen.OrderBy(m => m.Date).ThenBy(m => m.Start))
         {
             if (accept) await AcceptAsync(householdId, meal, ct);
-            else meal.Refuse(request.Reason, today, clock.GetUtcNow());
+            else meal.Refuse(request.Reason, today, now);
+        }
+        foreach (var session in chosenSessions)
+        {
+            if (accept) session.Accept(today, now);
+            else session.Refuse(request.Reason, today, now);
         }
         await db.SaveChangesAsync(ct);
         return (await ProposalsAsync(householdId, [proposalId], ct))[0];
@@ -329,12 +360,19 @@ public sealed class MealPlanLibrary(LifeOSDbContext db, MealContentContract cont
         var meals = await db.PlannedMeals.AsNoTracking().Where(m => m.HouseholdId == householdId && m.ProposalId != null && ids.Contains(m.ProposalId.Value))
             .OrderBy(m => m.Date).ThenBy(m => m.Start).ToListAsync(ct);
         var dtos = await ToDtosAsync(householdId, meals, ct);
+        var planned = await db.PlannedSessions.AsNoTracking()
+            .Where(s => s.HouseholdId == householdId && s.ProposalId != null && ids.Contains(s.ProposalId.Value))
+            .OrderBy(s => s.Date).ThenBy(s => s.Start).ToListAsync(ct);
+        var sessionDtos = await sessions.ToDtosAsync(householdId, planned, ct);
         return proposals.OrderByDescending(p => p.CreatedAt).Select(p =>
         {
             var own = dtos.Where(d => d.ProposalId == p.Id).ToList();
-            return new MealProposalDto(p.Id, p.Explanation, p.CreatedAt, own.Min(d => d.Date), own.Max(d => d.Date),
-                own.Count(d => d.State == PlannedMeal.Pending), own.Count(d => d.State == "planned"),
-                own.Count(d => d.State == PlannedMeal.Refused), own.Count(d => d.State == PlannedMeal.Expired), own);
+            var ownSessions = sessionDtos.Where(d => d.ProposalId == p.Id).ToList();
+            var states = own.Select(d => d.State).Concat(ownSessions.Select(d => d.State)).ToList();
+            var days = own.Select(d => d.Date).Concat(ownSessions.Select(d => d.Date)).ToList();
+            return new MealProposalDto(p.Id, p.Explanation, p.CreatedAt, days.Min(), days.Max(),
+                states.Count(s => s == PlannedMeal.Pending), states.Count(s => s is not (PlannedMeal.Pending or PlannedMeal.Refused or PlannedMeal.Expired)),
+                states.Count(s => s == PlannedMeal.Refused), states.Count(s => s == PlannedMeal.Expired), own, ownSessions);
         }).ToList();
     }
 
@@ -343,9 +381,16 @@ public sealed class MealPlanLibrary(LifeOSDbContext db, MealContentContract cont
         var today = Today;
         var profiles = (await db.MemberProfiles.Where(p => p.HouseholdId == householdId).Select(p => p.Id).ToListAsync(ct)).ToHashSet();
         var read = await contents.ReadAsync(householdId, meals.Where(m => m.ContentId is not null).Select(m => m.ContentId!.Value).ToList(), ct);
+        var dates = meals.Select(m => m.Date).ToHashSet();
+        var planned = dates.Count == 0 ? [] : await db.PlannedSessions.AsNoTracking()
+            .Where(s => s.HouseholdId == householdId && dates.Contains(s.Date) && (s.Decision == null || s.Decision == PlannedMeal.Accepted)
+                && (s.Outcome == null || s.Outcome != PlannedSession.NotDone))
+            .Select(s => new { s.Id, s.Date, s.Start, s.DurationMinutes }).ToListAsync(ct);
         return meals.Select(m => new PlannedMealDto(m.Id, m.Date, m.Moment, m.Start, m.End, m.DurationMinutes, m.Place,
             m.ProfileIds.Where(profiles.Contains).ToList(), m.Nothing, m.NothingNote, m.Note,
             m.ContentId is { } c && read.TryGetValue(c, out var content) ? content.Elements : [],
-            m.StateOn(today), m.ProposalId, m.RefuseReason, m.Eaten)).ToList();
+            m.StateOn(today), m.ProposalId, m.RefuseReason, m.Eaten,
+            m.IsInPlan ? planned.Where(s => s.Date == m.Date && SessionPlanLibrary.Overlap(m.Start, m.DurationMinutes, s.Start, s.DurationMinutes))
+                .Select(s => s.Id).ToList() : [])).ToList();
     }
 }

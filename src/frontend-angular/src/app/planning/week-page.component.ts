@@ -85,7 +85,7 @@ export class WeekPageComponent implements OnInit, OnDestroy {
   readonly isCurrent = computed(() => this.days().some(d => d.date === this.today()))
   /** The proposals with a meal waiting in the days shown. */
   readonly banner = computed(() => this.proposals().filter(p => p.meals.some(m => m.state === 'pending')))
-  readonly bannerCount = computed(() => this.banner().reduce((sum, p) => sum + p.pending, 0))
+  readonly bannerCount = computed(() => this.banner().reduce((sum, p) => sum + p.meals.filter(m => m.state === 'pending').length, 0))
 
   ngOnInit(): void {
     firstValueFrom(this.api.profiles()).then(list => this.profiles.set(list), () => undefined)
