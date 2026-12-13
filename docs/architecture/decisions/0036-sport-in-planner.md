@@ -166,7 +166,8 @@ nouveau stockage de fichiers.
    Fixé à l'implémentation : les blocs qui se chevauchent (repas et séances) se partagent la colonne côte à côte ; une
    séance faite se place à l'heure réelle de la séance faite ; seules les séances prévues, proposées ou à valider se
    glissent ; « Faite » et « Pas faite » sont dans la popup (« Finalement faite » ou « Remettre à valider » ensuite,
-   « Annuler « Faite » » pour une séance marquée faite à la main) ; une séance faite ouvre la page de la séance faite ;
+   « Annuler « Faite » » pour une séance marquée faite à la main, qui efface aussi, après confirmation, la séance réalisée que
+   « Faite » avait créée, comme sur l'accueil) ; une séance faite ouvre la page de la séance faite ;
    les jours de gêne sont teintés et notés dans l'en-tête (zones et intensité) ; le bandeau compte repas et séances et
    « Voir la semaine » mène à une proposition hors des jours affichés ; « + Séance » propose aujourd'hui à 18 h 30
    pendant 45 min.

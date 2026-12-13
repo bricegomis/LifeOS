@@ -10,12 +10,13 @@ import { Router } from '@angular/router'
 import { firstValueFrom } from 'rxjs'
 import { apiErrorMessage } from '@/app/core/api/lifeos-api.service'
 import { formSnapshot, hasChanges } from '@/app/shared/dialog/dialog-guard'
+import { ConfirmService } from '@/app/shared/ui/confirm'
 import { EditorFrameComponent } from '@/app/shared/ui/editor-frame.component'
 import { PlanningApiService } from './planning-api.service'
 import type { PlannedSessionDto, RoutineChoice, SportChoice, TemplateChoice } from './planning.models'
 import { type CalendarDay, calendarDay, clock, minutesOf } from './planner-rules'
 import {
-  applyKind, applyTemplate, CONTENT_KINDS, type ContentKind, decimalText, doneByLabel, durationChoices, durationText, hasDistance, parisMinutes, plannableSports,
+  applyKind, applyTemplate, CONTENT_KINDS, type ContentKind, createdByHand, decimalText, doneByLabel, durationChoices, durationText, hasDistance, parisMinutes, plannableSports,
   REMIND_CHOICES, sessionDraft, sessionRequest, STATE_LABELS,
 } from './session-rules'
 
@@ -209,6 +210,7 @@ export interface SessionDialogResult { message: string }
 export class SessionDialogComponent {
   private readonly api = inject(PlanningApiService)
   private readonly router = inject(Router)
+  private readonly confirm = inject(ConfirmService)
   private readonly ref = inject<MatDialogRef<SessionDialogComponent, SessionDialogResult>>(MatDialogRef)
   readonly data = inject<SessionDialogData>(MAT_DIALOG_DATA)
   readonly session = this.data.session
@@ -291,10 +293,17 @@ export class SessionDialogComponent {
     })
   }
 
+  /** Forgets « Faite » (and the done session it created, as on the home page) or « Pas faite ». */
   async clearOutcome(): Promise<void> {
+    const created = createdByHand(this.session!)
+    if (created && !await this.confirm.ask({
+      message: 'Annuler « Faite » efface aussi la séance créée dans Sport, avec ses notes, photos et charges.',
+      confirmLabel: 'Annuler « Faite »', cancelLabel: 'Garder', danger: true,
+    })) return
     await this.run(async () => {
+      if (created) await firstValueFrom(this.api.deleteDoneSession(created))
       await firstValueFrom(this.api.clearSessionOutcome(this.session!.id))
-      return this.session!.doneBy === 'hand' ? '« Faite » annulée ; la séance créée reste dans Sport' : 'Séance remise à valider'
+      return this.session!.doneBy === 'hand' ? '« Faite » annulée' : 'Séance remise à valider'
     })
   }
 

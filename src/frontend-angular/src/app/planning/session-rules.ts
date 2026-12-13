@@ -260,3 +260,11 @@ export function sessionRequest(draft: SessionDraft, sports: SportChoice[]): Plan
     distanceKm, note: draft.note.trim() || null, remindMinutesBefore: draft.remind === 'none' ? null : Number(draft.remind),
   }
 }
+
+/**
+ * The done session « Faite » created for a session marked done by hand: « Annuler « Faite » » removes it with the mark, as the
+ * home page does, so Garmin and the routine decide again. Null when the session was not marked by hand or created nothing.
+ */
+export function createdByHand(s: Pick<PlannedSessionDto, 'doneBy' | 'doneSession'>): string | null {
+  return s.doneBy === 'hand' && s.doneSession?.source === 'manual' ? s.doneSession.id : null
+}
