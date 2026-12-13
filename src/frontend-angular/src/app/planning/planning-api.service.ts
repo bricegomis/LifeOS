@@ -44,10 +44,12 @@ export class PlanningApiService {
   sessionNotDone(sessionId: string, reason: string | null): Observable<PlannedSessionDto> {
     return this.api.post<PlannedSessionDto>(`${sessions}/${id(sessionId)}/not-done`, { reason })
   }
-  /** Forgets « Faite » or « Pas faite » ; a done session created by « Faite » stays in Sport. */
+  /** Forgets « Faite » or « Pas faite » ; the done session « Faite » created is removed apart, with `deleteDoneSession`. */
   clearSessionOutcome(sessionId: string): Observable<PlannedSessionDto> {
     return this.api.delete<PlannedSessionDto>(`${sessions}/${id(sessionId)}/outcome`)
   }
+  /** Removes a done session of Sport: the one « Faite » created, when « Faite » is undone. */
+  deleteDoneSession(sportSessionId: string): Observable<void> { return this.api.delete(`/sport/sessions/${id(sportSessionId)}`) }
   sportWeek(day: string): Observable<PlannerSportWeekDto> { return this.api.get<PlannerSportWeekDto>(`/planning/sport-weeks/${id(day)}`) }
 
   sports(): Observable<SportChoice[]> { return this.api.get<{ sports: SportChoice[] }>('/sport/catalog').pipe(map(catalog => catalog.sports)) }

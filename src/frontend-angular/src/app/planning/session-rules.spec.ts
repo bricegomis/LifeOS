@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import type { PlannedSessionDto, PlannerGoalDto, SportChoice } from './planning.models'
 import {
-  applyKind, dayNote, discomfortText, durationChoices, goalLine, isDraggable, lanes, parisMinutes, sessionDraft, sessionMeta, sessionRequest,
+  applyKind, createdByHand, dayNote, discomfortText, durationChoices, goalLine, isDraggable, lanes, parisMinutes, sessionDraft, sessionMeta, sessionRequest,
   sessionSlot, sessionTitle,
 } from './session-rules.ts'
 
@@ -150,5 +150,17 @@ describe('session window', () => {
     assert.equal(durationChoices(45).length, 16)
     assert.equal(durationChoices(300).at(-1)!.label, '5 h')
     assert.equal(durationChoices(75).find(d => d.value === 75)!.label, '1 h 15')
+  })
+})
+
+describe('undoing « Faite »', () => {
+  const done = (source: string) => ({ id: 'd9', sport: 'running', sportLabel: 'Course', startedAt: '2026-12-12T10:00:00+01:00',
+    endedAt: '2026-12-12T10:45:00+01:00', durationMinutes: 45, distanceKm: null, source })
+
+  it('removes the done session « Faite » created, never one Garmin or the user brought', () => {
+    assert.equal(createdByHand(session({ state: 'done', doneBy: 'hand', doneSession: done('manual') })), 'd9')
+    assert.equal(createdByHand(session({ state: 'done', doneBy: 'hand', doneSession: done('garmin') })), null)
+    assert.equal(createdByHand(session({ state: 'done', doneBy: 'session', doneSession: done('manual') })), null)
+    assert.equal(createdByHand(session({ state: 'done', doneBy: 'hand', routineId: 'r1' })), null)
   })
 })
