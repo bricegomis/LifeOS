@@ -12,7 +12,7 @@ Vision : [00-vision.md](00-vision.md).
 | 1 bis | Assistant Claude | LifeOS se remplit et se consulte en discutant avec Claude (MCP) |
 | 2 | Sport | Séances réalisées, récurrence et bilan, utilisables seuls |
 | 3 | Tâches | Routines, todos et projets, utilisables seuls |
-| 4 | Semainier | Repas proposés par Claude et validés par l'utilisateur, puis le sport (proposé, [ADR 0036](architecture/decisions/0036-sport-in-planner.md) : séances prévues validées par Garmin, routines placées par Claude), puis le calendrier |
+| 4 | Semainier | Repas proposés par Claude et validés par l'utilisateur, puis le sport (accepté, maquette validée 2026-12-13, [ADR 0036](architecture/decisions/0036-sport-in-planner.md) : séances prévues validées par Garmin, routines placées par Claude), puis le calendrier |
 | 5 | Santé | Dossier de santé privé, relié au semainier |
 | 6 | iPhone natif | Hors ligne, widgets, notifications |
 | 7 | Budget | Budget mensuel, alimenté par les relevés et les compléments (livré) |

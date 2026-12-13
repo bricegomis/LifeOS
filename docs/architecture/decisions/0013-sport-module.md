@@ -40,9 +40,11 @@ moyenne et maximale, notes. Elle porte aussi sa source, `manual` ou `garmin` (AD
 - **Effort et sensation** : effort perçu de 1 (très facile) à 10 (maximal) et sensation en cinq
   niveaux, comme sur la montre ; une séance a aussi une heure de début et de fin
   ([ADR 0019](0019-garmin-import.md)). Le commentaire va dans les notes.
-- **Musculation et crossfit en texte libre** dans les notes (exercices, séries, WOD,
-  score). Pas de bibliothèque d'exercices ni de format AMRAP / EMOM à cette étape ;
-  ils viendront dans un lot suivant si l'usage le demande.
+- **Musculation et crossfit** : notes libres, puis, depuis l'[ADR 0036](0036-sport-in-planner.md), des **photos** (le tableau
+  du WOD), des **charges et résultats** facultatifs (toujours un exercice de la bibliothèque, ADR 0014 ; s'il manque,
+  Claude le crée ; kg, séries × reps) et une fiche **« Suites de la séance »** (zones, intensité maximale 1 à 10, nombre
+  de jours de gêne, « m'a empêché de m'entraîner », note), une seule par séance, sans journal quotidien. Pas de format
+  AMRAP / EMOM.
 - **Sport : liste fixe** de codes stables, libellés français à l'écran, comme les
   familles d'aliments (ADR 0012) : `running` (Course), `walking` (Marche), `hiking`
   (Randonnée), `cycling` (Vélo), `swimming` (Natation), `strength` (Musculation),
@@ -68,6 +70,11 @@ Un objectif appartient à un profil et prend une des quatre formes :
 | Global en séances | 4 séances | toutes les séances |
 | Global en volume | 1 500 kcal, 20 km ou 3 h | la somme des calories, distances ou durées |
 
+- **Volume par sport** (ADR 0036) : un objectif en volume peut porter sur un sport (« running 30 km »), avec une
+  **progression en % par semaine** et une semaine de départ ; l'objectif de chaque semaine suivante est calculé à la
+  lecture (30 → 31,5 → 33,1 → 34,7 km). Sans semaine allégée automatique. Seul le sport choisi compte (le running,
+  pas la marche ni le vélo). Les routines ne comptent dans aucun objectif.
+- Des **consignes pour Claude** (texte libre, sans chiffres) se saisissent dans la même page Sport.
 - L'avancement (« 1 / 2 ») se calcule à la lecture, jamais stocké.
 - **Un objectif modifié vaut à partir de la semaine en cours** ; les semaines passées
   restent jugées avec l'objectif d'alors (période de validité sur l'objectif).
