@@ -22,5 +22,6 @@ it('the bell counts unread notifications and what waits to be treated', () => {
   const pending: PendingItemDto = { key: 'games', group: 'proposals', title: '1 jeu suggéré', detail: 'Proposé par Claude', url: '#/games?tab=suggested' }
   assert.equal(badgeCount({ unread: 2, items: [], pending: [pending] }), 3)
   assert.equal(pendingIcon('garmin'), 'sync_problem')
+  assert.equal(pendingIcon('garmin', 'sessions'), 'pending_actions')
   assert.equal(routeOf(pending.url), '/games?tab=suggested')
 })

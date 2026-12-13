@@ -30,6 +30,15 @@ public sealed class TimedTaskRemindersTests
     }
 
     [Fact]
+    public void A_planned_sport_session_opens_the_planner()
+    {
+        var session = new TimedTask("session", Guid.NewGuid(), "Footing", new TimeOnly(18, 30), 60, 45);
+        var due = Assert.Single(TimedTaskReminders.Due([session], Today, new TimeOnly(17, 30)));
+        Assert.Equal($"session:{session.Id}:2026-12-09:18:30:60", due.Key);
+        Assert.Equal(new ReminderMessage("Footing", "À 18:30, dans 1 h · 45 min", "#/planning"), due.Message);
+    }
+
+    [Fact]
     public void The_lead_never_goes_before_midnight() =>
         Assert.Equal(new TimeOnly(0, 0), TimedTaskReminders.NotifyAt(new TimeOnly(0, 30), 60));
 

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import {
   challengeItems, daySummary, doneItems, mealItems, openSections, sportRoutineItems, supplementItems, taskItems, withMarks, quickSetAmount,
-  type TodayChallenge, type TodayMeal, type TodaySportRoutine, type TodaySupplement, type TodayTodo, type TodayTaskRoutine,
+  sessionItems, type TodayChallenge, type TodayMeal, type TodaySession, type TodaySportRoutine, type TodaySupplement, type TodayTodo, type TodayTaskRoutine,
 } from './today-items.ts'
 
 const today = '2026-11-26'
@@ -155,5 +155,47 @@ describe('today: meals (ADR 0035)', () => {
       ['d', 'soir', 'Soupe, À choisir', 'Dîner · 19 h · Maison', false],
     ])
     assert.deepEqual([items[1]!.kind, items[1]!.start, items[1]!.end, items[1]!.link], ['meal', '12:30', '13:30', '/planning'])
+  })
+})
+
+describe('today: sport sessions of the Semainier (ADR 0036)', () => {
+  const session = (over: Partial<TodaySession>): TodaySession => ({
+    id: 's', date: today, start: '18:30:00', end: '19:15:00', durationMinutes: 45, sport: 'running', sportLabel: 'Course',
+    templateName: null, routineName: null, distanceKm: null, state: 'planned', doneBy: null, doneSession: null, ...over,
+  })
+
+  it('puts the sessions to validate first, today\'s in their moment, done ones ticked', () => {
+    const items = sessionItems([
+      session({ id: 'e', templateName: 'Footing 45', distanceKm: 7.5 }),
+      session({ id: 'v', date: '2026-11-24', start: '12:00:00', end: '13:00:00', durationMinutes: 60, sport: 'crossfit', sportLabel: 'Crossfit', state: 'tovalidate' }),
+      session({ id: 'g', start: '07:00:00', end: '07:30:00', durationMinutes: 30, sport: 'cycling', sportLabel: 'Vélo', state: 'done', doneBy: 'garmin',
+        doneSession: { id: 'x', sport: 'cycling', sportLabel: 'Vélo', durationMinutes: 28, distanceKm: 9.2, source: 'garmin' } }),
+      session({ id: 'h', start: '12:00:00', end: '12:45:00', state: 'done', doneBy: 'hand',
+        doneSession: { id: 'y', sport: 'running', sportLabel: 'Course', durationMinutes: 45, distanceKm: null, source: 'manual' } }),
+      session({ id: 'r', routineName: 'Gainage', sport: 'bodyweight', sportLabel: 'Renforcement', start: '20:00:00', end: '20:15:00', durationMinutes: 15,
+        state: 'done', doneBy: 'routine' }),
+      session({ id: 'n', state: 'notdone' }),
+      session({ id: 'p', state: 'pending' }),
+      session({ id: 'f', date: '2026-11-27' }),
+    ], today)
+    assert.deepEqual(items.map(i => [i.id, i.section, i.title, i.sub, i.done]), [
+      ['v', 'validate', 'Crossfit', 'mar. 24 nov. · 12 h · 1 h', false],
+      ['g', 'matin', 'Vélo', 'Faite · Garmin · 28 min · 9,2 km', true],
+      ['h', 'midi', 'Course', 'Faite · à la main · 45 min', true],
+      ['e', 'soir', 'Footing 45', 'Séance · 18 h 30 · 45 min · 7,5 km', false],
+      ['r', 'soir', 'Gainage', 'Faite · passage de routine', true],
+    ])
+    assert.deepEqual(items.map(i => [i.byHand, i.createdSessionId ?? null]), [[false, null], [false, null], [true, 'y'], [false, null], [false, null]])
+    assert.deepEqual(openSections(items).map(section => [section.key, section.label]), [['validate', 'À valider'], ['soir', 'Soir']])
+    const lunch = sessionItems([session({ id: 'g', start: '12:15:00', end: '12:45:00' })], today)[0]!
+    const meal = { ...lunch, key: 'meal-l', kind: 'meal' as const, id: 'l', start: '12:30' }
+    const todo = { ...lunch, key: 'todo-t', kind: 'todo' as const, id: 't', start: undefined }
+    assert.deepEqual(openSections([meal, todo, lunch])[0]!.groups[0]!.items.map(i => i.id), ['g', 't', 'l'])
+  })
+
+  it('shows the sport really done when Garmin took over', () => {
+    const [item] = sessionItems([session({ state: 'done', doneBy: 'garmin',
+      doneSession: { id: 'x', sport: 'crossfit', sportLabel: 'Crossfit', durationMinutes: 40, distanceKm: null, source: 'garmin' } })], today)
+    assert.deepEqual([item!.title, item!.sport], ['Crossfit', 'crossfit'])
   })
 })

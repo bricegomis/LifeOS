@@ -74,11 +74,34 @@ export interface TodayMeal {
   eaten: boolean
 }
 
-export type TodayItemKind = 'todo' | 'task-routine' | 'sport-routine' | 'challenge' | 'supplement' | 'meal'
+/** A sport session of the Semainier (ADR 0036), as `/planning/sessions` returns it. */
+export interface TodaySession {
+  id: string
+  date: string
+  start: string
+  end: string
+  durationMinutes: number
+  sport: string
+  sportLabel: string
+  templateName: string | null
+  routineName: string | null
+  distanceKm: number | null
+  state: string
+  doneBy: string | null
+  doneSession: { id: string, sport: string, sportLabel: string, durationMinutes: number, distanceKm: number | null, source: string } | null
+}
+
+/** Days read back for the sessions left « à valider », as far as « À traiter » looks (ADR 0034). */
+export const VALIDATE_DAYS = 28
+
+export type TodayItemKind = 'todo' | 'task-routine' | 'sport-routine' | 'challenge' | 'supplement' | 'meal' | 'session'
 /** Moment of a routine (ADR 0023); none means « dans la journée ». */
 export type TodayMoment = 'matin' | 'midi' | 'soir'
-/** The home is grouped by moment of the day (ADR 0023): late first, then morning, noon, the rest of the day, evening. */
-export type TodaySectionKey = 'late' | 'matin' | 'midi' | 'journee' | 'soir'
+/**
+ * The home is grouped by moment of the day (ADR 0023): the sport sessions to validate first (ADR 0036), what is late, then
+ * morning, noon, the rest of the day, evening.
+ */
+export type TodaySectionKey = 'validate' | 'late' | 'matin' | 'midi' | 'journee' | 'soir'
 
 export interface TodayItem {
   key: string
@@ -99,9 +122,14 @@ export interface TodayItem {
   lastQuantity?: number
   /** Sport routines: a pass is started and not finished. */
   inProgress?: boolean
-  /** Meals: start and end « HH:MM ». */
+  /** Meals and sessions: start and end « HH:MM ». */
   start?: string
   end?: string
+  /** Sessions: their sport's code, for the icon. */
+  sport?: string
+  /** Sessions: marked « Faite » by hand, so it can be undone; the done session « Faite » created, removed with it. */
+  byHand?: boolean
+  createdSessionId?: string
 }
 
 export interface TodayGroup { label: string | null, items: TodayItem[] }
@@ -255,7 +283,50 @@ export function mealItems(meals: TodayMeal[], today: string): TodayItem[] {
   })
 }
 
+/** Moment of the day at a Paris time « HH:MM » (ADR 0024): before 11 h matin, before 14 h midi, before 18 h the day, then soir. */
+export function momentAt(time: string): Exclude<TodaySectionKey, 'late' | 'validate'> {
+  if (time < '11:00') return 'matin'
+  if (time < '14:00') return 'midi'
+  if (time < '18:00') return 'journee'
+  return 'soir'
+}
+
+const WEEKDAYS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.']
+const DONE_BY: Record<string, string> = { garmin: 'Garmin', session: 'séance faite', routine: 'passage de routine', hand: 'à la main' }
+
+/** « 45 min », « 1 h 30 » and « 8 km »: what a session is. */
+function sessionSize(minutes: number, km: number | null): string {
+  return joined([durationLabel(minutes), km ? `${String(km).replace('.', ',')} km` : ''])
+}
+
+/**
+ * The Semainier's sport sessions on the home page (ADR 0036): those whose day passed with nothing to validate them come first,
+ * as « à valider » ; today's planned ones sit in their moment and fold into « Fait aujourd'hui » once done (by Garmin, a routine pass
+ * or by hand). Proposed, refused and « pas faite » sessions are left out.
+ */
+export function sessionItems(sessions: TodaySession[], today: string): TodayItem[] {
+  return sessions
+    .filter(s => s.state === 'tovalidate' ? s.date < today : s.date === today && (s.state === 'planned' || s.state === 'done'))
+    .sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start))
+    .map((s): TodayItem => {
+      const start = s.start.slice(0, 5), end = s.end.slice(0, 5)
+      const done = s.state === 'done'
+      const real = done && s.doneBy !== 'routine' ? s.doneSession : null
+      const title = s.routineName ?? s.templateName ?? real?.sportLabel ?? s.sportLabel
+      const sub = s.state === 'tovalidate'
+        ? joined([`${WEEKDAYS[new Date(`${s.date}T00:00:00Z`).getUTCDay()]} ${shortDay(s.date)}`, hourLabel(start), sessionSize(s.durationMinutes, s.distanceKm)])
+        : done ? joined([`Faite · ${DONE_BY[s.doneBy ?? ''] ?? 'séance faite'}`, real ? sessionSize(real.durationMinutes, real.distanceKm) : ''])
+        : joined(['Séance', hourLabel(start), sessionSize(s.durationMinutes, s.distanceKm)])
+      return {
+        key: `session-${s.id}`, kind: 'session', id: s.id, title, sub, section: s.state === 'tovalidate' ? 'validate' : momentAt(start),
+        done, link: '/planning', start, end, sport: real?.sport ?? s.sport, byHand: s.doneBy === 'hand',
+        createdSessionId: s.doneBy === 'hand' && s.doneSession?.source === 'manual' ? s.doneSession.id : undefined,
+      }
+    })
+}
+
 const SECTIONS: { key: TodaySectionKey, label: string, icon: string }[] = [
+  { key: 'validate', label: 'À valider', icon: 'pending_actions' },
   { key: 'late', label: 'En retard', icon: 'schedule' },
   { key: 'matin', label: 'Matin', icon: 'wb_twilight' },
   { key: 'midi', label: 'Midi', icon: 'lunch_dining' },
@@ -263,11 +334,17 @@ const SECTIONS: { key: TodaySectionKey, label: string, icon: string }[] = [
   { key: 'soir', label: 'Soir', icon: 'bedtime' },
 ]
 
+/** Items with a time (meals, sessions) in the order of their start, each in a place a timed item held; the others stay put. */
+function byTime(items: TodayItem[]): TodayItem[] {
+  const timed = items.filter(item => item.start).sort((a, b) => a.start!.localeCompare(b.start!))
+  return items.map(item => item.start ? timed.shift()! : item)
+}
+
 /** Open items by moment of the day, in the page's order (ADR 0023); empty moments are left out. */
 export function openSections(items: TodayItem[]): TodaySection[] {
   const open = items.filter(item => !item.done)
   return SECTIONS.flatMap((section): TodaySection[] => {
-    const list = open.filter(item => item.section === section.key)
+    const list = byTime(open.filter(item => item.section === section.key))
     return list.length ? [{ ...section, groups: [{ label: null, items: list }], count: list.length }] : []
   })
 }

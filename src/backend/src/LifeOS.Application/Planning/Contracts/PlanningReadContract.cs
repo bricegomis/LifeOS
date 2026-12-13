@@ -1,0 +1,44 @@
+namespace LifeOS.Application.Planning.Contracts;
+
+/// <summary>A sport session of the plan (ADR 0036) as other modules read it, its state computed on read by the planner.</summary>
+/// <param name="Title">The routine's or template's name, else the sport really done when a done session took over, else the planned sport.</param>
+/// <param name="State">planned, done, notdone or tovalidate (its day passed with nothing).</param>
+/// <param name="RemindMinutesBefore">« Me prévenir » : 0 (at the time), 15 or 60; null = no reminder.</param>
+public sealed record PlannedSessionReport(Guid Id, DateOnly Date, TimeOnly Start, int DurationMinutes, string Title, string State,
+    int? RemindMinutesBefore);
+
+/// <summary>Port of the published read contract of the Planning module, implemented next to the planner's state computation.</summary>
+public interface IPlanningReadData
+{
+    /// <summary>The sessions of the plan on these days (proposals not accepted left out), with their state.</summary>
+    Task<IReadOnlyList<PlannedSessionReport>> SessionsAsync(Guid householdId, DateOnly from, DateOnly to, CancellationToken ct);
+}
+
+/// <summary>
+/// Published read contract of the Planning module (ADR 0009): what Reminders reads of the planned sport sessions (ADR 0034,
+/// ADR 0036), today's sessions for « Me prévenir » and the sessions left « à valider » for « À traiter ».
+/// </summary>
+public sealed class PlanningReadContract(IPlanningReadData data, TimeProvider clock)
+{
+    /// <summary>How far back a session left « à valider » is still asked about: the home page reads the same days.</summary>
+    public const int ToValidateDays = 28;
+
+    public const string Planned = "planned";
+    public const string ToValidate = "tovalidate";
+
+    public DateOnly Today() => PlanningClock.Today(clock);
+
+    /// <summary>Today's sessions of the plan still to do.</summary>
+    public async Task<IReadOnlyList<PlannedSessionReport>> SessionsToDoTodayAsync(Guid householdId, CancellationToken ct)
+    {
+        var today = Today();
+        return (await data.SessionsAsync(householdId, today, today, ct)).Where(s => s.State == Planned).ToList();
+    }
+
+    /// <summary>The sessions of the last <see cref="ToValidateDays"/> days whose day passed with nothing to validate them.</summary>
+    public async Task<int> ToValidateCountAsync(Guid householdId, CancellationToken ct)
+    {
+        var today = Today();
+        return (await data.SessionsAsync(householdId, today.AddDays(-ToValidateDays), today.AddDays(-1), ct)).Count(s => s.State == ToValidate);
+    }
+}

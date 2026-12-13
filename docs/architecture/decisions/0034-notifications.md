@@ -69,7 +69,9 @@ Claude, qui lit Google Agenda, pas à LifeOS. Les notifications ne sont pas enco
 
 ### Hors périmètre
 
-- Les séances de sport datées et le lien avec Google Agenda (éviter les doublons, relier une séance faite) : au semainier.
+- Le lien avec Google Agenda (éviter les doublons, relier une séance faite) : au semainier. Les séances de sport datées y
+  sont venues avec l'[ADR 0036](0036-sport-in-planner.md) : « Me prévenir » sur une séance prévue, « séances à valider » dans
+  « À traiter ».
 - La semaine type bureau ou maison et les jours d'école : dans Google Agenda, lus par Claude.
 - Les rendez-vous de santé et les analyses à refaire.
 

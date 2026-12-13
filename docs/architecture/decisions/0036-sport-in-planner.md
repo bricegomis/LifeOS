@@ -1,6 +1,6 @@
 # ADR 0036 — Sport dans le semainier : séances prévues validées par Garmin, routines placées par Claude
 
-Statut : accepté, 2026-12-13 ; lot 0 (Sport), lot 1 (API du Planning et outils de Claude) et lot 2 (page Semainier) livrés le 2026-12-13, lot 3 à venir. Cadrage mené avec l'utilisateur le 2026-12-13, maquette validée le même jour. Étend l'[ADR 0035](0035-meal-planner.md) (le semainier, lot « sport »), applique
+Statut : accepté, 2026-12-13 ; lot 0 (Sport), lot 1 (API du Planning et outils de Claude), lot 2 (page Semainier) et lot 3 (accueil, « Maintenant », notifications) livrés le 2026-12-13. Cadrage mené avec l'utilisateur le 2026-12-13, maquette validée le même jour. Étend l'[ADR 0035](0035-meal-planner.md) (le semainier, lot « sport »), applique
 l'[ADR 0009](0009-modular-monolith-and-planning-core.md) (Planning, propositions, agent externe) et s'appuie sur les
 [ADR 0013](0013-sport-module.md) (séances, objectifs de la semaine), [ADR 0014](0014-sport-daily-routines.md) et
 [ADR 0015](0015-sport-pages-and-routine-sessions.md) (routines, passages), [ADR 0019](0019-garmin-import.md) (séances Garmin),
@@ -170,7 +170,14 @@ nouveau stockage de fichiers.
    les jours de gêne sont teintés et notés dans l'en-tête (zones et intensité) ; le bandeau compte repas et séances et
    « Voir la semaine » mène à une proposition hors des jours affichés ; « + Séance » propose aujourd'hui à 18 h 30
    pendant 45 min.
-3. Accueil, « Maintenant », notifications « Me prévenir » et « À traiter ».
+3. Accueil, « Maintenant », notifications « Me prévenir » et « À traiter » (livré le 2026-12-13). Fixé à l'implémentation :
+   l'accueil et « Maintenant » ouvrent sur « À valider » (les séances des 28 derniers jours restées à valider, avec « Pas faite »
+   et « Faite ») ; les séances prévues du jour sont rangées dans leur moment par leur heure de début, cochées « Faite » d'un geste,
+   repliées dans « Fait aujourd'hui » une fois faites (Garmin, passage ou à la main ; décocher annule seulement « Faite » à la
+   main, et efface la séance réalisée qu'il avait créée) ; « Maintenant » montre la séance du moment ou la prochaine en tuile ;
+   « Faite » et « Pas faite » attendent le réseau hors ligne comme les repas ; « Me prévenir » suit l'interrupteur des tâches à
+   l'heure et ouvre le semainier ; « N séances à valider » rejoint le groupe Garmin de « À traiter » et ouvre l'accueil. Les
+   Rappels lisent les séances par le contrat publié `PlanningReadContract`.
 
 ### Rythme de la synchro Garmin
 

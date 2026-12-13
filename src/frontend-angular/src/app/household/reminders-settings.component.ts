@@ -54,7 +54,7 @@ import { pushBlocker, timeField, timesInOrder, timeValue, type ReminderSettings 
           <mat-slide-toggle name="recap" [(ngModel)]="eveningRecap">Bilan du soir</mat-slide-toggle>
           <mat-slide-toggle name="goals" [(ngModel)]="goals">Objectifs de la semaine en danger (le soir)</mat-slide-toggle>
           <h3>Seules, à leur heure</h3>
-          <mat-slide-toggle name="timed" [(ngModel)]="timedTasks">Tâches avec une heure (todos et routines du foyer, selon « Me prévenir »)</mat-slide-toggle>
+          <mat-slide-toggle name="timed" [(ngModel)]="timedTasks">Tâches et séances avec une heure (todos, routines du foyer et séances du semainier, selon « Me prévenir »)</mat-slide-toggle>
           <div class="streak">
             <mat-slide-toggle name="streakOn" [(ngModel)]="streakOn">Série en jeu (défis et routines sportives pas encore faits)</mat-slide-toggle>
             @if (streakOn) {
@@ -66,7 +66,7 @@ import { pushBlocker, timeField, timesInOrder, timeValue, type ReminderSettings 
           <h3>À traiter, compté dans le résumé du matin</h3>
           <p class="lo-muted">Ces éléments restent en tête de la cloche tant qu’ils ne sont pas traités, même coupés ici.</p>
           <mat-slide-toggle name="proposals" [(ngModel)]="pendingProposals">Propositions de Claude (recettes, exercices, films et séries, jeux)</mat-slide-toggle>
-          <mat-slide-toggle name="garmin" [(ngModel)]="pendingGarmin">Garmin sans synchronisation depuis 24 h</mat-slide-toggle>
+          <mat-slide-toggle name="garmin" [(ngModel)]="pendingGarmin">Garmin sans synchronisation depuis 24 h, séances du semainier à valider</mat-slide-toggle>
           <mat-slide-toggle name="bank" [(ngModel)]="pendingBank">Relevé bancaire du mois passé, à partir du 5</mat-slide-toggle>
           <h3>Claude</h3>
           <mat-slide-toggle name="claude" [(ngModel)]="claudeMessages">Messages de Claude (par exemple le point du soir sur demain, 5 par jour au plus)</mat-slide-toggle>

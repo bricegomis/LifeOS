@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using LifeOS.Api.Games;
+using LifeOS.Api.Planning;
 using LifeOS.Api.Reminders;
 using LifeOS.Api.Tasks;
 using LifeOS.Application.Tasks.Contracts;
@@ -167,6 +168,39 @@ public sealed class RemindersTests(PostgresContainerFixture postgres)
         await sender.RunOnceAsync(CancellationToken.None);
         var sent = Assert.Single((await Read<NotificationsDto>(await mine.GetAsync("/api/reminders/notifications"))).Items);
         Assert.Equal($"#/tasks/routine/{routine.Routine.Id}", sent.Url);
+    }
+
+    [Fact]
+    public async Task A_planned_session_reminds_at_its_time_and_waits_to_be_validated_once_its_day_passed()
+    {
+        await using var factory = new LifeOSApiFactory(postgres.ConnectionString);
+        using var mine = factory.CreateClient().AsUser(Guid.NewGuid());
+        using var stranger = factory.CreateClient().AsUser(Guid.NewGuid());
+        var sender = factory.Services.GetServices<IHostedService>().OfType<ReminderSender>().Single();
+        var (day, time) = ParisNow();
+
+        // Yesterday's session with nothing to validate it waits in « À traiter » until it is decided.
+        var missed = await Read<PlannedSessionDto>(await mine.PostAsJsonAsync("/api/planning/sessions",
+            new PlannedSessionRequest(day.AddDays(-1), new TimeOnly(18, 0), 45, "running")));
+        Assert.Equal("tovalidate", missed.State);
+        var pending = Assert.Single((await Read<NotificationsDto>(await mine.GetAsync("/api/reminders/notifications"))).Pending);
+        Assert.Equal(("sessions", "garmin", "1 séance à valider", "#/today"), (pending.Key, pending.Group, pending.Title, pending.Url));
+        Assert.Empty((await Read<NotificationsDto>(await stranger.GetAsync("/api/reminders/notifications"))).Pending);
+        await Read<PlannedSessionDto>(await mine.PostAsJsonAsync($"/api/planning/sessions/{missed.Id}/not-done", new SessionNotDoneRequest("Malade")));
+        Assert.Empty((await Read<NotificationsDto>(await mine.GetAsync("/api/reminders/notifications"))).Pending);
+
+        // Today's session at the next quarter hour with « Me prévenir » 15 min before lands in the bell once (planner hours only).
+        var start = new TimeOnly(time.Hour, time.Minute / 15 * 15).AddMinutes(time.Minute % 15 == 0 ? 0 : 15);
+        if (start < new TimeOnly(6, 0) || start > new TimeOnly(20, 45) || start < time) return;
+        await Read<ReminderSettingsDto>(await mine.PutAsJsonAsync("/api/reminders/settings", new ReminderSettingsRequest(null, null, null)));
+        await Read<PlannedSessionDto>(await mine.PostAsJsonAsync("/api/planning/sessions",
+            new PlannedSessionRequest(day, start, 15, "crossfit", Note: null, RemindMinutesBefore: 15)));
+        await Read<PlannedSessionDto>(await mine.PostAsJsonAsync("/api/planning/sessions",
+            new PlannedSessionRequest(day, start, 15, "running")));
+        await sender.RunOnceAsync(CancellationToken.None);
+        await sender.RunOnceAsync(CancellationToken.None);
+        var sent = Assert.Single((await Read<NotificationsDto>(await mine.GetAsync("/api/reminders/notifications"))).Items);
+        Assert.Equal(("task", "Crossfit", "#/planning"), (sent.Kind, sent.Title, sent.Url));
     }
 
     [Fact]

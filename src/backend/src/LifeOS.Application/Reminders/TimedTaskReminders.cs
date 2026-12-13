@@ -2,8 +2,8 @@ using LifeOS.Domain.Reminders;
 
 namespace LifeOS.Application.Reminders;
 
-/// <summary>A todo or a household routine due today at a time, with a notification asked (ADR 0034).</summary>
-/// <param name="Kind">todo or routine.</param>
+/// <summary>A todo, a household routine or a sport session of the plan due today at a time, with a notification asked (ADR 0034, ADR 0036).</summary>
+/// <param name="Kind">todo, routine or session.</param>
 public sealed record TimedTask(string Kind, Guid Id, string Title, TimeOnly At, int RemindMinutesBefore, int? DurationMinutes);
 
 /// <summary>A notification to send once: its key names what it is about, so a second run does not send it again.</summary>
@@ -35,7 +35,12 @@ public static class TimedTaskReminders
         });
         if (t.DurationMinutes is { } minutes) body += $" · {Duration(minutes)}";
         var title = t.Title.Length > SentNotification.MaxTitleLength ? t.Title[..(SentNotification.MaxTitleLength - 1)] + "…" : t.Title;
-        return new ReminderMessage(title, body, t.Kind == "routine" ? $"#/tasks/routine/{t.Id}" : $"#/tasks/todo/{t.Id}");
+        return new ReminderMessage(title, body, t.Kind switch
+        {
+            "routine" => $"#/tasks/routine/{t.Id}",
+            "session" => "#/planning",
+            _ => $"#/tasks/todo/{t.Id}",
+        });
     }
 
     private static string Duration(int minutes) => minutes switch

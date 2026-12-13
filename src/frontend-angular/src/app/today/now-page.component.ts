@@ -4,13 +4,14 @@ import { MatIconModule } from '@angular/material/icon'
 import { RouterLink } from '@angular/router'
 import { firstValueFrom } from 'rxjs'
 import { LifeosApiService } from '@/app/core/api/lifeos-api.service'
+import { sportIcon } from '@/app/shared/ui/sport-icons'
 import { MOMENT_GREETING, momentAt, nowSections, nowTiles } from './now-rules'
 import { TodayAgendaComponent } from './today-agenda.component'
 import { nightLine, type TodayNight } from './today-rules'
 
 /**
  * « Maintenant » (ADR 0024), the phone's first tab: the present moment in big tiles (the meal of now with the next one,
- * ADR 0035, the routine to start, the challenge, the supplements of this moment, the night), then what is late and what remains from now
+ * ADR 0035, the sport session of now or next, ADR 0036, the routine to start, the challenge, the supplements of this moment, the night), then what is late and what remains from now
  * on, with the same rows and gestures as « Aujourd'hui ». The full day stays one tap away.
  */
 @Component({
@@ -34,6 +35,12 @@ import { nightLine, type TodayNight } from './today-rules'
             <mat-icon svgIcon="restaurant" /><strong>{{ m.item.title }}</strong><span>{{ m.when }}</span>
             @if (m.next) { <span>{{ m.next }}</span> }
             <button mat-flat-button type="button" class="tonal" (click)="agenda()?.check(m.item)"><mat-icon svgIcon="check" />Mangé</button>
+          </div>
+        }
+        @if (tiles().session; as t) {
+          <div class="tile">
+            <mat-icon [svgIcon]="icon(t.item.sport)" /><strong>{{ t.item.title }}</strong><span>{{ t.when }}</span>
+            <button mat-flat-button type="button" class="tonal" (click)="agenda()?.check(t.item)"><mat-icon svgIcon="check" />Faite</button>
           </div>
         }
         @if (tiles().challenge; as c) {
@@ -84,6 +91,7 @@ export class NowPageComponent implements OnInit {
   readonly greeting = computed(() => MOMENT_GREETING[this.moment()])
   readonly sections = computed(() => nowSections(this.moment()))
   readonly tiles = computed(() => nowTiles(this.agenda()?.items() ?? [], this.moment(), this.time()))
+  readonly icon = (sport: string | undefined) => sportIcon(sport ?? '')
   readonly night = computed(() => nightLine(this.wellness().find(day => day.date === this.today) ?? null))
 
   async ngOnInit(): Promise<void> {

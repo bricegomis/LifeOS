@@ -103,7 +103,7 @@ export class NotificationsPageComponent implements OnInit {
     void this.router.navigateByUrl(routeOf(item.url))
   }
 
-  pendingIcon(item: PendingItemDto): string { return pendingIcon(item.group) }
+  pendingIcon(item: PendingItemDto): string { return pendingIcon(item.group, item.key) }
 
   treat(item: PendingItemDto): void { void this.router.navigateByUrl(routeOf(item.url)) }
 
