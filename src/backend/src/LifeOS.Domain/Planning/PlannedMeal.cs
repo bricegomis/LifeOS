@@ -231,11 +231,14 @@ public sealed class PlannedMeal : Entity
     }
 }
 
-/// <summary>Claude's proposal (ADR 0035): an explanation and the meals it proposes, decided one by one.</summary>
+/// <summary>
+/// Claude's proposal (ADR 0035, ADR 0036): an explanation and the meals and sport sessions it proposes, decided one by one.
+/// </summary>
 public sealed class MealProposal : Entity
 {
     public const int MaxExplanationLength = 2000;
     public const int MaxMeals = 60;
+    public const int MaxSessions = 40;
 
     public Guid HouseholdId { get; private set; }
     public string Explanation { get; private set; } = "";

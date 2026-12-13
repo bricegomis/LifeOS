@@ -271,6 +271,20 @@
   `/api/planning/{meals,proposals,rules}`, tools in `PlanningAssistantTools`: `get_planned_meals`, `get_planner_rules`,
   `set_planner_rules`, `propose_meals`, `list_meal_proposals`, `accept_proposed_meals`, `refuse_proposed_meals`,
   `update_planned_meal`).
+- Planned sport sessions (ADR 0036): a `PlannedSession` (table `planning.sessions`) belongs to the main profile, with a day,
+  a start and a duration (the meals' bounds), a sport code, a template or a routine (plain ids, names copied, values never
+  followed), a distance, a note, `RemindMinutesBefore` (0, 15, 60), the meals' proposal fields (`MealProposal` holds meals and
+  sessions; a newer proposal expires the waiting sessions of its days) and a hand-made `Outcome` (`done` with the
+  `DoneSessionId` created by « Faite », or `notdone` with a reason). Done is computed on read by `SessionPlanLibrary`
+  (`Api/Planning`): `SessionMatching` (`Domain/Planning`) pairs the profile's done sessions (Garmin or typed) with the planned
+  ones of their day by family (walking validates nothing, cycling only cycling, every other sport any big session), the closest
+  start first then the same sport; a routine session is done by a finished pass of that day. The meal overlap is a warning on
+  both DTOs. Sport is read and written only through `Application/Sports/Contracts/SportPlannerContract` (sports, templates,
+  routine names, done sessions, finished passes, `LogDoneAsync` staged in the shared unit of work) and `SportReadContract`
+  (week goals, for `PlannedGoals`: done / planned / proposed). Endpoints `/api/planning/sessions` and
+  `/api/planning/sport-weeks/{day}`; tools `get_planned_sessions`, `get_sport_planner_week`, `propose_sport_sessions`,
+  `plan_sport_session`, `update_planned_session`, `delete_planned_session`, `mark_planned_session_done`,
+  `mark_planned_session_not_done`, `reset_planned_session`; `accept_proposed_meals`/`refuse_proposed_meals` take `sessionIds`.
 
 ## Migrations
 - In `src/LifeOS.Infrastructure/Persistence/Migrations`, applied at API startup unless

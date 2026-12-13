@@ -1,6 +1,6 @@
 # ADR 0036 — Sport dans le semainier : séances prévues validées par Garmin, routines placées par Claude
 
-Statut : accepté, 2026-12-13 ; lot 0 (Sport) livré le 2026-12-13, lots 1 à 3 à venir. Cadrage mené avec l'utilisateur le 2026-12-13, maquette validée le même jour. Étend l'[ADR 0035](0035-meal-planner.md) (le semainier, lot « sport »), applique
+Statut : accepté, 2026-12-13 ; lot 0 (Sport) et lot 1 (API du Planning et outils de Claude) livrés le 2026-12-13, lots 2 et 3 à venir. Cadrage mené avec l'utilisateur le 2026-12-13, maquette validée le même jour. Étend l'[ADR 0035](0035-meal-planner.md) (le semainier, lot « sport »), applique
 l'[ADR 0009](0009-modular-monolith-and-planning-core.md) (Planning, propositions, agent externe) et s'appuie sur les
 [ADR 0013](0013-sport-module.md) (séances, objectifs de la semaine), [ADR 0014](0014-sport-daily-routines.md) et
 [ADR 0015](0015-sport-pages-and-routine-sessions.md) (routines, passages), [ADR 0019](0019-garmin-import.md) (séances Garmin),
@@ -155,7 +155,13 @@ nouveau stockage de fichiers.
 
 0. Sport : photos, notes, charges, suites, objectifs en volume avec progression, page « Objectifs et consignes » (livré le
    2026-12-13). La distance prévue appartient à la séance prévue, au lot 1.
-1. API Planning : séances prévues, appariement, états, conflits, propositions, outils de Claude.
+1. API Planning : séances prévues, appariement, états, conflits, propositions, outils de Claude (livré le 2026-12-13).
+   Fixé à l'implémentation : routes `/api/planning/sessions` (`/{id}/move`, `/accept`, `/refuse`, `/done`, `/not-done`,
+   `DELETE /{id}/outcome`) et `/api/planning/sport-weeks/{jour}` (objectifs fait / prévu / proposé, séances faites en plus,
+   jours de gêne) ; une séance saisie à la main dans Sport valide comme une séance Garmin ; seule la marche est de la famille
+   « marche » (la randonnée est une grosse séance) ; une séance prévue d'une routine n'est jamais appariée à une séance
+   faite ; « Faite » ne crée rien pour une routine ni quand une séance faite la valide déjà ; une nouvelle proposition fait
+   expirer les séances encore en attente des mêmes jours.
 2. Page Semainier : blocs, popup, bandeau, avertissements, « À valider », barre du téléphone.
 3. Accueil, « Maintenant », notifications « Me prévenir » et « À traiter ».
 

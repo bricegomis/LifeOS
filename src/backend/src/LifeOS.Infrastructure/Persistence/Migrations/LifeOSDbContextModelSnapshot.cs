@@ -2246,6 +2246,113 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("LifeOS.Domain.Planning.PlannedSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<DateTimeOffset?>("DecidedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Decision")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<decimal?>("DistanceKm")
+                        .HasPrecision(7, 2)
+                        .HasColumnType("numeric(7,2)");
+
+                    b.Property<Guid?>("DoneSessionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("DurationMinutes")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("HouseholdId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("MemberProfileId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Outcome")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<string>("OutcomeReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<Guid?>("ProposalId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("RefuseReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<int?>("RemindMinutesBefore")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("RoutineId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("RoutineName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Sport")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<TimeOnly>("Start")
+                        .HasColumnType("time without time zone");
+
+                    b.Property<Guid?>("TemplateId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("TemplateName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProposalId");
+
+                    b.HasIndex("HouseholdId", "Date");
+
+                    b.HasIndex("MemberProfileId", "HouseholdId");
+
+                    b.HasIndex("ProposalId", "HouseholdId");
+
+                    b.ToTable("sessions", "planning", t =>
+                        {
+                            t.HasCheckConstraint("ck_planned_session_content", "NOT (\"TemplateId\" IS NOT NULL AND \"RoutineId\" IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_planned_session_decision", "(\"ProposalId\" IS NULL AND \"Decision\" IS NULL) OR (\"ProposalId\" IS NOT NULL AND \"Decision\" IN ('pending', 'accepted', 'refused', 'expired'))");
+
+                            t.HasCheckConstraint("ck_planned_session_distance", "\"DistanceKm\" IS NULL OR (\"DistanceKm\" >= 0 AND \"DistanceKm\" <= 1000)");
+
+                            t.HasCheckConstraint("ck_planned_session_hours", "\"Start\" >= TIME '06:00' AND \"DurationMinutes\" >= 15 AND EXTRACT(EPOCH FROM \"Start\") / 60 + \"DurationMinutes\" <= 1260");
+
+                            t.HasCheckConstraint("ck_planned_session_outcome", "\"Outcome\" IS NULL OR \"Outcome\" IN ('done', 'notdone')");
+
+                            t.HasCheckConstraint("ck_planned_session_remind", "\"RemindMinutesBefore\" IS NULL OR \"RemindMinutesBefore\" IN (0, 15, 60)");
+                        });
+                });
+
             modelBuilder.Entity("LifeOS.Domain.Planning.PlannerRules", b =>
                 {
                     b.Property<Guid>("Id")
@@ -5007,6 +5114,28 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                     b.HasOne("LifeOS.Domain.Households.Household", null)
                         .WithMany()
                         .HasForeignKey("HouseholdId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("LifeOS.Domain.Planning.MealProposal", null)
+                        .WithMany()
+                        .HasForeignKey("ProposalId", "HouseholdId")
+                        .HasPrincipalKey("Id", "HouseholdId")
+                        .OnDelete(DeleteBehavior.Cascade);
+                });
+
+            modelBuilder.Entity("LifeOS.Domain.Planning.PlannedSession", b =>
+                {
+                    b.HasOne("LifeOS.Domain.Households.Household", null)
+                        .WithMany()
+                        .HasForeignKey("HouseholdId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("LifeOS.Domain.Households.MemberProfile", null)
+                        .WithMany()
+                        .HasForeignKey("MemberProfileId", "HouseholdId")
+                        .HasPrincipalKey("Id", "HouseholdId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 

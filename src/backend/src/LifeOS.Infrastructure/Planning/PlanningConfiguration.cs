@@ -41,6 +41,50 @@ internal sealed class PlannedMealConfiguration : IEntityTypeConfiguration<Planne
     }
 }
 
+internal sealed class PlannedSessionConfiguration : IEntityTypeConfiguration<PlannedSession>
+{
+    public void Configure(EntityTypeBuilder<PlannedSession> builder)
+    {
+        builder.ToTable("sessions", PlanningSchema.Name, t =>
+        {
+            t.HasCheckConstraint("ck_planned_session_hours",
+                "\"Start\" >= TIME '06:00' AND \"DurationMinutes\" >= 15 AND EXTRACT(EPOCH FROM \"Start\") / 60 + \"DurationMinutes\" <= 1260");
+            t.HasCheckConstraint("ck_planned_session_decision",
+                "(\"ProposalId\" IS NULL AND \"Decision\" IS NULL) OR " +
+                "(\"ProposalId\" IS NOT NULL AND \"Decision\" IN ('pending', 'accepted', 'refused', 'expired'))");
+            t.HasCheckConstraint("ck_planned_session_content", "NOT (\"TemplateId\" IS NOT NULL AND \"RoutineId\" IS NOT NULL)");
+            t.HasCheckConstraint("ck_planned_session_outcome",
+                "\"Outcome\" IS NULL OR \"Outcome\" IN ('done', 'notdone')");
+            t.HasCheckConstraint("ck_planned_session_remind",
+                "\"RemindMinutesBefore\" IS NULL OR \"RemindMinutesBefore\" IN (0, 15, 60)");
+            t.HasCheckConstraint("ck_planned_session_distance",
+                "\"DistanceKm\" IS NULL OR (\"DistanceKm\" >= 0 AND \"DistanceKm\" <= 1000)");
+        });
+        builder.HasKey(s => s.Id);
+        builder.Property(s => s.Id).ValueGeneratedNever();
+        builder.Property(s => s.Sport).HasMaxLength(20).IsRequired();
+        builder.Property(s => s.TemplateName).HasMaxLength(PlannedSession.MaxNameLength);
+        builder.Property(s => s.RoutineName).HasMaxLength(PlannedSession.MaxNameLength);
+        builder.Property(s => s.DistanceKm).HasPrecision(7, 2);
+        builder.Property(s => s.Note).HasMaxLength(PlannedSession.MaxNoteLength);
+        builder.Property(s => s.Decision).HasMaxLength(10);
+        builder.Property(s => s.RefuseReason).HasMaxLength(PlannedSession.MaxReasonLength);
+        builder.Property(s => s.Outcome).HasMaxLength(10);
+        builder.Property(s => s.OutcomeReason).HasMaxLength(PlannedSession.MaxReasonLength);
+        builder.Ignore(s => s.End);
+        builder.Ignore(s => s.IsInPlan);
+        builder.Ignore(s => s.IsMatchable);
+        // Template, routine and done session are the Sport module's: plain ids, no foreign key across modules (ADR 0009).
+        builder.HasOne<Household>().WithMany().HasForeignKey(s => s.HouseholdId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<MemberProfile>().WithMany().HasForeignKey(s => new { s.MemberProfileId, s.HouseholdId })
+            .HasPrincipalKey(p => new { p.Id, p.HouseholdId }).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<MealProposal>().WithMany().HasForeignKey(s => new { s.ProposalId, s.HouseholdId })
+            .HasPrincipalKey(p => new { p.Id, p.HouseholdId }).OnDelete(DeleteBehavior.Cascade);
+        builder.HasIndex(s => new { s.HouseholdId, s.Date });
+        builder.HasIndex(s => s.ProposalId);
+    }
+}
+
 internal sealed class MealProposalConfiguration : IEntityTypeConfiguration<MealProposal>
 {
     public void Configure(EntityTypeBuilder<MealProposal> builder)

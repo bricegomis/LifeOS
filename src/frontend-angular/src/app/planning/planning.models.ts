@@ -37,8 +37,46 @@ export interface PlannedMealDto {
   state: MealState
   proposalId: string | null
   refuseReason: string | null
+  /** Sport sessions of the plan overlapping this meal (ADR 0036): a warning, nothing moves. */
+  sessionOverlaps: string[]
 }
 
+/** planned, done, notdone, tovalidate (its day passed with nothing), pending (proposed), refused or expired (ADR 0036). */
+export type SessionState = 'planned' | 'done' | 'notdone' | 'tovalidate' | 'pending' | 'refused' | 'expired'
+
+/** The done session shown in place of a planned one. */
+export interface PlannedSessionDoneDto {
+  id: string, sport: string, sportLabel: string, startedAt: string, endedAt: string, durationMinutes: number,
+  distanceKm: number | null, source: 'garmin' | 'manual'
+}
+
+/** A sport session of the planner (ADR 0036), for the main profile. */
+export interface PlannedSessionDto {
+  id: string
+  date: string
+  start: string
+  end: string
+  durationMinutes: number
+  sport: string
+  sportLabel: string
+  templateId: string | null
+  templateName: string | null
+  routineId: string | null
+  routineName: string | null
+  distanceKm: number | null
+  note: string | null
+  remindMinutesBefore: number | null
+  state: SessionState
+  /** garmin or session (a matching done session), routine (a finished pass) or hand (« Faite »). */
+  doneBy: 'garmin' | 'session' | 'routine' | 'hand' | null
+  doneSession: PlannedSessionDoneDto | null
+  notDoneReason: string | null
+  proposalId: string | null
+  refuseReason: string | null
+  mealOverlaps: string[]
+}
+
+/** A proposal of Claude: meals and sport sessions; the counts cover both. */
 export interface MealProposalDto {
   id: string
   explanation: string
@@ -50,6 +88,7 @@ export interface MealProposalDto {
   refused: number
   expired: number
   meals: PlannedMealDto[]
+  sessions: PlannedSessionDto[]
 }
 
 export interface PlannerRulesDto { text: string, updatedAt: string | null }

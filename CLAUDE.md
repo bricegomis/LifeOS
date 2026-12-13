@@ -121,11 +121,12 @@ code, identifiers and code comments are English.
   computer page is a week calendar from 6:00 to 21:00 with drag to move or resize, the current meal gets a « Maintenant » tile and today's
   meals show on the home page and offline; Planning module owns slots, proposals and rules, Food owns the meal content;
   sport sessions and routines come in the next lot).
-- Sport in the planner (step 4 bis, accepted 2026-12-13, mockup validated, delivered by lots; lot 0 delivered 2026-12-13):
+- Sport in the planner (step 4 bis, accepted 2026-12-13, mockup validated, delivered by lots; lots 0 and 1 delivered 2026-12-13):
   ADR 0036 (planned sessions of the main profile in the Semainier, validated by the Garmin session that matches them,
   routines placed by Claude; lot 0, Sport only: a done session gets notes, photos, loads and results on library exercises
   with « last time », one « Suites de la séance » sheet; volume goals per sport growing by a % a week computed on read;
-  free-text guidelines for Claude on the « Objectifs et consignes » page).
+  free-text guidelines for Claude on the « Objectifs et consignes » page; lot 1, Planning API and Claude's tools: planned sessions
+  done by a matching done session, a routine pass or by hand, meal overlap warnings, proposals of meals and sessions).
 - Step 1 bis target: ADR 0011 (conversational assistant through an MCP endpoint in the
   API; Supabase removed, the API signs users in with Google and becomes the OAuth
   server; the assistant acts with the account's rights, writes libraries directly
@@ -178,7 +179,9 @@ code, identifiers and code comments are English.
   unknown nutrition stays unknown and makes totals incomplete.
 - Reviews: optional integer 0..10 and/or comment, per food or recipe and per household
   profile. 0 ≠ "non noté". Strong FKs, no polymorphic target.
-- The week planner (ADR 0035) holds meals only; its API, Claude's tools, the Semainier page and today's meals on the home page exist. Planned meals
+- The week planner (ADR 0035) holds meals and, through its API and Claude's tools, the main profile's sport sessions (ADR 0036; their page comes
+  with lot 2); the Semainier page and today's meals on the home page exist. Whether a planned session is done is computed on read from the
+  Sport contract, never written into Sport except the session « Faite » creates. Planned meals
   keep snapshots: editing a recipe never rewrites planned weeks. A meal element points only to a library recipe or
   food (a real household FK, never matched by name), never to a suggested or rejected recipe.
 - Module boundaries (ADR 0009): a module never reads another module's tables or
