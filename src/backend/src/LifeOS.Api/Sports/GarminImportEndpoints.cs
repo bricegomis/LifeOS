@@ -7,6 +7,7 @@ using LifeOS.Application.Sports;
 using LifeOS.Application.Sports.Contracts;
 using LifeOS.Domain.Sports;
 using LifeOS.Infrastructure.Persistence;
+using LifeOS.Infrastructure.Sports;
 using Microsoft.EntityFrameworkCore;
 
 namespace LifeOS.Api.Sports;
@@ -84,7 +85,8 @@ public static class GarminImportEndpoints
 }
 
 /// <summary>Garmin data into the Sport module: activities become sessions, VO2max is kept per day and sport.</summary>
-public sealed class GarminSportImport(LifeOSDbContext db, SportProfiles profiles, TimeProvider clock)
+public sealed class GarminSportImport(LifeOSDbContext db, SportProfiles profiles, TimeProvider clock, SportImageStorage images,
+    ILogger<GarminSportImport> logger)
 {
     public async Task<SportSessionDto> UpsertActivityAsync(Guid householdId, Guid profileId, long activityId, GarminActivityRequest r,
         CancellationToken ct)
@@ -128,6 +130,8 @@ public sealed class GarminSportImport(LifeOSDbContext db, SportProfiles profiles
             .Where(s => s.GarminActivityId is { } id && !keep.Contains(id)).ToList();
         db.SportSessions.RemoveRange(gone);
         await db.SaveChangesAsync(ct);
+        foreach (var photo in gone.SelectMany(s => s.Photos))
+            images.DeleteQuietly(photo.ImagePath, e => logger.LogError(e, "Unable to remove a photo of a deleted session"));
         return new GarminReconcileDto(gone.Count);
     }
 

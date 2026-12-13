@@ -15,7 +15,8 @@ import { hrvText, nightLine, sleepText, stepsText, type TodayNight } from './tod
 
 interface TodayWellness extends TodayNight { date: string }
 interface TodaySession { id: string, sportLabel: string, startedAt: string, endedAt: string, durationMinutes: number, distanceKm: number | null, source: string, garminName: string | null }
-interface TodayGoal { goal: { id: string, label: string, kindLabel: string, target: number }, achieved: number, reached: boolean }
+/** `target` is this week's target (a growing volume goal changes each week, ADR 0036). */
+interface TodayGoal { goal: { id: string, label: string, kindLabel: string }, target: number, achieved: number, reached: boolean }
 interface TodayWeek { monday: string, sunday: string, goals: TodayGoal[] }
 interface TodayGarmin { state: string, stateLabel: string, waitsForCode: boolean, lastSuccessAt: string | null }
 
@@ -151,8 +152,8 @@ export class TodayPageComponent implements OnInit {
     return new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: 'numeric', minute: '2-digit' }).format(new Date(instant)).replace(':', ' h ')
   }
   km(value: number): string { return value.toFixed(2).replace('.', ',') }
-  amount(progress: TodayGoal): string { return `${Math.round(progress.achieved * 100) / 100} / ${progress.goal.target}` }
-  percent(progress: TodayGoal): number { return Math.min(100, Math.round(progress.achieved * 100 / progress.goal.target)) }
+  amount(progress: TodayGoal): string { return `${Math.round(progress.achieved * 100) / 100} / ${progress.target}` }
+  percent(progress: TodayGoal): number { return Math.min(100, Math.round(progress.achieved * 100 / progress.target)) }
 
   /** Quick capture (ADR 0023): a bottom sheet on the phone, a small window on the computer. */
   capture(): void {

@@ -102,14 +102,14 @@ export function sessionCalories(session: SportSessionDto): string {
 }
 
 export function goalProgressText(progress: GoalProgressDto): string {
-  const { goal, achieved } = progress
-  if (goal.kind !== 'volume') return `${achieved} / ${goal.target}`
-  if (goal.unit === 'kcal') return `${integer(achieved)} / ${integer(goal.target)}${progress.partial ? ' (partiel)' : ''}`
-  if (goal.unit === 'km') return `${decimal(achieved)} / ${decimal(goal.target)} km`
-  return `${decimal(achieved)} / ${decimal(goal.target)} h`
+  const { goal, achieved, target } = progress
+  if (goal.kind !== 'volume') return `${achieved} / ${target}`
+  if (goal.unit === 'kcal') return `${integer(achieved)} / ${integer(target)}${progress.partial ? ' (partiel)' : ''}`
+  if (goal.unit === 'km') return `${decimal(achieved)} / ${decimal(target)} km`
+  return `${decimal(achieved)} / ${decimal(target)} h`
 }
 export function goalPercent(progress: GoalProgressDto): number {
-  return Math.max(0, Math.min(100, Math.round(progress.achieved * 100 / progress.goal.target)))
+  return Math.max(0, Math.min(100, Math.round(progress.achieved * 100 / progress.target)))
 }
 
 export function challengeAmount(unit: ChallengeUnit, value: number): string {

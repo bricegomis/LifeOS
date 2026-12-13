@@ -1,6 +1,7 @@
 namespace LifeOS.Domain.Sports;
 
-public sealed record GoalProgress(WeeklyGoal Goal, decimal Achieved, bool Reached, bool Partial);
+/// <param name="Target">The goal's target for this week (a growing volume goal changes each week, ADR 0036).</param>
+public sealed record GoalProgress(WeeklyGoal Goal, decimal Target, decimal Achieved, bool Reached, bool Partial);
 
 /// <summary>
 /// One week of one profile, computed on read (ADR 0013). Unknown calories stay unknown: the
@@ -29,14 +30,14 @@ public sealed record WeekSummary(
         var calories = week.Sum(s => s.Calories ?? 0);
         var missing = week.Count(s => s.Calories is null);
         var progress = goals.Where(goal => goal.AppliesTo(monday)).OrderBy(goal => goal.ValidFrom)
-            .Select(goal => Progress(goal, week)).ToList();
+            .Select(goal => Progress(goal, monday, week)).ToList();
         return new WeekSummary(monday, week, week.Sum(s => s.DurationMinutes), week.Sum(s => s.DistanceKm ?? 0),
             calories, missing, progress);
     }
 
-    private static GoalProgress Progress(WeeklyGoal goal, IReadOnlyList<SportSession> all)
+    private static GoalProgress Progress(WeeklyGoal goal, DateOnly monday, IReadOnlyList<SportSession> all)
     {
-        var week = all.Where(goal.Counts).ToList();
+        var week = all.Where(goal.Kind == "volume" ? goal.CountsInVolume : goal.Counts).ToList();
         var (achieved, partial) = goal.Kind switch
         {
             "template" => ((decimal)week.Count(s => s.TemplateId == goal.TemplateId), false),
@@ -49,6 +50,7 @@ public sealed record WeekSummary(
                 _ => (Math.Round(week.Sum(s => s.DurationMinutes) / 60m, 2), false),
             },
         };
-        return new GoalProgress(goal, achieved, achieved >= goal.Target, partial);
+        var target = goal.TargetFor(monday);
+        return new GoalProgress(goal, target, achieved, achieved >= target, partial);
     }
 }

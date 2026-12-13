@@ -11,4 +11,10 @@ public sealed class SportHelpTests
     {
         foreach (var (code, label) in SportCatalog.Sports) Assert.Contains($"{code} ({label})", SportAssistantTools.SportHelp);
     }
+
+    [Fact]
+    public void The_assistant_help_lists_every_zone_of_the_aftermath_sheet()
+    {
+        Assert.Equal(string.Join(", ", ExerciseCatalog.Zones.Select(z => $"{z.Key} ({z.Value})")), SportAssistantTools.ZoneHelp);
+    }
 }

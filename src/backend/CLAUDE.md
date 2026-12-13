@@ -77,6 +77,19 @@
   created it and opens no other endpoint). `GarminLink` (household core) holds the connection state the service
   reports and the user's requests (sync, reconnect, MFA code kept 15 minutes and handed over once). The API never
   calls Garmin.
+- Session follow-up (ADR 0036, lot 0): a `SportSession` owns up to six `SportSessionPhoto`s (`sport_session_photos`, files in
+  `SportImageStorage`, deleted with the session or when Garmin removes it), up to 30 `SportSessionLoad`s
+  (`sport_session_loads`: always an `ExerciseId` the household sees, own or shared, load kg, sets, reps, note; `SetLoads`
+  replaces them all) and one optional `SessionAftermath` (`sport_session_aftermaths`: zone codes of `ExerciseCatalog.Zones`,
+  max intensity 1-10, days 1-14 counted from the day after, prevented training, note). `ApplyGarmin` never touches them, nor
+  the notes. « Last time » for a load line is computed on read by `SportSessionLibrary.DetailAsync` (the profile's latest
+  earlier session with that exercise, its heaviest line) with the gap. A volume `WeeklyGoal` may count one sport only
+  (`CountsInVolume`) and grow by `GrowthPercent` (0-20) a week from the Monday `GrowthFrom`: `TargetFor(monday)` computes
+  each week's target on read (`GoalProgress.Target`). `SportGuidelines` (`sports.guidelines`, one free text per profile,
+  `UpdatedBy` user or assistant) are the « consignes » Claude reads and writes, never checked by the app
+  (`/api/sport/guidelines`, `SportGuidelinesLibrary`). Tools: `set_sport_session_notes`, `set_sport_session_loads`,
+  `set_sport_session_aftermath`, `clear_sport_session_aftermath`, `get_sport_session_photo`, `get_sport_guidelines`,
+  `set_sport_guidelines`; `create_weekly_goal`/`change_weekly_goal` take the growth.
 - Routines (ADR 0014, ADR 0015): a `Routine` owns dated versions (days of the week as bits,
   jokers, ordered lines with targets and an optional load, null = bodyweight); a change
   applies from today and past days are judged with the version they had. A routine is done

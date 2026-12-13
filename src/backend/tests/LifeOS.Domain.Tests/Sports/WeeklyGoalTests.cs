@@ -108,3 +108,51 @@ public sealed class WeeklyGoalTests
         Assert.Equal(2, week.GoalsReached);
     }
 }
+
+/// <summary>Volume goals of one sport growing each week (ADR 0036).</summary>
+public sealed class GrowingVolumeGoalTests
+{
+    private static readonly Guid Household = Guid.NewGuid();
+    private static readonly Guid Profile = Guid.NewGuid();
+    private static readonly DateOnly Monday = new(2026, 12, 7);
+    private static readonly DateOnly Thursday = new(2026, 12, 10);
+    private static readonly DateTimeOffset Now = new(2026, 12, 10, 9, 0, 0, TimeSpan.Zero);
+
+    private static SportSession Session(DateOnly date, string sport, decimal km) =>
+        SportSession.Create(Household, Profile, new SportSessionValues(date, At(date), At(date).AddMinutes(50), sport, null, 50, km, null, null, null,
+            null, null, null), Thursday, Now);
+
+    private static DateTimeOffset At(DateOnly date) => new(date.ToDateTime(new TimeOnly(7, 0)), TimeSpan.Zero);
+
+    [Fact]
+    public void The_target_grows_by_a_percentage_each_week_from_its_starting_week()
+    {
+        var goal = WeeklyGoal.Create(Household, Profile, new WeeklyGoalValues("volume", null, "running", "km", 30, null, 5, Thursday), Thursday);
+        Assert.Equal(Monday, goal.GrowthFrom);
+        Assert.Equal([30m, 30m, 31.5m, 33.1m, 34.7m], new[] { -7, 0, 7, 14, 21 }.Select(d => goal.TargetFor(Monday.AddDays(d))));
+    }
+
+    [Fact]
+    public void A_volume_goal_of_one_sport_counts_that_sport_only()
+    {
+        var goal = WeeklyGoal.Create(Household, Profile, new WeeklyGoalValues("volume", null, "running", "km", 30, null, 5, Monday.AddDays(-7)), Thursday);
+        var week = WeekSummary.Compute(Monday, [Session(Monday, "running", 20), Session(Monday, "walking", 6), Session(Monday, "cycling", 20),
+            Session(Monday.AddDays(2), "running", 11)], [goal]);
+        var progress = Assert.Single(week.Goals);
+        Assert.Equal(31m, progress.Achieved);
+        Assert.Equal(31.5m, progress.Target);
+        Assert.False(progress.Reached);
+    }
+
+    [Fact]
+    public void Growth_belongs_to_volume_goals_and_is_bounded()
+    {
+        Assert.Throws<ArgumentException>(() => WeeklyGoal.Create(Household, Profile, new WeeklyGoalValues("sport", null, "running", null, 3, null, 5), Thursday));
+        Assert.Throws<ArgumentException>(() => WeeklyGoal.Create(Household, Profile, new WeeklyGoalValues("volume", null, "running", "km", 30, null, 25), Thursday));
+        Assert.Throws<ArgumentException>(() => WeeklyGoal.Create(Household, Profile, new WeeklyGoalValues("volume", null, "strength", "km", 30), Thursday));
+        Assert.Throws<ArgumentException>(() => WeeklyGoal.Create(Household, Profile, new WeeklyGoalValues("volume", null, "running", "km", 30, ["walking"]), Thursday));
+        var fixedGoal = WeeklyGoal.Create(Household, Profile, new WeeklyGoalValues("volume", null, "running", "km", 30, null, 0), Thursday);
+        Assert.Null(fixedGoal.GrowthPercent);
+        Assert.Equal(30m, fixedGoal.TargetFor(Monday.AddDays(70)));
+    }
+}

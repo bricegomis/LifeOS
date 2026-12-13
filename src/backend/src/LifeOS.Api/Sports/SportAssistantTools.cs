@@ -1,6 +1,9 @@
 using System.ComponentModel;
 using LifeOS.Api.Assistant;
 using LifeOS.Application.Sports.Contracts;
+using LifeOS.Domain.Sports;
+using LifeOS.Infrastructure.Sports;
+using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 
 namespace LifeOS.Api.Sports;
@@ -139,9 +142,87 @@ public sealed class SportAssistantTools
         return "Séance supprimée.";
     }
 
+    [McpServerTool(Name = "set_sport_session_notes", Idempotent = true, Title = "Notes d'une séance")]
+    [Description("Remplace les notes d'une séance réalisée (manuelle ou Garmin), sans toucher au reste. Texte vide pour les effacer.")]
+    public static async Task<SportSessionDto> SetSportSessionNotes(IHttpContextAccessor accessor, SportSessionLibrary sessions,
+        Guid sessionId, [Description("Notes, 4000 caractères au plus.")] string notes, CancellationToken ct = default)
+    {
+        var household = await AssistantRequest.HouseholdAsync(accessor);
+        AssistantRequest.Validated(new SportSessionNotesRequest(notes));
+        return (await sessions.SetNotesAsync(household.HouseholdId, sessionId, notes, ct)).OrNotFound("Séance");
+    }
+
+    [McpServerTool(Name = "set_sport_session_loads", Idempotent = true, Title = "Charges et résultats d'une séance")]
+    [Description("Remplace toutes les lignes de charges et résultats d'une séance réalisée (liste vide pour les retirer). Chaque ligne " +
+        "pointe toujours un exercice de la bibliothèque (search_exercises, exercices du foyer ou partagés) : s'il manque, créez-le d'abord " +
+        "avec create_exercise, jamais de ligne sans exercice. Charge (kg), séries, répétitions et note (« 3 tours en 12:30 ») sont " +
+        "facultatives : notez ce que l'utilisateur donne, n'inventez rien. La réponse donne pour chaque ligne la dernière fois et l'écart de charge.")]
+    public static async Task<SportSessionDto> SetSportSessionLoads(IHttpContextAccessor accessor, SportSessionLibrary sessions,
+        Guid sessionId,
+        [Description("Lignes dans l'ordre : exerciseId obligatoire, loadKg (0-1000), sets (1-50), reps (1-1000), note (200 caractères).")]
+        List<SessionLoadRequest> loads,
+        CancellationToken ct = default)
+    {
+        var household = await AssistantRequest.HouseholdAsync(accessor);
+        var request = AssistantRequest.Validated(new SessionLoadsRequest(loads));
+        foreach (var line in request.Loads) AssistantRequest.Validated(line);
+        return (await sessions.SetLoadsAsync(household.HouseholdId, sessionId, request.Loads, ct)).OrNotFound("Séance");
+    }
+
+    [McpServerTool(Name = "set_sport_session_aftermath", Idempotent = true, Title = "Suites d'une séance")]
+    [Description("Note ou remplace la fiche « Suites de la séance » (une seule par séance, pas de journal quotidien) : courbatures ou " +
+        "gêne après une séance. Zones : " + ZoneHelp + ". Servez-vous-en pour espacer les séances et placer le prochain WOD du même type.")]
+    public static async Task<SportSessionDto> SetSportSessionAftermath(IHttpContextAccessor accessor, SportSessionLibrary sessions,
+        Guid sessionId,
+        [Description("Codes des zones qui ont tiré, au moins une.")] List<string> zones,
+        [Description("Intensité maximale de la gêne, 1 à 10.")] int maxIntensity,
+        [Description("Nombre de jours de gêne après la séance, 1 à 14.")] int days,
+        [Description("La gêne a empêché de s'entraîner.")] bool preventedTraining = false,
+        [Description("Note libre (500 caractères).")] string? note = null,
+        CancellationToken ct = default)
+    {
+        var household = await AssistantRequest.HouseholdAsync(accessor);
+        var request = AssistantRequest.Validated(new SessionAftermathRequest(zones, maxIntensity, days, preventedTraining, note));
+        return (await sessions.SetAftermathAsync(household.HouseholdId, sessionId, request, ct)).OrNotFound("Séance");
+    }
+
+    [McpServerTool(Name = "clear_sport_session_aftermath", Destructive = true, Idempotent = true, Title = "Retirer les suites d'une séance")]
+    [Description("Retire la fiche « Suites de la séance » d'une séance.")]
+    public static async Task<SportSessionDto> ClearSportSessionAftermath(IHttpContextAccessor accessor, SportSessionLibrary sessions,
+        Guid sessionId, CancellationToken ct = default)
+    {
+        var household = await AssistantRequest.HouseholdAsync(accessor);
+        return (await sessions.ClearAftermathAsync(household.HouseholdId, sessionId, ct)).OrNotFound("Séance");
+    }
+
+    [McpServerTool(Name = "get_sport_session_photo", ReadOnly = true, Title = "Photo d'une séance")]
+    [Description("Renvoie une photo d'une séance réalisée (le tableau du WOD, un chrono) pour la lire, par exemple pour en tirer les " +
+        "charges et résultats à faire confirmer avant set_sport_session_loads. Identifiants des photos : get_sport_session.")]
+    public static async Task<CallToolResult> GetSportSessionPhoto(IHttpContextAccessor accessor, SportSessionLibrary sessions,
+        SportImageStorage storage, Guid sessionId, Guid photoId, CancellationToken ct = default)
+    {
+        var household = await AssistantRequest.HouseholdAsync(accessor);
+        var photo = (await sessions.PhotoAsync(household.HouseholdId, sessionId, photoId, ct)).OrNotFound("Photo de la séance");
+        if (!storage.Exists(photo.ImagePath)) throw AssistantRequest.NotFound("Photo de la séance");
+        await using var file = storage.OpenRead(photo.ImagePath);
+        using var bytes = new MemoryStream();
+        await file.CopyToAsync(bytes, ct);
+        return new CallToolResult
+        {
+            Content = [new TextContentBlock { Text = $"Photo {photo.Id} de la séance {sessionId}." },
+                ImageContentBlock.FromBytes(bytes.ToArray(), photo.ImageContentType)],
+        };
+    }
+
+    /// <summary>The zones of <see cref="ExerciseCatalog.Zones"/>; <c>SportHelpTests</c> checks they agree.</summary>
+    public const string ZoneHelp = "neck (Cou), shoulders (Épaules), chest (Pectoraux), upper_back (Haut du dos), lower_back (Lombaires), " +
+        "abs (Abdominaux), obliques (Obliques), biceps (Biceps), triceps (Triceps), forearms (Avant-bras), hips (Hanches), glutes (Fessiers), " +
+        "quadriceps (Quadriceps), hamstrings (Ischios), adductors (Adducteurs), calves (Mollets)";
+
     [McpServerTool(Name = "get_sport_weeks", ReadOnly = true, Title = "Bilan des semaines")]
     [Description("Bilan des dernières semaines (lundi à dimanche) d'un profil : séances, durée, distance, calories " +
-        "(caloriesComplete faux si des séances n'ont pas de calories) et avancement de chaque objectif de la semaine.")]
+        "(caloriesComplete faux si des séances n'ont pas de calories) et avancement de chaque objectif de la semaine (target : la cible " +
+        "de cette semaine, qui monte chaque semaine pour un objectif en volume avec progression).")]
     public static async Task<IReadOnlyList<WeekReportDto>> GetSportWeeks(IHttpContextAccessor accessor, SportProfiles profiles,
         SportReadContract contract,
         [Description("Nombre de semaines, la semaine en cours comprise (1 à 104).")] int count = 1,
@@ -161,8 +242,13 @@ public sealed class SportHabitAssistantTools
 {
     private const string GoalHelp =
         "Forme (kind) : template (séances d'une séance type, templateId obligatoire), sport (séances d'un sport, sport " +
-        "obligatoire), sessions (nombre de séances, tous sports) ou volume (unit obligatoire : kcal, km ou hours). " +
-        "target : nombre de séances par semaine (entier 1 à 21) ou volume visé.";
+        "obligatoire), sessions (nombre de séances, tous sports) ou volume (unit obligatoire : kcal, km ou hours ; sport facultatif, " +
+        "seul ce sport compte alors, par exemple running 30 km sans la marche ni le vélo). target : nombre de séances par semaine " +
+        "(entier 1 à 21) ou volume visé. Un volume peut progresser de growthPercent % par semaine (0 à 20) à partir de la semaine de " +
+        "growthFrom, dont la cible est target (30 km, +5 % : 31,5 puis 33,1 km) ; pas de semaine allégée automatique. Les routines ne " +
+        "comptent dans aucun objectif. Ce qui ne se compte pas va dans les consignes (set_sport_guidelines).";
+    private const string GrowthHelp = "Volume seulement : hausse de la cible en % par semaine (0 ou omis = cible fixe).";
+    private const string GrowthFromHelp = "Un jour de la semaine dont la cible est target (aaaa-MM-jj) ; la semaine en cours si omis.";
     private const string ExcludedHelp = "Sports exclus d'un objectif global (sessions ou volume), par exemple [\"walking\"] pour ne pas compter la marche.";
 
     [McpServerTool(Name = "list_weekly_goals", ReadOnly = true, Title = "Objectifs de la semaine")]
@@ -179,11 +265,12 @@ public sealed class SportHabitAssistantTools
     public static async Task<WeeklyGoalDto> CreateWeeklyGoal(IHttpContextAccessor accessor, WeeklyGoalLibrary goals,
         string kind, decimal target, Guid? templateId = null, string? sport = null, string? unit = null,
         [Description(ExcludedHelp)] List<string>? excludedSports = null,
+        [Description(GrowthHelp)] decimal? growthPercent = null, [Description(GrowthFromHelp)] DateOnly? growthFrom = null,
         [Description(SportAssistantTools.ProfileHelp)] Guid? profileId = null, CancellationToken ct = default)
     {
         var household = await AssistantRequest.HouseholdAsync(accessor);
-        return await goals.CreateAsync(household.HouseholdId,
-            AssistantRequest.Validated(new WeeklyGoalRequest(profileId, kind, templateId, sport, unit, target, excludedSports)), ct);
+        return await goals.CreateAsync(household.HouseholdId, AssistantRequest.Validated(
+            new WeeklyGoalRequest(profileId, kind, templateId, sport, unit, target, excludedSports, growthPercent, growthFrom)), ct);
     }
 
     [McpServerTool(Name = "change_weekly_goal", Idempotent = true, Title = "Modifier un objectif")]
@@ -192,11 +279,37 @@ public sealed class SportHabitAssistantTools
     public static async Task<WeeklyGoalDto> ChangeWeeklyGoal(IHttpContextAccessor accessor, WeeklyGoalLibrary goals,
         Guid goalId, string kind, decimal target, Guid? templateId = null, string? sport = null, string? unit = null,
         [Description(ExcludedHelp)] List<string>? excludedSports = null,
+        [Description(GrowthHelp)] decimal? growthPercent = null, [Description(GrowthFromHelp)] DateOnly? growthFrom = null,
         CancellationToken ct = default)
     {
         var household = await AssistantRequest.HouseholdAsync(accessor);
-        var request = AssistantRequest.Validated(new WeeklyGoalRequest(null, kind, templateId, sport, unit, target, excludedSports));
+        var request = AssistantRequest.Validated(
+            new WeeklyGoalRequest(null, kind, templateId, sport, unit, target, excludedSports, growthPercent, growthFrom));
         return (await goals.ChangeAsync(household.HouseholdId, goalId, request, ct)).OrNotFound("Objectif");
+    }
+
+    [McpServerTool(Name = "get_sport_guidelines", ReadOnly = true, Title = "Consignes du sport")]
+    [Description("Lit les consignes pour Claude d'un profil (texte libre : repos, séances qui ne vont pas ensemble, habitudes, " +
+        "« jambes jamais à moins de 48 h d'un footing »), avec qui les a modifiées (user ou assistant) et quand. Lisez-les avec les " +
+        "objectifs (list_weekly_goals, get_sport_weeks), les séances faites et leurs suites, et le sommeil et la récupération avant " +
+        "de proposer des séances ; l'appli ne les vérifie pas, dites quand vous vous en écartez.")]
+    public static async Task<SportGuidelinesDto> GetSportGuidelines(IHttpContextAccessor accessor, SportGuidelinesLibrary guidelines,
+        [Description(SportAssistantTools.ProfileHelp)] Guid? profileId = null, CancellationToken ct = default)
+    {
+        var household = await AssistantRequest.HouseholdAsync(accessor);
+        return await guidelines.GetAsync(household.HouseholdId, profileId, ct);
+    }
+
+    [McpServerTool(Name = "set_sport_guidelines", Idempotent = true, Title = "Écrire les consignes du sport")]
+    [Description("Remplace tout le texte des consignes pour Claude d'un profil (4000 caractères), à la demande de l'utilisateur : " +
+        "relisez-les avec get_sport_guidelines et renvoyez le texte complet modifié. Les chiffres vont dans les objectifs, pas ici.")]
+    public static async Task<SportGuidelinesDto> SetSportGuidelines(IHttpContextAccessor accessor, SportGuidelinesLibrary guidelines,
+        [Description("Texte complet des consignes, une par ligne.")] string text,
+        [Description(SportAssistantTools.ProfileHelp)] Guid? profileId = null, CancellationToken ct = default)
+    {
+        var household = await AssistantRequest.HouseholdAsync(accessor);
+        AssistantRequest.Validated(new SportGuidelinesRequest(profileId, text));
+        return await guidelines.WriteAsync(household.HouseholdId, profileId, text, SportGuidelines.ByAssistant, ct);
     }
 
     [McpServerTool(Name = "stop_weekly_goal", Destructive = true, Title = "Arrêter un objectif")]

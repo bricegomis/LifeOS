@@ -6,10 +6,13 @@ import { MatFormFieldModule } from '@angular/material/form-field'
 import { MatIconModule } from '@angular/material/icon'
 import { MatInputModule } from '@angular/material/input'
 import { MatSelectModule } from '@angular/material/select'
+import { MatSlideToggleModule } from '@angular/material/slide-toggle'
 import { firstValueFrom, type Observable } from 'rxjs'
 import { apiErrorMessage } from '@/app/core/api/lifeos-api.service'
 import { formSnapshot, hasChanges } from '@/app/shared/dialog/dialog-guard'
 import { EditorFrameComponent } from '@/app/shared/ui/editor-frame.component'
+import { addDays, growthPreview, mondayOf } from './session-follow-up'
+import { dayMonth } from './sport-format'
 import { SportsApiService } from './sports-api.service'
 import type {
   DailyChallengeDto, DailyChallengeRequest, GoalKind, SportOption, SportTemplateDto, SportTemplateRequest, WeeklyGoalDto, WeeklyGoalRequest,
@@ -103,17 +106,21 @@ export class ChallengeDialogComponent extends LibraryDialog {
   }
 }
 
-export interface GoalDialogData { goal: WeeklyGoalDto | null, sports: SportOption[], templates: SportTemplateDto[] }
+/** `today`: the Paris day, to offer the starting week of a growing goal. */
+export interface GoalDialogData { goal: WeeklyGoalDto | null, sports: SportOption[], templates: SportTemplateDto[], today: string }
 
 export const GOAL_KINDS: { id: GoalKind, label: string }[] = [
   { id: 'template', label: 'Séance type' }, { id: 'sport', label: 'Sport' }, { id: 'sessions', label: 'Nombre de séances' }, { id: 'volume', label: 'Volume' },
 ]
 
-/** A weekly goal (ADR 0013, ADR 0015): its target changes from the current week; its form never changes. */
+/**
+ * A weekly goal (ADR 0013, ADR 0015): its target changes from the current week; its form never changes. A volume goal may
+ * count one sport only and grow by a percentage each week from a starting week (ADR 0036).
+ */
 @Component({
   selector: 'app-goal-dialog',
   standalone: true,
-  imports: IMPORTS,
+  imports: [...IMPORTS, MatSlideToggleModule],
   template: `
     <app-editor-frame [heading]="goal ? 'Modifier l’objectif' : 'Nouvel objectif'" formId="goal-form" [saveLabel]="goal ? 'Enregistrer' : 'Ajouter'"
       [busy]="busy()" [dirty]="dirty()" [error]="error()" [dangerLabel]="goal ? 'Arrêter' : ''" (danger)="stop()">
@@ -147,7 +154,17 @@ export const GOAL_KINDS: { id: GoalKind, label: string }[] = [
               </mat-select>
             </mat-form-field>
           }
-          @if (draft.kind === 'sessions' || draft.kind === 'volume') {
+          @if (draft.kind === 'volume') {
+            <mat-form-field appearance="outline">
+              <mat-label>Sport compté</mat-label>
+              <mat-select name="volumeSport" [(ngModel)]="draft.sport">
+                <mat-option [value]="null">Tous les sports</mat-option>
+                @for (sport of data.sports; track sport.code) { <mat-option [value]="sport.code">{{ sport.label }}</mat-option> }
+              </mat-select>
+              <mat-hint>Un sport choisi compte seul : la course, sans la marche ni le vélo.</mat-hint>
+            </mat-form-field>
+          }
+          @if (draft.kind === 'sessions' || (draft.kind === 'volume' && !draft.sport)) {
             <div class="lo-field-group">
               <span class="lo-field-label">Sports exclus (par exemple la marche du quotidien)</span>
               <div class="lo-chips" role="group" aria-label="Sports exclus">
@@ -173,10 +190,31 @@ export const GOAL_KINDS: { id: GoalKind, label: string }[] = [
             [(ngModel)]="draft.target" />
           @if (goal) { <mat-hint>Le changement vaut à partir de cette semaine ; les semaines passées gardent l’objectif d’alors.</mat-hint> }
         </mat-form-field>
+        @if (draft.kind === 'volume') {
+          <div class="lo-field-group">
+            <mat-slide-toggle name="grow" [ngModel]="growing()" (ngModelChange)="setGrowing($event)">Progresser chaque semaine</mat-slide-toggle>
+            <span class="lo-help">La cible augmente toute seule d’un pourcentage, sans semaine allégée : Claude tient compte de ta récupération.</span>
+            @if (growing()) {
+              <div class="grow">
+                <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                  <mat-label>Hausse (%)</mat-label>
+                  <input matInput type="number" name="growth" min="0.5" max="20" step="0.5" [(ngModel)]="draft.growthPercent" />
+                </mat-form-field>
+                <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                  <mat-label>Cible de départ pour la semaine du</mat-label>
+                  <mat-select name="growthFrom" [(ngModel)]="draft.growthFrom">
+                    @for (monday of startWeeks; track monday) { <mat-option [value]="monday">{{ dayMonth(monday) }}</mat-option> }
+                  </mat-select>
+                </mat-form-field>
+              </div>
+            }
+            <span class="lo-help">{{ preview() }}</span>
+          </div>
+        }
       </form>
     </app-editor-frame>
   `,
-  styles: [`.narrow { max-width: 320px; }`],
+  styles: [`.narrow { max-width: 320px; } .grow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 8px; }`],
 })
 export class GoalDialogComponent extends LibraryDialog {
   readonly data = inject<GoalDialogData>(MAT_DIALOG_DATA)
@@ -184,11 +222,26 @@ export class GoalDialogComponent extends LibraryDialog {
   readonly kinds = GOAL_KINDS
   readonly activeTemplates = computed(() => this.data.templates.filter(template => !template.isArchived))
   readonly draft: WeeklyGoalRequest = this.goal
-    ? { kind: this.goal.kind, templateId: this.goal.templateId, sport: this.goal.sport, unit: this.goal.unit, target: this.goal.target, excludedSports: [...this.goal.excludedSports] }
-    : { kind: 'sessions', templateId: this.activeTemplates()[0]?.id ?? null, sport: 'running', unit: 'kcal', target: 3, excludedSports: [] }
+    ? { kind: this.goal.kind, templateId: this.goal.templateId, sport: this.goal.sport, unit: this.goal.unit, target: this.goal.target,
+      excludedSports: [...this.goal.excludedSports], growthPercent: this.goal.growthPercent, growthFrom: this.goal.growthFrom }
+    : { kind: 'sessions', templateId: this.activeTemplates()[0]?.id ?? null, sport: 'running', unit: 'kcal', target: 3, excludedSports: [],
+      growthPercent: null, growthFrom: null }
   private readonly initial = formSnapshot(this.draft)
+  private readonly thisMonday = mondayOf(this.data.today)
+  /** The goal's own starting week, this week and the next one. */
+  readonly startWeeks = [...new Set([...(this.goal?.growthFrom ? [this.goal.growthFrom] : []), this.thisMonday, addDays(this.thisMonday, 7)])].sort()
+  readonly dayMonth = dayMonth
 
   dirty(): boolean { return hasChanges(this.initial, this.draft) }
+  growing(): boolean { return !!this.draft.growthPercent }
+  setGrowing(on: boolean): void {
+    this.draft.growthPercent = on ? 5 : null
+    this.draft.growthFrom = on ? this.draft.growthFrom ?? this.thisMonday : null
+  }
+  preview(): string {
+    return growthPreview({ target: Number(this.draft.target), unit: this.draft.unit, growthPercent: Number(this.draft.growthPercent) || null,
+      growthFrom: this.draft.growthFrom ?? null })
+  }
   excluded(sport: string): boolean { return this.draft.excludedSports?.includes(sport) ?? false }
   toggleExcluded(sport: string): void {
     const current = this.draft.excludedSports ?? []
@@ -199,10 +252,14 @@ export class GoalDialogComponent extends LibraryDialog {
     const d = this.draft, target = Number(d.target)
     if (!(target > 0)) { this.error.set('Donne une cible.'); return Promise.resolve() }
     if (d.kind === 'template' && !d.templateId) { this.error.set('Choisis une séance type.'); return Promise.resolve() }
+    const growth = d.kind === 'volume' && d.growthPercent ? Number(d.growthPercent) : null
+    if (growth !== null && !(growth > 0 && growth <= 20)) { this.error.set('Hausse : plus de 0 et au plus 20 %.'); return Promise.resolve() }
+    const volumeSport = d.kind === 'volume' ? d.sport : null
     const request: WeeklyGoalRequest = {
       kind: d.kind, target, templateId: d.kind === 'template' ? d.templateId : null,
-      sport: d.kind === 'sport' ? d.sport : null, unit: d.kind === 'volume' ? d.unit : null,
-      excludedSports: d.kind === 'sessions' || d.kind === 'volume' ? d.excludedSports ?? [] : [],
+      sport: d.kind === 'sport' || d.kind === 'volume' ? d.sport : null, unit: d.kind === 'volume' ? d.unit : null,
+      excludedSports: d.kind === 'sessions' || (d.kind === 'volume' && !volumeSport) ? d.excludedSports ?? [] : [],
+      growthPercent: growth, growthFrom: growth ? d.growthFrom ?? this.thisMonday : null,
     }
     return this.run(() => this.goal ? this.api.updateGoal(this.goal.id, request) : this.api.createGoal(request),
       this.goal ? 'Objectif modifié à partir de cette semaine' : 'Objectif ajouté à partir de cette semaine')

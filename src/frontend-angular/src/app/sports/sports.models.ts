@@ -71,7 +71,41 @@ export interface SportSessionDto {
   garminType: string | null
   garminName: string | null
   sportOverridden: boolean
+  /** Follow-up of a done session (ADR 0036). */
+  photoCount: number
+  loadCount: number
+  aftermath: SessionAftermathDto | null
+  /** Only when one session is read. */
+  photos?: SessionPhotoDto[] | null
+  loads?: SessionLoadDto[] | null
 }
+
+export interface SessionPhotoDto { id: string, position: number, contentType: string, addedAt: string }
+
+export interface SessionLoadLastDto { sessionId: string, date: string, loadKg: number | null, sets: number | null, reps: number | null, note: string | null }
+
+/** A line of loads and results: always an exercise of the library (ADR 0036). */
+export interface SessionLoadDto {
+  id: string
+  exerciseId: string
+  exerciseName: string
+  loadKg: number | null
+  sets: number | null
+  reps: number | null
+  note: string | null
+  last: SessionLoadLastDto | null
+  loadDeltaKg: number | null
+}
+
+export interface SessionLoadRequest { exerciseId: string, loadKg: number | null, sets: number | null, reps: number | null, note: string | null }
+
+/** « Suites de la séance »: zones of the exercise card, intensity 1-10, days it bothered after the session. */
+export interface SessionAftermathRequest { zones: string[], maxIntensity: number, days: number, preventedTraining: boolean, note: string | null }
+
+export interface SessionAftermathDto extends SessionAftermathRequest { zoneLabels: string[], lastDay: string, notedAt: string }
+
+/** « Consignes pour Claude » of the main profile (ADR 0036). */
+export interface SportGuidelinesDto { memberProfileId: string, text: string, updatedBy: 'user' | 'assistant' | null, updatedAt: string | null }
 
 /** VO2max estimated by the watch on one day (ADR 0019). */
 export interface Vo2MaxDto { date: string, sport: 'running' | 'cycling', sportLabel: string, value: number }
@@ -110,6 +144,10 @@ export interface WeeklyGoalRequest {
   target: number
   /** Sports left out of a global goal (sessions or volume). */
   excludedSports?: string[]
+  /** Volume goals: weekly growth in percent, null or 0 for a fixed target (ADR 0036). */
+  growthPercent?: number | null
+  /** A day of the week whose target is `target`; the current week when omitted. */
+  growthFrom?: string | null
 }
 
 export interface WeeklyGoalDto {
@@ -125,9 +163,12 @@ export interface WeeklyGoalDto {
   validFrom: string
   validUntil: string | null
   excludedSports: string[]
+  growthPercent: number | null
+  growthFrom: string | null
 }
 
-export interface GoalProgressDto { goal: WeeklyGoalDto, achieved: number, reached: boolean, partial: boolean }
+/** `target` is this week's target: a growing volume goal changes each week. */
+export interface GoalProgressDto { goal: WeeklyGoalDto, target: number, achieved: number, reached: boolean, partial: boolean }
 
 export interface WeekReportDto {
   monday: string

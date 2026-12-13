@@ -1,16 +1,25 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core'
+import { FormsModule } from '@angular/forms'
 import { MatButtonModule } from '@angular/material/button'
 import { MatDialog } from '@angular/material/dialog'
+import { MatFormFieldModule } from '@angular/material/form-field'
 import { MatIconModule } from '@angular/material/icon'
+import { MatInputModule } from '@angular/material/input'
 import { MatSnackBar } from '@angular/material/snack-bar'
 import { ActivatedRoute, Router, RouterLink } from '@angular/router'
-import { firstValueFrom } from 'rxjs'
+import { firstValueFrom, type Observable } from 'rxjs'
 import { apiErrorMessage } from '@/app/core/api/lifeos-api.service'
+import { ConfirmService } from '@/app/shared/ui/confirm'
 import { openEditor } from '@/app/shared/ui/editor-dialog'
 import { SessionEditorComponent, type SessionEditorData } from './session-editor.component'
+import {
+  type FollowUpResult, type LoadsDialogData, SessionAftermathDialogComponent, SessionLoadsDialogComponent,
+} from './session-follow-up-dialogs.component'
+import { aftermathMeta, aftermathTitle, lastTimeText, loadText, MAX_SESSION_PHOTOS } from './session-follow-up'
+import { SessionPhotoComponent } from './session-photo.component'
 import { decimal, duration, integer, longDay, sessionPace, sessionTitle, timeRange, zoneRows } from './sport-format'
 import { SportsApiService } from './sports-api.service'
-import type { SportOption, SportSessionDto, SportTemplateDto } from './sports.models'
+import type { ExerciseDto, SessionPhotoDto, SportOption, SportSessionDto, SportTemplateDto } from './sports.models'
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
 
 const SPORT_ICONS: Record<string, string> = {
@@ -18,11 +27,14 @@ const SPORT_ICONS: Record<string, string> = {
   crossfit: 'sports_gymnastics', strength: 'fitness_center', bodyweight: 'fitness_center', mobility: 'self_improvement',
 }
 
-/** One session (ADR 0019): the watch's values, heart rate zones, effort and feeling, and the LifeOS notes. */
+/**
+ * One session (ADR 0019): the watch's values, heart rate zones, effort and feeling; then its follow-up (ADR 0036): notes,
+ * photos, loads and results with the last time, and the « Suites de la séance » sheet. A Garmin sync never changes them.
+ */
 @Component({
   selector: 'app-sport-session-page',
   standalone: true,
-  imports: [SkeletonComponent, MatButtonModule, MatIconModule, RouterLink],
+  imports: [FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, RouterLink, SessionPhotoComponent, SkeletonComponent],
   template: `
     <div class="lo-page is-narrow">
       <a mat-button class="lo-back" routerLink="/sports/sessions"><mat-icon svgIcon="arrow_back" />Séances</a>
@@ -82,11 +94,83 @@ const SPORT_ICONS: Record<string, string> = {
         </section>
 
         <section class="lo-panel" aria-labelledby="notes-title">
-          <div class="lo-panel-head"><h2 id="notes-title">Notes LifeOS</h2></div>
-          <p [class.lo-muted]="!s.notes" class="notes">{{ s.notes || 'Aucune note.' }}</p>
+          <div class="lo-panel-head"><h2 id="notes-title">Notes</h2></div>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>Comment s’est passée la séance</mat-label>
+            <textarea matInput name="notes" rows="3" maxlength="4000" [ngModel]="notes()" (ngModelChange)="notes.set($event)"
+              placeholder="WOD du jour, ressenti, ce qui a coincé"></textarea>
+          </mat-form-field>
+          @if (notes().trim() !== s.notes) {
+            <div class="lo-actions">
+              <button mat-button type="button" [disabled]="busy()" (click)="notes.set(s.notes)">Annuler</button>
+              <button mat-flat-button type="button" [disabled]="busy()" (click)="saveNotes()">Enregistrer</button>
+            </div>
+          }
           <p class="lo-help">{{ s.source === 'garmin'
-            ? 'Les valeurs viennent de Garmin et suivent ses modifications à chaque synchro ; tes notes, la séance type et un sport changé ici ne sont jamais écrasés. Supprimer l’activité dans Garmin Connect la supprime aussi ici.'
-            : 'Si la montre envoie la même séance (même sport, horaires qui se chevauchent), les deux fusionnent : valeurs Garmin, tes notes gardées.' }}</p>
+            ? 'Les valeurs viennent de Garmin et suivent ses modifications à chaque synchro ; tes notes, photos, charges, suites, la séance type et un sport changé ici ne sont jamais écrasés. Supprimer l’activité dans Garmin Connect la supprime aussi ici.'
+            : 'Si la montre envoie la même séance (même sport, horaires qui se chevauchent), les deux fusionnent : valeurs Garmin, ton suivi gardé.' }}</p>
+        </section>
+
+        <section class="lo-panel" aria-labelledby="photos-title">
+          <div class="lo-panel-head">
+            <h2 id="photos-title">Photos</h2>
+            @if ((s.photos ?? []).length < maxPhotos) {
+              <button mat-stroked-button type="button" [disabled]="busy()" (click)="picker.click()"><mat-icon svgIcon="add_a_photo" />Ajouter une photo</button>
+              <input #picker class="sr-only" type="file" accept="image/jpeg,image/png,image/webp" (change)="addPhoto($event)" />
+            }
+          </div>
+          @if (s.photos?.length) {
+            <div class="photos">
+              @for (photo of s.photos; track photo.id; let i = $index) {
+                <div class="photo">
+                  <app-session-photo [sessionId]="s.id" [photoId]="photo.id" [alt]="'Photo ' + (i + 1) + ' de la séance'" />
+                  <button mat-icon-button type="button" class="photo-remove" [disabled]="busy()" (click)="removePhoto(photo)" aria-label="Retirer la photo">
+                    <mat-icon svgIcon="close" /></button>
+                </div>
+              }
+            </div>
+          }
+          <p class="lo-help">Le tableau du WOD, un chrono, un selfie après la séance. Les photos restent à toi et ne partent à Claude que quand tu le lui demandes.</p>
+        </section>
+
+        <section class="lo-panel" aria-labelledby="loads-title">
+          <div class="lo-panel-head">
+            <h2 id="loads-title">Charges et résultats</h2>
+            <button mat-stroked-button type="button" [disabled]="busy()" (click)="editLoads()"><mat-icon svgIcon="edit" />{{ s.loads?.length ? 'Modifier' : 'Ajouter' }}</button>
+          </div>
+          @if (s.loads?.length) {
+            <div class="lo-list">
+              @for (load of s.loads; track load.id) {
+                <div class="lo-row">
+                  <a class="lo-row-main" [routerLink]="['/sports/exercise', load.exerciseId]">
+                    <span class="lo-lead-icon" aria-hidden="true"><mat-icon svgIcon="fitness_center" /></span>
+                    <span class="lo-row-text">
+                      <span class="lo-row-title">{{ load.exerciseName }}@if (loadText(load)) { <span class="lo-muted"> · {{ loadText(load) }}</span> }</span>
+                      @if (lastTimeText(load)) { <span class="lo-row-sub">{{ lastTimeText(load) }}</span> }
+                    </span>
+                  </a>
+                </div>
+              }
+            </div>
+          } @else {
+            <p class="lo-muted">Tout est facultatif : note ce dont tu te souviens. Chaque exercice vient de la bibliothèque ; il en manque un ? Claude le crée.</p>
+          }
+        </section>
+
+        <section class="lo-panel" aria-labelledby="after-title">
+          <div class="lo-panel-head">
+            <h2 id="after-title">Suites de la séance</h2>
+            <button mat-stroked-button type="button" [disabled]="busy()" (click)="editAftermath()"><mat-icon svgIcon="healing" />{{ s.aftermath ? 'Modifier' : 'Noter' }}</button>
+          </div>
+          @if (s.aftermath; as a) {
+            <div class="after">
+              <mat-icon svgIcon="healing" aria-hidden="true" />
+              <span class="lo-row-text"><span class="lo-row-title">{{ aftermathTitle(a) }}</span><span class="lo-row-sub">{{ aftermathMeta(a) }}</span></span>
+            </div>
+            <p class="lo-help">Claude s’en souvient pour la prochaine séance de ce type : il la placera loin des séances et des routines qui sollicitent les mêmes zones, et pourra alléger les charges.</p>
+          } @else {
+            <p class="lo-muted">Rien noté. Si des courbatures ou une gêne suivent cette séance, dis-le à Claude ou note-le ici : une seule fiche par séance, pas de journal.</p>
+          }
         </section>
       } @else if (!error()) { <app-skeleton variant="page" /> }
     </div>
@@ -97,7 +181,12 @@ const SPORT_ICONS: Record<string, string> = {
     .lo-lead-icon.big { width: 64px; height: 64px; border-radius: 16px; }
     .lo-lead-icon.big mat-icon { width: 36px; height: 36px; }
     .lo-tag mat-icon { width: 16px; height: 16px; }
-    .notes { margin: 0; white-space: pre-line; }
+    .photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+    .photo { position: relative; }
+    .photo-remove { position: absolute; top: 4px; right: 4px; background: var(--mat-sys-surface-container-lowest); }
+    .after { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 12px;
+      background: var(--mat-sys-error-container); color: var(--mat-sys-on-error-container); }
+    .after .lo-row-sub { color: inherit; }
     .zone-row { display: flex; align-items: center; gap: 12px; }
     .zone-label { flex: 0 0 64px; font: var(--mat-sys-label-large); }
     .zone-track { flex: 1 1 auto; height: 14px; overflow: hidden; border-radius: 4px; background: var(--mat-sys-surface-container-high); }
@@ -116,9 +205,17 @@ export class SportSessionPageComponent implements OnInit {
   private readonly router = inject(Router)
   private readonly dialog = inject(MatDialog)
   private readonly snack = inject(MatSnackBar)
+  private readonly confirm = inject(ConfirmService)
   readonly session = signal<SportSessionDto | null>(null)
   readonly error = signal('')
   readonly ready = signal(false)
+  readonly busy = signal(false)
+  readonly notes = signal('')
+  readonly maxPhotos = MAX_SESSION_PHOTOS
+  readonly loadText = loadText
+  readonly lastTimeText = lastTimeText
+  readonly aftermathTitle = aftermathTitle
+  readonly aftermathMeta = aftermathMeta
   private sports: SportOption[] = []
   private templates: SportTemplateDto[] = []
   private today = ''
@@ -138,7 +235,7 @@ export class SportSessionPageComponent implements OnInit {
     const id = this.route.snapshot.paramMap.get('id') ?? ''
     try {
       const [session, catalog, templates] = await Promise.all([firstValueFrom(this.api.session(id)), firstValueFrom(this.api.catalog()), firstValueFrom(this.api.templates())])
-      this.session.set(session); this.sports = catalog.sports; this.today = catalog.today; this.templates = templates
+      this.show(session); this.sports = catalog.sports; this.today = catalog.today; this.templates = templates
       this.ready.set(true)
     } catch (error) { this.error.set(apiErrorMessage(error)) }
   }
@@ -151,6 +248,61 @@ export class SportSessionPageComponent implements OnInit {
     if (!message) return
     this.snack.open(message, undefined, { duration: 4000 })
     if (message === 'Séance supprimée') { await this.router.navigateByUrl('/sports/sessions'); return }
-    try { this.session.set(await firstValueFrom(this.api.session(session.id))) } catch (error) { this.error.set(apiErrorMessage(error)) }
+    try { this.show(await firstValueFrom(this.api.session(session.id))) } catch (error) { this.error.set(apiErrorMessage(error)) }
+  }
+
+  saveNotes(): Promise<void> {
+    const session = this.session()
+    return session ? this.act(this.api.setSessionNotes(session.id, this.notes().trim()), 'Notes enregistrées') : Promise.resolve()
+  }
+
+  addPhoto(event: Event): void {
+    const input = event.target as HTMLInputElement
+    const file = input.files?.[0]
+    input.value = ''
+    const session = this.session()
+    if (file && session) void this.act(this.api.addSessionPhoto(session.id, file), 'Photo ajoutée')
+  }
+
+  async removePhoto(photo: SessionPhotoDto): Promise<void> {
+    const session = this.session()
+    if (!session || !await this.confirm.ask({ message: 'Retirer cette photo de la séance ?', confirmLabel: 'Retirer', danger: true })) return
+    await this.act(this.api.removeSessionPhoto(session.id, photo.id), 'Photo retirée')
+  }
+
+  async editLoads(): Promise<void> {
+    const session = this.session()
+    if (!session) return
+    let exercises: ExerciseDto[], mine: ExerciseDto[]
+    try { [exercises, mine] = await Promise.all([firstValueFrom(this.api.exercises(true, true)), firstValueFrom(this.api.exercises(true))]) }
+    catch (error) { this.snack.open(apiErrorMessage(error), 'OK', { duration: 6000 }); return }
+    this.follow(await firstValueFrom(openEditor<SessionLoadsDialogComponent, LoadsDialogData, FollowUpResult>(this.dialog, SessionLoadsDialogComponent,
+      { session, exercises, mine: new Set(mine.map(exercise => exercise.id)) }).afterClosed()))
+  }
+
+  async editAftermath(): Promise<void> {
+    const session = this.session()
+    if (!session) return
+    this.follow(await firstValueFrom(openEditor<SessionAftermathDialogComponent, SportSessionDto, FollowUpResult>(this.dialog,
+      SessionAftermathDialogComponent, session).afterClosed()))
+  }
+
+  private follow(result: FollowUpResult | undefined): void {
+    if (!result) return
+    this.show(result.session)
+    this.snack.open(result.message, undefined, { duration: 4000 })
+  }
+
+  private async act(call: Observable<SportSessionDto>, message: string): Promise<void> {
+    if (this.busy()) return
+    this.busy.set(true)
+    try { this.show(await firstValueFrom(call)); this.snack.open(message, undefined, { duration: 3000 }) }
+    catch (error) { this.snack.open(apiErrorMessage(error), 'OK', { duration: 6000 }) }
+    finally { this.busy.set(false) }
+  }
+
+  private show(session: SportSessionDto): void {
+    this.session.set(session)
+    this.notes.set(session.notes)
   }
 }

@@ -65,6 +65,17 @@ public sealed class SportSession : Entity
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset UpdatedAt { get; private set; }
 
+    // Follow-up of a done session (ADR 0036): photos, loads and results, and the « Suites de la séance » sheet. Never
+    // touched by a Garmin import.
+    private readonly List<SportSessionPhoto> _photos = [];
+    public IReadOnlyList<SportSessionPhoto> Photos => _photos;
+    public IEnumerable<SportSessionPhoto> OrderedPhotos => _photos.OrderBy(p => p.Position);
+    private readonly List<SportSessionLoad> _loads = [];
+    public IReadOnlyList<SportSessionLoad> Loads => _loads;
+    public IEnumerable<SportSessionLoad> OrderedLoads => _loads.OrderBy(l => l.Position);
+    /// <summary>« Suites de la séance »: one sheet at most, no daily journal.</summary>
+    public SessionAftermath? Aftermath { get; private set; }
+
     private SportSession() { }
 
     public bool IsGarmin => Source == GarminSource;
@@ -128,6 +139,60 @@ public sealed class SportSession : Entity
         var session = new SportSession { Id = Guid.NewGuid(), HouseholdId = householdId, MemberProfileId = memberProfileId, CreatedAt = now };
         session.ApplyGarmin(g, today, now);
         return session;
+    }
+
+    /// <summary>Only the notes change, on a manual or a Garmin session.</summary>
+    public void SetNotes(string? notes, DateTimeOffset now)
+    {
+        Notes = CheckNotes(notes);
+        UpdatedAt = now;
+    }
+
+    public SportSessionPhoto AddPhoto(string imagePath, string imageContentType, DateTimeOffset now)
+    {
+        if (_photos.Count >= SportSessionPhoto.MaxPhotos) throw new ArgumentException($"{SportSessionPhoto.MaxPhotos} photos au plus par séance.");
+        var photo = SportSessionPhoto.Create(imagePath, imageContentType, _photos.Count == 0 ? 0 : _photos.Max(p => p.Position) + 1, now);
+        _photos.Add(photo);
+        UpdatedAt = now;
+        return photo;
+    }
+
+    /// <returns>The stored file to delete, or null when the photo is not on this session.</returns>
+    public string? RemovePhoto(Guid photoId, DateTimeOffset now)
+    {
+        var photo = _photos.SingleOrDefault(p => p.Id == photoId);
+        if (photo is null) return null;
+        _photos.Remove(photo);
+        UpdatedAt = now;
+        return photo.ImagePath;
+    }
+
+    /// <summary>
+    /// Replaces the loads and results. Every line points to an exercise the household sees (its own or a shared one),
+    /// checked by the caller; the same exercise may come back on several lines.
+    /// </summary>
+    public void SetLoads(IReadOnlyList<SessionLoadValues> lines, DateTimeOffset now)
+    {
+        if (lines.Count > SportSessionLoad.MaxLines) throw new ArgumentException($"{SportSessionLoad.MaxLines} lignes de charges au plus.");
+        var created = lines.Select((line, i) => SportSessionLoad.Create(line, i)).ToList();
+        _loads.Clear();
+        _loads.AddRange(created);
+        UpdatedAt = now;
+    }
+
+    /// <summary>Writes the « Suites de la séance » sheet, replacing the previous one.</summary>
+    public void SetAftermath(SessionAftermathValues values, DateTimeOffset now)
+    {
+        Aftermath = SessionAftermath.Create(values, now);
+        UpdatedAt = now;
+    }
+
+    public bool ClearAftermath(DateTimeOffset now)
+    {
+        if (Aftermath is null) return false;
+        Aftermath = null;
+        UpdatedAt = now;
+        return true;
     }
 
     /// <summary>A manual session of the same sport whose times overlap the activity's (ADR 0019).</summary>

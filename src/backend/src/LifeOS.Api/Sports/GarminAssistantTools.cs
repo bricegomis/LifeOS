@@ -12,7 +12,9 @@ public sealed class GarminSportAssistantTools
     [McpServerTool(Name = "get_sport_session", ReadOnly = true, Title = "Une séance")]
     [Description("Une séance réalisée avec toutes ses valeurs : heures de début et de fin, durée active, distance, dénivelé, vitesse, " +
         "fréquence cardiaque, temps par zone de FC (secondes, zones 1 à 5), effort perçu (1 très facile à 10 maximal), sensation, " +
-        "Training Effect, source (manual ou garmin) et notes.")]
+        "Training Effect, source (manual ou garmin) et notes ; puis le suivi (ADR 0036) : photos (lisibles avec get_sport_session_photo), " +
+        "charges et résultats (exercice, kg, séries, reps, avec la dernière fois et l'écart de charge) et la fiche « Suites de la séance » " +
+        "(zones, intensité max 1-10, jours de gêne, empêché de s'entraîner).")]
     public static async Task<SportSessionDto> GetSportSession(IHttpContextAccessor accessor, SportSessionLibrary sessions, Guid sessionId,
         CancellationToken ct = default)
     {

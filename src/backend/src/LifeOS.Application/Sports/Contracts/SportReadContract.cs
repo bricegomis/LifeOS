@@ -131,7 +131,7 @@ public sealed class SportReadContract(ISportReadData data, TimeProvider clock)
     private static WeekReportDto Report(WeekSummary week, IReadOnlyDictionary<Guid, string> names) => new(
         week.Monday, week.Monday.AddDays(6), week.Sessions.Count, week.DurationMinutes, week.DistanceKm,
         week.Calories, week.SessionsWithoutCalories, week.CaloriesComplete, week.GoalsReached,
-        week.Goals.Select(g => new GoalProgressDto(WeeklyGoalDto.From(g.Goal, names), g.Achieved, g.Reached, g.Partial)).ToList(),
+        week.Goals.Select(g => new GoalProgressDto(WeeklyGoalDto.From(g.Goal, names), g.Target, g.Achieved, g.Reached, g.Partial)).ToList(),
         week.Sessions.OrderByDescending(s => s.StartedAt).ThenByDescending(s => s.CreatedAt).Select(s => SportSessionDto.From(s, names)).ToList());
 
     private static ChallengeReportDto Report(DailyChallenge challenge, ChallengeProgress p, IReadOnlyList<ChallengeEntry> todayEntries,

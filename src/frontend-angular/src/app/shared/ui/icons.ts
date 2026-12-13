@@ -39,6 +39,8 @@ import AttachFileIcon from '@material-symbols/svg-400/rounded/attach_file.svg'
 import UploadFileIcon from '@material-symbols/svg-400/rounded/upload_file.svg'
 import ImageIcon from '@material-symbols/svg-400/rounded/image.svg'
 import UndoIcon from '@material-symbols/svg-400/rounded/undo.svg'
+import HealingIcon from '@material-symbols/svg-400/rounded/healing.svg'
+import RouteIcon from '@material-symbols/svg-400/rounded/route.svg'
 import PlayArrowIcon from '@material-symbols/svg-400/rounded/play_arrow.svg'
 import ScheduleIcon from '@material-symbols/svg-400/rounded/schedule.svg'
 import RateReviewIcon from '@material-symbols/svg-400/rounded/rate_review.svg'
@@ -213,6 +215,8 @@ export const ICONS: Record<string, string> = {
   attach_file: AttachFileIcon,
   image: ImageIcon,
   undo: UndoIcon,
+  healing: HealingIcon,
+  route: RouteIcon,
   play_arrow: PlayArrowIcon,
   schedule: ScheduleIcon,
   rate_review: RateReviewIcon,
