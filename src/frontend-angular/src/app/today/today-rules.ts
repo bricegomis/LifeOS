@@ -43,3 +43,23 @@ export function nightLine(night: TodayNight | null): string {
   ]
   return parts.filter(Boolean).join(' · ')
 }
+
+/** A week goal as the home page reads it from `/sport/weeks`; `target` is this week's (a growing goal changes each week). */
+export interface TodayGoal {
+  goal: { id: string, label: string, kindLabel: string, kind: string, unit: string | null }
+  target: number
+  achieved: number
+  reached: boolean
+  partial?: boolean
+}
+
+const integer = (value: number) => String(Math.round(value)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')
+const decimal = (value: number) => (Math.round(value * 10) / 10).toFixed(1).replace('.', ',')
+
+/** « 10,2 / 30,0 km », written as the Sport pages write it (French decimals, the unit of a volume goal). */
+export function goalAmount({ goal, achieved, target, partial }: TodayGoal): string {
+  if (goal.kind !== 'volume') return `${achieved} / ${target}`
+  if (goal.unit === 'kcal') return `${integer(achieved)} / ${integer(target)} kcal${partial ? ' (partiel)' : ''}`
+  if (goal.unit === 'km') return `${decimal(achieved)} / ${decimal(target)} km`
+  return `${decimal(achieved)} / ${decimal(target)} h`
+}

@@ -11,12 +11,10 @@ import { apiErrorMessage, LifeosApiService } from '@/app/core/api/lifeos-api.ser
 import { HANDSET_QUERY } from '@/app/shared/ui/breakpoints'
 import { QuickCaptureComponent, type QuickCaptureResult } from './quick-capture.component'
 import { TodayAgendaComponent } from './today-agenda.component'
-import { hrvText, nightLine, sleepText, stepsText, type TodayNight } from './today-rules'
+import { goalAmount, hrvText, nightLine, sleepText, stepsText, type TodayGoal, type TodayNight } from './today-rules'
 
 interface TodayWellness extends TodayNight { date: string }
 interface TodaySession { id: string, sportLabel: string, startedAt: string, endedAt: string, durationMinutes: number, distanceKm: number | null, source: string, garminName: string | null }
-/** `target` is this week's target (a growing volume goal changes each week, ADR 0036). */
-interface TodayGoal { goal: { id: string, label: string, kindLabel: string }, target: number, achieved: number, reached: boolean }
 interface TodayWeek { monday: string, sunday: string, goals: TodayGoal[] }
 interface TodayGarmin { state: string, stateLabel: string, waitsForCode: boolean, lastSuccessAt: string | null }
 
@@ -65,7 +63,7 @@ interface TodayGarmin { state: string, stateLabel: string, waitsForCode: boolean
             }
           </div>
         } @else {
-          <p class="lo-empty">Aucune séance aujourd’hui. Celles de la montre arrivent à la prochaine synchro Garmin.</p>
+          <p class="lo-empty">Aucune séance faite aujourd’hui. Celles de la montre arrivent à la prochaine synchro Garmin.</p>
         }
       </section>
 
@@ -152,7 +150,7 @@ export class TodayPageComponent implements OnInit {
     return new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: 'numeric', minute: '2-digit' }).format(new Date(instant)).replace(':', ' h ')
   }
   km(value: number): string { return value.toFixed(2).replace('.', ',') }
-  amount(progress: TodayGoal): string { return `${Math.round(progress.achieved * 100) / 100} / ${progress.target}` }
+  readonly amount = goalAmount
   percent(progress: TodayGoal): number { return Math.min(100, Math.round(progress.achieved * 100 / progress.target)) }
 
   /** Quick capture (ADR 0023): a bottom sheet on the phone, a small window on the computer. */

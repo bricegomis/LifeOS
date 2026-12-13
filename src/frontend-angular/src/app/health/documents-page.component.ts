@@ -1,18 +1,16 @@
 import { BreakpointObserver } from '@angular/cdk/layout'
 import { Component, inject, OnInit, signal } from '@angular/core'
 import { toSignal } from '@angular/core/rxjs-interop'
-import { FormsModule } from '@angular/forms'
 import { MatButtonModule } from '@angular/material/button'
 import { MatDialog } from '@angular/material/dialog'
-import { MatFormFieldModule } from '@angular/material/form-field'
 import { MatIconModule } from '@angular/material/icon'
-import { MatInputModule } from '@angular/material/input'
 import { MatSnackBar } from '@angular/material/snack-bar'
 import { Router, RouterLink } from '@angular/router'
 import { firstValueFrom, map } from 'rxjs'
 import { apiErrorMessage } from '@/app/core/api/lifeos-api.service'
 import { HANDSET_QUERY } from '@/app/shared/ui/breakpoints'
 import { openEditor } from '@/app/shared/ui/editor-dialog'
+import { SearchFieldComponent } from '@/app/shared/ui/search-field.component'
 import { DocumentDialogComponent, type DocumentDialogData } from './document-dialog.component'
 import { DOCUMENT_TYPES, documentTypeLabel } from './document-rules'
 import { HealthApiService } from './health-api.service'
@@ -23,7 +21,7 @@ import { dateLabel } from './marker-rules'
 @Component({
   selector: 'app-documents-page',
   standalone: true,
-  imports: [FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, RouterLink],
+  imports: [MatButtonModule, MatIconModule, RouterLink, SearchFieldComponent],
   template: `
     <div class="lo-page">
       <header class="lo-page-head" [class.is-phone]="handset()">
@@ -32,8 +30,7 @@ import { dateLabel } from './marker-rules'
         @if (!handset()) { <div class="lo-actions"><button mat-flat-button type="button" (click)="add()"><mat-icon svgIcon="add" />Nouveau document</button></div> }
       </header>
       <div class="lo-filters">
-        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="search"><mat-label>Rechercher</mat-label>
-          <mat-icon matPrefix svgIcon="search" /><input matInput name="q" [(ngModel)]="q" (ngModelChange)="load()" placeholder="Titre, médecin, notes" /></mat-form-field>
+        <app-search-field [query]="q" (queryChange)="q = $event; load()" label="Rechercher dans les documents : titre, médecin, notes" />
         <div class="lo-chips" role="group" aria-label="Type">
           <button type="button" class="lo-filter-chip" [class.is-on]="!type()" [attr.aria-pressed]="!type()" (click)="filter(null)">Tous</button>
           @for (t of types; track t.code) {
@@ -62,7 +59,6 @@ import { dateLabel } from './marker-rules'
     </div>
   `,
   styles: [`
-    .search { flex: 1 1 260px; }
     .count { white-space: nowrap; }
     a.lo-row-main { text-decoration: none; }
   `],

@@ -94,7 +94,8 @@ icônes modifier et supprimer, vignette d'image chargée par l'API.
   (`lo-filter-chip`, `lo-chip`), messages (`lo-notice`, `lo-error`, `lo-status`),
   affichage ordinateur ou téléphone seul (`lo-desktop-only`, `lo-phone-only`).
 - `shared/ui` fournit les composants LifeOS : page de bibliothèque (`app-list-page`, avec
-  recherche, filtre des archivés, bouton d'ajout et actions secondaires), cadre de fenêtre
+  recherche, filtre des archivés, bouton d'ajout et actions secondaires), barre de recherche arrondie
+  (`app-search-field`, celle de `app-list-page`, reprise par les listes qui ne l'utilisent pas), cadre de fenêtre
   (`app-editor-frame`, ouvert par `openEditor`, plein écran sur téléphone ; sans
   `formId`, une fenêtre dont chaque ligne s'enregistre seule n'a que « Fermer »),
   compteur − / +, emplacements de chargement (`app-skeleton`), registre d'icônes, petite fenêtre de confirmation (`ConfirmService`,

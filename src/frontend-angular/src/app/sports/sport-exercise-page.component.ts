@@ -44,7 +44,8 @@ import type { ExerciseCompletionDto, ExerciseDto, RoutineDto } from './sports.mo
             <span class="lo-muted">{{ summary() }}</span>
           </div>
           @if (!e.isArchived && !e.shared) {
-            <button mat-icon-button type="button" (click)="edit()" aria-label="Modifier l’exercice" title="Modifier"><mat-icon svgIcon="edit" /></button>
+            <button mat-flat-button type="button" class="lo-desktop-only" (click)="edit()"><mat-icon svgIcon="edit" />Modifier</button>
+            <button mat-icon-button type="button" class="lo-phone-only" (click)="edit()" aria-label="Modifier l’exercice" title="Modifier l’exercice"><mat-icon svgIcon="edit" /></button>
           }
         </header>
 

@@ -1,14 +1,13 @@
 import { Component, effect, inject, OnInit, signal } from '@angular/core'
 import { MatButtonModule } from '@angular/material/button'
 import { MatDialog } from '@angular/material/dialog'
-import { MatFormFieldModule } from '@angular/material/form-field'
 import { MatIconModule } from '@angular/material/icon'
-import { MatInputModule } from '@angular/material/input'
 import { MatSnackBar } from '@angular/material/snack-bar'
 import { ActivatedRoute } from '@angular/router'
 import { firstValueFrom } from 'rxjs'
 import { apiErrorMessage } from '@/app/core/api/lifeos-api.service'
 import { openEditor } from '@/app/shared/ui/editor-dialog'
+import { SearchFieldComponent } from '@/app/shared/ui/search-field.component'
 import { matchesQuery } from '@/app/shared/ui/list-page.component'
 import { BudgetApiService } from './budget-api.service'
 import { SELECTED_MONTH } from './budget-month'
@@ -24,7 +23,7 @@ type Filter = 'all' | 'unclassified' | 'spread'
 @Component({
   selector: 'app-budget-operations-page',
   standalone: true,
-  imports: [MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MonthSwitchComponent],
+  imports: [MatButtonModule, MatIconModule, MonthSwitchComponent, SearchFieldComponent],
   template: `
     <div class="lo-page">
       <header class="lo-page-head">
@@ -47,11 +46,7 @@ type Filter = 'all' | 'unclassified' | 'spread'
         les opérations déjà là sont reconnues et ignorées.</p>
       <app-month-switch [month]="month()" (changed)="month.set($event)" />
       <div class="lo-filters">
-        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="search">
-          <mat-icon matPrefix svgIcon="search" />
-          <mat-label>Rechercher dans les libellés</mat-label>
-          <input matInput type="search" [value]="query()" (input)="query.set($any($event.target).value)" />
-        </mat-form-field>
+        <app-search-field [(query)]="query" placeholder="Rechercher dans les libellés" label="Rechercher dans les libellés" />
         @for (f of filters; track f.value) {
           <button type="button" class="lo-filter-chip" [class.is-on]="filter() === f.value" [attr.aria-pressed]="filter() === f.value" (click)="filter.set(f.value)">
             @if (filter() === f.value) { <mat-icon svgIcon="check" /> }{{ f.label }}{{ f.value === 'unclassified' && list() ? ' (' + list()!.unclassifiedCount + ')' : '' }}</button>
@@ -90,7 +85,6 @@ type Filter = 'all' | 'unclassified' | 'spread'
     .amount { display: flex; flex: 0 0 auto; flex-direction: column; align-items: flex-end; text-align: right; }
     .is-positive { color: var(--mat-sys-primary); }
     .lo-lead-icon.is-pending { background: var(--mat-sys-error-container); color: var(--mat-sys-on-error-container); }
-    .search { flex: 1 1 240px; }
   `],
 })
 export class BudgetOperationsPageComponent implements OnInit {
