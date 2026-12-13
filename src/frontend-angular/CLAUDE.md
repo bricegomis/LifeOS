@@ -47,7 +47,7 @@
   BoardGameGeek pill and window `games/bgg-dialog.component.ts`, extensions; boxes through `games/game-box.component.ts`; rules
   in `games/games-rules.ts`),
   `planning` (Semainier, ADR 0035: the week page `/planning`, a calendar from 6:00 to 21:00, seven days on the computer
-  and two on the phone, meals dragged to move or resized by their edges (computer only), the proposal banner, the meal window
+  and one day by quarter hours on the phone (day strip, arrows, swipe), meals dragged to move or resized by their edges (long press on the phone), the proposal banner, the meal window
   `planning/meal-dialog.component.ts` and the rules window; rules in `planning/planner-rules.ts`),
   `household` (settings: profiles, notifications `reminders-settings.component.ts` with `SwPush`, ADR 0024, rules in
   `reminder-rules.ts`, versions, account; the bell's page `/notifications`, ADR 0034, `notifications-page.component.ts`, whose

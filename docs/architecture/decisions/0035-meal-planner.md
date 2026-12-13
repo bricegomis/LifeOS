@@ -164,8 +164,11 @@ Fixés par la maquette validée :
   - Un repas s'ouvre dans une **popup** : jour, début, fin, « Rien à prévoir », lieu, présents, éléments (rôle, contenu,
     « Déjà prêt » et sa précision), note. Pour un repas proposé, la popup offre « Plus tard », « Refuser » (raison
     facultative) et « Accepter », avec les changements faits.
-- **Téléphone** : le même calendrier sur deux jours, aujourd'hui et demain d'abord, avec des flèches jour par jour ;
-  le bandeau de proposition est replié. Un repas se déplace par sa popup.
+- **Téléphone** (revu le 2026-12-13) : le même calendrier sur **un seul jour**, dessiné au quart d'heure (40 px par
+  quart d'heure, lignes et repères à chaque quart) pour lire les fiches ; une bande des sept jours de la semaine, des
+  flèches et un balayage horizontal changent de jour ; la page se place sur l'heure actuelle ou sur le premier repas.
+  Un repas se déplace, ou sa durée change par ses bords, en glissant après un **appui long** (une courte vibration le
+  confirme ; avant, glisser fait défiler la page). Le bandeau de proposition est replié. La popup reste possible.
 - **Barre d'onglets du téléphone** (modifie l'[ADR 0023](0023-navigation-and-day.md) et
   l'[ADR 0024](0024-iphone-web-app.md)) : Maintenant, **Semainier**, Tâches, Sport, Plus. L'Alimentation passe dans
   « Plus ».
