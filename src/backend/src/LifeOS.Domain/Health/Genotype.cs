@@ -93,7 +93,7 @@ public sealed partial class GeneticVariant : Entity
 
     /// <summary>How many copies of the watched allele the genotype carries; null without a watched allele or a readable genotype.</summary>
     public int? Copies => WatchAllele is { } watch && Status == "found" && Genotype!.All(c => c is 'A' or 'C' or 'G' or 'T')
-        ? Genotype.Count(c => c == watch[0]) : null;
+        ? Genotype!.Count(c => c == watch[0]) : null;
 
     /// <summary>"rs1801133" from " RS1801133 "; null when it is not an rsID.</summary>
     public static string? NormalizeRsid(string? value)

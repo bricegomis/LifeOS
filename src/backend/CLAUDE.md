@@ -320,6 +320,8 @@
   Google sign-in, accounts in `households.users`, OAuth tables in schema `auth`. Clients
   are registered at startup in `OAuthClients` (`lifeos-web`) or just in time from a
   trusted Claude metadata document (`ClientMetadataDocuments`); never dynamic registration.
+- Every response carries `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` and `Referrer-Policy: no-referrer`
+  (`Api/Http/SecurityHeaders`, checked by `VersionTests`); the web image's nginx sends the same (`nginx-security-headers.conf`).
 - MCP (`/mcp`, `Api/Assistant`): stateless HTTP transport, policy `Assistant` (tokens
   issued for the `/mcp` resource). Tools are `[McpServerToolType]` classes in their
   module's Api folder (e.g. `Food/Foods/FoodAssistantTools.cs`), resolve the

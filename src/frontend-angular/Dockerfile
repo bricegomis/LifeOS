@@ -25,6 +25,7 @@ RUN npm run build
 FROM nginx:1.27-alpine AS final
 COPY --from=build /src/dist/browser /usr/share/nginx/html
 COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY nginx-security-headers.conf /etc/nginx/lifeos-security-headers.conf
 COPY --chmod=755 docker-entrypoint.d/ /docker-entrypoint.d/
 
 EXPOSE 80

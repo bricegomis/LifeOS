@@ -142,3 +142,6 @@ déclare aucun volume anonyme et, dans un container, l'API refuse de démarrer t
 n'est pas monté (`StorageVolumes`, vérifié par les tests d'architecture). Les clés ASP.NET Data Protection
 (cookie de session) en font partie : volume `lifeos_dataprotection_keys`, chiffrées avec une clé dérivée de
 `AUTH_ENCRYPTION_KEY`, elles survivent aux mises à jour.
+Chaque réponse de l'API et du site interdit au navigateur de deviner un type de fichier (`nosniff`), d'afficher
+la page dans le cadre d'un autre site et de transmettre l'adresse aux sites liés (`Api/Http/SecurityHeaders`,
+`nginx-security-headers.conf` du site) ; le service garmin-sync ne déclare pas non plus de volume anonyme.

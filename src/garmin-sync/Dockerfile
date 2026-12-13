@@ -9,5 +9,4 @@ COPY garmin_sync.py .
 
 USER garminsync
 ENV GARMIN_SYNC_DATA=/data PYTHONUNBUFFERED=1
-VOLUME ["/data"]
 CMD ["python", "garmin_sync.py"]
