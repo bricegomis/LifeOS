@@ -86,6 +86,17 @@ public sealed class ReminderSender(IServiceScopeFactory scopes, IConfiguration c
         var library = scope.ServiceProvider.GetRequiredService<ReminderLibrary>();
         var (day, time) = library.Now();
         await library.ForgetOldAsync(ct);
+        // An account with a device but settings never saved gets the defaults the settings page shows (streak at 20:00,
+        // tasks at their time), instead of being skipped.
+        var unset = await db.PushDevices
+            .Where(d => !db.ReminderSettings.Any(s => s.HouseholdId == d.HouseholdId && s.OwnerUserId == d.OwnerUserId))
+            .Select(d => new { d.HouseholdId, d.OwnerUserId }).Distinct().ToListAsync(ct);
+        if (unset.Count > 0)
+        {
+            var now = scope.ServiceProvider.GetRequiredService<TimeProvider>().GetUtcNow();
+            db.ReminderSettings.AddRange(unset.Select(a => ReminderSettings.Create(a.HouseholdId, a.OwnerUserId, now)));
+            await db.SaveChangesAsync(ct);
+        }
         foreach (var settings in await db.ReminderSettings.ToListAsync(ct))
         {
             var moments = settings.DueMoments(day, time);

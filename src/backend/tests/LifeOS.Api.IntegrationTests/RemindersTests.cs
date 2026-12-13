@@ -5,6 +5,9 @@ using LifeOS.Api.Games;
 using LifeOS.Api.Reminders;
 using LifeOS.Api.Tasks;
 using LifeOS.Application.Tasks.Contracts;
+using LifeOS.Domain.Reminders;
+using LifeOS.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using ModelContextProtocol.Client;
@@ -112,6 +115,33 @@ public sealed class RemindersTests(PostgresContainerFixture postgres)
         Assert.Equal(HttpStatusCode.NoContent, (await mine.PostAsync($"/api/reminders/notifications/{sent.Id}/read", null)).StatusCode);
         Assert.Equal(0, (await Read<NotificationsDto>(await mine.GetAsync("/api/reminders/notifications"))).Unread);
         Assert.Equal(HttpStatusCode.NoContent, (await mine.PostAsync("/api/reminders/notifications/read", null)).StatusCode);
+    }
+
+    [Fact]
+    public async Task An_account_with_a_device_but_no_saved_settings_gets_the_default_settings()
+    {
+        await using var factory = new LifeOSApiFactory(postgres.ConnectionString);
+        using var mine = factory.CreateClient().AsUser(Guid.NewGuid());
+        var sender = factory.Services.GetServices<IHostedService>().OfType<ReminderSender>().Single();
+        var (day, time) = ParisNow();
+        var todo = await Read<TodoDto>(await mine.PostAsJsonAsync("/api/tasks/todos",
+            new TodoRequest(null, "Appeler le garage", null, day, null, null, null, DueAt: time, RemindMinutesBefore: 0)));
+
+        // The device was subscribed but the settings page never saved: the defaults it shows apply.
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<LifeOSDbContext>();
+            var household = await db.Todos.Where(t => t.Id == todo.Id).Select(t => t.HouseholdId).SingleAsync();
+            var user = await db.HouseholdMembers.Where(m => m.HouseholdId == household).Select(m => m.UserId).SingleAsync();
+            db.PushDevices.Add(PushDevice.Create(household, user, Device("phone").Endpoint, Device("phone").Keys.P256dh,
+                Device("phone").Keys.Auth, DateTimeOffset.UtcNow));
+            await db.SaveChangesAsync();
+        }
+        await sender.RunOnceAsync(CancellationToken.None);
+        var sent = Assert.Single((await Read<NotificationsDto>(await mine.GetAsync("/api/reminders/notifications"))).Items);
+        Assert.Equal(("task", "Appeler le garage"), (sent.Kind, sent.Title));
+        var settings = await Read<ReminderSettingsDto>(await mine.GetAsync("/api/reminders/settings"));
+        Assert.Equal((new TimeOnly(20, 0), true, 1), (settings.StreakAt!.Value, settings.TimedTasks, settings.Devices));
     }
 
     [Fact]
