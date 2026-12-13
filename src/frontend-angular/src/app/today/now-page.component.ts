@@ -9,8 +9,8 @@ import { TodayAgendaComponent } from './today-agenda.component'
 import { nightLine, type TodayNight } from './today-rules'
 
 /**
- * « Maintenant » (ADR 0024), the phone's first tab: the present moment in big tiles (the routine to start,
- * the challenge, the supplements of this moment, the night), then what is late and what remains from now
+ * « Maintenant » (ADR 0024), the phone's first tab: the present moment in big tiles (the meal of now with the next one,
+ * ADR 0035, the routine to start, the challenge, the supplements of this moment, the night), then what is late and what remains from now
  * on, with the same rows and gestures as « Aujourd'hui ». The full day stays one tap away.
  */
 @Component({
@@ -28,6 +28,13 @@ import { nightLine, type TodayNight } from './today-rules'
         @if (tiles().routine; as r) {
           <a class="tile is-main" [routerLink]="r.link + '/run'">
             <mat-icon svgIcon="play_arrow" /><strong>{{ r.title }}</strong><span>{{ r.inProgress ? 'Continuer' : 'Démarrer' }} · {{ r.sub }}</span></a>
+        }
+        @if (tiles().meal; as m) {
+          <div class="tile">
+            <mat-icon svgIcon="restaurant" /><strong>{{ m.item.title }}</strong><span>{{ m.when }}</span>
+            @if (m.next) { <span>{{ m.next }}</span> }
+            <button mat-flat-button type="button" class="tonal" (click)="agenda()?.check(m.item)"><mat-icon svgIcon="check" />Mangé</button>
+          </div>
         }
         @if (tiles().challenge; as c) {
           <div class="tile">
@@ -72,10 +79,11 @@ export class NowPageComponent implements OnInit {
   private readonly now = signal(new Date())
   private readonly wellness = signal<(TodayNight & { date: string })[]>([])
   private readonly today = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' }).format(new Date())
-  readonly moment = computed(() => momentAt(new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(this.now())))
+  readonly time = computed(() => new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(this.now()))
+  readonly moment = computed(() => momentAt(this.time()))
   readonly greeting = computed(() => MOMENT_GREETING[this.moment()])
   readonly sections = computed(() => nowSections(this.moment()))
-  readonly tiles = computed(() => nowTiles(this.agenda()?.items() ?? [], this.moment()))
+  readonly tiles = computed(() => nowTiles(this.agenda()?.items() ?? [], this.moment(), this.time()))
   readonly night = computed(() => nightLine(this.wellness().find(day => day.date === this.today) ?? null))
 
   async ngOnInit(): Promise<void> {

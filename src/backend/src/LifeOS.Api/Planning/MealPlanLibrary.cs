@@ -29,6 +29,8 @@ public sealed record PlannedMealRequest(
 
 public sealed record MealMoveRequest(DateOnly Date, TimeOnly Start, [property: Range(15, 900)] int DurationMinutes);
 
+public sealed record MealEatenRequest(bool Eaten);
+
 public sealed record MealRefuseRequest([property: StringLength(PlannedMeal.MaxReasonLength)] string? Reason = null);
 
 /// <param name="MealIds">The proposal's meals to decide; none = every meal still waiting.</param>
@@ -44,7 +46,7 @@ public sealed record PlannerRulesRequest([property: StringLength(PlannerRules.Ma
 /// <param name="State">planned (in the plan), pending (proposed, waiting), refused or expired.</param>
 public sealed record PlannedMealDto(Guid Id, DateOnly Date, string Moment, TimeOnly Start, TimeOnly End, int DurationMinutes,
     string Place, IReadOnlyList<Guid> ProfileIds, bool Nothing, string? NothingNote, string? Note,
-    IReadOnlyList<MealElementDto> Elements, string State, Guid? ProposalId, string? RefuseReason);
+    IReadOnlyList<MealElementDto> Elements, string State, Guid? ProposalId, string? RefuseReason, bool Eaten);
 
 public sealed record MealProposalDto(Guid Id, string Explanation, DateTimeOffset CreatedAt, DateOnly From, DateOnly To,
     int Pending, int Accepted, int Refused, int Expired, IReadOnlyList<PlannedMealDto> Meals);
@@ -178,6 +180,16 @@ public sealed class MealPlanLibrary(LifeOSDbContext db, MealContentContract cont
         var meal = await db.PlannedMeals.SingleOrDefaultAsync(m => m.HouseholdId == householdId && m.Id == id, ct);
         if (meal is null) return null;
         await AcceptAsync(householdId, meal, ct);
+        await db.SaveChangesAsync(ct);
+        return await GetAsync(householdId, id, ct);
+    }
+
+    /// <summary>Ticks or unticks a meal of the plan (« Aujourd'hui »).</summary>
+    public async Task<PlannedMealDto?> MarkEatenAsync(Guid householdId, Guid id, bool eaten, CancellationToken ct)
+    {
+        var meal = await db.PlannedMeals.SingleOrDefaultAsync(m => m.HouseholdId == householdId && m.Id == id, ct);
+        if (meal is null) return null;
+        meal.MarkEaten(eaten, Today, clock.GetUtcNow());
         await db.SaveChangesAsync(ct);
         return await GetAsync(householdId, id, ct);
     }
@@ -334,6 +346,6 @@ public sealed class MealPlanLibrary(LifeOSDbContext db, MealContentContract cont
         return meals.Select(m => new PlannedMealDto(m.Id, m.Date, m.Moment, m.Start, m.End, m.DurationMinutes, m.Place,
             m.ProfileIds.Where(profiles.Contains).ToList(), m.Nothing, m.NothingNote, m.Note,
             m.ContentId is { } c && read.TryGetValue(c, out var content) ? content.Elements : [],
-            m.StateOn(today), m.ProposalId, m.RefuseReason)).ToList();
+            m.StateOn(today), m.ProposalId, m.RefuseReason, m.Eaten)).ToList();
     }
 }

@@ -113,7 +113,7 @@ Un repas planifié a une date, un moment (petit-déjeuner, midi, soir ; au plus 
 heure de début et une durée (par défaut 8 h, 12 h 30 ou 18 h 30 et 1 h ; entre 6 h et 21 h, par pas de 15 minutes ;
 l'heure décide du moment, et déplacer un repas sur un moment pris échange les deux repas), un
 lieu (Maison, Travail, À emporter), les profils présents, une note, et un à plusieurs **éléments**, ou l'état « Rien à
-prévoir ». Un élément a un rôle facultatif (rôles des aliments) et un contenu : une recette **de la bibliothèque**
+prévoir ». Il se coche « mangé » depuis l'accueil, à partir de son jour. Un élément a un rôle facultatif (rôles des aliments) et un contenu : une recette **de la bibliothèque**
 (jamais suggérée ni écartée) ou un aliment, chacun par un vrai lien du foyer avec son snapshot ; un texte libre ; ou
 « À choisir » avec une indication. La marque « Déjà prêt » dit qu'il n'y a qu'à réchauffer ou sortir (batch, restes).
 Pas de portions : Claude calcule les quantités dans la conversation avec le coefficient de portion des profils

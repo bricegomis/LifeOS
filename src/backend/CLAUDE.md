@@ -241,7 +241,8 @@
   `planning.meals`) has a day, a `Start` (`time`, 15-min steps) and a duration (6:00-21:00, at least 15 min; `MealMoments`:
   the time decides the `Moment`, before 10:30 breakfast, until 16:00 lunch, then dinner; defaults 8:00, 12:30, 18:30 and 1 h),
   a place (`home`, `work`, `away`), `ProfileIds` (`uuid[]`, unknown ids left out on read, none = main profile), a note, and
-  either `Nothing` (« Rien à prévoir », with a note) or a `ContentId`. A meal Claude proposes is a row of the same table with
+  either `Nothing` (« Rien à prévoir », with a note) or a `ContentId`, and `Eaten`, ticked on the home page (`MarkEaten`: a meal
+  of the plan, not of a day to come; `POST /api/planning/meals/{id}/eaten`). A meal Claude proposes is a row of the same table with
   a `ProposalId` (`MealProposal`: explanation) and a `Decision` `pending`, `accepted`, `refused` (reason) or `expired` (a
   newer proposal took its moment); a pending meal whose day passed reads as expired, never stored. The plan is the rows
   without decision or accepted: at most one per day and moment, a deferrable exclusion constraint `ex_planned_meal_moment`

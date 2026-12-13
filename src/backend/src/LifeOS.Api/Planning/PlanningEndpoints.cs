@@ -34,6 +34,9 @@ public static class PlanningModule
         meals.MapPost("/{id:guid}/accept", async (Guid id, HouseholdContext household, MealPlanLibrary library, CancellationToken ct) =>
             Found(await library.AcceptMealAsync(household.HouseholdId, id, ct)))
             .Produces<PlannedMealDto>().ProducesValidationProblem().ProducesProblem(StatusCodes.Status404NotFound);
+        meals.MapPost("/{id:guid}/eaten", async (Guid id, MealEatenRequest request, HouseholdContext household, MealPlanLibrary library, CancellationToken ct) =>
+            Found(await library.MarkEatenAsync(household.HouseholdId, id, request.Eaten, ct)))
+            .Produces<PlannedMealDto>().ProducesValidationProblem().ProducesProblem(StatusCodes.Status404NotFound);
         meals.MapPost("/{id:guid}/refuse", async (Guid id, MealRefuseRequest request, HouseholdContext household, MealPlanLibrary library, CancellationToken ct) =>
             Found(await library.RefuseMealAsync(household.HouseholdId, id, request.Reason, ct)))
             .Produces<PlannedMealDto>().ProducesValidationProblem().ProducesProblem(StatusCodes.Status404NotFound);

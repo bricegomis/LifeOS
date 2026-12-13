@@ -3,7 +3,7 @@
 Statut : accepté, 2026-12-12. Cadrage de l'étape 4 de la [roadmap](../../01-roadmap.md), mené avec l'utilisateur du
 2026-12-08 au 2026-12-12. Maquette validée le 2026-12-13 (canevas « LifeOS — Maquettes », planches « Semainier des
 repas — ordinateur » et « — smartphone ») ; elle a fixé les horaires, le calendrier et la décision repas par repas.
-Livrée par lots (§ Livraison). Applique
+Livrée en code le 2026-12-13, en trois lots (§ Livraison). Applique
 l'[ADR 0009](0009-modular-monolith-and-planning-core.md) (Planning, propositions, agent externe, snapshots) et
 l'[ADR 0011](0011-conversational-assistant-mcp.md) (l'assistant propose, l'utilisateur valide). S'appuie sur
 l'[ADR 0030](0030-food-needs-and-suggested-recipes.md) (besoins de chacun, cuisine du foyer), l'[ADR 0017](0017-tasks-module.md)
@@ -171,7 +171,8 @@ Fixés par la maquette validée :
   « Plus ».
 - **Ordinateur** : le Semainier est un domaine du menu latéral, en deuxième position après « Aujourd'hui ».
 - **Accueil « Aujourd'hui »** ([ADR 0021](0021-today-home.md)) : les repas du jour, chacun dans son moment (Matin,
-  Midi, Soir), à cocher comme les autres lignes.
+  Midi, Soir), à cocher comme les autres lignes : cocher dit que le repas a été mangé (un repas d'un jour à venir ne
+  se coche pas, un repas proposé non plus).
 - **Onglet « Maintenant »** et **hors ligne** ([ADR 0024](0024-iphone-web-app.md)) : le repas du moment a sa tuile
   dans « Maintenant », suivie du repas suivant (« Ensuite »), et les repas du jour restent lisibles sans réseau, comme
   les autres lectures du jour.
@@ -200,9 +201,9 @@ Fixés par la maquette validée :
 
 1. **API** : module Planning (repas planifiés, propositions décidées repas par repas, règles), contenu des repas dans
    l'Alimentation, routes `/api/planning/...`, outils MCP.
-2. **Page Semainier** : calendrier, glisser, popup d'un repas, règles, bandeau de proposition.
-3. **Accueil et téléphone** : repas du jour sur « Aujourd'hui », tuile dans « Maintenant », hors ligne, barre
-   d'onglets.
+2. **Page Semainier** : calendrier, glisser, popup d'un repas, règles, bandeau de proposition, et la barre d'onglets du
+   téléphone (la page doit y être accessible dès sa livraison).
+3. **Accueil** : repas du jour sur « Aujourd'hui », tuile dans « Maintenant », hors ligne.
 
 ## Hors V1
 

@@ -37,6 +37,19 @@ public sealed class PlannedMealTests
     }
 
     [Fact]
+    public void Only_a_meal_of_the_plan_up_to_today_is_ticked()
+    {
+        var meal = PlannedMeal.Plan(Guid.NewGuid(), Today, new TimeOnly(12, 30), 60, Now);
+        meal.MarkEaten(true, Today, Now);
+        Assert.True(meal.Eaten);
+        meal.MarkEaten(false, Today, Now);
+        Assert.False(meal.Eaten);
+        Assert.Throws<ArgumentException>(() => meal.MarkEaten(true, Today.AddDays(-1), Now));
+        var proposed = PlannedMeal.Propose(Guid.NewGuid(), Guid.NewGuid(), Today, new TimeOnly(19, 0), 60, Today, Now);
+        Assert.Throws<ArgumentException>(() => proposed.MarkEaten(true, Today, Now));
+    }
+
+    [Fact]
     public void A_refused_meal_keeps_its_reason_and_is_no_longer_editable()
     {
         var meal = PlannedMeal.Propose(Guid.NewGuid(), Guid.NewGuid(), Today, new TimeOnly(12, 30), 60, Today, Now);

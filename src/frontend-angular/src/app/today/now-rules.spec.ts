@@ -35,4 +35,16 @@ describe('now', () => {
     assert.equal(nowTiles(items, 'midi').routine?.id, 'r1')
     assert.equal(nowTiles([], 'midi').routine, null)
   })
+
+  it('shows the meal of now, else the next one, and the one after it (ADR 0035)', () => {
+    const meals = [
+      item({ id: 'b', kind: 'meal', title: 'Tartines', start: '08:00', end: '08:30', done: true }),
+      item({ id: 'l', kind: 'meal', title: 'Lasagnes', start: '12:30', end: '13:30' }),
+      item({ id: 'd', kind: 'meal', title: 'Soupe', start: '19:00', end: '20:00' }),
+    ]
+    assert.deepEqual(nowTiles(meals, 'midi', '12:45').meal, { item: meals[1], when: 'Maintenant, jusqu’à 13 h 30', next: 'Ensuite à 19 h : Soupe' })
+    assert.equal(nowTiles(meals, 'matin', '09:00').meal?.when, 'À 12 h 30')
+    assert.deepEqual(nowTiles(meals, 'journee', '15:00').meal, { item: meals[2], when: 'À 19 h', next: null })
+    assert.equal(nowTiles(meals, 'soir', '20:00').meal, null)
+  })
 })

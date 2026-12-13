@@ -7,8 +7,8 @@ import { RouterLink } from '@angular/router'
 import { firstValueFrom, type Observable } from 'rxjs'
 import { apiErrorMessage, LifeosApiService } from '@/app/core/api/lifeos-api.service'
 import {
-  challengeAmount, challengeItems, daySummary, quickSetAmount, doneItems, openSections, sportRoutineItems, supplementItems, taskItems, withMarks,
-  type TodayChallenge, type TodaySectionKey, type TodayItem, type TodaySportRoutine, type TodaySupplement, type TodayTasks,
+  challengeAmount, challengeItems, daySummary, mealItems, quickSetAmount, doneItems, openSections, sportRoutineItems, supplementItems, taskItems, withMarks,
+  type TodayChallenge, type TodayMeal, type TodaySectionKey, type TodayItem, type TodaySportRoutine, type TodaySupplement, type TodayTasks,
 } from './today-items'
 import { CheckRowComponent, type CheckRowTone } from '@/app/shared/ui/check-row.component'
 import { PostponeChoiceComponent, type PostponeChoiceData, type PostponeChoiceResult } from './postpone-choice.component'
@@ -24,7 +24,7 @@ const enc = encodeURIComponent
 
 /**
  * What is left to tick today (ADR 0021): household todos and routines, sport routines and
- * challenges, supplements. Read from the Tasks, Sport and Health endpoints; ticks call the same
+ * challenges, supplements, the Semainier's meals (ADR 0035). Read from the Tasks, Sport, Health and Planning endpoints; ticks call the same
  * endpoints as the module pages. Ticked items fold into « Fait aujourd'hui ».
  */
 @Component({
@@ -122,6 +122,7 @@ export class TodayAgendaComponent implements OnInit {
   readonly sportRoutines = signal<TodaySportRoutine[]>([])
   readonly challenges = signal<TodayChallenge[]>([])
   readonly supplements = signal<TodaySupplement[]>([])
+  readonly meals = signal<TodayMeal[]>([])
   readonly loaded = signal(false)
   /** Items waiting for the server: only their own button is disabled. */
   readonly pending = signal(new Set<string>())
@@ -134,6 +135,7 @@ export class TodayAgendaComponent implements OnInit {
     ...sportRoutineItems(this.sportRoutines()),
     ...challengeItems(this.challenges()),
     ...supplementItems(this.supplements()),
+    ...mealItems(this.meals(), this.tasks()?.today ?? localDay()),
   ], new Map([...this.offline.marks(), ...this.marks()])))
   /** « Maintenant » (ADR 0024) shows only some moments; all of them by default. */
   readonly only = input<TodaySectionKey[] | null>(null)
@@ -162,6 +164,10 @@ export class TodayAgendaComponent implements OnInit {
         const pass = detail.passes.find(p => p.kind === 'done')
         return pass ? () => this.api.delete(`/tasks/routines/${enc(item.id)}/passes/${enc(pass.id)}`) : null
       }
+      if (item.kind === 'meal') {
+        await this.call(this.api.post(`/planning/meals/${enc(item.id)}/eaten`, { eaten: true }))
+        return () => this.api.post(`/planning/meals/${enc(item.id)}/eaten`, { eaten: false })
+      }
       await this.call(this.api.post(`/health/supplements/${enc(item.id)}/intakes`, { day: null, taken: true }))
       return () => this.api.post(`/health/supplements/${enc(item.id)}/intakes`, { day: null, taken: false })
     })
@@ -171,6 +177,7 @@ export class TodayAgendaComponent implements OnInit {
     const ok = await this.tick(item, item.kind === 'challenge' ? null : false, async () => {
       if (item.kind === 'todo') await this.call(this.api.post(`/tasks/todos/${enc(item.id)}/reopen`, {}))
       else if (item.kind === 'supplement') await this.call(this.api.post(`/health/supplements/${enc(item.id)}/intakes`, { day: null, taken: false }))
+      else if (item.kind === 'meal') await this.call(this.api.post(`/planning/meals/${enc(item.id)}/eaten`, { eaten: false }))
       else if (item.kind === 'task-routine') {
         const today = this.tasks()?.today
         const detail = await this.call(this.api.get<RoutinePasses>(`/tasks/routines/${enc(item.id)}`))
@@ -186,7 +193,7 @@ export class TodayAgendaComponent implements OnInit {
   }
 
   tone(item: TodayItem): CheckRowTone {
-    return item.kind === 'todo' ? 'tasks' : item.kind === 'task-routine' ? 'home' : item.kind === 'supplement' ? 'health' : 'sport'
+    return item.kind === 'todo' ? 'tasks' : item.kind === 'task-routine' ? 'home' : item.kind === 'supplement' ? 'health' : item.kind === 'meal' ? 'food' : 'sport'
   }
 
   /** A long press (ADR 0023): postpone a todo, skip a household routine this time. */
@@ -273,7 +280,7 @@ export class TodayAgendaComponent implements OnInit {
       if (undoable) this.offerUndo(item, `« ${item.title} » fait`, undo, mark === null ? null : !mark)
       return true
     } catch (error) {
-      // Without network, a tick of a todo, a household routine or a supplement waits on the device (ADR 0024).
+      // Without network, a tick of a todo, a household routine, a supplement or a meal waits on the device (ADR 0024).
       const queued = mark !== null && isOffline(error) ? offlineTick(item.kind, item.id, mark, this.tasks()?.today ?? localDay()) : null
       if (queued) {
         this.offline.enqueue({ ...queued, itemKey: item.key, done: mark!, label: item.title })
@@ -315,6 +322,12 @@ export class TodayAgendaComponent implements OnInit {
     if (kind === 'todo' || kind === 'task-routine') this.tasks.set(await this.call(this.api.get<TodayTasks>('/tasks/today')))
     else if (kind === 'supplement') this.supplements.set((await this.call(this.api.get<{ supplements: TodaySupplement[] }>('/health/supplements', { includeStopped: false }))).supplements)
     else if (kind === 'challenge') this.challenges.set(await this.call(this.api.get<TodayChallenge[]>('/sport/challenges', { calendarWeeks: 1, includeStopped: false })))
+    else if (kind === 'meal') this.meals.set(await this.call(this.mealsOfToday()))
+  }
+
+  private mealsOfToday(): Observable<TodayMeal[]> {
+    const today = this.tasks()?.today ?? localDay()
+    return this.api.get<TodayMeal[]>('/planning/meals', { from: today, to: today })
   }
 
   private async load(): Promise<void> {
@@ -327,6 +340,7 @@ export class TodayAgendaComponent implements OnInit {
       load(this.api.get<TodaySportRoutine[]>('/sport/routines', { calendarWeeks: 1 }), value => this.sportRoutines.set(value)),
       load(this.api.get<TodayChallenge[]>('/sport/challenges', { calendarWeeks: 1, includeStopped: false }), value => this.challenges.set(value)),
       load(this.api.get<{ supplements: TodaySupplement[] }>('/health/supplements', { includeStopped: false }), value => this.supplements.set(value.supplements)),
+      load(this.mealsOfToday(), value => this.meals.set(value)),
     ])
     this.dateLabel.set(this.formatDate(this.tasks() ? new Date(`${this.tasks()!.today}T12:00:00Z`) : new Date()))
     this.loaded.set(true)

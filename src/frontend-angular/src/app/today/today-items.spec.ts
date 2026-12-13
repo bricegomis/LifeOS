@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import {
-  challengeItems, daySummary, doneItems, openSections, sportRoutineItems, supplementItems, taskItems, withMarks, quickSetAmount,
-  type TodayChallenge, type TodaySportRoutine, type TodaySupplement, type TodayTodo, type TodayTaskRoutine,
+  challengeItems, daySummary, doneItems, mealItems, openSections, sportRoutineItems, supplementItems, taskItems, withMarks, quickSetAmount,
+  type TodayChallenge, type TodayMeal, type TodaySportRoutine, type TodaySupplement, type TodayTodo, type TodayTaskRoutine,
 } from './today-items.ts'
 
 const today = '2026-11-26'
@@ -132,5 +132,28 @@ describe('today: supplements and sections', () => {
     ])
     assert.deepEqual(openSections([...tasks, ...sport]).map(s => [s.key, s.groups[0]!.items.map(i => i.id)]),
       [['late', ['l']], ['matin', ['m']], ['journee', ['n']], ['soir', ['r']]])
+  })
+})
+
+describe('today: meals (ADR 0035)', () => {
+  const meal = (over: Partial<TodayMeal>): TodayMeal => ({
+    id: 'm', date: today, moment: 'lunch', start: '12:30:00', end: '13:30:00', place: 'home', nothing: false, nothingNote: null,
+    elements: [{ kind: 'recipe', label: 'Lasagnes', text: null }], state: 'planned', eaten: false, ...over,
+  })
+
+  it('puts today\'s planned meals in their moment, ticked when eaten', () => {
+    const items = mealItems([
+      meal({ id: 'd', moment: 'dinner', start: '19:00:00', end: '20:00:00', elements: [{ kind: 'text', label: null, text: 'Soupe' }, { kind: 'choose', label: null, text: null }] }),
+      meal({ id: 'l', eaten: true, place: 'work' }),
+      meal({ id: 'b', moment: 'breakfast', start: '08:00:00', end: '08:30:00', nothing: true, nothingNote: 'hôtel', elements: [] }),
+      meal({ id: 'p', state: 'pending' }),
+      meal({ id: 't', date: '2026-11-27' }),
+    ], today)
+    assert.deepEqual(items.map(i => [i.id, i.section, i.title, i.sub, i.done]), [
+      ['b', 'matin', 'Rien à prévoir : hôtel', 'Petit-déjeuner · 8 h · Maison', false],
+      ['l', 'midi', 'Lasagnes', 'Déjeuner · 12 h 30 · Travail', true],
+      ['d', 'soir', 'Soupe, À choisir', 'Dîner · 19 h · Maison', false],
+    ])
+    assert.deepEqual([items[1]!.kind, items[1]!.start, items[1]!.end, items[1]!.link], ['meal', '12:30', '13:30', '/planning'])
   })
 })

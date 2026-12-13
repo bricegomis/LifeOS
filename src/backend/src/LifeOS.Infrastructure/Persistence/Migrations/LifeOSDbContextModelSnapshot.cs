@@ -2180,6 +2180,9 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                     b.Property<int>("DurationMinutes")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("Eaten")
+                        .HasColumnType("boolean");
+
                     b.Property<Guid>("HouseholdId")
                         .HasColumnType("uuid");
 

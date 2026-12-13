@@ -89,6 +89,8 @@ public sealed class PlannedMeal : Entity
     public string? Decision { get; private set; }
     public string? RefuseReason { get; private set; }
     public DateTimeOffset? DecidedAt { get; private set; }
+    /// <summary>Ticked on the home page « Aujourd'hui »: the meal was eaten.</summary>
+    public bool Eaten { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset UpdatedAt { get; private set; }
 
@@ -185,6 +187,15 @@ public sealed class PlannedMeal : Entity
         CheckPending(today);
         Decision = Accepted;
         DecidedAt = now;
+        UpdatedAt = now;
+    }
+
+    /// <summary>Ticks or unticks a meal of the plan on the home page; a meal of a day to come is not ticked.</summary>
+    public void MarkEaten(bool eaten, DateOnly today, DateTimeOffset now)
+    {
+        if (!IsInPlan) throw new ArgumentException("Seul un repas du semainier se coche.");
+        if (eaten && Date > today) throw new ArgumentException("Un repas d'un jour à venir ne se coche pas.");
+        Eaten = eaten;
         UpdatedAt = now;
     }
 
