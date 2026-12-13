@@ -214,7 +214,7 @@ Fixés par la maquette validée :
 - Portions et quantités par repas.
 - Règles structurées vérifiées par l'appli, et échange automatique d'un repas contre un autre compatible.
 - Bilan énergétique.
-- Tâches, santé et loisirs dans le semainier. Les séances de sport viennent au lot suivant.
+- Tâches, santé et loisirs dans le semainier. Les séances de sport viennent au lot suivant, cadré par l'[ADR 0036](0036-sport-in-planner.md).
 - Lecture de Google Agenda par l'API.
 
 ## Questions ouvertes
