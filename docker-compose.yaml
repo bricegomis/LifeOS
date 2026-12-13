@@ -104,7 +104,7 @@ services:
       LIFEOS_IMPORT_TOKEN: ${LIFEOS_IMPORT_TOKEN:-}
       # The API inside the stack; set GARMIN_SYNC_API_URL to go through the public URL instead.
       LIFEOS_API_URL: ${GARMIN_SYNC_API_URL:-http://api:8080}
-      GARMIN_SYNC_HOURS: ${GARMIN_SYNC_HOURS:-7,13,19,23}
+      GARMIN_SYNC_HOURS: ${GARMIN_SYNC_HOURS:-9,14,19}
     labels:
       - com.centurylinklabs.watchtower.enable=true
     volumes:

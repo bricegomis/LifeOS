@@ -13,7 +13,7 @@ writes through the LifeOS import endpoints with an import token. LifeOS itself n
 | `GARMIN_EMAIL`, `GARMIN_PASSWORD` | Garmin Connect account |
 | `LIFEOS_IMPORT_TOKEN` | Token created in LifeOS, Sport › Garmin › Jeton d'import |
 | `GARMIN_SYNC_API_URL` | Optional; the API seen from the container, `http://api:8080` by default |
-| `GARMIN_SYNC_HOURS` | Optional; Paris hours of the planned syncs, `7,13,19,23` by default |
+| `GARMIN_SYNC_HOURS` | Optional; Paris hours of the planned syncs, `9,14,19` by default |
 
 Without the first three, the container stays idle. Garmin tokens and the sync progress live in
 `/data` (volume `lifeos_garmin_tokens`, to back up with the others).
