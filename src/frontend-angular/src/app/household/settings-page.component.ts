@@ -1,11 +1,8 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core'
 import { Router } from '@angular/router'
-import { FormsModule } from '@angular/forms'
 import { MatButtonModule } from '@angular/material/button'
-import { MatFormFieldModule } from '@angular/material/form-field'
+import { MatDialog } from '@angular/material/dialog'
 import { MatIconModule } from '@angular/material/icon'
-import { MatInputModule } from '@angular/material/input'
-import { MatSelectModule } from '@angular/material/select'
 import { MatSlideToggleModule } from '@angular/material/slide-toggle'
 import { MatSnackBar } from '@angular/material/snack-bar'
 import { firstValueFrom, timeout } from 'rxjs'
@@ -22,12 +19,14 @@ import { nativeBridgeStatus } from '@/app/core/native/native-bridge'
 import { ConfirmService } from '@/app/shared/ui/confirm'
 import { ASSISTANT_TIPS } from '@/app/shared/assistant-tips/assistant-tips'
 import { AssistantTipsStore } from '@/app/shared/assistant-tips/assistant-tips.store'
+import { openEditor } from '@/app/shared/ui/editor-dialog'
+import { ProfileDialogComponent, type ProfileDialogData } from './profile-dialog.component'
 import { RemindersSettingsComponent } from './reminders-settings.component'
 
 @Component({
   selector: 'app-settings-page',
   standalone: true,
-  imports: [BuildVersionComponent, FormsModule, RemindersSettingsComponent, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, MatSlideToggleModule],
+  imports: [BuildVersionComponent, RemindersSettingsComponent, MatButtonModule, MatIconModule, MatSlideToggleModule],
   template: `
     <div class="lo-page is-narrow">
       <header class="lo-page-head"><h1 class="lo-bar-title">Paramètres</h1></header>
@@ -59,34 +58,9 @@ import { RemindersSettingsComponent } from './reminders-settings.component'
         } @else {
           <p class="lo-muted">Aucun profil. Ajoute les personnes du foyer pour saisir leurs avis.</p>
         }
-        <form class="profile-form" (ngSubmit)="saveProfile()" [attr.aria-label]="editingProfileId() ? 'Modifier le profil' : 'Ajouter un profil'">
-          <mat-form-field appearance="outline" subscriptSizing="dynamic">
-            <mat-label>Nom affiché</mat-label>
-            <input matInput name="profileName" required maxlength="200" [(ngModel)]="profileName" />
-          </mat-form-field>
-          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="coefficient">
-            <mat-label>Coefficient de portion</mat-label>
-            <input matInput name="profileCoefficient" type="number" inputmode="decimal" min="0.01" max="100" step="any" required [(ngModel)]="profileCoefficient" />
-          </mat-form-field>
-          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="coefficient">
-            <mat-label>Sexe</mat-label>
-            <mat-select name="profileSex" [(ngModel)]="profileSex">
-              <mat-option [value]="null">Non renseigné</mat-option>
-              <mat-option value="homme">Homme</mat-option>
-              <mat-option value="femme">Femme</mat-option>
-            </mat-select>
-            <mat-hint>Pour les plages des analyses</mat-hint>
-          </mat-form-field>
-          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="coefficient">
-            <mat-label>Date de naissance</mat-label>
-            <input matInput name="profileBirthDate" type="date" [(ngModel)]="profileBirthDate" />
-          </mat-form-field>
-          <div class="lo-actions">
-            <button mat-flat-button type="submit" [disabled]="busy()">
-              <mat-icon [svgIcon]="editingProfileId() ? 'check' : 'add'" />{{ editingProfileId() ? 'Enregistrer' : 'Ajouter un profil' }}</button>
-            @if (editingProfileId()) { <button mat-button type="button" (click)="cancelProfileEdit()">Annuler</button> }
-          </div>
-        </form>
+        <div class="lo-actions">
+          <button mat-stroked-button type="button" [disabled]="busy()" (click)="addProfile()"><mat-icon svgIcon="add" />Ajouter un profil</button>
+        </div>
       </section>
 
       <app-reminders-settings />
@@ -185,9 +159,6 @@ import { RemindersSettingsComponent } from './reminders-settings.component'
   styles: [`
     .lo-panel h2 { margin: 0; font: var(--mat-sys-title-medium); font-weight: 600; }
     .lo-row-action { display: flex; }
-    .profile-form { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-    .profile-form mat-form-field { flex: 1 1 220px; }
-    .profile-form .coefficient { flex: 0 1 200px; }
     .mcp-url { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
     .mcp-url code { padding: 6px 10px; border-radius: 8px; background: var(--mat-sys-primary-container); color: var(--mat-sys-on-primary-container); overflow-wrap: anywhere; }
     .danger { color: var(--mat-sys-error); }
@@ -212,20 +183,16 @@ export class SettingsPageComponent implements OnInit {
   readonly apiBuildStatus = signal(apiBaseUrl ? 'chargement…' : 'non configurée')
   private readonly router = inject(Router)
   private readonly snack = inject(MatSnackBar)
+  private readonly dialog = inject(MatDialog)
   readonly profiles = signal<MemberProfileDto[]>([])
   readonly busy = signal(false)
   readonly error = signal('')
-  readonly editingProfileId = signal('')
   readonly connections = signal<AssistantConnectionDto[]>([])
   readonly copied = signal(false)
   readonly mcpUrl = apiBaseUrl ? `${apiBaseUrl}/mcp` : ''
   /** Assistant tips of this device (ADR 0032): global switch, pages hidden with « Ne plus montrer ici ». */
   readonly tips = inject(AssistantTipsStore)
   readonly hiddenTips = computed(() => this.tips.prefs().hidden.map(path => ({ path, label: ASSISTANT_TIPS[path]?.label ?? path })))
-  profileName = ''
-  profileCoefficient = 1
-  profileSex: string | null = null
-  profileBirthDate = ''
 
   ngOnInit(): void {
     void this.load()
@@ -306,45 +273,16 @@ export class SettingsPageComponent implements OnInit {
     }
   }
 
-  editProfile(profile: MemberProfileDto): void {
-    this.editingProfileId.set(profile.id)
-    this.profileName = profile.displayName
-    this.profileCoefficient = profile.portionCoefficient
-    this.profileSex = profile.sex ?? null
-    this.profileBirthDate = profile.birthDate ?? ''
-  }
+  addProfile(): Promise<void> { return this.openProfile(null) }
 
-  cancelProfileEdit(): void {
-    this.editingProfileId.set('')
-    this.profileName = ''
-    this.profileCoefficient = 1
-    this.profileSex = null
-    this.profileBirthDate = ''
-  }
+  editProfile(profile: MemberProfileDto): Promise<void> { return this.openProfile(profile) }
 
-  async saveProfile(): Promise<void> {
-    const displayName = this.profileName.trim()
-    const coefficient = Number(this.profileCoefficient)
-    if (!displayName || !Number.isFinite(coefficient) || coefficient < 0.01 || coefficient > 100) {
-      this.error.set('Indique un nom et un coefficient entre 0,01 et 100.')
-      return
-    }
-    this.busy.set(true)
-    this.error.set('')
-    try {
-      const id = this.editingProfileId()
-      const request = { displayName, portionCoefficient: coefficient, sex: this.profileSex, birthDate: this.profileBirthDate || null }
-      const profile = id
-        ? await firstValueFrom(this.api.put<MemberProfileDto>(`/households/profiles/${id}`, request))
-        : await firstValueFrom(this.api.post<MemberProfileDto>('/households/profiles', request))
-      this.profiles.update(items => id ? items.map(item => item.id === id ? profile : item) : [...items, profile])
-      this.cancelProfileEdit()
-      this.snack.open(id ? 'Personne mise à jour.' : 'Personne ajoutée.', undefined, { duration: 4000 })
-    } catch (error) {
-      this.error.set(apiErrorMessage(error))
-    } finally {
-      this.busy.set(false)
-    }
+  private async openProfile(profile: MemberProfileDto | null): Promise<void> {
+    const saved = await firstValueFrom(openEditor<ProfileDialogComponent, ProfileDialogData, MemberProfileDto>(
+      this.dialog, ProfileDialogComponent, { profile }).afterClosed())
+    if (!saved) return
+    this.profiles.update(items => profile ? items.map(item => item.id === saved.id ? saved : item) : [...items, saved])
+    this.snack.open(profile ? 'Personne mise à jour.' : 'Personne ajoutée.', undefined, { duration: 4000 })
   }
 
   async deleteProfile(profile: MemberProfileDto): Promise<void> {
@@ -355,7 +293,6 @@ export class SettingsPageComponent implements OnInit {
     try {
       await firstValueFrom(this.api.delete(`/households/profiles/${profile.id}`))
       this.profiles.update(items => items.filter(item => item.id !== profile.id))
-      if (this.editingProfileId() === profile.id) this.cancelProfileEdit()
       this.snack.open('Personne supprimée.', undefined, { duration: 4000 })
     } catch (error) {
       this.error.set(apiErrorMessage(error))
