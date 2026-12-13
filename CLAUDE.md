@@ -121,6 +121,11 @@ code, identifiers and code comments are English.
   computer page is a week calendar from 6:00 to 21:00 with drag to move or resize, the current meal gets a « Maintenant » tile and today's
   meals show on the home page and offline; Planning module owns slots, proposals and rules, Food owns the meal content;
   sport sessions and routines come in the next lot).
+- Sport in the planner (step 4 bis, accepted 2026-12-13, mockup validated, delivered by lots; lot 0 delivered 2026-12-13):
+  ADR 0036 (planned sessions of the main profile in the Semainier, validated by the Garmin session that matches them,
+  routines placed by Claude; lot 0, Sport only: a done session gets notes, photos, loads and results on library exercises
+  with « last time », one « Suites de la séance » sheet; volume goals per sport growing by a % a week computed on read;
+  free-text guidelines for Claude on the « Objectifs et consignes » page).
 - Step 1 bis target: ADR 0011 (conversational assistant through an MCP endpoint in the
   API; Supabase removed, the API signs users in with Google and becomes the OAuth
   server; the assistant acts with the account's rights, writes libraries directly

@@ -11,6 +11,7 @@ public static class SportsModule
         .AddScoped<SportTemplateLibrary>()
         .AddScoped<SportSessionLibrary>()
         .AddScoped<WeeklyGoalLibrary>()
+        .AddScoped<SportGuidelinesLibrary>()
         .AddScoped<DailyChallengeLibrary>()
         .AddScoped<ExerciseLibrary>()
         .AddSingleton<ExerciseCatalogData>()

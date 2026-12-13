@@ -43,7 +43,8 @@ export const ASSISTANT_TIPS: Record<string, AssistantTip> = {
   ] },
   '/sports/sessions': { label: 'Séances', examples: [
     'Ajoute ma séance d’escalade d’hier soir, 1 h 30',
-    'Quelles séances ai-je faites ce mois-ci ?',
+    'Lis la photo du WOD de ce soir et note les charges dans la séance',
+    'J’ai encore mal aux cuisses depuis le crossfit de mardi, note-le',
   ] },
   '/sports/progress': { label: 'Progression', examples: [
     'Où en sont mes records à la chaise ?',
@@ -62,8 +63,9 @@ export const ASSISTANT_TIPS: Record<string, AssistantTip> = {
     'J’ai fait 30 pompes',
     'Crée un défi de 50 squats par jour',
   ] },
-  '/sports/goals': { label: 'Objectifs', examples: [
-    'Fixe-moi un objectif de 3 sorties de course par semaine',
+  '/sports/goals': { label: 'Objectifs et consignes', examples: [
+    'Fixe-moi un objectif de course de 30 km par semaine, +5 % chaque semaine',
+    'Ajoute à mes consignes : jamais de jambes à moins de 48 h d’un footing',
     'Où en sont mes objectifs cette semaine ?',
   ] },
   '/sports/templates': { label: 'Séances types', examples: [

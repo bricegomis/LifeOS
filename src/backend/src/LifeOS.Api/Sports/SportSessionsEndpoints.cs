@@ -1,10 +1,12 @@
 using System.ComponentModel.DataAnnotations;
+using LifeOS.Api.Files;
 using LifeOS.Api.Households;
 using LifeOS.Api.Validation;
 using LifeOS.Application.Sports;
 using LifeOS.Application.Sports.Contracts;
 using LifeOS.Domain.Sports;
 using LifeOS.Infrastructure.Persistence;
+using LifeOS.Infrastructure.Sports;
 using Microsoft.EntityFrameworkCore;
 
 namespace LifeOS.Api.Sports;
@@ -32,6 +34,27 @@ public sealed record SportSessionRequest(
     [property: Range(30, 250)] int? MaxHeartRate,
     [property: StringLength(4000)] string? Notes);
 
+public sealed record SportSessionNotesRequest([property: StringLength(4000)] string? Notes);
+
+/// <param name="ExerciseId">An exercise of the library (the household's own or a shared one).</param>
+public sealed record SessionLoadRequest(
+    Guid ExerciseId,
+    [property: Range(0, 1000)] decimal? LoadKg,
+    [property: Range(1, 50)] int? Sets,
+    [property: Range(1, 1000)] int? Reps,
+    [property: StringLength(SportSessionLoad.MaxNoteLength)] string? Note);
+
+public sealed record SessionLoadsRequest([property: Required] IReadOnlyList<SessionLoadRequest> Loads);
+
+/// <param name="Zones">Zone codes of the exercise card (ADR 0028), at least one.</param>
+/// <param name="Days">Days it bothered after the session, 1 to 14.</param>
+public sealed record SessionAftermathRequest(
+    [property: Required] IReadOnlyList<string> Zones,
+    [property: Range(1, 10)] int MaxIntensity,
+    [property: Range(1, SessionAftermath.MaxDays)] int Days,
+    bool PreventedTraining,
+    [property: StringLength(SessionAftermath.MaxNoteLength)] string? Note);
+
 public static class SportSessionsEndpoints
 {
     public static IEndpointRouteBuilder MapSportSessionsEndpoints(this IEndpointRouteBuilder app)
@@ -53,12 +76,47 @@ public static class SportSessionsEndpoints
         g.MapDelete("/{id:guid}", async (Guid id, HouseholdContext household, SportSessionLibrary sessions, CancellationToken ct) =>
             await sessions.DeleteAsync(household.HouseholdId, id, ct) ? Results.NoContent() : Results.NotFound())
             .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status404NotFound);
+
+        // Follow-up of a done session (ADR 0036): notes, photos, loads and results, « Suites de la séance ».
+        g.MapPut("/{id:guid}/notes", async (Guid id, SportSessionNotesRequest request, HouseholdContext household, SportSessionLibrary sessions,
+                CancellationToken ct) =>
+            await sessions.SetNotesAsync(household.HouseholdId, id, request.Notes, ct) is { } session ? Results.Ok(session) : Results.NotFound())
+            .Produces<SportSessionDto>().ProducesValidationProblem().ProducesProblem(StatusCodes.Status404NotFound);
+        g.MapGet("/{id:guid}/photos/{photoId:guid}", async (Guid id, Guid photoId, HouseholdContext household, HttpContext context,
+            SportSessionLibrary sessions, SportImageStorage storage, CancellationToken ct) =>
+        {
+            var photo = await sessions.PhotoAsync(household.HouseholdId, id, photoId, ct);
+            return storage.Serve(context, photo?.ImagePath, photo?.ImageContentType);
+        });
+        g.MapPost("/{id:guid}/photos", async (Guid id, HttpRequest request, HouseholdContext household, SportSessionLibrary sessions, CancellationToken ct) =>
+        {
+            var file = await request.ReadFileAsync("image", "Sélectionnez une image.", ct);
+            await using var content = file.OpenReadStream();
+            return await sessions.AddPhotoAsync(household.HouseholdId, id, content, file.Length, file.ContentType, ct) is { } session
+                ? Results.Ok(session) : Results.NotFound();
+        }).WithUploadLimit().Produces<SportSessionDto>().ProducesProblem(StatusCodes.Status404NotFound);
+        g.MapDelete("/{id:guid}/photos/{photoId:guid}", async (Guid id, Guid photoId, HouseholdContext household, SportSessionLibrary sessions,
+                CancellationToken ct) =>
+            await sessions.RemovePhotoAsync(household.HouseholdId, id, photoId, ct) is { } session ? Results.Ok(session) : Results.NotFound())
+            .Produces<SportSessionDto>().ProducesProblem(StatusCodes.Status404NotFound);
+        g.MapPut("/{id:guid}/loads", async (Guid id, SessionLoadsRequest request, HouseholdContext household, SportSessionLibrary sessions,
+                CancellationToken ct) =>
+            await sessions.SetLoadsAsync(household.HouseholdId, id, request.Loads, ct) is { } session ? Results.Ok(session) : Results.NotFound())
+            .Produces<SportSessionDto>().ProducesValidationProblem().ProducesProblem(StatusCodes.Status404NotFound);
+        g.MapPut("/{id:guid}/aftermath", async (Guid id, SessionAftermathRequest request, HouseholdContext household, SportSessionLibrary sessions,
+                CancellationToken ct) =>
+            await sessions.SetAftermathAsync(household.HouseholdId, id, request, ct) is { } session ? Results.Ok(session) : Results.NotFound())
+            .Produces<SportSessionDto>().ProducesValidationProblem().ProducesProblem(StatusCodes.Status404NotFound);
+        g.MapDelete("/{id:guid}/aftermath", async (Guid id, HouseholdContext household, SportSessionLibrary sessions, CancellationToken ct) =>
+            await sessions.ClearAftermathAsync(household.HouseholdId, id, ct) is { } session ? Results.Ok(session) : Results.NotFound())
+            .Produces<SportSessionDto>().ProducesProblem(StatusCodes.Status404NotFound);
         return app;
     }
 }
 
 /// <summary>Logged sessions, shared by the endpoints and the assistant tools; rules in <see cref="SportSession"/>.</summary>
-public sealed class SportSessionLibrary(LifeOSDbContext db, SportProfiles profiles, TimeProvider clock)
+public sealed class SportSessionLibrary(LifeOSDbContext db, SportProfiles profiles, TimeProvider clock, SportImageStorage images,
+    ILogger<SportSessionLibrary> logger)
 {
     public async Task<List<SportSessionDto>> ListAsync(Guid householdId, Guid? profileId, DateOnly from, DateOnly to, CancellationToken ct)
     {
@@ -71,10 +129,11 @@ public sealed class SportSessionLibrary(LifeOSDbContext db, SportProfiles profil
         return sessions.Select(s => SportSessionDto.From(s, names)).ToList();
     }
 
+    /// <summary>One session with its photos and its loads, each with the last time the profile did that exercise in a session.</summary>
     public async Task<SportSessionDto?> GetAsync(Guid householdId, Guid id, CancellationToken ct)
     {
         var session = await db.SportSessions.AsNoTracking().SingleOrDefaultAsync(s => s.Id == id && s.HouseholdId == householdId, ct);
-        return session is null ? null : SportSessionDto.From(session, await TemplateNamesAsync(householdId, ct));
+        return session is null ? null : await DetailAsync(householdId, session, ct);
     }
 
     public async Task<SportSessionDto> CreateAsync(Guid householdId, SportSessionRequest r, CancellationToken ct)
@@ -108,7 +167,121 @@ public sealed class SportSessionLibrary(LifeOSDbContext db, SportProfiles profil
         if (session is null) return false;
         db.SportSessions.Remove(session);
         await db.SaveChangesAsync(ct);
+        foreach (var photo in session.Photos)
+            images.DeleteQuietly(photo.ImagePath, e => logger.LogError(e, "Unable to remove a photo of a deleted session"));
         return true;
+    }
+
+    public async Task<SportSessionDto?> SetNotesAsync(Guid householdId, Guid id, string? notes, CancellationToken ct)
+    {
+        var session = await FindAsync(householdId, id, ct);
+        if (session is null) return null;
+        session.SetNotes(notes, clock.GetUtcNow());
+        await db.SaveChangesAsync(ct);
+        return await DetailAsync(householdId, session, ct);
+    }
+
+    public async Task<SportSessionPhoto?> PhotoAsync(Guid householdId, Guid id, Guid photoId, CancellationToken ct)
+    {
+        var session = await db.SportSessions.AsNoTracking().SingleOrDefaultAsync(s => s.Id == id && s.HouseholdId == householdId, ct);
+        return session?.Photos.SingleOrDefault(p => p.Id == photoId);
+    }
+
+    public async Task<SportSessionDto?> AddPhotoAsync(Guid householdId, Guid id, Stream content, long length, string? contentType, CancellationToken ct)
+    {
+        var session = await FindAsync(householdId, id, ct);
+        if (session is null) return null;
+        if (session.Photos.Count >= SportSessionPhoto.MaxPhotos)
+            throw new ArgumentException($"{SportSessionPhoto.MaxPhotos} photos au plus par séance.");
+        await images.ReplaceImageAsync(content, length, contentType, null,
+            stored => session.AddPhoto(stored.FileName, stored.ContentType, clock.GetUtcNow()), () => db.SaveChangesAsync(ct), logger, ct);
+        return await DetailAsync(householdId, session, ct);
+    }
+
+    public async Task<SportSessionDto?> RemovePhotoAsync(Guid householdId, Guid id, Guid photoId, CancellationToken ct)
+    {
+        var session = await FindAsync(householdId, id, ct);
+        if (session is null) return null;
+        var oldPath = session.RemovePhoto(photoId, clock.GetUtcNow());
+        if (oldPath is null) return null;
+        await db.SaveChangesAsync(ct);
+        images.DeleteQuietly(oldPath, e => logger.LogError(e, "Unable to remove a deleted session photo"));
+        return await DetailAsync(householdId, session, ct);
+    }
+
+    /// <summary>
+    /// Replaces the loads and results. Each line takes an exercise the household sees; a new line takes an active one, an
+    /// archived exercise already on the session stays.
+    /// </summary>
+    public async Task<SportSessionDto?> SetLoadsAsync(Guid householdId, Guid id, IReadOnlyList<SessionLoadRequest> lines, CancellationToken ct)
+    {
+        var session = await FindAsync(householdId, id, ct);
+        if (session is null) return null;
+        var ids = lines.Select(l => l.ExerciseId).Distinct().ToList();
+        var exercises = await db.Exercises.AsNoTracking().Where(e => ids.Contains(e.Id)).ToDictionaryAsync(e => e.Id, ct);
+        var kept = session.Loads.Select(l => l.ExerciseId).ToHashSet();
+        foreach (var exerciseId in ids)
+        {
+            if (!exercises.TryGetValue(exerciseId, out var exercise) || !exercise.IsVisibleTo(householdId))
+                throw new ArgumentException("Exercice introuvable dans ta bibliothèque : crée-le d'abord.");
+            if (exercise.IsArchived && !kept.Contains(exerciseId)) throw new ArgumentException($"L'exercice « {exercise.Name} » est archivé.");
+        }
+        session.SetLoads(lines.Select(l => new SessionLoadValues(l.ExerciseId, l.LoadKg, l.Sets, l.Reps, l.Note)).ToList(), clock.GetUtcNow());
+        await db.SaveChangesAsync(ct);
+        return await DetailAsync(householdId, session, ct);
+    }
+
+    public async Task<SportSessionDto?> SetAftermathAsync(Guid householdId, Guid id, SessionAftermathRequest r, CancellationToken ct)
+    {
+        var session = await FindAsync(householdId, id, ct);
+        if (session is null) return null;
+        session.SetAftermath(new SessionAftermathValues(r.Zones, r.MaxIntensity, r.Days, r.PreventedTraining, r.Note), clock.GetUtcNow());
+        await db.SaveChangesAsync(ct);
+        return await DetailAsync(householdId, session, ct);
+    }
+
+    public async Task<SportSessionDto?> ClearAftermathAsync(Guid householdId, Guid id, CancellationToken ct)
+    {
+        var session = await FindAsync(householdId, id, ct);
+        if (session is null) return null;
+        if (session.ClearAftermath(clock.GetUtcNow())) await db.SaveChangesAsync(ct);
+        return await DetailAsync(householdId, session, ct);
+    }
+
+    private Task<SportSession?> FindAsync(Guid householdId, Guid id, CancellationToken ct) =>
+        db.SportSessions.SingleOrDefaultAsync(s => s.Id == id && s.HouseholdId == householdId, ct);
+
+    /// <summary>The session with its photos and loads; the last time of a load is the profile's latest earlier session with that exercise.</summary>
+    private async Task<SportSessionDto> DetailAsync(Guid householdId, SportSession session, CancellationToken ct)
+    {
+        var dto = SportSessionDto.From(session, await TemplateNamesAsync(householdId, ct));
+        var lines = session.OrderedLoads.ToList();
+        var ids = lines.Select(l => l.ExerciseId).Distinct().ToList();
+        var names = ids.Count == 0 ? [] : await db.Exercises.AsNoTracking().Where(e => ids.Contains(e.Id)).ToDictionaryAsync(e => e.Id, e => e.Name, ct);
+        var earlier = ids.Count == 0 ? [] : await db.SportSessions.AsNoTracking()
+            .Where(s => s.HouseholdId == householdId && s.MemberProfileId == session.MemberProfileId && s.Id != session.Id
+                && s.StartedAt < session.StartedAt)
+            .SelectMany(s => s.Loads.Where(l => ids.Contains(l.ExerciseId)).Select(l => new
+            {
+                SessionId = s.Id, s.Date, s.StartedAt, l.ExerciseId, l.Position, l.LoadKg, l.Sets, l.Reps, l.Note,
+            }))
+            .ToListAsync(ct);
+        var last = earlier.GroupBy(l => l.ExerciseId).ToDictionary(g => g.Key, g =>
+        {
+            var latest = g.Max(l => l.StartedAt);
+            var best = g.Where(l => l.StartedAt == latest).OrderByDescending(l => l.LoadKg ?? -1).ThenBy(l => l.Position).First();
+            return new SessionLoadLastDto(best.SessionId, best.Date, best.LoadKg, best.Sets, best.Reps, best.Note);
+        });
+        return dto with
+        {
+            Photos = session.OrderedPhotos.Select(SessionPhotoDto.From).ToList(),
+            Loads = lines.Select(l =>
+            {
+                var previous = last.GetValueOrDefault(l.ExerciseId);
+                return new SessionLoadDto(l.Id, l.ExerciseId, names.GetValueOrDefault(l.ExerciseId, "Exercice"), l.LoadKg, l.Sets, l.Reps,
+                    l.Note, previous, l.LoadKg is { } kg && previous?.LoadKg is { } before ? kg - before : null);
+            }).ToList(),
+        };
     }
 
     private static SportSessionValues Values(SportSessionRequest r, DateOnly date, TimeOnly start, TimeOnly end)

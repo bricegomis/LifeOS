@@ -6,12 +6,18 @@ namespace LifeOS.Application.Sports.Contracts;
 /// <param name="Feel">very_weak, weak, normal, strong or very_strong.</param>
 /// <param name="Source">manual or garmin.</param>
 /// <param name="HeartRateZoneSeconds">Seconds in zones 1 to 5; Garmin only.</param>
+/// <param name="PhotoCount">Photos of the session (ADR 0036); the list itself comes with one session only.</param>
+/// <param name="Aftermath">« Suites de la séance », the one sheet of the session, if noted.</param>
+/// <param name="Photos">Only when one session is read.</param>
+/// <param name="Loads">Loads and results, with the last time; only when one session is read.</param>
 public sealed record SportSessionDto(
     Guid Id, Guid MemberProfileId, DateOnly Date, DateTimeOffset StartedAt, DateTimeOffset EndedAt, string Sport, string SportLabel,
     Guid? TemplateId, string? TemplateName, int DurationMinutes, decimal? DistanceKm, int? Calories,
     int? Effort, string? Feel, string? FeelLabel, int? AverageHeartRate, int? MaxHeartRate, string Notes, string Source,
     int? ElevationGainMeters, decimal? AverageSpeedKmh, decimal? AerobicTrainingEffect, decimal? AnaerobicTrainingEffect,
-    IReadOnlyList<int>? HeartRateZoneSeconds, long? GarminActivityId, string? GarminType, string? GarminName, bool SportOverridden)
+    IReadOnlyList<int>? HeartRateZoneSeconds, long? GarminActivityId, string? GarminType, string? GarminName, bool SportOverridden,
+    int PhotoCount, int LoadCount, SessionAftermathDto? Aftermath,
+    IReadOnlyList<SessionPhotoDto>? Photos = null, IReadOnlyList<SessionLoadDto>? Loads = null)
 {
     public static SportSessionDto From(SportSession s, IReadOnlyDictionary<Guid, string> templateNames) => new(
         s.Id, s.MemberProfileId, s.Date, s.StartedAt, s.EndedAt, s.Sport, SportCatalog.Sports[s.Sport],
@@ -19,13 +25,39 @@ public sealed record SportSessionDto(
         s.DurationMinutes, s.DistanceKm, s.Calories, s.Effort, s.Feel, s.Feel is { } f ? SportSession.Feels[f] : null,
         s.AverageHeartRate, s.MaxHeartRate, s.Notes, s.Source,
         s.ElevationGainMeters, s.AverageSpeedKmh, s.AerobicTrainingEffect, s.AnaerobicTrainingEffect,
-        s.HeartRateZoneSeconds, s.GarminActivityId, s.GarminType, s.GarminName, s.SportOverridden);
+        s.HeartRateZoneSeconds, s.GarminActivityId, s.GarminType, s.GarminName, s.SportOverridden,
+        s.Photos.Count, s.Loads.Count, s.Aftermath is { } a ? SessionAftermathDto.From(a, s.Date) : null);
 }
 
+/// <summary>A photo of a session, served by <c>/api/sport/sessions/{id}/photos/{photoId}</c>.</summary>
+public sealed record SessionPhotoDto(Guid Id, int Position, string ContentType, DateTimeOffset AddedAt)
+{
+    public static SessionPhotoDto From(SportSessionPhoto p) => new(p.Id, p.Position, p.ImageContentType, p.AddedAt);
+}
+
+/// <param name="Last">The same exercise in the profile's previous session that has it.</param>
+/// <param name="LoadDeltaKg">Load minus the last time's load, when both are known.</param>
+public sealed record SessionLoadDto(Guid Id, Guid ExerciseId, string ExerciseName, decimal? LoadKg, int? Sets, int? Reps, string? Note,
+    SessionLoadLastDto? Last, decimal? LoadDeltaKg);
+
+public sealed record SessionLoadLastDto(Guid SessionId, DateOnly Date, decimal? LoadKg, int? Sets, int? Reps, string? Note);
+
+/// <param name="Zones">Zone codes of the exercise card (ADR 0028).</param>
+/// <param name="Days">Days it bothered, from the day after the session to <paramref name="LastDay"/>.</param>
+public sealed record SessionAftermathDto(IReadOnlyList<string> Zones, IReadOnlyList<string> ZoneLabels, int MaxIntensity, int Days,
+    DateOnly LastDay, bool PreventedTraining, string? Note, DateTimeOffset NotedAt)
+{
+    public static SessionAftermathDto From(SessionAftermath a, DateOnly sessionDay) => new(a.Zones,
+        a.Zones.Select(z => ExerciseCatalog.Zones[z]).ToList(), a.MaxIntensity, a.Days, sessionDay.AddDays(a.Days),
+        a.PreventedTraining, a.Note, a.NotedAt);
+}
+
+/// <param name="Target">The fixed target, or for a growing volume goal the target of the week of <paramref name="GrowthFrom"/>.</param>
+/// <param name="GrowthPercent">Weekly growth of a volume goal in percent (ADR 0036); each week's target is in <see cref="GoalProgressDto"/>.</param>
 public sealed record WeeklyGoalDto(
     Guid Id, Guid MemberProfileId, string Kind, string KindLabel, Guid? TemplateId, string? TemplateName,
     string? Sport, string? Unit, decimal Target, string Label, DateOnly ValidFrom, DateOnly? ValidUntil,
-    IReadOnlyList<string> ExcludedSports)
+    IReadOnlyList<string> ExcludedSports, decimal? GrowthPercent, DateOnly? GrowthFrom)
 {
     public static WeeklyGoalDto From(WeeklyGoal g, IReadOnlyDictionary<Guid, string> templateNames)
     {
@@ -36,14 +68,17 @@ public sealed record WeeklyGoalDto(
             "template" => $"{templateName} ×{g.Target:0}",
             "sport" => $"{SportCatalog.Sports[g.Sport!]} ×{g.Target:0}",
             "sessions" => g.ExcludedSports.Length == 0 ? $"{g.Target:0} séances, tous sports" : $"{g.Target:0} séances{except}",
-            _ => g.Unit switch { "kcal" => $"{g.Target:0.##} kcal", "km" => $"{g.Target:0.##} km", _ => $"{g.Target:0.##} h" } + except,
+            _ => (g.Sport is { } sport ? SportCatalog.Sports[sport] + " · " : "")
+                + g.Unit switch { "kcal" => $"{g.Target:0.##} kcal", "km" => $"{g.Target:0.##} km", _ => $"{g.Target:0.##} h" } + except
+                + (g.GrowthPercent is { } growth ? $", +{growth:0.#} % par semaine" : ""),
         };
         return new(g.Id, g.MemberProfileId, g.Kind, WeeklyGoal.Kinds[g.Kind], g.TemplateId, templateName,
-            g.Sport, g.Unit, g.Target, label, g.ValidFrom, g.ValidUntil, g.ExcludedSports);
+            g.Sport, g.Unit, g.Target, label, g.ValidFrom, g.ValidUntil, g.ExcludedSports, g.GrowthPercent, g.GrowthFrom);
     }
 }
 
-public sealed record GoalProgressDto(WeeklyGoalDto Goal, decimal Achieved, bool Reached, bool Partial);
+/// <param name="Target">The goal's target for this week, computed on read for a growing volume goal (ADR 0036).</param>
+public sealed record GoalProgressDto(WeeklyGoalDto Goal, decimal Target, decimal Achieved, bool Reached, bool Partial);
 
 public sealed record WeekReportDto(
     DateOnly Monday, DateOnly Sunday, int SessionCount, int DurationMinutes, decimal DistanceKm,

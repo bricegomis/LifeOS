@@ -1,6 +1,6 @@
 # ADR 0036 — Sport dans le semainier : séances prévues validées par Garmin, routines placées par Claude
 
-Statut : accepté, 2026-12-13. Cadrage mené avec l'utilisateur le 2026-12-13, maquette validée le même jour. Étend l'[ADR 0035](0035-meal-planner.md) (le semainier, lot « sport »), applique
+Statut : accepté, 2026-12-13 ; lot 0 (Sport) livré le 2026-12-13, lots 1 à 3 à venir. Cadrage mené avec l'utilisateur le 2026-12-13, maquette validée le même jour. Étend l'[ADR 0035](0035-meal-planner.md) (le semainier, lot « sport »), applique
 l'[ADR 0009](0009-modular-monolith-and-planning-core.md) (Planning, propositions, agent externe) et s'appuie sur les
 [ADR 0013](0013-sport-module.md) (séances, objectifs de la semaine), [ADR 0014](0014-sport-daily-routines.md) et
 [ADR 0015](0015-sport-pages-and-routine-sessions.md) (routines, passages), [ADR 0019](0019-garmin-import.md) (séances Garmin),
@@ -153,7 +153,8 @@ nouveau stockage de fichiers.
 
 ### Livraison
 
-0. Sport : photos, notes, charges, suites, objectifs en volume avec progression, distance prévue (livrable seul).
+0. Sport : photos, notes, charges, suites, objectifs en volume avec progression, page « Objectifs et consignes » (livré le
+   2026-12-13). La distance prévue appartient à la séance prévue, au lot 1.
 1. API Planning : séances prévues, appariement, états, conflits, propositions, outils de Claude.
 2. Page Semainier : blocs, popup, bandeau, avertissements, « À valider », barre du téléphone.
 3. Accueil, « Maintenant », notifications « Me prévenir » et « À traiter ».

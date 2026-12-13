@@ -4,7 +4,8 @@ import { LifeosApiService } from '@/app/core/api/lifeos-api.service'
 import { LIBRARY_IMAGE, reduceImage } from '@/app/shared/image-reduction'
 import type {
   ChallengeReportDto, DailyChallengeDto, DailyChallengeRequest, ExerciseCompletionDto, ExerciseDto, ExerciseLogRequest, ExerciseProgressDto, ExerciseRequest, ExerciseWeekSetsDto, ExerciseProposalDto,
-  CreatedImportTokenDto, GarminStatusDto, ImportTokenDto, RoutineReportDto, RoutineRequest, SportCatalog, SportSessionDto, Vo2MaxDto, SportSessionRequest,
+  CreatedImportTokenDto, GarminStatusDto, ImportTokenDto, RoutineReportDto, RoutineRequest, SessionAftermathRequest, SessionLoadRequest, SportCatalog,
+  SportGuidelinesDto, SportSessionDto, Vo2MaxDto, SportSessionRequest,
   SportTemplateDto, SportTemplateRequest, WeekReportDto, WeeklyGoalDto, WeeklyGoalRequest,
 } from './sports.models'
 
@@ -41,6 +42,33 @@ export class SportsApiService {
     return this.api.put<SportSessionDto>(`/sport/sessions/${id(sessionId)}`, request)
   }
   deleteSession(sessionId: string): Observable<void> { return this.api.delete(`/sport/sessions/${id(sessionId)}`) }
+  setSessionNotes(sessionId: string, notes: string): Observable<SportSessionDto> {
+    return this.api.put<SportSessionDto>(`/sport/sessions/${id(sessionId)}/notes`, { notes })
+  }
+  /** Reduces the picture, then adds it to the session (6 at most); returns the session with its photos. */
+  addSessionPhoto(sessionId: string, file: File): Observable<SportSessionDto> {
+    return from(reduceImage(file, LIBRARY_IMAGE)).pipe(switchMap(image => {
+      const form = new FormData()
+      form.append('image', image)
+      return this.api.post<SportSessionDto>(`/sport/sessions/${id(sessionId)}/photos`, form)
+    }))
+  }
+  removeSessionPhoto(sessionId: string, photoId: string): Observable<SportSessionDto> {
+    return this.api.delete<SportSessionDto>(`/sport/sessions/${id(sessionId)}/photos/${id(photoId)}`)
+  }
+  /** Replaces every line of loads and results. */
+  setSessionLoads(sessionId: string, loads: SessionLoadRequest[]): Observable<SportSessionDto> {
+    return this.api.put<SportSessionDto>(`/sport/sessions/${id(sessionId)}/loads`, { loads })
+  }
+  setSessionAftermath(sessionId: string, request: SessionAftermathRequest): Observable<SportSessionDto> {
+    return this.api.put<SportSessionDto>(`/sport/sessions/${id(sessionId)}/aftermath`, request)
+  }
+  clearSessionAftermath(sessionId: string): Observable<SportSessionDto> {
+    return this.api.delete<SportSessionDto>(`/sport/sessions/${id(sessionId)}/aftermath`)
+  }
+
+  guidelines(): Observable<SportGuidelinesDto> { return this.api.get<SportGuidelinesDto>('/sport/guidelines') }
+  saveGuidelines(text: string): Observable<SportGuidelinesDto> { return this.api.put<SportGuidelinesDto>('/sport/guidelines', { text }) }
 
   /** Week reports, oldest first, ending with the current week. */
   weeks(count: number): Observable<WeekReportDto[]> { return this.api.get<WeekReportDto[]>('/sport/weeks', { count }) }

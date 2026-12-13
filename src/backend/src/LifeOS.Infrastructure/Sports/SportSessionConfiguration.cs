@@ -40,6 +40,50 @@ internal sealed class SportSessionConfiguration : IEntityTypeConfiguration<Sport
         builder.HasOne<SportTemplate>().WithMany().HasForeignKey(s => new { s.TemplateId, s.HouseholdId })
             .HasPrincipalKey(t => new { t.Id, t.HouseholdId }).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(s => new { s.HouseholdId, s.MemberProfileId, s.Date });
+        builder.Ignore(s => s.OrderedPhotos);
+        builder.Ignore(s => s.OrderedLoads);
+        builder.OwnsMany(s => s.Photos, photos =>
+        {
+            photos.ToTable("sport_session_photos", SportsSchema.Name);
+            photos.WithOwner().HasForeignKey("SessionId");
+            photos.HasKey(p => p.Id);
+            photos.Property(p => p.Id).ValueGeneratedNever();
+            photos.Property(p => p.ImagePath).HasMaxLength(500).IsRequired();
+            photos.Property(p => p.ImageContentType).HasMaxLength(100).IsRequired();
+            photos.HasIndex("SessionId", nameof(SportSessionPhoto.Position));
+        });
+        builder.Navigation(s => s.Photos).HasField("_photos").UsePropertyAccessMode(PropertyAccessMode.Field);
+        builder.OwnsMany(s => s.Loads, loads =>
+        {
+            loads.ToTable("sport_session_loads", SportsSchema.Name, t =>
+                t.HasCheckConstraint("ck_sport_session_load_values",
+                    "(\"LoadKg\" IS NULL OR (\"LoadKg\" >= 0 AND \"LoadKg\" <= 1000))" +
+                    " AND (\"Sets\" IS NULL OR (\"Sets\" >= 1 AND \"Sets\" <= 50))" +
+                    " AND (\"Reps\" IS NULL OR (\"Reps\" >= 1 AND \"Reps\" <= 1000))"));
+            loads.WithOwner().HasForeignKey("SessionId");
+            loads.HasKey(l => l.Id);
+            loads.Property(l => l.Id).ValueGeneratedNever();
+            loads.Property(l => l.LoadKg).HasPrecision(7, 2);
+            loads.Property(l => l.Note).HasMaxLength(SportSessionLoad.MaxNoteLength);
+            // An own or a shared exercise (no household on a shared one): the application checks it is visible to the household.
+            // Exercises are archived, never deleted, except with their household.
+            loads.HasOne<Exercise>().WithMany().HasForeignKey(l => l.ExerciseId).OnDelete(DeleteBehavior.NoAction);
+            loads.HasIndex("SessionId", nameof(SportSessionLoad.Position));
+            loads.HasIndex(l => l.ExerciseId);
+        });
+        builder.Navigation(s => s.Loads).HasField("_loads").UsePropertyAccessMode(PropertyAccessMode.Field);
+        builder.OwnsOne(s => s.Aftermath, aftermath =>
+        {
+            aftermath.ToTable("sport_session_aftermaths", SportsSchema.Name, t =>
+            {
+                t.HasCheckConstraint("ck_sport_session_aftermath_values",
+                    "\"MaxIntensity\" >= 1 AND \"MaxIntensity\" <= 10 AND \"Days\" >= 1 AND \"Days\" <= " + SessionAftermath.MaxDays);
+                t.HasCheckConstraint("ck_sport_session_aftermath_zones", "cardinality(\"Zones\") > 0");
+            });
+            aftermath.WithOwner().HasForeignKey("SessionId");
+            aftermath.Property(a => a.Zones).IsRequired();
+            aftermath.Property(a => a.Note).HasMaxLength(SessionAftermath.MaxNoteLength);
+        });
         builder.HasIndex(s => new { s.HouseholdId, s.MemberProfileId, s.GarminActivityId }).IsUnique()
             .HasFilter("\"GarminActivityId\" IS NOT NULL");
     }

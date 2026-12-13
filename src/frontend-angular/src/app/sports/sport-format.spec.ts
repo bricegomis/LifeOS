@@ -30,8 +30,8 @@ describe('sport formatting', () => {
 
   it('shows goal progress and keeps unknown calories visible', () => {
     const progress = (kind: 'sessions' | 'volume', unit: 'kcal' | 'hours' | null, achieved: number, partial = false): GoalProgressDto => ({
-      goal: { id: 'g', kind, kindLabel: '', templateId: null, templateName: null, sport: null, unit, target: kind === 'volume' ? 1500 : 4, label: '', validFrom: '', validUntil: null },
-      achieved, reached: false, partial,
+      goal: { id: 'g', kind, kindLabel: '', templateId: null, templateName: null, sport: null, unit, target: kind === 'volume' ? 1500 : 4, label: '', validFrom: '', validUntil: null, excludedSports: [], growthPercent: null, growthFrom: null },
+      target: kind === 'volume' ? 1500 : 4, achieved, reached: false, partial,
     })
     assert.equal(goalProgressText(progress('sessions', null, 3)), '3 / 4')
     assert.equal(goalProgressText(progress('volume', 'kcal', 900, true)), '900 / 1 500 (partiel)')

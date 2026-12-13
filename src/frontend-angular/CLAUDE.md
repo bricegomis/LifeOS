@@ -56,7 +56,9 @@
   with the API client, without importing their modules; rules in `today/today-items.ts`; « Maintenant » `/now`, the phone's first tab and start page,
   ADR 0024, tiles from `today/now-rules.ts` (the meal of now and « Ensuite » among them) over the agenda filtered with `only`; quick capture of a todo or a symptom
   `today/quick-capture*.ts`, ADR 0023, whose « Détails… » opens `/tasks?new=<title>&due=<day>`). Garmin (ADR 0019):
-  `sports/session/:id`, `sports/vo2max`, `sports/garmin` (connection, MFA code, import token) and `health/sleep`;
+  `sports/session/:id` (with its notes, photos, loads and « Suites de la séance », ADR 0036, windows in
+  `sports/session-follow-up-dialogs.component.ts`, rules in `sports/session-follow-up.ts`; the goals page is « Objectifs et
+  consignes » with growing volume goals and the guidelines for Claude), `sports/vo2max`, `sports/garmin` (connection, MFA code, import token) and `health/sleep`;
   charts through `shared/ui/line-chart.component.ts` (geometry in `shared/ui/chart-geometry.ts`).
 - A module folder holds its models, its API service (all HTTP calls), pure rules in
   plain `.ts` files with a `.spec.ts` (e.g. `food/foods/food-form.ts`,

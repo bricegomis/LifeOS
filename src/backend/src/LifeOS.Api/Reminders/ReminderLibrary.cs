@@ -148,7 +148,7 @@ public sealed class ReminderLibrary(LifeOSDbContext db, TaskReadContract tasks, 
             var sportToday = sport.Today();
             var week = (await sport.WeeksAsync(householdId, profileId, sportToday, 1, ct)).LastOrDefault();
             goalLines = SportReminders.GoalLines((week?.Goals ?? []).Where(g => g.Goal.Kind != "volume")
-                .Select(g => new CountGoal(g.Goal.Label, g.Goal.Target, g.Achieved)).ToList(), sportToday);
+                .Select(g => new CountGoal(g.Goal.Label, g.Target, g.Achieved)).ToList(), sportToday);
         }
 
         var healthToday = await health.TodayAsync(householdId, userId, ct);

@@ -3085,6 +3085,43 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                     b.ToTable("routine_sessions", "sports");
                 });
 
+            modelBuilder.Entity("LifeOS.Domain.Sports.SportGuidelines", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("HouseholdId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("MemberProfileId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UpdatedBy")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HouseholdId", "MemberProfileId")
+                        .IsUnique();
+
+                    b.HasIndex("MemberProfileId", "HouseholdId");
+
+                    b.ToTable("guidelines", "sports", t =>
+                        {
+                            t.HasCheckConstraint("ck_sport_guidelines_updated_by", "\"UpdatedBy\" IN ('user', 'assistant')");
+                        });
+                });
+
             modelBuilder.Entity("LifeOS.Domain.Sports.SportSession", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3305,6 +3342,13 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("text[]");
 
+                    b.Property<DateOnly?>("GrowthFrom")
+                        .HasColumnType("date");
+
+                    b.Property<decimal?>("GrowthPercent")
+                        .HasPrecision(4, 1)
+                        .HasColumnType("numeric(4,1)");
+
                     b.Property<Guid>("HouseholdId")
                         .HasColumnType("uuid");
 
@@ -3347,7 +3391,9 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
 
                     b.ToTable("weekly_goals", "sports", t =>
                         {
-                            t.HasCheckConstraint("ck_weekly_goal_kind", "(\"Kind\" = 'template' AND \"TemplateId\" IS NOT NULL) OR (\"Kind\" = 'sport' AND \"Sport\" IN ('running', 'walking', 'hiking', 'cycling', 'swimming', 'strength', 'crossfit', 'bodyweight', 'mobility', 'team_sport', 'racket', 'other')) OR \"Kind\" = 'sessions' OR (\"Kind\" = 'volume' AND \"Unit\" IN ('kcal', 'km', 'hours'))");
+                            t.HasCheckConstraint("ck_weekly_goal_growth", "(\"GrowthPercent\" IS NULL AND \"GrowthFrom\" IS NULL) OR (\"Kind\" = 'volume' AND \"GrowthPercent\" > 0 AND \"GrowthPercent\" <= 20 AND \"GrowthFrom\" IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_weekly_goal_kind", "(\"Kind\" = 'template' AND \"TemplateId\" IS NOT NULL) OR (\"Kind\" = 'sport' AND \"Sport\" IN ('running', 'walking', 'hiking', 'cycling', 'swimming', 'strength', 'crossfit', 'bodyweight', 'mobility', 'team_sport', 'racket', 'other')) OR \"Kind\" = 'sessions' OR (\"Kind\" = 'volume' AND \"Unit\" IN ('kcal', 'km', 'hours') AND (\"Sport\" IS NULL OR \"Sport\" IN ('running', 'walking', 'hiking', 'cycling', 'swimming', 'strength', 'crossfit', 'bodyweight', 'mobility', 'team_sport', 'racket', 'other')))");
 
                             t.HasCheckConstraint("ck_weekly_goal_period", "\"ValidUntil\" IS NULL OR \"ValidUntil\" > \"ValidFrom\"");
 
@@ -5658,6 +5704,22 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("LifeOS.Domain.Sports.SportGuidelines", b =>
+                {
+                    b.HasOne("LifeOS.Domain.Households.Household", null)
+                        .WithMany()
+                        .HasForeignKey("HouseholdId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("LifeOS.Domain.Households.MemberProfile", null)
+                        .WithMany()
+                        .HasForeignKey("MemberProfileId", "HouseholdId")
+                        .HasPrincipalKey("Id", "HouseholdId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("LifeOS.Domain.Sports.SportSession", b =>
                 {
                     b.HasOne("LifeOS.Domain.Households.Household", null)
@@ -5678,6 +5740,133 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                         .HasForeignKey("TemplateId", "HouseholdId")
                         .HasPrincipalKey("Id", "HouseholdId")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.OwnsOne("LifeOS.Domain.Sports.SessionAftermath", "Aftermath", b1 =>
+                        {
+                            b1.Property<Guid>("SessionId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<int>("Days")
+                                .HasColumnType("integer");
+
+                            b1.Property<int>("MaxIntensity")
+                                .HasColumnType("integer");
+
+                            b1.Property<string>("Note")
+                                .HasMaxLength(500)
+                                .HasColumnType("character varying(500)");
+
+                            b1.Property<DateTimeOffset>("NotedAt")
+                                .HasColumnType("timestamp with time zone");
+
+                            b1.Property<bool>("PreventedTraining")
+                                .HasColumnType("boolean");
+
+                            b1.PrimitiveCollection<string[]>("Zones")
+                                .IsRequired()
+                                .HasColumnType("text[]");
+
+                            b1.HasKey("SessionId");
+
+                            b1.ToTable("sport_session_aftermaths", "sports", t =>
+                                {
+                                    t.HasCheckConstraint("ck_sport_session_aftermath_values", "\"MaxIntensity\" >= 1 AND \"MaxIntensity\" <= 10 AND \"Days\" >= 1 AND \"Days\" <= 14");
+
+                                    t.HasCheckConstraint("ck_sport_session_aftermath_zones", "cardinality(\"Zones\") > 0");
+                                });
+
+                            b1.WithOwner()
+                                .HasForeignKey("SessionId");
+                        });
+
+                    b.OwnsMany("LifeOS.Domain.Sports.SportSessionLoad", "Loads", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("uuid");
+
+                            b1.Property<Guid>("ExerciseId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<decimal?>("LoadKg")
+                                .HasPrecision(7, 2)
+                                .HasColumnType("numeric(7,2)");
+
+                            b1.Property<string>("Note")
+                                .HasMaxLength(200)
+                                .HasColumnType("character varying(200)");
+
+                            b1.Property<int>("Position")
+                                .HasColumnType("integer");
+
+                            b1.Property<int?>("Reps")
+                                .HasColumnType("integer");
+
+                            b1.Property<Guid>("SessionId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<int?>("Sets")
+                                .HasColumnType("integer");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("ExerciseId");
+
+                            b1.HasIndex("SessionId", "Position");
+
+                            b1.ToTable("sport_session_loads", "sports", t =>
+                                {
+                                    t.HasCheckConstraint("ck_sport_session_load_values", "(\"LoadKg\" IS NULL OR (\"LoadKg\" >= 0 AND \"LoadKg\" <= 1000)) AND (\"Sets\" IS NULL OR (\"Sets\" >= 1 AND \"Sets\" <= 50)) AND (\"Reps\" IS NULL OR (\"Reps\" >= 1 AND \"Reps\" <= 1000))");
+                                });
+
+                            b1.HasOne("LifeOS.Domain.Sports.Exercise", null)
+                                .WithMany()
+                                .HasForeignKey("ExerciseId")
+                                .OnDelete(DeleteBehavior.NoAction)
+                                .IsRequired();
+
+                            b1.WithOwner()
+                                .HasForeignKey("SessionId");
+                        });
+
+                    b.OwnsMany("LifeOS.Domain.Sports.SportSessionPhoto", "Photos", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("uuid");
+
+                            b1.Property<DateTimeOffset>("AddedAt")
+                                .HasColumnType("timestamp with time zone");
+
+                            b1.Property<string>("ImageContentType")
+                                .IsRequired()
+                                .HasMaxLength(100)
+                                .HasColumnType("character varying(100)");
+
+                            b1.Property<string>("ImagePath")
+                                .IsRequired()
+                                .HasMaxLength(500)
+                                .HasColumnType("character varying(500)");
+
+                            b1.Property<int>("Position")
+                                .HasColumnType("integer");
+
+                            b1.Property<Guid>("SessionId")
+                                .HasColumnType("uuid");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("SessionId", "Position");
+
+                            b1.ToTable("sport_session_photos", "sports");
+
+                            b1.WithOwner()
+                                .HasForeignKey("SessionId");
+                        });
+
+                    b.Navigation("Aftermath");
+
+                    b.Navigation("Loads");
+
+                    b.Navigation("Photos");
                 });
 
             modelBuilder.Entity("LifeOS.Domain.Sports.SportTemplate", b =>
