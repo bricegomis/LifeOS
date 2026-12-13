@@ -1,7 +1,6 @@
 # ADR 0036 — Sport dans le semainier : séances prévues validées par Garmin, routines placées par Claude
 
-Statut : proposé, 2026-12-13. Cadrage mené avec l'utilisateur le 2026-12-13. Maquette à faire et à valider avant tout
-code (roadmap, règles communes). Étend l'[ADR 0035](0035-meal-planner.md) (le semainier, lot « sport »), applique
+Statut : accepté, 2026-12-13. Cadrage mené avec l'utilisateur le 2026-12-13, maquette validée le même jour. Étend l'[ADR 0035](0035-meal-planner.md) (le semainier, lot « sport »), applique
 l'[ADR 0009](0009-modular-monolith-and-planning-core.md) (Planning, propositions, agent externe) et s'appuie sur les
 [ADR 0013](0013-sport-module.md) (séances, objectifs de la semaine), [ADR 0014](0014-sport-daily-routines.md) et
 [ADR 0015](0015-sport-pages-and-routine-sessions.md) (routines, passages), [ADR 0019](0019-garmin-import.md) (séances Garmin),
@@ -27,6 +26,7 @@ Le Planning porte un nouveau bloc du semainier, la **séance prévue**, pour le 
   - une **routine** de l'appli (ADR 0014), avec ses exercices. Une séance prévue d'une routine a le sport « renforcement »
     ou celui que la routine porte, et se fait en passage de routine ;
   - rien : « Running 45 min » suffit ;
+- une **distance prévue** facultative pour les sports à distance (le running surtout) ;
 - une **note** facultative, et un **« Me prévenir »** (aucun, à l'heure, 15 min, 1 h avant) comme sur les todos
   (ADR 0034). Cela lève la mention « les séances de sport datées attendent le semainier » de l'ADR 0034.
 
@@ -79,12 +79,32 @@ l'avancement « fait / prévu » de chaque objectif, calculé à la lecture.
   réalisées autour (Garmin compris) pour éviter de charger deux fois les mêmes zones : pas de routine des jambes la
   veille, le jour ou le lendemain d'un footing ou d'une séance de jambes, par exemple. L'appli **ne vérifie pas** cette
   cohérence en V1 (comme les règles de repas) : Claude l'applique et l'explique.
-- **Règles du sport** : un second texte libre dans le Planning, modifiable dans l'appli et par Claude, comme les règles
-  du semainier des repas (« jambes jamais à moins de 48 h d'un footing », « gainage le matin », « un jour de repos le
-  dimanche »). Claude le lit avant de proposer.
+- **Consignes pour Claude** : un texte libre saisi dans Sport (§ Objectifs et consignes), modifiable dans l'appli et par
+  Claude (« jambes jamais à moins de 48 h d'un footing », « un jour de repos le dimanche »), lu avant de proposer.
 - Claude lit aussi, pour proposer, les **objectifs de la semaine**, le **sommeil et la récupération** de Garmin
   (seule partie de la santé qu'il peut lire, ADR 0019), les séances réalisées récentes et **Google Agenda** (lu par
   Claude lui-même, jamais par l'API).
+
+### Objectifs et consignes (dans Sport, pas dans le semainier)
+
+Saisis dans Sport (page « Objectifs et consignes »), étendant les objectifs de l'[ADR 0013](0013-sport-module.md) :
+nombre de sorties par sport (3 running, 2 crossfit), **volume par sport avec progression en % par semaine**
+(30 km, +5 % → 31,5 → 33,1 → 34,7), et des **consignes pour Claude** en texte libre (« jambes jamais à moins de 48 h d'un footing »).
+Les objectifs sont ce qui est compté, les consignes ce qui ne l'est pas. Le semainier n'affiche que l'avancement fait /
+prévu / proposé. Claude lit objectifs, consignes, séances faites, récupération Garmin (sommeil, VFC, Body Battery),
+calcule le reste de la semaine et ajuste, allonge, raccourcit ou ajoute des sorties pour éviter le surentraînement.
+**Pas de semaine allégée** automatique : Claude tient compte de la récupération s'il la détecte. Seul le running compte
+dans le volume ; un compteur de vélo (3 jours de bureau, 20 km par jour) viendra plus tard. Les routines ne comptent
+dans aucun objectif (l'utilisateur peut en créer un « Renforcement »).
+
+### Notes, photos, charges et suites d'une séance faite
+
+Une séance réalisée (Sport) peut recevoir : des **notes**, des **photos** (le tableau du WOD), des **charges et
+résultats** facultatifs et une fiche **« Suites de la séance »** (voir ADR 0013). Les charges pointent toujours un
+exercice de la bibliothèque ; s'il manque, Claude le crée (`create_exercise`) et la bibliothèque est donc toujours
+complète. La progression se lit avec « dernière fois » et l'écart. La fiche Suites sert à Claude pour espacer les
+séances et placer le prochain WOD du même type ; ses jours de gêne s'affichent en rose dans le semainier. Les photos
+vont dans le volume existant `lifeos_sport_images` : **aucun changement de compose**.
 
 ### Propositions
 
@@ -98,7 +118,7 @@ expire. Le planning se change seulement par action directe de l'utilisateur ou p
 
 L'application **avertit** (sans empêcher) quand une séance prévue **chevauche** un repas planifié. Le semainier montre
 l'avertissement sur les deux blocs. L'usage voulu : **le repas se déplace juste après la séance, jamais avant**. L'appli
-ne déplace rien toute seule ; l'utilisateur déplace le repas à la main, ou Claude propose le repas déplacé (proposition
+ne déplace rien toute seule et n'a pas de bouton « décaler le repas » : l'utilisateur déplace le repas à la main, ou Claude propose le repas déplacé (proposition
 de repas, ADR 0035). Le signal est calculé à la lecture dans le Planning.
 
 ### Écrans
@@ -110,29 +130,31 @@ de repas, ADR 0035). Le signal est calculé à la lecture dans le Planning.
   le dessus, et l'avertissement de chevauchement. Une popup de séance : jour, début, durée, sport, contenu (séance type
   ou routine), note, « Me prévenir ». Une séance « à valider » offre « Faite » et « Pas faite ». Le bandeau de
   proposition porte repas et séances.
+- **Création** : cliquer un horaire vide du calendrier (survol : séance fantôme de 15 min ; clic-tiré : heure et durée), ou « + » sur téléphone.
 - **Téléphone** : même jour au quart d'heure, appui long pour glisser (ADR 0035).
 - **Accueil, « Maintenant »** : les séances du jour dans leur moment, « à valider » en tête, hors ligne comme les repas.
-- **Règles du sport** : une popup à côté des règles des repas.
+- **Objectifs et consignes** : une page de Sport, avancement affiché dans le semainier.
 
 ### Assistant (outils MCP)
 
 Lire les séances prévues d'une plage (avec état et séance Garmin liée) ; créer, modifier, supprimer une séance prévue à la
-demande de l'utilisateur ; créer une proposition de séances ; lire et écrire les règles du sport ; marquer une séance
+demande de l'utilisateur ; créer une proposition de séances ; lire et écrire les consignes et objectifs du sport ; marquer une séance
 « faite » ou « pas faite » à la demande. Les descriptions d'outils disent de lire règles, objectifs, historique prévu /
 fait, sommeil et récupération, Google Agenda et muscles des routines avant de proposer. Les routes (`/api/planning/...`,
 ADR 0031) et noms d'outils sont fixés à l'implémentation.
 
 ### Organisation du code
 
-Le Planning (schéma `planning`) porte les séances prévues, leur état, les propositions et les règles du sport. Il lit
+Le Planning (schéma `planning`) porte les séances prévues, leur état, les propositions. Les objectifs et consignes vivent dans le Sport, que Planning lit par son contrat publié. Il lit
 les séances réalisées, séances types, routines, passages et muscles par le **contrat publié** du Sport, jamais ses
 tables ; le Sport ne connaît pas le Planning. L'appariement avec Garmin est un calcul du Planning à la lecture et à
 l'arrivée d'une séance (événement ou relecture), sans écrire dans le Sport sauf la séance créée par « faite ». Pas de
 nouveau stockage de fichiers.
 
-### Livraison (à confirmer)
+### Livraison
 
-1. API Planning : séances prévues, appariement, états, conflits, règles du sport, propositions, outils de Claude.
+0. Sport : photos, notes, charges, suites, objectifs en volume avec progression, distance prévue (livrable seul).
+1. API Planning : séances prévues, appariement, états, conflits, propositions, outils de Claude.
 2. Page Semainier : blocs, popup, bandeau, avertissements, « À valider », barre du téléphone.
 3. Accueil, « Maintenant », notifications « Me prévenir » et « À traiter ».
 
@@ -152,8 +174,7 @@ main. Modifie l'ADR 0019 (§ Rythme) ; livré avec cette ADR (variable `GARMIN_S
 
 ## Questions ouvertes
 
-- Aucune bloquante ; le sport affiché pour une séance prévue d'une routine (« renforcement » ou un sport de la routine)
-  se règle à la maquette.
+- Aucune bloquante. Une séance prévue d'une routine affiche le sport « renforcement » (maquette).
 
 ## Conséquences
 
