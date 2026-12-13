@@ -16,8 +16,9 @@ public sealed class ModuleBoundaryTests
     /// <summary>Domain modules. Add a module here when its folder is created.</summary>
     private static readonly string[] DomainModules = ["Food", "Sports", "Tasks", "Health", "Reading", "Screen", "Games"];
     private const string Planning = "Planning";
-    /// <summary>Synthesis modules (ADR 0020) read published contracts only; no domain module reads them, Reminders reads Budget's (ADR 0034).</summary>
-    private static readonly string[] SynthesisModules = ["Budget", "Reminders"];
+    /// <summary>Synthesis modules (ADR 0020) read published contracts only; no domain module reads them, Reminders reads Budget's (ADR 0034).
+    /// The planner (ADR 0009, ADR 0035) is one of them: it reads and writes a meal's content through Food's published contract.</summary>
+    private static readonly string[] SynthesisModules = ["Budget", "Reminders", Planning];
     private static readonly string[] Layers = ["Domain", "Application", "Infrastructure", "Api"];
 
     private static readonly Assembly[] Assemblies =
@@ -51,11 +52,11 @@ public sealed class ModuleBoundaryTests
     [Theory]
     [MemberData(nameof(Modules))]
     public void A_domain_module_knows_neither_the_other_domain_modules_nor_planning(string module) =>
-        AssertNoDependency(module, DomainModules.Where(other => other != module).Append(Planning).Concat(SynthesisModules));
+        AssertNoDependency(module, DomainModules.Where(other => other != module).Concat(SynthesisModules));
 
     [Fact]
     public void The_household_core_depends_on_no_domain_module_and_not_on_planning() =>
-        AssertNoDependency(Core, DomainModules.Append(Planning).Concat(SynthesisModules));
+        AssertNoDependency(Core, DomainModules.Concat(SynthesisModules));
 
     public static TheoryData<string> Syntheses => new(SynthesisModules);
 
@@ -71,7 +72,7 @@ public sealed class ModuleBoundaryTests
                 && !others.Any(m => ns == $"LifeOS.Application.{m}.Contracts"))
             .Select(t => t.FullName!).ToArray();
         var forbidden = others.SelectMany(m => new[] { $"LifeOS.Domain.{m}", $"LifeOS.Infrastructure.{m}", $"LifeOS.Api.{m}" })
-            .Concat(applicationTypes).Append($"LifeOS.Application.{Planning}").ToArray();
+            .Concat(applicationTypes).ToArray();
         foreach (var assembly in Assemblies)
         {
             foreach (var ns in Namespaces(module))

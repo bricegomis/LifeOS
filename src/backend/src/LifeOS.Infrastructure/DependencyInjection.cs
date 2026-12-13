@@ -27,6 +27,7 @@ using LifeOS.Application.Games.Contracts;
 using LifeOS.Application.Screen;
 using LifeOS.Application.Screen.Contracts;
 using LifeOS.Infrastructure.Games;
+using LifeOS.Infrastructure.Food.Meals;
 using LifeOS.Infrastructure.Screen;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -79,6 +80,9 @@ public static class DependencyInjection
         // Food module: published read contract (ADR 0010)
         services.AddScoped<IFoodReadData, EfFoodReadData>();
         services.AddScoped<FoodReadContract>();
+        // Food module: meal contents for the planner (ADR 0035)
+        services.AddScoped<IMealContentData, EfMealContentData>();
+        services.AddScoped<MealContentContract>();
 
         // Health module: published read contract, sleep and recovery only (ADR 0018, ADR 0019)
         services.AddScoped<IHealthReadData, EfHealthReadData>();

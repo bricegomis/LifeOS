@@ -8,7 +8,7 @@
 - Modules (ADR 0009): `Households` (core: households, members, profiles), `Food`
   (foods, recipes, reviews, stores, products and prices, receipts), `Sports` (session
   templates, logged sessions, weekly goals, daily challenges; ADR 0013; exercises and
-  daily routines and their passes; ADR 0014, ADR 0015), `Tasks` (todos with checklist, household routines, projects; ADR 0017), `Health` (supplements, symptoms, analyses, body measures, documents, appointments; ADR 0018), `Reading` (books, readings, quotes, series; ADR 0022), `Screen` (films and series; ADR 0025), `Games` (board games; ADR 0029), and the synthesis modules `Budget` (ADR 0020) and `Reminders` (ADR 0024). Each has a folder in every project: `Domain/Food/Recipes` (entities and
+  daily routines and their passes; ADR 0014, ADR 0015), `Tasks` (todos with checklist, household routines, projects; ADR 0017), `Health` (supplements, symptoms, analyses, body measures, documents, appointments; ADR 0018), `Reading` (books, readings, quotes, series; ADR 0022), `Screen` (films and series; ADR 0025), `Games` (board games; ADR 0029), and the synthesis modules `Budget` (ADR 0020), `Reminders` (ADR 0024) and `Planning` (the meal planner, ADR 0035). Each has a folder in every project: `Domain/Food/Recipes` (entities and
   rules), `Infrastructure/Food/Recipes` (EF mapping), `Api/Food/Recipes` (endpoints and
   DTOs). Plain management endpoints use the DbContext directly on their own module's
   tables; actions with real rules, or called by another module, are use cases in
@@ -24,7 +24,7 @@
   Domain/Application reference EF or HTTP. Add a new module's name to its list when
   you create the folder.
 - Routes (ADR 0031): `/api/{module}/{resource-plural-kebab}[/{id}[/{sub-resource or action}]]`, one prefix per
-  module (`food`, `sport`, `tasks`, `health`, `reading`, `screen`, `games`, `budget`, `reminders`, `households`,
+  module (`food`, `sport`, `tasks`, `health`, `reading`, `screen`, `games`, `planning`, `budget`, `reminders`, `households`,
   `account`); nest only where the foreign key requires it; CRUD by the HTTP method, never a CRUD verb in the path,
   other actions after the id (`POST /{id}/archive`); an external service imports through `/api/{module}/import/{source}/…`,
   the only routes taking the import token. Exceptions (`/mcp`, `/.well-known/*`, `/connect/*`, `/api/version`) are
@@ -237,11 +237,31 @@
   Reminders only; `ModuleBoundaryTests` lets a synthesis module read another one's `Contracts` and nothing else). Claude's
   messages: tool `send_notification` (`ReminderAssistantTools`, `ReminderLibrary.ClaudeMessageAsync`, kind `claude`, at most
   `SentNotification.MaxClaudeMessagesPerDay` = 5 a Paris day, refused when the `ClaudeMessages` switch is off).
+- Meal planner (ADR 0035, module `Planning`, a synthesis module in `ModuleBoundaryTests`): a `PlannedMeal` (table
+  `planning.meals`) has a day, a `Start` (`time`, 15-min steps) and a duration (6:00-21:00, at least 15 min; `MealMoments`:
+  the time decides the `Moment`, before 10:30 breakfast, until 16:00 lunch, then dinner; defaults 8:00, 12:30, 18:30 and 1 h),
+  a place (`home`, `work`, `away`), `ProfileIds` (`uuid[]`, unknown ids left out on read, none = main profile), a note, and
+  either `Nothing` (« Rien à prévoir », with a note) or a `ContentId`. A meal Claude proposes is a row of the same table with
+  a `ProposalId` (`MealProposal`: explanation) and a `Decision` `pending`, `accepted`, `refused` (reason) or `expired` (a
+  newer proposal took its moment); a pending meal whose day passed reads as expired, never stored. The plan is the rows
+  without decision or accepted: at most one per day and moment, a deferrable exclusion constraint `ex_planned_meal_moment`
+  (added by the `MealPlanner` migration in SQL, unknown to the EF model) so a move onto a taken moment swaps the two meals
+  in one save (the other takes the moved one's former day, time and duration). Accepting a meal removes the plan's meal of
+  its moment with its content; refusing keeps it. `PlannerRules` (`planning.planner_rules`, one free text per household).
+  The content is Food's: `MealContent` (`food.meal_contents`) owns ordered `MealElement`s (`food.meal_elements`; kind
+  `recipe`, `food`, `text`, `choose`; optional food role, required for `choose`; « Déjà prêt » with a note; composite FKs to
+  a library recipe or a food of the household, restrict; snapshot name, yield and ingredients as `jsonb`). Planning writes
+  and reads it only through `Application/Food/Contracts/MealContentContract`, which stages its changes in the shared
+  DbContext for Planning's single save; an element whose recipe or food was already in the content keeps its snapshot,
+  a new one takes an active library recipe or food only. Management code `MealPlanLibrary` (`Api/Planning`, endpoints
+  `/api/planning/{meals,proposals,rules}`, tools in `PlanningAssistantTools`: `get_planned_meals`, `get_planner_rules`,
+  `set_planner_rules`, `propose_meals`, `list_meal_proposals`, `accept_proposed_meals`, `refuse_proposed_meals`,
+  `update_planned_meal`).
 
 ## Migrations
 - In `src/LifeOS.Infrastructure/Persistence/Migrations`, applied at API startup unless
   `SkipDatabaseMigration=true`. Each module owns a PostgreSQL schema (`households`,
-  `food`, `sports`, `tasks`, `health`, `reading`, `screen`, `games`, `budget`, `reminders`; OpenIddict uses `auth`); `public` only holds `__EFMigrationsHistory`.
+  `food`, `sports`, `tasks`, `health`, `reading`, `screen`, `games`, `planning`, `budget`, `reminders`; OpenIddict uses `auth`); `public` only holds `__EFMigrationsHistory`.
 - `FoodModuleReset` (roadmap step 1, ADR 0010) replaced the whole previous history:
   it drops every table of `public` with its data. Never edit it; add a new migration:
   `dotnet ef migrations add <Name> --project src/LifeOS.Infrastructure --startup-project src/LifeOS.Api --output-dir Persistence/Migrations`

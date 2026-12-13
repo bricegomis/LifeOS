@@ -1,6 +1,7 @@
 using LifeOS.Domain.Budget;
 using LifeOS.Domain.Reminders;
 using LifeOS.Domain.Food.Foods;
+using LifeOS.Domain.Food.Meals;
 using LifeOS.Domain.Food.Needs;
 using LifeOS.Domain.Food.Products;
 using LifeOS.Domain.Food.Receipts;
@@ -12,6 +13,7 @@ using LifeOS.Domain.Sports;
 using LifeOS.Domain.Health;
 using LifeOS.Domain.Reading;
 using LifeOS.Domain.Games;
+using LifeOS.Domain.Planning;
 using LifeOS.Domain.Screen;
 using LifeOS.Domain.Tasks;
 using Microsoft.EntityFrameworkCore;
@@ -46,6 +48,7 @@ public sealed class LifeOSDbContext(DbContextOptions<LifeOSDbContext> options) :
     public DbSet<NeedRule> NeedRules => Set<NeedRule>();
     public DbSet<KitchenEquipment> KitchenEquipment => Set<KitchenEquipment>();
     public DbSet<FoodNeedsNote> FoodNeedsNotes => Set<FoodNeedsNote>();
+    public DbSet<MealContent> MealContents => Set<MealContent>();
 
     // Sports module
     public DbSet<SportTemplate> SportTemplates => Set<SportTemplate>();
@@ -87,6 +90,11 @@ public sealed class LifeOSDbContext(DbContextOptions<LifeOSDbContext> options) :
     // Films and series module (ADR 0025)
     public DbSet<ScreenTitle> ScreenTitles => Set<ScreenTitle>();
     public DbSet<BoardGame> BoardGames => Set<BoardGame>();
+
+    // Planning module (ADR 0035): planned meals, Claude's proposals, planner rules
+    public DbSet<PlannedMeal> PlannedMeals => Set<PlannedMeal>();
+    public DbSet<MealProposal> MealProposals => Set<MealProposal>();
+    public DbSet<PlannerRules> PlannerRules => Set<PlannerRules>();
 
     // Reminders module (ADR 0024): per account, reads published contracts only
     public DbSet<ReminderSettings> ReminderSettings => Set<ReminderSettings>();
