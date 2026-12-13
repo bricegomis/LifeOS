@@ -121,3 +121,56 @@ export interface MealProfile { id: string, displayName: string }
 
 /** A library recipe or food to pick for an element. */
 export interface LibraryChoice { id: string, name: string }
+
+/** A sport session as the Semainier sends it (ADR 0036); without a sport, the template's, or « Renforcement » for a routine. */
+export interface PlannedSessionRequest {
+  date: string
+  start: string
+  durationMinutes: number
+  sport: string | null
+  templateId: string | null
+  routineId: string | null
+  distanceKm: number | null
+  note: string | null
+  /** « Me prévenir » : 0 (à l'heure), 15 or 60; null = no reminder. */
+  remindMinutesBefore: number | null
+}
+
+/** A goal of the shown week: done, planned (still to do) and proposed (waiting), in the goal's unit. */
+export interface PlannerGoalDto {
+  goalId: string
+  label: string
+  kind: 'template' | 'sport' | 'sessions' | 'volume'
+  unit: 'km' | 'hours' | 'kcal' | null
+  target: number
+  achieved: number
+  planned: number
+  proposed: number
+  reached: boolean
+  partial: boolean
+}
+
+/** A day still bothered after a session (« Suites de la séance »), pink in the planner. */
+export interface DiscomfortDayDto {
+  date: string
+  sessionId: string
+  sportLabel: string
+  zoneLabels: string[]
+  maxIntensity: number
+  preventedTraining: boolean
+  note: string | null
+}
+
+export interface PlannerSportWeekDto {
+  monday: string
+  sunday: string
+  goals: PlannerGoalDto[]
+  /** Done sessions of the week that validate no planned session; only their count is shown. */
+  extraSessions: unknown[]
+  discomfort: DiscomfortDayDto[]
+}
+
+/** A sport of the catalogue, a session template or a routine to plan, read through the Sport endpoints. */
+export interface SportChoice { code: string, label: string, hasDistance: boolean }
+export interface TemplateChoice { id: string, name: string, sport: string, durationMinutes: number, distanceKm: number | null }
+export interface RoutineChoice { id: string, name: string }

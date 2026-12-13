@@ -170,6 +170,7 @@ import ShuffleIcon from '@material-symbols/svg-400/rounded/shuffle.svg'
 import BackpackIcon from '@material-symbols/svg-400/rounded/backpack.svg'
 import WorkIcon from '@material-symbols/svg-400/rounded/work.svg'
 import EventBusyIcon from '@material-symbols/svg-400/rounded/event_busy.svg'
+import PendingActionsIcon from '@material-symbols/svg-400/rounded/pending_actions.svg'
 import LinkIcon from '@material-symbols/svg-400/rounded/link.svg'
 
 /**
@@ -347,6 +348,7 @@ export const ICONS: Record<string, string> = {
   backpack: BackpackIcon,
   work: WorkIcon,
   event_busy: EventBusyIcon,
+  pending_actions: PendingActionsIcon,
 }
 
 export function provideLifeosIcons() {
