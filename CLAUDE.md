@@ -108,14 +108,17 @@ code, identifiers and code comments are English.
   missing from the 5th) at the top of the bell; a bell keeping 30 days of notifications, working without VAPID keys; an MCP
   tool `send_notification` (5 a day) for Claude's evening check of tomorrow, which reads Google Agenda itself; dated sport
   sessions and Google Agenda wait for the planner).
-- Meal planner (step 4, accepted 2026-12-12, mockup to make and validate before any code): ADR 0035 (a « Semainier »
+- Meal planner (step 4, accepted 2026-12-12, mockup validated 2026-12-13, delivered by lots): ADR 0035 (a « Semainier »
   domain whose V1 holds only meals, proposed by Claude over any number of days and accepted, edited or refused by the
-  user; a planned meal has a date, a moment (breakfast, lunch, dinner, default times, never typed), a place, the profiles
+  user meal by meal; a planned meal has a date, a moment (breakfast, lunch, dinner; at most one per date and moment), a
+  start time and a duration (default the moment's time, 8:00 / 12:30 / 18:30, and 1 h; 6:00-21:00, 15-min steps; the
+  time decides the moment; moving onto a taken moment swaps the meals), a place, the profiles
   present and elements — a library recipe or food with its snapshot, free text, « À choisir » with a role, a « Déjà prêt »
   mark — or « Rien à prévoir »; no portions, Claude uses the profiles' portion coefficient in the conversation; planner
   rules are free text read and written by Claude, not checked by the app; Claude reads Google Agenda, the API never does;
   stock, shopping and batch stay in the conversation, preparations become todos the user agrees to; phone tab
-  « Semainier » replaces Alimentation (amends ADR 0023 and 0024), the current meal gets a « Maintenant » tile and today's
+  « Semainier » comes 2nd after Maintenant and Alimentation moves into « Plus » (amends ADR 0023 and 0024), the
+  computer page is a week calendar from 6:00 to 21:00 with drag to move or resize, the current meal gets a « Maintenant » tile and today's
   meals show on the home page and offline; Planning module owns slots, proposals and rules, Food owns the meal content;
   sport sessions and routines come in the next lot).
 - Step 1 bis target: ADR 0011 (conversational assistant through an MCP endpoint in the

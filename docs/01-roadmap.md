@@ -267,23 +267,26 @@ valide et qui s'ajuste aux imprévus.
 
 - Le Semainier est un domaine du menu. La V1 ne contient que les repas, proposés par Claude sur un nombre de jours
   libre, acceptés, modifiés ou refusés par l'utilisateur.
-- Un repas planifié : date, moment (petit-déjeuner, midi, soir), lieu, profils présents, et des éléments (recette ou
+- Un repas planifié : date, moment (petit-déjeuner, midi, soir), heure de début et durée, lieu, profils présents, et des éléments (recette ou
   aliment de la bibliothèque avec snapshot, texte libre, « À choisir », marque « Déjà prêt »), ou « Rien à prévoir ».
   Pas de portions : Claude adapte les quantités avec le coefficient de portion des profils.
 - Règles du semainier en texte libre, lues et écrites par Claude, non vérifiées par l'appli.
 - Google Agenda lu par Claude, jamais par l'API.
 - Stock, courses et batch restent dans la conversation ; les préparations deviennent des todos créés avec l'accord
   de l'utilisateur.
-- Téléphone : l'onglet Semainier remplace l'Alimentation ; le repas du moment a sa tuile dans « Maintenant », les
+- Chaque repas proposé est accepté, modifié ou refusé à part.
+- Ordinateur : calendrier de la semaine de 6 h à 21 h, un repas se glisse pour changer d'heure, de jour ou de durée.
+- Téléphone : l'onglet Semainier vient juste après « Maintenant », l'Alimentation passe dans « Plus » ; le repas du moment a sa tuile dans « Maintenant », les
   repas du jour sont sur l'accueil et lisibles hors ligne.
 
 **Déroulé.**
 
 1. **Cadrage fonctionnel.** Fait (ADR 0035).
 2. **Maquette cliquable** : page semaine sur ordinateur, vue téléphone, popup d'un repas, bandeau de proposition,
-   repas sur l'accueil « Aujourd'hui ». À faire, à valider avant tout code.
-3. **Repas planifiés, propositions et règles** (module Planning, contenu des repas dans l'Alimentation), écrans et
-   outils de l'assistant, en lots fixés après la maquette.
+   repas sur l'accueil « Aujourd'hui ». Validée le 2026-12-13.
+3. **Repas planifiés, propositions et règles**, en trois lots : l'API (module Planning, contenu des repas dans
+   l'Alimentation, outils de l'assistant), la page Semainier, puis l'accueil, « Maintenant », le hors-ligne et la
+   barre d'onglets.
 4. **Sport dans le semainier** : séances prévues et routines du jour, avec son propre cadrage.
 5. Ensuite : tâches, santé, loisirs et bilan énergétique dans le semainier, chacun quand l'usage le demande.
 

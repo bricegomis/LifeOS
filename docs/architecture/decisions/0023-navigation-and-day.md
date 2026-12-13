@@ -25,8 +25,8 @@ coche immédiate, chargement, tutoiement) est livré ; ce plan traite la navigat
 
 - Une barre d'onglets en bas remplace le menu ☰ : **Aujourd'hui, Tâches, Sport, Alimentation,
   Plus** (choix de l'utilisateur, 2026-11-28). Depuis l'[ADR 0024](0024-iphone-web-app.md), le premier
-  onglet est « Maintenant », qui mène aussi à toute la journée. À la livraison du semainier, l'onglet
-  **Semainier** prend la place de l'Alimentation, qui passe dans « Plus » ([ADR 0035](0035-meal-planner.md)).
+  onglet est « Maintenant », qui mène aussi à toute la journée. À la livraison du semainier, la barre devient
+  Maintenant, **Semainier**, Tâches, Sport, Plus : l'Alimentation passe dans « Plus » ([ADR 0035](0035-meal-planner.md)).
 - **Plus** ouvre une feuille avec Santé, Budget, Lecture et Paramètres, chacun avec ce qui
   l'attend (prises du jour, opérations à ranger, livres en cours).
 - Dans un module, les pages sont des **puces** en haut de page (Sport : Aujourd'hui, Séances,
