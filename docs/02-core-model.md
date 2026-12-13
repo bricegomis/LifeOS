@@ -102,11 +102,12 @@ garde la mention de Claude) ou s'écarte avec une raison facultative, que Claude
 idée. Seule une recette de la bibliothèque reçoit des avis, s'archive et sort dans le contrat de lecture ; une
 suggestion ou une recette écartée se supprime.
 
-## Repas planifiés (à venir)
+## Repas planifiés
 
-Décidés par l'[ADR 0035](architecture/decisions/0035-meal-planner.md), pas encore dans le code. Le module Planning porte
-les créneaux, les propositions de Claude et les règles du semainier (texte libre) ; l'Alimentation porte le contenu d'un
-repas et le publie au Planning par son contrat.
+[ADR 0035](architecture/decisions/0035-meal-planner.md). Le module Planning (schéma `planning`) porte les repas planifiés
+(`meals`), les propositions de Claude (`proposals`) et les règles du semainier (`planner_rules`, texte libre) ; l'Alimentation
+porte le contenu d'un repas (`food.meal_contents`, `food.meal_elements`) et le publie au Planning par son contrat
+`MealContentContract`. Un repas proposé est une ligne de `meals` rattachée à sa proposition, avec sa décision.
 
 Un repas planifié a une date, un moment (petit-déjeuner, midi, soir ; au plus un repas par date et par moment), une
 heure de début et une durée (par défaut 8 h, 12 h 30 ou 18 h 30 et 1 h ; entre 6 h et 21 h, par pas de 15 minutes ;
