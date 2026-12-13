@@ -37,7 +37,7 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
             <h1>{{ report.routine.name }}</h1>
             <span class="lo-muted">{{ daysLabel(report.routine.days) }} · série de {{ report.streak }} jour{{ report.streak > 1 ? 's' : '' }} · record {{ report.record }}</span>
           </div>
-          <button mat-flat-button type="button" class="tonal lo-desktop-only" (click)="editRoutine(report)"><mat-icon svgIcon="edit" />Modifier la routine</button>
+          <button mat-flat-button type="button" class="lo-desktop-only" (click)="editRoutine(report)"><mat-icon svgIcon="edit" />Modifier</button>
           <button mat-icon-button type="button" class="lo-phone-only" (click)="editRoutine(report)" aria-label="Modifier la routine"
             title="Modifier la routine"><mat-icon svgIcon="edit" /></button>
         </header>
@@ -147,7 +147,7 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
     .routine-page { max-width: 960px; }
     .head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .head .lo-page-title { flex: 1 1 200px; }
-    .tonal, .start { --mat-button-filled-container-color: var(--mat-sys-secondary-container); --mat-button-filled-label-text-color: var(--mat-sys-on-secondary-container); }
+    .start { --mat-button-filled-container-color: var(--mat-sys-secondary-container); --mat-button-filled-label-text-color: var(--mat-sys-on-secondary-container); }
     .start { --mat-button-filled-container-color: var(--mat-sys-primary); --mat-button-filled-label-text-color: var(--mat-sys-on-primary); min-height: 48px; }
     .start-row { display: flex; flex-wrap: wrap; gap: 8px; }
     .free { min-height: 48px; }

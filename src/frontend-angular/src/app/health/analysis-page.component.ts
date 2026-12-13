@@ -25,7 +25,8 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
         <header class="head">
           <a mat-icon-button class="lo-back-link" routerLink="/health/analyses" aria-label="Retour aux analyses"><mat-icon svgIcon="arrow_back" /></a>
           <h1 class="lo-bar-title head-title">Analyse du {{ date(a.day) }}</h1>
-          <button mat-icon-button type="button" (click)="edit(a)" aria-label="Modifier l’analyse" title="Modifier l’analyse"><mat-icon svgIcon="edit" /></button>
+          <button mat-flat-button type="button" class="lo-desktop-only" (click)="edit(a)"><mat-icon svgIcon="edit" />Modifier</button>
+          <button mat-icon-button type="button" class="lo-phone-only" (click)="edit(a)" aria-label="Modifier l’analyse" title="Modifier l’analyse"><mat-icon svgIcon="edit" /></button>
         </header>
         <p class="lo-muted">{{ a.laboratory || 'Laboratoire non renseigné' }}</p>
         @if (a.documentId) { <div><a mat-stroked-button [routerLink]="['/health/document', a.documentId]"><mat-icon svgIcon="description" />Voir le document</a></div> }

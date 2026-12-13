@@ -5,6 +5,7 @@ import { MatButtonModule } from '@angular/material/button'
 import { MatIconModule } from '@angular/material/icon'
 import { map } from 'rxjs'
 import { HANDSET_QUERY } from './breakpoints'
+import { SearchFieldComponent } from './search-field.component'
 
 /**
  * Library page (ADR 0016): title and add button on the computer (the phone's top bar holds the title
@@ -14,7 +15,7 @@ import { HANDSET_QUERY } from './breakpoints'
 @Component({
   selector: 'app-list-page',
   standalone: true,
-  imports: [MatButtonModule, MatIconModule],
+  imports: [MatButtonModule, MatIconModule, SearchFieldComponent],
   template: `
     <div class="lo-page">
       <header class="lo-page-head" [class.is-phone]="handset()">
@@ -30,11 +31,7 @@ import { HANDSET_QUERY } from './breakpoints'
         </div>
       </header>
       <div class="lo-filters">
-        <label class="lo-search">
-          <mat-icon svgIcon="search" />
-          <input type="search" placeholder="Rechercher" [attr.aria-label]="'Rechercher dans ' + heading().toLowerCase()"
-            [value]="query()" (input)="query.set($any($event.target).value)" />
-        </label>
+        <app-search-field [(query)]="query" [label]="'Rechercher dans ' + heading().toLowerCase()" />
         @if (archivedLabel()) {
           <button type="button" class="lo-filter-chip" [class.is-on]="showArchived()" [attr.aria-pressed]="showArchived()"
             (click)="showArchived.set(!showArchived())">

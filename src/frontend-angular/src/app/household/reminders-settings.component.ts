@@ -97,6 +97,7 @@ import { pushBlocker, timeField, timesInOrder, timeValue, type ReminderSettings 
     </section>
   `,
   styles: [`
+    .lo-page-title h2 { margin: 0; font: var(--mat-sys-title-medium); font-weight: 600; }
     .reminders { display: grid; gap: 12px; }
     .reminders h3 { margin: 8px 0 0; font: var(--mat-sys-title-small); }
     .times { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }

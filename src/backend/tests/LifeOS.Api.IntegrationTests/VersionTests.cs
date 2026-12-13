@@ -45,6 +45,21 @@ public sealed class VersionTests
         Assert.Equal(hasCiBuild ? "Build & Push Docker Images" : null, root.GetProperty("workflow").GetString());
     }
 
+    [Fact]
+    public async Task Every_response_forbids_type_guessing_framing_and_referrers()
+    {
+        await using var factory = new VersionApiFactory(new Dictionary<string, string?>());
+        using var client = factory.CreateClient();
+
+        foreach (var path in new[] { "/api/version", "/api/households/current" })
+        {
+            var response = await client.GetAsync(path);
+            Assert.Equal("nosniff", string.Join(",", response.Headers.GetValues("X-Content-Type-Options")));
+            Assert.Equal("DENY", string.Join(",", response.Headers.GetValues("X-Frame-Options")));
+            Assert.Equal("no-referrer", string.Join(",", response.Headers.GetValues("Referrer-Policy")));
+        }
+    }
+
     private sealed class VersionApiFactory(Dictionary<string, string?> metadata) : WebApplicationFactory<Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)

@@ -86,7 +86,7 @@
     with a picture or icon on the left (`lo-list`, `lo-row`, `lo-row-main`), `lo-panel` for the
     sections of a detail page, `lo-table` for grids, `lo-stat`, `lo-tag` (`is-ok`, `is-warn`,
     `is-off`, `is-done`), `lo-chip` / `lo-filter-chip`, `lo-notice`, `lo-error`, `lo-status`,
-    `lo-desktop-only` / `lo-phone-only`, `lo-bar-title` on a page `h1` the phone top bar already shows. Library pages use `app-list-page`; on the phone, adding is always the floating `lo-fab`.
+    `lo-desktop-only` / `lo-phone-only`, `lo-bar-title` on a page `h1` the phone top bar already shows. Library pages use `app-list-page`; a list page that cannot use it searches with its bar `app-search-field`, never a form field. A detail page edits with a `mat-flat-button` « Modifier » on the computer and a pencil `mat-icon-button` on the phone. On the phone, adding is always the floating `lo-fab`.
   - Loading: `app-skeleton` (list rows or `variant="page"`), never a bare « Chargement… ». A tick shows at once
     (optimistic), only the touched item waits. UI text uses « tu » (ADR 0016).
   - Colours only from theme variables (`var(--mat-sys-*)`): no hex value, no `--lifeos-*`

@@ -10,6 +10,7 @@ using LifeOS.Api.Food.Recipes;
 using LifeOS.Api.Food.Reviews;
 using LifeOS.Api.Food.Stores;
 using LifeOS.Api.Households;
+using LifeOS.Api.Http;
 using LifeOS.Api.Sports;
 using LifeOS.Api.Budget;
 using LifeOS.Api.Reminders;
@@ -131,6 +132,7 @@ app.MapGet("/api/version", (HttpContext context, IConfiguration configuration) =
 }).AllowAnonymous();
 
 app.UseLifeOSForwardedHeaders();
+app.UseLifeOSSecurityHeaders();
 app.UseExceptionHandler();
 app.UseHttpsRedirection();
 app.UseCors();

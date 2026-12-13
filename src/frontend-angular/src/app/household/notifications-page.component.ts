@@ -18,7 +18,7 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
     <div class="lo-page is-narrow">
       <header class="lo-page-head">
         <div class="lo-page-title">
-          <h1>Notifications</h1>
+          <h1 class="lo-bar-title">Notifications</h1>
           <p class="lo-intro">Ce que LifeOS t’a envoyé ces 30 derniers jours, même quand aucun appareil ne l’a reçu.</p>
         </div>
         <div class="lo-actions">

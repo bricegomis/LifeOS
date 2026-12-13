@@ -35,7 +35,8 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
             <button mat-icon-button type="button" (click)="settings(m)" aria-label="Mes réglages" title="Mes réglages"><mat-icon svgIcon="tune" /></button>
           } @else {
             <button mat-icon-button type="button" (click)="link(m)" aria-label="Rattacher au catalogue" title="Rattacher au catalogue"><mat-icon svgIcon="link" /></button>
-            <button mat-icon-button type="button" (click)="edit(m)" aria-label="Modifier le marqueur" title="Modifier le marqueur"><mat-icon svgIcon="edit" /></button>
+            <button mat-flat-button type="button" class="lo-desktop-only" (click)="edit(m)"><mat-icon svgIcon="edit" />Modifier</button>
+            <button mat-icon-button type="button" class="lo-phone-only" (click)="edit(m)" aria-label="Modifier le marqueur" title="Modifier le marqueur"><mat-icon svgIcon="edit" /></button>
           }
         </header>
         <p class="lo-muted">{{ last() ? 'Dernière valeur : ' + read(last()!, m.unit) + ', le ' + date(last()!.day) : 'Jamais mesuré' }}</p>

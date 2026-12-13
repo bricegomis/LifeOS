@@ -48,6 +48,9 @@ h1, h2, h3 { line-height: 1.2; }
 .lo-page-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .lo-page-head h1, .lo-page h1 { margin: 0; font: var(--mat-sys-headline-medium); }
 .lo-page-title { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
+/* A long intro wraps under the title; the page's actions stay on the right instead of falling below it. */
+.lo-page-head > .lo-page-title { flex: 1 1 320px; }
+.lo-page-head > .lo-actions { margin-left: auto; justify-content: flex-end; }
 .lo-intro, .lo-muted { margin: 0; color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-body-medium); }
 .lo-section { display: flex; flex-direction: column; gap: 12px; }
 .lo-section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }

@@ -48,7 +48,8 @@ import { sportIcon } from '@/app/shared/ui/sport-icons'
               </div>
             </div>
           </div>
-          <button mat-stroked-button type="button" [disabled]="!ready()" (click)="edit()"><mat-icon svgIcon="edit" />Modifier</button>
+          <button mat-flat-button type="button" class="lo-desktop-only" [disabled]="!ready()" (click)="edit()"><mat-icon svgIcon="edit" />Modifier</button>
+          <button mat-icon-button type="button" class="lo-phone-only" [disabled]="!ready()" (click)="edit()" aria-label="Modifier la séance" title="Modifier la séance"><mat-icon svgIcon="edit" /></button>
         </header>
 
         <div class="lo-stats">
@@ -173,7 +174,7 @@ import { sportIcon } from '@/app/shared/ui/sport-icons'
   `,
   styleUrl: './sports.css',
   styles: [`
-    .head { display: flex; min-width: 0; align-items: center; gap: 16px; }
+    .head { display: flex; min-width: 0; flex: 1 1 240px; align-items: center; gap: 16px; }
     .lo-lead-icon.big { width: 64px; height: 64px; border-radius: 16px; }
     .lo-lead-icon.big mat-icon { width: 36px; height: 36px; }
     .lo-tag mat-icon { width: 16px; height: 16px; }
