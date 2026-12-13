@@ -3,16 +3,18 @@ namespace LifeOS.Application.Reminders;
 /// <summary>What waits for the user, read from the contracts (ADR 0034): Claude's proposals per module, Garmin, statements.</summary>
 /// <param name="GarminLastSuccess">Last successful Garmin sync of the account; null when Garmin was never synced.</param>
 /// <param name="MissingStatements">Bank accounts whose last month's statement is missing.</param>
+/// <param name="SessionsToValidate">Planned sport sessions whose day passed with nothing to validate them (ADR 0036).</param>
 public sealed record PendingFacts(int Recipes, int Exercises, int Screen, int Games, DateTimeOffset? GarminLastSuccess,
-    IReadOnlyList<string> MissingStatements);
+    IReadOnlyList<string> MissingStatements, int SessionsToValidate = 0);
 
-/// <param name="Group">proposals, garmin or bank: the switch of the morning line.</param>
+/// <param name="Group">proposals, garmin (Garmin and the sessions it did not validate) or bank: the switch of the morning line.</param>
 /// <param name="Url">The page that treats it, as a hash route.</param>
 public sealed record PendingItem(string Key, string Group, string Title, string Detail, string Url);
 
 /// <summary>
 /// « À traiter » (ADR 0034): items that stay until treated, computed on read. Claude's proposals (recipes, exercises, films
-/// and series, games), Garmin with no successful sync for 24 hours, last month's statement missing from the 5th.
+/// and series, games), Garmin with no successful sync for 24 hours, planned sport sessions left « à valider » (ADR 0036),
+/// last month's statement missing from the 5th.
 /// </summary>
 public static class PendingItems
 {
@@ -36,6 +38,10 @@ public static class PendingItems
             items.Add(new PendingItem("garmin", "garmin", "Garmin ne se synchronise plus",
                 days <= 1 ? "Dernière synchronisation il y a plus de 24 h" : $"Dernière synchronisation il y a {days} jours", "#/sports/garmin"));
         }
+        if (facts.SessionsToValidate > 0)
+            items.Add(new PendingItem("sessions", "garmin",
+                facts.SessionsToValidate == 1 ? "1 séance à valider" : $"{facts.SessionsToValidate} séances à valider",
+                "Aucune séance Garmin ne les valide : faite ou pas faite ?", "#/today"));
         if (facts.MissingStatements.Count > 0)
             items.Add(new PendingItem("bank", "bank", "Relevé bancaire du mois dernier à importer",
                 string.Join(", ", facts.MissingStatements), "#/budget/operations"));

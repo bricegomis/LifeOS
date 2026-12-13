@@ -1,13 +1,18 @@
 using LifeOS.Api.Households;
 using LifeOS.Api.Validation;
+using LifeOS.Application.Planning.Contracts;
 
 namespace LifeOS.Api.Planning;
 
 public static class PlanningModule
 {
-    /// <summary>Management code shared by the planner endpoints and the assistant tools (ADR 0035).</summary>
+    /// <summary>
+    /// Management code shared by the planner endpoints and the assistant tools (ADR 0035), and the published read contract
+    /// whose port is computed by <see cref="SessionPlanLibrary"/>.
+    /// </summary>
     public static IServiceCollection AddPlanningLibraries(this IServiceCollection services) =>
-        services.AddScoped<MealPlanLibrary>().AddScoped<SessionPlanLibrary>();
+        services.AddScoped<MealPlanLibrary>().AddScoped<SessionPlanLibrary>()
+            .AddScoped<IPlanningReadData, PlanningReadData>().AddScoped<PlanningReadContract>();
 
     public static IEndpointRouteBuilder MapPlanningEndpoints(this IEndpointRouteBuilder app)
     {

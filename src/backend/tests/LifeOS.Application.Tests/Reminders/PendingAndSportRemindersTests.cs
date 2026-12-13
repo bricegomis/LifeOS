@@ -22,6 +22,16 @@ public sealed class PendingAndSportRemindersTests
     }
 
     [Fact]
+    public void Sessions_left_to_validate_go_with_garmin()
+    {
+        Assert.Empty(PendingItems.From(new PendingFacts(0, 0, 0, 0, null, [], 0), Now));
+        var one = Assert.Single(PendingItems.From(new PendingFacts(0, 0, 0, 0, null, [], 1), Now));
+        Assert.Equal(("sessions", "garmin", "1 séance à valider", "#/today"), (one.Key, one.Group, one.Title, one.Url));
+        Assert.Equal("3 séances à valider", Assert.Single(PendingItems.From(new PendingFacts(0, 0, 0, 0, null, [], 3), Now)).Title);
+        Assert.Null(PendingItems.MorningLine(PendingItems.From(new PendingFacts(0, 0, 0, 0, null, [], 2), Now), new HashSet<string> { "proposals" }));
+    }
+
+    [Fact]
     public void Garmin_waits_24_hours_and_never_synced_says_nothing()
     {
         Assert.Empty(PendingItems.From(new PendingFacts(0, 0, 0, 0, Now.AddHours(-23), []), Now));

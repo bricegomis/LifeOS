@@ -5,7 +5,7 @@
 
 /** Reads of the home page kept on the device; their last copy is shown without network. */
 const CACHED_READS = ['/tasks/today', '/sport/routines', '/sport/challenges', '/health/supplements', '/health/wellness',
-  '/sport/sessions', '/sport/weeks', '/account/garmin', '/planning/meals']
+  '/sport/sessions', '/sport/weeks', '/account/garmin', '/planning/meals', '/planning/sessions']
 
 export function isCachedRead(path: string): boolean {
   return CACHED_READS.includes(path.split('?')[0] ?? '')
@@ -45,6 +45,8 @@ export function offlineTick(kind: string, id: string, done: boolean, today: stri
   if (kind === 'todo') return { path: `/tasks/todos/${enc(id)}/reopen`, body: {} }
   if (kind === 'task-routine' && done) return { path: `/tasks/routines/${enc(id)}/done`, body: { day: today, note: null } }
   if (kind === 'meal') return { path: `/planning/meals/${enc(id)}/eaten`, body: { eaten: done } }
+  if (kind === 'session' && done) return { path: `/planning/sessions/${enc(id)}/done`, body: {} }
+  if (kind === 'session-not-done') return { path: `/planning/sessions/${enc(id)}/not-done`, body: { reason: null } }
   if (kind === 'supplement') return { path: `/health/supplements/${enc(id)}/intakes`, body: { day: today, taken: done } }
   return null
 }

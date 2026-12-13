@@ -107,7 +107,7 @@ code, identifiers and code comments are English.
   in the evening summary; « À traiter » (Claude's pending proposals, Garmin not synced for 24 h, last month's bank statement
   missing from the 5th) at the top of the bell; a bell keeping 30 days of notifications, working without VAPID keys; an MCP
   tool `send_notification` (5 a day) for Claude's evening check of tomorrow, which reads Google Agenda itself; dated sport
-  sessions and Google Agenda wait for the planner).
+  sessions came with ADR 0036, Google Agenda waits for the planner).
 - Meal planner (step 4, accepted 2026-12-12, mockup validated 2026-12-13, delivered by lots): ADR 0035 (a « Semainier »
   domain whose V1 holds only meals, proposed by Claude over any number of days and accepted, edited or refused by the
   user meal by meal; a planned meal has a date, a moment (breakfast, lunch, dinner; at most one per date and moment), a
@@ -121,13 +121,15 @@ code, identifiers and code comments are English.
   computer page is a week calendar from 6:00 to 21:00 with drag to move or resize, the current meal gets a « Maintenant » tile and today's
   meals show on the home page and offline; Planning module owns slots, proposals and rules, Food owns the meal content;
   sport sessions and routines come in the next lot).
-- Sport in the planner (step 4 bis, accepted 2026-12-13, mockup validated, delivered by lots; lots 0, 1 and 2 delivered 2026-12-13):
+- Sport in the planner (step 4 bis, accepted 2026-12-13, mockup validated, delivered 2026-12-13 in four lots):
   ADR 0036 (planned sessions of the main profile in the Semainier, validated by the Garmin session that matches them,
   routines placed by Claude; lot 0, Sport only: a done session gets notes, photos, loads and results on library exercises
   with « last time », one « Suites de la séance » sheet; volume goals per sport growing by a % a week computed on read;
   free-text guidelines for Claude on the « Objectifs et consignes » page; lot 1, Planning API and Claude's tools: planned sessions
   done by a matching done session, a routine pass or by hand, meal overlap warnings, proposals of meals and sessions; lot 2, the
-  Semainier page: session blocks by state beside the meals, the session window, creation by click or pull, goals and pink days).
+  Semainier page: session blocks by state beside the meals, the session window, creation by click or pull, goals and pink days;
+  lot 3: « À valider » first on the home page and « Maintenant » (28 days back), today's sessions in their moment, « Me prévenir »
+  through the tasks-at-their-time switch, « N séances à valider » in « À traiter », read by Reminders through `PlanningReadContract`).
 - Step 1 bis target: ADR 0011 (conversational assistant through an MCP endpoint in the
   API; Supabase removed, the API signs users in with Google and becomes the OAuth
   server; the assistant acts with the account's rights, writes libraries directly
@@ -181,7 +183,7 @@ code, identifiers and code comments are English.
 - Reviews: optional integer 0..10 and/or comment, per food or recipe and per household
   profile. 0 ≠ "non noté". Strong FKs, no polymorphic target.
 - The week planner (ADR 0035) holds meals and, through its API and Claude's tools, the main profile's sport sessions (ADR 0036, shown
-  on the Semainier page); today's meals on the home page exist, today's sessions come with lot 3. Whether a planned session is done is computed on read from the
+  on the Semainier page); today's meals and sessions show on the home page. Whether a planned session is done is computed on read from the
   Sport contract, never written into Sport except the session « Faite » creates. Planned meals
   keep snapshots: editing a recipe never rewrites planned weeks. A meal element points only to a library recipe or
   food (a real household FK, never matched by name), never to a suggested or rejected recipe.

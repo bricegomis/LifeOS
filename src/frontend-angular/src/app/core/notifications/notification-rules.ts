@@ -23,7 +23,10 @@ export interface NotificationsDto { unread: number, items: NotificationDto[], pe
 
 const GROUP_ICONS: Record<PendingItemDto['group'], string> = { proposals: 'star_shine', garmin: 'sync_problem', bank: 'account_balance_wallet' }
 
-export function pendingIcon(group: PendingItemDto['group']): string { return GROUP_ICONS[group] ?? 'notifications' }
+/** The icon of an item of « À traiter »: its group's, the sessions to validate (ADR 0036) apart. */
+export function pendingIcon(group: PendingItemDto['group'], key = ''): string {
+  return key === 'sessions' ? 'pending_actions' : GROUP_ICONS[group] ?? 'notifications'
+}
 
 /** The bell's badge: unread notifications plus what waits to be treated. */
 export function badgeCount(state: NotificationsDto | null): number {

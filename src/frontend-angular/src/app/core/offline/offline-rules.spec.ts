@@ -8,6 +8,7 @@ describe('offline', () => {
     assert.equal(isCachedRead('/health/supplements'), true)
     assert.equal(isCachedRead('/recipes'), false)
     assert.equal(isCachedRead('/planning/meals?from=2026-12-13'), true)
+    assert.equal(isCachedRead('/planning/sessions?from=2026-11-16&to=2026-12-13'), true)
     assert.equal(readKey('/sport/routines', { calendarWeeks: 1, b: undefined, a: false }), '/sport/routines?a=false&calendarWeeks=1')
     assert.equal(readKey('/tasks/today'), '/tasks/today')
   })
@@ -18,6 +19,9 @@ describe('offline', () => {
     assert.deepEqual(offlineTick('meal', 'm', true, '2026-11-29'), { path: '/planning/meals/m/eaten', body: { eaten: true } })
     assert.deepEqual(offlineTick('task-routine', 'r', true, '2026-11-29'), { path: '/tasks/routines/r/done', body: { day: '2026-11-29', note: null } })
     // Removing a routine's pass needs its id from the server.
+    assert.deepEqual(offlineTick('session', 'p', true, '2026-11-29'), { path: '/planning/sessions/p/done', body: {} })
+    assert.deepEqual(offlineTick('session-not-done', 'p', true, '2026-11-29'), { path: '/planning/sessions/p/not-done', body: { reason: null } })
+    assert.equal(offlineTick('session', 'p', false, '2026-11-29'), null)
     assert.equal(offlineTick('task-routine', 'r', false, '2026-11-29'), null)
     assert.equal(offlineTick('challenge', 'c', true, '2026-11-29'), null)
   })

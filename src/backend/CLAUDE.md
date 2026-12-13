@@ -246,8 +246,11 @@
   `streak:{day}`) and the evening summary's weekly goals are `Application/Reminders/SportReminders` over `SportReadContract`
   (main profile); « À traiter » is `Application/Reminders/PendingItems`, computed on read (bell `Pending`, morning line counted
   by the switches `PendingProposals`/`PendingGarmin`/`PendingBank`) from the proposal counts of the Food, Sport, Screen and Games
-  contracts, `GarminLink.LastSuccessAt` and `Application/Budget/Contracts/BudgetReadContract` (missing statements, read by
-  Reminders only; `ModuleBoundaryTests` lets a synthesis module read another one's `Contracts` and nothing else). Claude's
+  contracts, `GarminLink.LastSuccessAt`, `Application/Budget/Contracts/BudgetReadContract` (missing statements, read by
+  Reminders only) and `Application/Planning/Contracts/PlanningReadContract` (ADR 0036: planned sessions left « à valider » over
+  the last 28 days, item `sessions` in the `garmin` group; today's sessions to do with « Me prévenir » join the tasks at their
+  time as kind `session`, opening `#/planning`; its port `IPlanningReadData` is `Api/Planning/PlanningReadData` over
+  `SessionPlanLibrary`; `ModuleBoundaryTests` lets a synthesis module read another one's `Contracts` and nothing else). Claude's
   messages: tool `send_notification` (`ReminderAssistantTools`, `ReminderLibrary.ClaudeMessageAsync`, kind `claude`, at most
   `SentNotification.MaxClaudeMessagesPerDay` = 5 a Paris day, refused when the `ClaudeMessages` switch is off).
 - Meal planner (ADR 0035, module `Planning`, a synthesis module in `ModuleBoundaryTests`): a `PlannedMeal` (table

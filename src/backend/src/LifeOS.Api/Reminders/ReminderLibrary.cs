@@ -4,6 +4,7 @@ using LifeOS.Application.Budget.Contracts;
 using LifeOS.Application.Food.Contracts;
 using LifeOS.Application.Games.Contracts;
 using LifeOS.Application.Health.Contracts;
+using LifeOS.Application.Planning.Contracts;
 using LifeOS.Application.Screen.Contracts;
 using LifeOS.Application.Reminders;
 using LifeOS.Application.Sports.Contracts;
@@ -54,7 +55,7 @@ public sealed record PushDeviceKeys([property: Required, StringLength(200)] stri
 /// account, the content of a reminder is read from the published contracts of Tasks, Sport and Health.
 /// </summary>
 public sealed class ReminderLibrary(LifeOSDbContext db, TaskReadContract tasks, SportReadContract sport, HealthReadContract health,
-    FoodReadContract food, ScreenReadContract screen, GamesReadContract games, BudgetReadContract budget,
+    FoodReadContract food, ScreenReadContract screen, GamesReadContract games, BudgetReadContract budget, PlanningReadContract planning,
     ReminderPush push, IOptions<WebPushOptions> options, TimeProvider clock)
 {
     private static readonly TimeZoneInfo Paris = TimeZoneInfo.FindSystemTimeZoneById("Europe/Paris");
@@ -183,13 +184,13 @@ public sealed class ReminderLibrary(LifeOSDbContext db, TaskReadContract tasks, 
             .Select(l => l.LastSuccessAt).FirstOrDefaultAsync(ct);
         var facts = new PendingFacts(await food.SuggestedRecipeCountAsync(householdId, ct), await sport.ProposalCountAsync(householdId, ct),
             await screen.SuggestionCountAsync(householdId, ct), await games.SuggestionCountAsync(householdId, ct), garmin,
-            await budget.MissingStatementsAsync(householdId, userId, ct));
+            await budget.MissingStatementsAsync(householdId, userId, ct), await planning.ToValidateCountAsync(householdId, ct));
         return PendingItems.From(facts, clock.GetUtcNow());
     }
 
     /// <summary>
-    /// Todos and household routines due today (Paris) at a time with a notification asked, not done: todos of that day, and
-    /// routines whose open due day is today.
+    /// Todos, household routines and planned sport sessions due today (Paris) at a time with a notification asked, not done:
+    /// todos of that day, routines whose open due day is today and today's sessions of the plan still to do (ADR 0036).
     /// </summary>
     public async Task<IReadOnlyList<TimedTask>> TimedTasksAsync(Guid householdId, CancellationToken ct)
     {
@@ -200,7 +201,10 @@ public sealed class ReminderLibrary(LifeOSDbContext db, TaskReadContract tasks, 
         var routines = (await tasks.RoutineDuesAsync(householdId, today, ct))
             .Where(d => d.IsOpen && d.DueOn == today && d.At is not null && d.RemindMinutesBefore is not null)
             .Select(d => new TimedTask("routine", d.RoutineId, d.Title, d.At!.Value, d.RemindMinutesBefore!.Value, d.DurationMinutes));
-        return todos.Concat(routines).ToList();
+        var sessions = (await planning.SessionsToDoTodayAsync(householdId, ct))
+            .Where(s => s.RemindMinutesBefore is not null)
+            .Select(s => new TimedTask("session", s.Id, s.Title, s.Start, s.RemindMinutesBefore!.Value, s.DurationMinutes));
+        return todos.Concat(routines).Concat(sessions).ToList();
     }
 
     private IQueryable<SentNotification> Notifications(Guid householdId, Guid userId) =>
