@@ -75,7 +75,7 @@ cas de panne, les séances peuvent être saisies à la main.
   planifiée, pour ne pas inonder la boîte mail. L'état de la connexion (connecté, code
   demandé, code refusé, code expiré, identifiants refusés, erreur) est visible dans les
   Réglages et lisible par l'assistant.
-- **Rythme** : à 7 h, 13 h, 19 h et 23 h (Europe/Paris). Un bouton « Synchroniser
+- **Rythme** : à 9 h, 14 h et 19 h (Europe/Paris). Un bouton « Synchroniser
   maintenant » enregistre une demande dans LifeOS ; le service la voit en interrogeant
   l'API toutes les 5 minutes. LifeOS affiche la dernière synchro réussie et la dernière
   erreur (connexion Garmin refusée, bibliothèque cassée…).

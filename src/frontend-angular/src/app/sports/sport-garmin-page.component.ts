@@ -52,7 +52,7 @@ import type { GarminStatusDto, ImportTokenDto } from './sports.models'
           <div class="lo-stats">
             <div class="lo-stat"><div class="lo-stat-label">Dernière synchro réussie</div><div class="lo-stat-value small">{{ when(s.lastSuccessAt) }}</div>
               @if (s.lastSuccessSummary) { <div class="lo-help">{{ s.lastSuccessSummary }}</div> }</div>
-            <div class="lo-stat"><div class="lo-stat-label">Prochaine synchro</div><div class="lo-stat-value small">{{ s.nextSyncAt ? when(s.nextSyncAt) : '7 h, 13 h, 19 h et 23 h' }}</div></div>
+            <div class="lo-stat"><div class="lo-stat-label">Prochaine synchro</div><div class="lo-stat-value small">{{ s.nextSyncAt ? when(s.nextSyncAt) : '9 h, 14 h et 19 h' }}</div></div>
             <div class="lo-stat"><div class="lo-stat-label">Dernière erreur</div><div class="lo-stat-value small">{{ s.lastErrorAt ? when(s.lastErrorAt) : 'aucune' }}</div>
               @if (s.lastError) { <div class="lo-help">{{ s.lastError }}</div> }</div>
           </div>

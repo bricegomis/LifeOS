@@ -7,7 +7,7 @@ Configuration (environment):
     GARMIN_EMAIL, GARMIN_PASSWORD   Garmin Connect account
     LIFEOS_API_URL                  LifeOS API as seen from the container (default http://api:8080)
     LIFEOS_IMPORT_TOKEN             import token created in LifeOS settings
-    GARMIN_SYNC_HOURS               Paris hours of the planned syncs (default "7,13,19,23")
+    GARMIN_SYNC_HOURS               Paris hours of the planned syncs (default "9,14,19")
     GARMIN_SYNC_DATA                folder for Garmin tokens and progress (default /data)
 
 Double authentication: when Garmin asks for a code, the pending login stays in memory only, the
@@ -395,7 +395,7 @@ class Service:
         self.data = Path(os.getenv("GARMIN_SYNC_DATA", "/data"))
         self.data.mkdir(parents=True, exist_ok=True)
         self.tokens = str(self.data / "garmin-tokens")
-        self.hours = sorted({int(h) for h in os.getenv("GARMIN_SYNC_HOURS", "7,13,19,23").split(",") if h.strip()})
+        self.hours = sorted({int(h) for h in os.getenv("GARMIN_SYNC_HOURS", "9,14,19").split(",") if h.strip()})
         self.lifeos = LifeOS(os.getenv("LIFEOS_API_URL", "http://api:8080"), token)
         self.progress = Progress.load(self.data / "progress.json")
         self.garmin: Garmin | None = None

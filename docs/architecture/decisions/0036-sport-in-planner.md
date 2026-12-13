@@ -38,15 +38,23 @@ un lien faible : modifier la séance type ou la routine ne la réécrit pas, ell
 Une séance prévue a un état : **prévue**, **faite**, **pas faite**, **à valider**.
 
 1. **Garmin d'abord.** Quand une séance réalisée arrive de Garmin (ADR 0019) à la date d'une séance prévue encore
-   « prévue », elle la **valide automatiquement**, quel que soit son sport. La séance Garmin **prend le dessus** : si
+   « prévue », elle peut la **valider automatiquement** (règles ci-dessous). La séance Garmin **prend le dessus** : si
    la prévue était un footing et que le HIIT/crossfit est fait, la séance prévue devient « faite » et affiche la
    séance réellement faite. Les valeurs de la prévue (sport, durée) ne servent plus que d'historique de ce qui était
    prévu.
-2. **Appariement** (calculé par le Planning, une séance Garmin valide au plus une prévue) :
-   - même jour, une prévue pour une Garmin ; si plusieurs de chaque, la plus proche par heure de début d'abord, à égalité
-     le même sport d'abord ;
-   - les sports que les objectifs globaux excluent par défaut (la marche, ADR 0013) **ne valident pas** une séance
-     prévue d'un autre sport : une marche n'est pas un footing manqué ;
+2. **Appariement** (calculé par le Planning, une séance Garmin valide au plus une prévue). Les sports sont rangés en
+   trois familles :
+   - **grosses séances** : running, HIIT/crossfit et les autres sports d'effort (musculation, natation, etc.). Une
+     grosse séance Garmin valide une grosse séance prévue **de n'importe quel sport** (le footing prévu est remplacé par
+     le HIIT fait) ;
+   - **vélo** (en particulier les trajets du matin et du soir les jours de travail) : une séance de vélo prévue est
+     validée **seulement par une séance de vélo** ; une séance de vélo ne valide jamais une grosse séance prévue
+     (le HIIT prévu le soir en rentrant n'est pas remplacé par le trajet à vélo) ;
+   - **marche** : elle **ne valide rien** et n'est pas appariée, c'est un « en plus » (comme dans les objectifs globaux,
+     ADR 0013). Seules les grosses séances et le vélo se planifient.
+   - Même jour, une prévue pour une Garmin ; si plusieurs de chaque, la plus proche par heure de début d'abord, à égalité
+     le même sport d'abord. Deux trajets à vélo le même jour (matin et soir) s'apparient chacun à sa séance prévue par
+     l'heure ;
    - une séance Garmin supprimée ou modifiée (Garmin écrase) refait l'appariement.
 3. **Sinon, à la main.** Quand le jour de la séance prévue est passé sans séance Garmin qui l'apparie, elle devient
    **« à valider »** : l'utilisateur la marque **faite** (une séance réalisée est créée avec ses valeurs prévues, qu'il
@@ -127,6 +135,12 @@ nouveau stockage de fichiers.
 1. API Planning : séances prévues, appariement, états, conflits, règles du sport, propositions, outils de Claude.
 2. Page Semainier : blocs, popup, bandeau, avertissements, « À valider », barre du téléphone.
 3. Accueil, « Maintenant », notifications « Me prévenir » et « À traiter ».
+
+### Rythme de la synchro Garmin
+
+Pour que les séances arrivent à des heures utiles au semainier, le service `garmin-sync` passe de 7 h, 13 h, 19 h et
+23 h à **9 h, 14 h et 19 h** (Europe/Paris). Le bouton « Synchroniser maintenant » reste, pour déclencher une synchro à la
+main. Modifie l'ADR 0019 (§ Rythme) ; livré avec cette ADR (variable `GARMIN_SYNC_HOURS`, défaut du code et de la pile).
 
 ## Hors V1
 
