@@ -35,7 +35,9 @@ public sealed class ReminderPush(PushServiceClient client, IOptions<WebPushOptio
         var o = options.Value;
         if (!o.Enabled || devices.Count == 0) return 0;
         using var vapid = new VapidAuthentication(o.PublicKey!, o.PrivateKey!) { Subject = o.Subject };
-        var payload = new PushMessage(Payload(notification)) { TimeToLive = 3600, Urgency = PushMessageUrgency.Normal };
+        // High urgency: with a normal one Apple waits for a moment good for the battery, which a sleeping iPhone may not
+        // reach within the hour the message lives, and the notification is dropped (a test sent with the app open arrives).
+        var payload = new PushMessage(Payload(notification)) { TimeToLive = 3600, Urgency = PushMessageUrgency.High };
         var reached = 0;
         foreach (var device in devices)
         {
