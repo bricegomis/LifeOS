@@ -52,9 +52,9 @@
   `household` (settings: profiles, notifications `reminders-settings.component.ts` with `SwPush`, ADR 0024, rules in
   `reminder-rules.ts`, versions, account; the bell's page `/notifications`, ADR 0034, `notifications-page.component.ts`, whose
   state is `core/notifications/notifications.service.ts` shared with the shell's bell, rules in `core/notifications/notification-rules.ts`), and `today` (the day at a glance, `/today`, the home page, ADR 0021:
-  what is left to tick today, then the night and energy; it reads and ticks through the Tasks, Sport and Health endpoints
+  what is left to tick today, then the night and energy; it reads and ticks through the Tasks, Sport, Health and Planning endpoints (today's meals, ADR 0035)
   with the API client, without importing their modules; rules in `today/today-items.ts`; « Maintenant » `/now`, the phone's first tab and start page,
-  ADR 0024, tiles from `today/now-rules.ts` over the agenda filtered with `only`; quick capture of a todo or a symptom
+  ADR 0024, tiles from `today/now-rules.ts` (the meal of now and « Ensuite » among them) over the agenda filtered with `only`; quick capture of a todo or a symptom
   `today/quick-capture*.ts`, ADR 0023, whose « Détails… » opens `/tasks?new=<title>&due=<day>`). Garmin (ADR 0019):
   `sports/session/:id`, `sports/vo2max`, `sports/garmin` (connection, MFA code, import token) and `health/sleep`;
   charts through `shared/ui/line-chart.component.ts` (geometry in `shared/ui/chart-geometry.ts`).

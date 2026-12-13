@@ -59,7 +59,22 @@ export interface TodaySupplement {
   takenToday: boolean
 }
 
-export type TodayItemKind = 'todo' | 'task-routine' | 'sport-routine' | 'challenge' | 'supplement'
+/** A meal of the Semainier (ADR 0035), as `/planning/meals` returns it. */
+export interface TodayMeal {
+  id: string
+  date: string
+  moment: 'breakfast' | 'lunch' | 'dinner'
+  start: string
+  end: string
+  place: 'home' | 'work' | 'away'
+  nothing: boolean
+  nothingNote: string | null
+  elements: { kind: string, label: string | null, text: string | null }[]
+  state: string
+  eaten: boolean
+}
+
+export type TodayItemKind = 'todo' | 'task-routine' | 'sport-routine' | 'challenge' | 'supplement' | 'meal'
 /** Moment of a routine (ADR 0023); none means « dans la journée ». */
 export type TodayMoment = 'matin' | 'midi' | 'soir'
 /** The home is grouped by moment of the day (ADR 0023): late first, then morning, noon, the rest of the day, evening. */
@@ -84,6 +99,9 @@ export interface TodayItem {
   lastQuantity?: number
   /** Sport routines: a pass is started and not finished. */
   inProgress?: boolean
+  /** Meals: start and end « HH:MM ». */
+  start?: string
+  end?: string
 }
 
 export interface TodayGroup { label: string | null, items: TodayItem[] }
@@ -208,6 +226,33 @@ export function supplementItems(supplements: TodaySupplement[]): TodayItem[] {
     key: `supplement-${s.id}`, kind: 'supplement', id: s.id, title: s.name, sub: `Complément · ${doseText(s.dose, s.unit)}`,
     section: s.moment === 'choix' ? 'journee' : s.moment, done: s.takenToday, link: `/health/supplement/${s.id}`, moment: s.moment,
   }))
+}
+
+const MEAL_MOMENTS = { breakfast: ['Petit-déjeuner', 'matin'], lunch: ['Déjeuner', 'midi'], dinner: ['Dîner', 'soir'] } as const
+const MEAL_PLACES = { home: 'Maison', work: 'Travail', away: 'À emporter' } as const
+
+/** « 12 h 30 », « 19 h ». */
+export function hourLabel(time: string): string {
+  const [h, m] = time.split(':')
+  return `${Number(h)} h${m && m !== '00' ? ` ${m}` : ''}`
+}
+
+/** Title of a meal: its elements, or « Rien à prévoir » with its note. */
+export function mealTitle(meal: Pick<TodayMeal, 'nothing' | 'nothingNote' | 'elements'>): string {
+  if (meal.nothing) return meal.nothingNote ? `Rien à prévoir : ${meal.nothingNote}` : 'Rien à prévoir'
+  return meal.elements.map(e => e.label || e.text || 'À choisir').join(', ') || 'Rien de prévu'
+}
+
+/** Today's meals of the plan (ADR 0035), each in its moment, ticked when eaten; proposed meals stay on the Semainier. */
+export function mealItems(meals: TodayMeal[], today: string): TodayItem[] {
+  return meals.filter(m => m.state === 'planned' && m.date === today).sort((a, b) => a.start.localeCompare(b.start)).map((m): TodayItem => {
+    const [label, section] = MEAL_MOMENTS[m.moment]
+    const start = m.start.slice(0, 5), end = m.end.slice(0, 5)
+    return {
+      key: `meal-${m.id}`, kind: 'meal', id: m.id, title: mealTitle(m), sub: joined([label, hourLabel(start), MEAL_PLACES[m.place]]),
+      section, done: m.eaten, link: '/planning', start, end,
+    }
+  })
 }
 
 const SECTIONS: { key: TodaySectionKey, label: string, icon: string }[] = [
