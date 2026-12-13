@@ -1,7 +1,9 @@
 # ADR 0035 — Semainier des repas : repas proposés par Claude, composés d'éléments
 
 Statut : accepté, 2026-12-12. Cadrage de l'étape 4 de la [roadmap](../../01-roadmap.md), mené avec l'utilisateur du
-2026-12-08 au 2026-12-12. Maquette à faire et à valider avant tout code. Applique
+2026-12-08 au 2026-12-12. Maquette validée le 2026-12-13 (canevas « LifeOS — Maquettes », planches « Semainier des
+repas — ordinateur » et « — smartphone ») ; elle a fixé les horaires, le calendrier et la décision repas par repas.
+Livrée par lots (§ Livraison). Applique
 l'[ADR 0009](0009-modular-monolith-and-planning-core.md) (Planning, propositions, agent externe, snapshots) et
 l'[ADR 0011](0011-conversational-assistant-mcp.md) (l'assistant propose, l'utilisateur valide). S'appuie sur
 l'[ADR 0030](0030-food-needs-and-suggested-recipes.md) (besoins de chacun, cuisine du foyer), l'[ADR 0017](0017-tasks-module.md)
@@ -62,8 +64,10 @@ La vie du foyer, telle que l'utilisateur l'a décrite :
 
 Un repas planifié a :
 
-- une **date** et un **moment** : Petit-déjeuner, Midi, Soir. L'heure n'est jamais saisie : elle vient des horaires par
-  défaut du foyer, par moment (ADR 0009 § 4) ;
+- une **date** et un **moment** : Petit-déjeuner, Midi, Soir ;
+- une **heure de début** et une **durée** : par défaut l'horaire du moment (petit-déjeuner 8 h, midi 12 h 30, soir
+  18 h 30) et 1 h. Le repas reste entre 6 h et 21 h, par pas de 15 minutes, et dure au moins 15 minutes. L'heure décide
+  du moment : avant 10 h 30 petit-déjeuner, jusqu'à 16 h midi, ensuite soir ;
 - un **lieu** : Maison, Travail ou À emporter (pique-nique, sortie) ;
 - les **profils présents** (Moi, Mia, Léo), pour savoir qui mange. **Pas de portions en V1** : c'est jugé trop
   complexe. Claude adapte les quantités dans la conversation (courses, todos de préparation), avec le coefficient de
@@ -72,7 +76,8 @@ Un repas planifié a :
   (« au restaurant », « chez les grands-parents ») : Claude ne remplit pas un créneau marqué ainsi ;
 - une **note** facultative.
 
-Il y a au plus un repas par date et par moment.
+Il y a au plus un repas par date et par moment. Déplacer un repas sur un moment déjà pris **échange** les deux
+repas (le second prend le jour, l'heure et la durée du premier).
 
 **Élément** d'un repas :
 
@@ -106,13 +111,16 @@ recette archivés gardent leurs repas planifiés.
   - **Google Agenda**, que Claude lit lui-même : présence des enfants, télétravail, vacances, sorties.
 - **Ce qu'il reste au frigo et au congélateur**, l'utilisateur le dit de vive voix dans la conversation. Rien n'est
   enregistré.
-- Dans l'appli, une proposition en attente s'affiche sur le semainier. L'utilisateur peut :
-  - **accepter** : ses repas remplacent ceux des jours qu'elle couvre ;
-  - **modifier un repas** avant d'accepter ;
-  - **refuser**, avec une raison facultative, que Claude lit.
+- Dans l'appli, une proposition en attente s'affiche sur le semainier, **repas par repas**. Pour chaque repas proposé,
+  l'utilisateur peut :
+  - **l'accepter** : il remplace le repas déjà prévu à ce moment ;
+  - **le modifier puis l'accepter** ;
+  - **le refuser**, avec une raison facultative, que Claude lit : le repas déjà prévu à ce moment reste ;
+  - le laisser pour plus tard.
 
-  Claude peut aussi accepter ou refuser quand l'utilisateur le lui demande dans la conversation.
-- Chaque décision est gardée (ADR 0009 § 6). Une proposition dont un jour est passé expire.
+  « Tout accepter » et « Tout refuser » s'appliquent aux repas encore en attente. Claude peut aussi accepter ou refuser
+  quand l'utilisateur le lui demande dans la conversation.
+- Chaque décision est gardée, repas par repas (ADR 0009 § 6). Un repas proposé dont le jour est passé expire.
 
 ### Règles du semainier
 
@@ -142,31 +150,38 @@ recette archivés gardent leurs repas planifiés.
 
 ### Écrans
 
-Le détail se fixe avec la maquette. Ce qui est décidé :
+Fixés par la maquette validée :
 
-- **Ordinateur, page Semainier** : **toujours la semaine du lundi au dimanche**, avec les flèches semaine
-  précédente / suivante et trois moments par jour. Chaque repas montre ses éléments,
-  son lieu, les présents et « Déjà prêt ». La proposition en attente apparaît en bandeau, avec son explication et ses
-  actions. Les règles du semainier s'ouvrent dans une popup. Un repas se modifie dans une popup courte : lieu, présents,
-  éléments.
-- **Téléphone** : aujourd'hui et demain d'abord, dans l'ordre des moments ; la suite en faisant défiler.
+- **Ordinateur, page Semainier** : un **calendrier classique de la semaine**, du lundi au dimanche, de 6 h à 21 h,
+  avec les flèches semaine précédente / suivante et « Cette semaine ». Chaque repas est un bloc à son heure, de la
+  hauteur de sa durée ; il montre ses horaires, ses éléments, son lieu, les présents et « Déjà prêt ». Un moment vide
+  montre un bloc « + Ajouter » à son horaire par défaut. Un trait marque l'heure courante.
+  - **Glisser** un repas change son heure (par pas de 15 minutes) ou son jour ; glisser son **bord haut ou bas** change
+    sa durée.
+  - Les repas proposés sont en couleur d'attente sur le calendrier. Un **bandeau** montre l'explication de Claude, le
+    nombre de repas à valider, « Tout refuser » et « Tout accepter ».
+  - Les **règles du semainier** s'ouvrent dans une popup (une note simple).
+  - Un repas s'ouvre dans une **popup** : jour, début, fin, « Rien à prévoir », lieu, présents, éléments (rôle, contenu,
+    « Déjà prêt » et sa précision), note. Pour un repas proposé, la popup offre « Plus tard », « Refuser » (raison
+    facultative) et « Accepter », avec les changements faits.
+- **Téléphone** : le même calendrier sur deux jours, aujourd'hui et demain d'abord, avec des flèches jour par jour ;
+  le bandeau de proposition est replié. Un repas se déplace par sa popup.
 - **Barre d'onglets du téléphone** (modifie l'[ADR 0023](0023-navigation-and-day.md) et
-  l'[ADR 0024](0024-iphone-web-app.md)) : Maintenant, Tâches, Sport,
-  **Semainier**, Plus. Le Semainier prend la place de l'Alimentation, qui passe dans « Plus ».
-- **Ordinateur** : le Semainier est un domaine du menu latéral. Sa position se fixe avec la maquette.
-- **Accueil « Aujourd'hui »** ([ADR 0021](0021-today-home.md)) : les repas du jour, chacun à son moment.
+  l'[ADR 0024](0024-iphone-web-app.md)) : Maintenant, **Semainier**, Tâches, Sport, Plus. L'Alimentation passe dans
+  « Plus ».
+- **Ordinateur** : le Semainier est un domaine du menu latéral, en deuxième position après « Aujourd'hui ».
+- **Accueil « Aujourd'hui »** ([ADR 0021](0021-today-home.md)) : les repas du jour, chacun dans son moment (Matin,
+  Midi, Soir), à cocher comme les autres lignes.
 - **Onglet « Maintenant »** et **hors ligne** ([ADR 0024](0024-iphone-web-app.md)) : le repas du moment a sa tuile
-  dans « Maintenant », et les repas du jour restent lisibles sans réseau, comme les autres lectures du jour.
-- **Horaires par défaut** : petit-déjeuner 8 h (il varie selon la présence des enfants, le travail ou le télétravail),
-  midi 12 h 30, soir 18 h 30. Ils servent au tri et, plus tard, aux rappels.
-- Pas d'heure à saisir, pas de nutrition affichée par défaut (le premier semainier montrait partout des
-  avertissements « incomplet »).
+  dans « Maintenant », suivie du repas suivant (« Ensuite »), et les repas du jour restent lisibles sans réseau, comme
+  les autres lectures du jour.
+- Pas de nutrition affichée par défaut (le premier semainier montrait partout des avertissements « incomplet »).
 
 ### Assistant (outils MCP)
 
 - Lire les repas planifiés d'une plage de dates.
 - Lire et écrire les règles du semainier.
-- Créer une proposition, la lister, l'accepter ou la refuser à la demande de l'utilisateur.
+- Créer une proposition, la lister, en accepter ou en refuser les repas à la demande de l'utilisateur.
 - Modifier un repas planifié à la demande de l'utilisateur.
 - Les descriptions d'outils disent :
   - de lire les besoins, les règles, Google Agenda et les repas récents avant de proposer ;
@@ -181,7 +196,13 @@ Le détail se fixe avec la maquette. Ce qui est décidé :
     semainier ;
   - le **contenu d'un repas** (éléments, snapshots) appartient à l'Alimentation, qui le publie au Planning par son
     contrat.
-- Le découpage exact se fixe au premier lot, relu avec l'utilisateur.
+### Livraison
+
+1. **API** : module Planning (repas planifiés, propositions décidées repas par repas, règles), contenu des repas dans
+   l'Alimentation, routes `/api/planning/...`, outils MCP.
+2. **Page Semainier** : calendrier, glisser, popup d'un repas, règles, bandeau de proposition.
+3. **Accueil et téléphone** : repas du jour sur « Aujourd'hui », tuile dans « Maintenant », hors ligne, barre
+   d'onglets.
 
 ## Hors V1
 
@@ -194,8 +215,7 @@ Le détail se fixe avec la maquette. Ce qui est décidé :
 
 ## Questions ouvertes
 
-- Aucune sur le fond. La maquette fixe le détail des écrans : position dans le menu ordinateur, popup d'un repas,
-  bandeau de proposition.
+- Aucune.
 
 ## Conséquences
 

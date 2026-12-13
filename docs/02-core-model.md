@@ -108,11 +108,15 @@ Décidés par l'[ADR 0035](architecture/decisions/0035-meal-planner.md), pas enc
 les créneaux, les propositions de Claude et les règles du semainier (texte libre) ; l'Alimentation porte le contenu d'un
 repas et le publie au Planning par son contrat.
 
-Un repas planifié a une date, un moment (petit-déjeuner, midi, soir ; au plus un repas par date et par moment), un
+Un repas planifié a une date, un moment (petit-déjeuner, midi, soir ; au plus un repas par date et par moment), une
+heure de début et une durée (par défaut 8 h, 12 h 30 ou 18 h 30 et 1 h ; entre 6 h et 21 h, par pas de 15 minutes ;
+l'heure décide du moment, et déplacer un repas sur un moment pris échange les deux repas), un
 lieu (Maison, Travail, À emporter), les profils présents, une note, et un à plusieurs **éléments**, ou l'état « Rien à
 prévoir ». Un élément a un rôle facultatif (rôles des aliments) et un contenu : une recette **de la bibliothèque**
 (jamais suggérée ni écartée) ou un aliment, chacun par un vrai lien du foyer avec son snapshot ; un texte libre ; ou
 « À choisir » avec une indication. La marque « Déjà prêt » dit qu'il n'y a qu'à réchauffer ou sortir (batch, restes).
 Pas de portions : Claude calcule les quantités dans la conversation avec le coefficient de portion des profils
 présents. Modifier une recette ne réécrit jamais un repas planifié ; un aliment ou une recette archivés gardent leurs
-repas. Ni stock, ni liste de courses.
+repas. Une proposition de Claude se décide repas par repas : accepté (il remplace le repas prévu), refusé avec une
+raison facultative (le repas prévu reste) ou en attente ; un repas proposé dont le jour est passé expire. Ni stock, ni
+liste de courses.
