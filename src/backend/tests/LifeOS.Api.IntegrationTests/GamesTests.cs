@@ -194,8 +194,10 @@ public sealed class GamesTests(PostgresContainerFixture postgres)
 
         // A new name forgets the match and is looked up again.
         var asked = bgg.Asked.Count;
-        dixit = await Read<BoardGameDto>(await client.PutAsJsonAsync($"{Games}/{dixit.Id}", new BoardGameRequest("Dixit Odyssey")));
+        dixit = await Read<BoardGameDto>(await client.PutAsJsonAsync($"{Games}/{dixit.Id}", new BoardGameRequest("Dixit Odyssey",
+            Notes: "Il manque un lapin", Description: "Faire deviner une carte par une phrase")));
         Assert.Equal(new BggQuery("Dixit Odyssey", false, null), bgg.Asked[asked]);
+        Assert.Equal(("Faire deviner une carte par une phrase", "Il manque un lapin"), (dixit.Description, dixit.Notes));
     }
 
     [Fact]

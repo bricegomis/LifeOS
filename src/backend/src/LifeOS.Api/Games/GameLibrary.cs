@@ -26,6 +26,7 @@ public sealed record BoardGameRequest(
     [property: StringLength(BoardGame.MaxPeopleLength)] string? Publisher = null,
     List<string>? Categories = null,
     [property: StringLength(BoardGame.MaxNotesLength)] string? Notes = null,
+    [property: StringLength(BoardGame.MaxDescriptionLength)] string? Description = null,
     Guid? BaseGameId = null);
 
 /// <param name="State">home (default), wanted or notwanted; suggested needs <paramref name="SuggestionReason"/>.</param>
@@ -44,6 +45,7 @@ public sealed record BoardGameCreateRequest(
     [property: StringLength(BoardGame.MaxPeopleLength)] string? Publisher = null,
     List<string>? Categories = null,
     [property: StringLength(BoardGame.MaxNotesLength)] string? Notes = null,
+    [property: StringLength(BoardGame.MaxDescriptionLength)] string? Description = null,
     bool VeryWanted = false,
     [property: StringLength(BoardGame.MaxSuggestionLength)] string? SuggestionReason = null);
 
@@ -89,6 +91,7 @@ public sealed record BoardGameDto(
     string? Authors,
     string? Publisher,
     List<string> Categories,
+    string? Description,
     string? Notes,
     string State,
     bool VeryWanted,
@@ -175,7 +178,7 @@ public sealed class GameLibrary(LifeOSDbContext db, GameImageStorage images, IRe
             ? BoardGame.CreateSuggested(householdId, r.Name, r.SuggestionReason ?? "", GamesClock.Today(clock), now)
             : BoardGame.Create(householdId, r.Name, code, now);
         game.Update(r.Name, r.MinPlayers, r.MaxPlayers, r.MinMinutes, r.MaxMinutes, r.MinAge, r.Year, r.Authors, r.Publisher,
-            r.Categories, r.Notes, now);
+            r.Categories, r.Description, r.Notes, now);
         if (r.BaseGameId is { } baseId) game.AttachTo(await BaseGameAsync(householdId, baseId, ct), now);
         if (r.VeryWanted) game.SetVeryWanted(true, now);
         db.BoardGames.Add(game);
@@ -191,7 +194,7 @@ public sealed class GameLibrary(LifeOSDbContext db, GameImageStorage images, IRe
         if (game is null) return null;
         var now = clock.GetUtcNow();
         game.Update(r.Name, r.MinPlayers, r.MaxPlayers, r.MinMinutes, r.MaxMinutes, r.MinAge, r.Year, r.Authors, r.Publisher,
-            r.Categories, r.Notes, now);
+            r.Categories, r.Description, r.Notes, now);
         if (r.BaseGameId != game.BaseGameId)
         {
             if (r.BaseGameId is { } baseId && await db.BoardGames.AnyAsync(g => g.HouseholdId == householdId && g.BaseGameId == game.Id, ct))
@@ -412,7 +415,7 @@ public sealed class GameLibrary(LifeOSDbContext db, GameImageStorage images, IRe
         var page = g.BggId is { } bggId ? $"https://boardgamegeek.com/{(g.IsExtension ? "boardgameexpansion" : "boardgame")}/{bggId}" : null;
         return new BoardGameDto(g.Id, g.BaseGameId, g.BaseGameId is { } b && byId.TryGetValue(b, out var baseGame) ? baseGame.Name : null,
             g.Name, g.MinPlayers, g.MaxPlayers, g.MinMinutes, g.MaxMinutes, g.MinAge, g.Year, g.Authors, g.Publisher, g.Categories.ToList(),
-            g.Notes, g.State, g.VeryWanted, g.GoneOn, g.GoneReason, g.NotWantedReason, g.SuggestedOn, g.SuggestionReason, g.HasImage,
+            g.Description, g.Notes, g.State, g.VeryWanted, g.GoneOn, g.GoneReason, g.NotWantedReason, g.SuggestedOn, g.SuggestionReason, g.HasImage,
             g.Mean, g.LovedBy(profiles.Select(p => p.Id).ToList()), ratings,
             extensions[g.Id].OrderBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase)
                 .Select(e => new BoardGameExtensionDto(e.Id, e.Name, e.State, e.VeryWanted, e.Mean, e.HasImage)).ToList(),

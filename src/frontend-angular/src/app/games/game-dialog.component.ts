@@ -24,7 +24,7 @@ export interface GameDialogResult { game: BoardGameDto | null, message: string }
 
 /**
  * Creates or edits a board game or an extension (ADR 0029): box, name, the base game of an extension, players, duration,
- * minimum age, year, authors, publisher, categories, notes; a new game also says how it enters the library (à la maison,
+ * minimum age, year, authors, publisher, categories, description, notes; a new game also says how it enters the library (à la maison,
  * envie, pas envie). Empty fields are filled by BoardGameGeek when it finds the game. Deleted from here; a base game goes
  * with its extensions, named in a confirmation.
  */
@@ -129,6 +129,10 @@ export interface GameDialogResult { game: BoardGameDto | null, message: string }
           <mat-hint>Séparées par des virgules.{{ knownCategories().length ? ' Déjà utilisées : ' + knownCategories().join(', ') + '.' : '' }}</mat-hint>
         </mat-form-field>
         <mat-form-field appearance="outline">
+          <mat-label>Description</mat-label>
+          <textarea matInput name="description" rows="4" maxlength="4000" [(ngModel)]="draft.description" placeholder="Thème, but du jeu, déroulement d’une partie…"></textarea>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
           <mat-label>Notes</mat-label>
           <textarea matInput name="notes" rows="3" maxlength="4000" [(ngModel)]="draft.notes" placeholder="Règles maison, pièces manquantes…"></textarea>
         </mat-form-field>
@@ -179,7 +183,7 @@ export class GameDialogComponent {
     minMinutes: text(this.game?.minMinutes), maxMinutes: text(this.game?.maxMinutes === this.game?.minMinutes ? null : this.game?.maxMinutes),
     minAge: text(this.game?.minAge), year: text(this.game?.year),
     authors: this.game?.authors ?? '', publisher: this.game?.publisher ?? '',
-    categories: this.game?.categories.join(', ') ?? '', notes: this.game?.notes ?? '',
+    categories: this.game?.categories.join(', ') ?? '', description: this.game?.description ?? '', notes: this.game?.notes ?? '',
   }
   private file: File | null = null
   private readonly initial = formSnapshot(this.draft)
@@ -234,7 +238,7 @@ export class GameDialogComponent {
     const request = {
       name, ...numbers, maxMinutes: numbers.maxMinutes ?? numbers.minMinutes,
       authors: d.authors.trim() || null, publisher: d.publisher.trim() || null, categories: parseCategories(d.categories),
-      notes: d.notes.trim() || null, baseGameId: d.baseGameId || null,
+      description: d.description.trim() || null, notes: d.notes.trim() || null, baseGameId: d.baseGameId || null,
     }
     this.busy.set(true); this.error.set('')
     try {

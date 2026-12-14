@@ -24,7 +24,7 @@ interface Action { label: string, icon: string, main: boolean, pressed?: boolean
 
 /**
  * One board game (ADR 0029): box, facts, categories and the BoardGameGeek pill; its state with the actions it allows;
- * the household's ratings, a line per profile with ten stars (the same star again removes the rating; 0 and the comment in a
+ * its description; the household's ratings, a line per profile with ten stars (the same star again removes the rating; 0 and the comment in a
  * window); its extensions or its base game; notes. Changes go through windows.
  */
 @Component({
@@ -104,6 +104,12 @@ interface Action { label: string, icon: string, main: boolean, pressed?: boolean
                   }
                 </div>
               }
+            </section>
+
+            <section class="lo-section" aria-labelledby="game-description">
+              <h2 id="game-description">Description</h2>
+              @if (g.description) { <p class="notes">{{ g.description }}</p> }
+              @else { <p class="lo-help">Thème, but du jeu, déroulement d’une partie… <button mat-button type="button" (click)="edit(g)">Ajouter</button></p> }
             </section>
 
             <section class="lo-section" aria-labelledby="game-ratings">

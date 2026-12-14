@@ -22,6 +22,8 @@ public sealed class GamesAssistantTools
     public const string BoxHelp = "Adresse https de la photo de la boîte (JPEG, PNG ou WebP, 10 Mo maximum) ; l'image elle-même, pas la page qui la contient.";
     public const string CardHelp = "Les champs vides sont remplis par BoardGameGeek quand il trouve le jeu (joueurs, durée, âge, année, " +
         "auteurs, éditeur, boîte) ; une valeur donnée n'est jamais remplacée.";
+    public const string DescriptionHelp = "Description du jeu : thème, but et déroulement d'une partie, en quelques phrases en français " +
+        "(distincte des notes du foyer).";
 
     [McpServerTool(Name = "search_board_games", ReadOnly = true, Title = "Chercher des jeux de société")]
     [Description("Cherche dans la ludothèque du foyer (nom, auteurs, catégories et noms des extensions, sans tenir compte des accents ni " +
@@ -77,6 +79,7 @@ public sealed class GamesAssistantTools
         string? publisher = null,
         [Description(CategoriesHelp)] List<string>? categories = null,
         [Description("Notes libres (règles maison, pièces manquantes…).")] string? notes = null,
+        [Description(DescriptionHelp)] string? description = null,
         [Description("Pour state = wanted : « Très envie ».")] bool veryWanted = false,
         [Description(BoxHelp)] string? boxUrl = null,
         CancellationToken ct = default)
@@ -86,7 +89,7 @@ public sealed class GamesAssistantTools
         if (code == "suggested") throw new ArgumentException("Pour proposer un jeu, utilisez suggest_board_game.");
         var created = await library.CreateAsync(household.HouseholdId, AssistantRequest.Validated(new BoardGameCreateRequest(
             name, code, baseGameId, minPlayers, maxPlayers, minMinutes, maxMinutes, minAge, year, authors, publisher, categories, notes,
-            veryWanted)), ct);
+            Description: description, VeryWanted: veryWanted)), ct);
         if (string.IsNullOrWhiteSpace(boxUrl)) return created;
         return (await library.ReplaceImageFromUrlAsync(household.HouseholdId, created.Id, boxUrl, ct)).OrNotFound("Jeu");
     }
@@ -99,11 +102,11 @@ public sealed class GamesAssistantTools
         [Description("Pour une extension : l'id du jeu de base.")] Guid? baseGameId = null,
         int? minPlayers = null, int? maxPlayers = null, int? minMinutes = null, int? maxMinutes = null, int? minAge = null, int? year = null,
         string? authors = null, string? publisher = null, [Description(CategoriesHelp)] List<string>? categories = null, string? notes = null,
-        CancellationToken ct = default)
+        [Description(DescriptionHelp)] string? description = null, CancellationToken ct = default)
     {
         var household = await AssistantRequest.HouseholdAsync(accessor);
         var request = AssistantRequest.Validated(new BoardGameRequest(name, minPlayers, maxPlayers, minMinutes, maxMinutes, minAge, year,
-            authors, publisher, categories, notes, baseGameId));
+            authors, publisher, categories, notes, description, baseGameId));
         return (await library.UpdateAsync(household.HouseholdId, gameId, request, ct)).OrNotFound("Jeu");
     }
 
@@ -182,6 +185,7 @@ public sealed class GamesAssistantTools
         [Description("Le nom (création).")] string? name = null,
         int? minPlayers = null, int? maxPlayers = null, int? minMinutes = null, int? maxMinutes = null, int? minAge = null,
         [Description(CategoriesHelp)] List<string>? categories = null,
+        [Description(DescriptionHelp)] string? description = null,
         [Description(BoxHelp)] string? boxUrl = null,
         CancellationToken ct = default)
     {
@@ -197,7 +201,7 @@ public sealed class GamesAssistantTools
             if (string.IsNullOrWhiteSpace(name)) throw new ArgumentException("Donnez gameId, ou name pour créer le jeu suggéré.");
             suggested = await library.CreateAsync(household.HouseholdId, AssistantRequest.Validated(new BoardGameCreateRequest(
                 name, "suggested", null, minPlayers, maxPlayers, minMinutes, maxMinutes, minAge, Categories: categories,
-                SuggestionReason: reason)), ct);
+                Description: description, SuggestionReason: reason)), ct);
         }
         if (string.IsNullOrWhiteSpace(boxUrl)) return suggested;
         return (await library.ReplaceImageFromUrlAsync(household.HouseholdId, suggested.Id, boxUrl, ct)).OrNotFound("Jeu");

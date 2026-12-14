@@ -11,6 +11,7 @@ public sealed class BoardGame : Entity
 {
     public const int MaxNameLength = 200;
     public const int MaxNotesLength = 4000;
+    public const int MaxDescriptionLength = 4000;
     public const int MaxPeopleLength = 300;
     public const int MaxCategories = 10;
     public const int MaxCategoryLength = 40;
@@ -47,6 +48,8 @@ public sealed class BoardGame : Entity
     public string? Authors { get; private set; }
     public string? Publisher { get; private set; }
     public List<string> Categories { get; private set; } = [];
+    /// <summary>What the game is about (its theme and how it plays), apart from the household's notes.</summary>
+    public string? Description { get; private set; }
     public string? Notes { get; private set; }
     /// <summary>suggested, home, wanted, gone or notwanted.</summary>
     public string State { get; private set; } = "home";
@@ -103,7 +106,7 @@ public sealed class BoardGame : Entity
 
     /// <summary>Replaces the card. A new name forgets the BoardGameGeek match.</summary>
     public void Update(string name, int? minPlayers, int? maxPlayers, int? minMinutes, int? maxMinutes, int? minAge, int? year,
-        string? authors, string? publisher, IEnumerable<string>? categories, string? notes, DateTimeOffset now)
+        string? authors, string? publisher, IEnumerable<string>? categories, string? description, string? notes, DateTimeOffset now)
     {
         CheckRange(minPlayers, maxPlayers, 1, MaxPlayerCount, "Joueurs");
         CheckRange(minMinutes, maxMinutes, 1, MaxDuration, "Durée en minutes");
@@ -119,6 +122,7 @@ public sealed class BoardGame : Entity
         Authors = Clean(authors, MaxPeopleLength, "Auteurs");
         Publisher = Clean(publisher, MaxPeopleLength, "Éditeur");
         Categories = CleanCategories(categories);
+        Description = Clean(description, MaxDescriptionLength, "Description");
         Notes = Clean(notes, MaxNotesLength, "Notes");
         UpdatedAt = now;
     }

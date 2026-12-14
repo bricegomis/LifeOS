@@ -44,6 +44,8 @@ export interface BoardGameDto {
   authors: string | null
   publisher: string | null
   categories: string[]
+  /** What the game is about and how it plays, apart from the household's notes. */
+  description: string | null
   notes: string | null
   state: GameState
   veryWanted: boolean
@@ -74,6 +76,8 @@ export interface BoardGameRequest {
   authors: string | null
   publisher: string | null
   categories: string[]
+  /** What the game is about and how it plays, apart from the household's notes. */
+  description: string | null
   notes: string | null
   baseGameId: string | null
 }
