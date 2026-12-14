@@ -102,20 +102,24 @@ public sealed class BoardGameTests
     public void The_card_checks_its_ranges_and_cleans_its_categories()
     {
         var game = Game();
-        game.Update("Azul", 2, 4, 30, 45, 8, 2017, "Michael Kiesling", "Plan B", ["Abstrait", " abstrait ", "Famille", ""], null, Now);
+        game.Update("Azul", 2, 4, 30, 45, 8, 2017, "Michael Kiesling", "Plan B", ["Abstrait", " abstrait ", "Famille", ""], null, null, Now);
         Assert.Equal(["Abstrait", "Famille"], game.Categories);
-        Assert.Throws<ArgumentException>(() => game.Update("Azul", 5, 2, null, null, null, null, null, null, null, null, Now));
-        Assert.Throws<ArgumentException>(() => game.Update("Azul", null, null, 0, null, null, null, null, null, null, null, Now));
-        Assert.Throws<ArgumentException>(() => game.Update("Azul", null, null, null, null, null, 1700, null, null, null, null, Now));
+        game.Update("Azul", null, null, null, null, null, null, null, null, null, "  Poser des tuiles.  ", "Règle maison", Now);
+        Assert.Equal(("Poser des tuiles.", "Règle maison"), (game.Description, game.Notes));
+        Assert.Throws<ArgumentException>(() => game.Update("Azul", null, null, null, null, null, null, null, null, null,
+            new string('a', BoardGame.MaxDescriptionLength + 1), null, Now));
+        Assert.Throws<ArgumentException>(() => game.Update("Azul", 5, 2, null, null, null, null, null, null, null, null, null, Now));
+        Assert.Throws<ArgumentException>(() => game.Update("Azul", null, null, 0, null, null, null, null, null, null, null, null, Now));
+        Assert.Throws<ArgumentException>(() => game.Update("Azul", null, null, null, null, null, 1700, null, null, null, null, null, Now));
         Assert.Throws<ArgumentException>(() => game.Update("Azul", null, null, null, null, null, null, null, null,
-            Enumerable.Range(1, 11).Select(i => $"C{i}"), null, Now));
+            Enumerable.Range(1, 11).Select(i => $"C{i}"), null, null, Now));
     }
 
     [Fact]
     public void BoardGameGeek_fills_only_empty_fields_and_a_new_name_forgets_the_match()
     {
         var game = Game();
-        game.Update("Azul", 2, null, null, null, null, null, "Michael Kiesling", null, null, null, Now);
+        game.Update("Azul", 2, null, null, null, null, null, "Michael Kiesling", null, null, null, null, Now);
         game.ApplyBgg(new BggFacts(230802, 7.76m, 120000, 70, 2, 4, 30, 45, 8, 2017, "Autre", "Plan B Games"));
         game.MarkBggChecked(Now);
         Assert.Equal((230802, 7.8m, 120000, 70), (game.BggId, game.BggRating, game.BggVotes, game.BggRank));
@@ -124,9 +128,9 @@ public sealed class BoardGameTests
         Assert.Equal(("Michael Kiesling", "Plan B Games"), (game.Authors, game.Publisher));
 
         // Notes edited: the match stays; a new name forgets it.
-        game.Update("Azul", 2, null, 30, 45, 8, 2017, "Michael Kiesling", "Plan B Games", null, "Règle maison", Now);
+        game.Update("Azul", 2, null, 30, 45, 8, 2017, "Michael Kiesling", "Plan B Games", null, null, "Règle maison", Now);
         Assert.Equal(230802, game.BggId);
-        game.Update("Azul : Pavillon d'été", 2, null, 30, 45, 8, 2017, "Michael Kiesling", "Plan B Games", null, null, Now);
+        game.Update("Azul : Pavillon d'été", 2, null, 30, 45, 8, 2017, "Michael Kiesling", "Plan B Games", null, null, null, Now);
         Assert.Equal((null, null, (DateTimeOffset?)null), (game.BggId, game.BggRating, game.BggCheckedAt));
 
         game.MatchBgg(287954);

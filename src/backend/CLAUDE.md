@@ -205,7 +205,7 @@
   `SetSummary` is never replaced, a lost match clears TMDB's; `ScreenTitleRequest.Summary` null = unchanged), and `POST /api/screen/titles/{id}/ratings` (tool `refresh_screen_ratings`) asks again with an optional
   TMDB id, `RefreshRatingsBatchAsync` (tool `refresh_screen_titles_batch`) up to 50 titles with one result line each; `PublicRatingsRefresher` (hosted, hourly) retries titles not checked and refreshes those older than 30 days.
 - Board games (ADR 0029, module `Games`): a `BoardGame` belongs to the household (no profile), with players, duration (min
-  and max minutes), minimum age, year, authors, publisher, free categories (`text[]`), notes and an optional `BaseGameId`
+  and max minutes), minimum age, year, authors, publisher, free categories (`text[]`), a description (what the game is, apart from the notes), notes and an optional `BaseGameId`
   (an extension, composite FK in the household; an extension has no extension, checked by `GameLibrary`; deleting a base game
   deletes its extensions first). Its state is stored and chosen directly: `suggested` (`SuggestedOn`, reason kept once
   accepted), `home`, `wanted` (`VeryWanted`), `gone` (day and reason) or `notwanted` (reason); only a game at home goes
