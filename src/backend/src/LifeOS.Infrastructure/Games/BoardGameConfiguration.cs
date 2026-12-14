@@ -30,6 +30,7 @@ internal sealed class BoardGameConfiguration : IEntityTypeConfiguration<BoardGam
         builder.Property(g => g.Authors).HasMaxLength(BoardGame.MaxPeopleLength);
         builder.Property(g => g.Publisher).HasMaxLength(BoardGame.MaxPeopleLength);
         builder.Property(g => g.Categories).HasColumnName("categories").IsRequired();
+        builder.Property(g => g.Description).HasMaxLength(BoardGame.MaxDescriptionLength);
         builder.Property(g => g.Notes).HasMaxLength(BoardGame.MaxNotesLength);
         builder.Property(g => g.State).HasMaxLength(10).IsRequired();
         builder.Property(g => g.GoneReason).HasMaxLength(BoardGame.MaxReasonLength);

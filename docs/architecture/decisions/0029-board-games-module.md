@@ -34,6 +34,8 @@ qui convient à la soirée et laisser Claude proposer des jeux.
   tous facultatifs.
 - **Auteurs** et **éditeur** en texte libre, **année** facultative.
 - **Catégories** : étiquettes libres du foyer (coopératif, ambiance, stratégie, cartes…), plusieurs par jeu.
+- **Description** facultative du jeu (thème, but, déroulement d'une partie), écrite à la main ou par Claude, distincte
+  des notes.
 - **Notes** libres (règles maison, pièces manquantes…).
 - **Extension de** : facultatif, le jeu de base de la ludothèque. Une extension est un jeu à part entière (son état,
   ses notes par profil, sa boîte) ; une extension ne peut pas avoir d'extension. Les extensions sont sur la fiche de
@@ -104,7 +106,7 @@ parmi À la maison, Envie et Pas envie.
 - **Suggérés** : une carte par suggestion (boîte, nom, joueurs, durée, âge, raison de Claude) avec « Accepter » et
   « Pas envie ».
 - **Fiche jeu** : boîte, état et actions selon l'état, infos (joueurs, durée, âge, année, auteurs, éditeur, catégories),
-  pastille BoardGameGeek, **notes du foyer** (une ligne par profil avec dix étoiles et la note sur 10 : toucher une étoile
+  pastille BoardGameGeek, description, **notes du foyer** (une ligne par profil avec dix étoiles et la note sur 10 : toucher une étoile
   note directement, toucher la même étoile retire la note ; le commentaire et la note 0 se règlent dans une popup),
   extensions (avec leur état et leur moyenne, « Ajouter une extension »), notes libres. Une extension montre
   « Extension de … » avec un lien vers son jeu de base. Modifications en popups, plein écran sur téléphone.

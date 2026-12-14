@@ -9,7 +9,7 @@ import {
 function game(over: Partial<BoardGameDto> = {}): BoardGameDto {
   return {
     id: over.name ?? 'g', baseGameId: null, baseGameName: null, name: 'Azul', minPlayers: 2, maxPlayers: 4, minMinutes: 30, maxMinutes: 45,
-    minAge: 8, year: 2017, authors: 'Michael Kiesling', publisher: 'Plan B', categories: ['Abstrait'], notes: null, state: 'home',
+    minAge: 8, year: 2017, authors: 'Michael Kiesling', publisher: 'Plan B', categories: ['Abstrait'], description: null, notes: null, state: 'home',
     veryWanted: false, goneOn: null, goneReason: null, notWantedReason: null, suggestedOn: null, suggestionReason: null, hasImage: false,
     mean: null, lovedByAll: false,
     ratings: [{ memberProfileId: 'me', profileName: 'Moi', rating: null, comment: null }, { memberProfileId: 'mia', profileName: 'Mia', rating: null, comment: null }],
