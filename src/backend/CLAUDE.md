@@ -288,6 +288,14 @@
   `/api/planning/sport-weeks/{day}`; tools `get_planned_sessions`, `get_sport_planner_week`, `propose_sport_sessions`,
   `plan_sport_session`, `update_planned_session`, `delete_planned_session`, `mark_planned_session_done`,
   `mark_planned_session_not_done`, `reset_planned_session`; `accept_proposed_meals`/`refuse_proposed_meals` take `sessionIds`.
+- Calendar feed (ADR 0037): one `CalendarFeed` per household (`planning.calendar_feeds`, a random 43-character token kept as
+  is, unique, and `LastReadAt` noted at most every 5 minutes). `CalendarFeedLibrary` (`Api/Planning`) serves
+  `GET /api/planning/calendar-feeds/{token}` (`.ics` accepted), the only anonymous household route (listed in
+  `EndpointAuthorizationTests`): the plan's accepted meals (not « Rien à prévoir ») with their content and the current recipe
+  preparation (`MealContentContract.InstructionsAsync`), and the planned sessions with the state `SessionPlanLibrary` computes
+  and the routine lines of `SportReadContract`, 28 days back to 366 ahead, written by `Application/Planning/CalendarFeedWriter`
+  (UTC times, escaping, folding, no alarm). Links open `{first https web redirect URI}#/planning?date=`. `POST` creates or
+  regenerates, `DELETE /{id}` disables. The API calls no calendar.
 
 ## Migrations
 - In `src/LifeOS.Infrastructure/Persistence/Migrations`, applied at API startup unless

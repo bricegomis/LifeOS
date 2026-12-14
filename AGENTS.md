@@ -50,6 +50,7 @@
   ADR 0034 (notifications: tasks at their time, streaks at stake, « À traiter », the bell, Claude's messages),
   ADR 0035 (step 4 meal planner: meals proposed by Claude, made of elements, free-text rules, no stock nor shopping list),
   ADR 0036 (step 4 bis sport in the planner: planned sessions validated by Garmin, routines placed by Claude; lot 0: session follow-up, growing goals, guidelines; lot 1: Planning API of planned sessions and Claude's tools; lot 2: the Semainier page with the sessions; lot 3: home page, « Maintenant », « Me prévenir » and « À traiter »),
+  ADR 0037 (the Semainier in Outlook: a secret, read-only iCal feed of the household's accepted meals and planned sessions),
   ADR 0009 (target architecture and module boundary rules).
 - Prefer simple implementations; no unnecessary dependencies or speculative features.
 - Preserve household isolation and historical snapshots, IDs, aliases, sources and prices.

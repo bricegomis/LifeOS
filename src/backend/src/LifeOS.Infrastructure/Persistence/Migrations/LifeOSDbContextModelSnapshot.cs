@@ -2133,6 +2133,36 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                     b.ToTable("users", "households");
                 });
 
+            modelBuilder.Entity("LifeOS.Domain.Planning.CalendarFeed", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("HouseholdId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("LastReadAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Token")
+                        .IsRequired()
+                        .HasMaxLength(43)
+                        .HasColumnType("character varying(43)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HouseholdId")
+                        .IsUnique();
+
+                    b.HasIndex("Token")
+                        .IsUnique();
+
+                    b.ToTable("calendar_feeds", "planning");
+                });
+
             modelBuilder.Entity("LifeOS.Domain.Planning.MealProposal", b =>
                 {
                     b.Property<Guid>("Id")
@@ -5095,6 +5125,15 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                 {
                     b.HasOne("LifeOS.Domain.Households.Household", null)
                         .WithMany("MemberProfiles")
+                        .HasForeignKey("HouseholdId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LifeOS.Domain.Planning.CalendarFeed", b =>
+                {
+                    b.HasOne("LifeOS.Domain.Households.Household", null)
+                        .WithMany()
                         .HasForeignKey("HouseholdId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();

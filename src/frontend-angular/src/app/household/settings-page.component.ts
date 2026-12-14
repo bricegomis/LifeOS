@@ -22,11 +22,12 @@ import { AssistantTipsStore } from '@/app/shared/assistant-tips/assistant-tips.s
 import { openEditor } from '@/app/shared/ui/editor-dialog'
 import { ProfileDialogComponent, type ProfileDialogData } from './profile-dialog.component'
 import { RemindersSettingsComponent } from './reminders-settings.component'
+import { CalendarFeedSettingsComponent } from './calendar-feed-settings.component'
 
 @Component({
   selector: 'app-settings-page',
   standalone: true,
-  imports: [BuildVersionComponent, RemindersSettingsComponent, MatButtonModule, MatIconModule, MatSlideToggleModule],
+  imports: [BuildVersionComponent, RemindersSettingsComponent, CalendarFeedSettingsComponent, MatButtonModule, MatIconModule, MatSlideToggleModule],
   template: `
     <div class="lo-page is-narrow">
       <header class="lo-page-head"><h1 class="lo-bar-title">Paramètres</h1></header>
@@ -64,6 +65,8 @@ import { RemindersSettingsComponent } from './reminders-settings.component'
       </section>
 
       <app-reminders-settings />
+
+      <app-calendar-feed-settings />
 
       <section class="lo-panel" aria-labelledby="assistants-title">
         <div class="lo-page-title">

@@ -130,6 +130,11 @@ code, identifiers and code comments are English.
   Semainier page: session blocks by state beside the meals, the session window, creation by click or pull, goals and pink days;
   lot 3: « À valider » first on the home page and « Maintenant » (28 days back), today's sessions in their moment, « Me prévenir »
   through the tasks-at-their-time switch, « N séances à valider » in « À traiter », read by Reminders through `PlanningReadContract`).
+- Semainier in Outlook (accepted and delivered 2026-12-14, mockup validated): ADR 0037 (a secret iCal address per household in
+  Paramètres, copied, regenerated or disabled; Outlook subscribes read-only; accepted meals with their elements, recipe ingredients
+  and preparation, and planned sessions with ✓ / ✗ and routine exercises, 4 weeks back and all ahead; no alarm, no pending
+  proposal, no « Rien à prévoir »; the API calls no calendar, Outlook reads it at its own pace; direct writing through Microsoft
+  Graph only if that delay hurts).
 - Step 1 bis target: ADR 0011 (conversational assistant through an MCP endpoint in the
   API; Supabase removed, the API signs users in with Google and becomes the OAuth
   server; the assistant acts with the account's rights, writes libraries directly
