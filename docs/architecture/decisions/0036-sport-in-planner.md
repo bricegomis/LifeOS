@@ -188,8 +188,8 @@ main. Modifie l'ADR 0019 (§ Rythme) ; livré avec cette ADR (variable `GARMIN_S
 
 ## Hors V1
 
-- Calendrier de l'utilisateur (Outlook ou Google) rempli depuis le semainier : **ADR suivante**. Claude lira le semainier
-  par les outils MCP et écrira dans le calendrier lui-même ; l'API n'appellera aucun calendrier.
+- Calendrier de l'utilisateur (Outlook ou Google) rempli depuis le semainier : [ADR 0037](0037-planner-calendar-feed.md),
+  un calendrier abonné publié par l'API, qui n'appelle aucun calendrier.
 - Règles de cohérence structurées et vérifiées par l'appli, charge d'entraînement calculée, planification des autres
   profils du foyer (seul le profil principal est affiché en Sport).
 - Séances prévues récurrentes automatiques : Claude les repropose chaque semaine.

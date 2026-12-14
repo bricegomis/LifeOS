@@ -12,7 +12,8 @@ public static class PlanningModule
     /// </summary>
     public static IServiceCollection AddPlanningLibraries(this IServiceCollection services) =>
         services.AddScoped<MealPlanLibrary>().AddScoped<SessionPlanLibrary>()
-            .AddScoped<IPlanningReadData, PlanningReadData>().AddScoped<PlanningReadContract>();
+            .AddScoped<IPlanningReadData, PlanningReadData>().AddScoped<PlanningReadContract>()
+            .AddScoped<CalendarFeedLibrary>();
 
     public static IEndpointRouteBuilder MapPlanningEndpoints(this IEndpointRouteBuilder app)
     {
@@ -113,6 +114,23 @@ public static class PlanningModule
         rules.MapPut("/", async (PlannerRulesRequest request, HouseholdContext household, MealPlanLibrary library, CancellationToken ct) =>
             Results.Ok(await library.WriteRulesAsync(household.HouseholdId, request.Text, ct)))
             .Produces<PlannerRulesDto>().ProducesValidationProblem();
+
+        // The calendar feed (ADR 0037): managed by the signed-in household, read anonymously by Outlook with its secret token.
+        var feeds = app.MapGroup("/api/planning/calendar-feeds").WithTags("Semainier");
+        feeds.MapGet("/", async (HouseholdContext household, CalendarFeedLibrary library, CancellationToken ct) =>
+            await library.GetAsync(household.HouseholdId, ct) is { } feed ? Results.Ok(new List<CalendarFeedDto> { feed }) : Results.Ok(new List<CalendarFeedDto>()))
+            .RequireAuthorization().Produces<List<CalendarFeedDto>>();
+        feeds.MapPost("/", async (HouseholdContext household, CalendarFeedLibrary library, CancellationToken ct) =>
+            Results.Ok(await library.RenewAsync(household.HouseholdId, ct)))
+            .RequireAuthorization().Produces<CalendarFeedDto>();
+        feeds.MapDelete("/{id:guid}", async (Guid id, HouseholdContext household, CalendarFeedLibrary library, CancellationToken ct) =>
+            await library.DisableAsync(household.HouseholdId, id, ct) ? Results.NoContent() : Results.NotFound())
+            .RequireAuthorization().Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status404NotFound);
+        feeds.MapGet("/{token}", async (string token, CalendarFeedLibrary library, CancellationToken ct) =>
+            await library.CalendarAsync(token, ct) is { } calendar
+                ? Results.Text(calendar, "text/calendar; charset=utf-8")
+                : Results.NotFound())
+            .AllowAnonymous().Produces<string>(contentType: "text/calendar").Produces(StatusCodes.Status404NotFound);
         return app;
     }
 

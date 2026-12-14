@@ -1,5 +1,5 @@
 import { BreakpointObserver } from '@angular/cdk/layout'
-import { Component, computed, ElementRef, inject, OnDestroy, OnInit, signal } from '@angular/core'
+import { Component, computed, ElementRef, inject, input, OnDestroy, OnInit, signal } from '@angular/core'
 import { toSignal } from '@angular/core/rxjs-interop'
 import { MatButtonModule } from '@angular/material/button'
 import { MatDialog } from '@angular/material/dialog'
@@ -84,6 +84,8 @@ export class WeekPageComponent implements OnInit, OnDestroy {
   readonly today = signal(localToday())
   /** First day shown: the Monday of the week on the computer, a day on the phone. */
   readonly first = signal(this.phone() ? localToday() : mondayOf(localToday()))
+  /** `?date=2026-12-15`: the day to open on, as the calendar feed's links give it (ADR 0037). */
+  readonly date = input<string>()
   readonly meals = signal<PlannedMealDto[]>([])
   readonly sessions = signal<PlannedSessionDto[]>([])
   readonly proposals = signal<MealProposalDto[]>([])
@@ -175,6 +177,8 @@ export class WeekPageComponent implements OnInit, OnDestroy {
   })
 
   ngOnInit(): void {
+    const date = this.date()
+    if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) this.first.set(this.phone() ? date : mondayOf(date))
     firstValueFrom(this.api.profiles()).then(list => this.profiles.set(list), () => undefined)
     firstValueFrom(this.api.rules()).then(rules => this.rules.set(rules.text), () => undefined)
     firstValueFrom(this.api.sports()).then(list => this.sports.set(list), () => undefined)

@@ -84,6 +84,18 @@ public sealed class MealContentContract(IMealContentData data, TimeProvider cloc
         ids.Count == 0 ? new Dictionary<Guid, MealContentDto>()
             : (await data.ReadAsync(householdId, ids, ct)).ToDictionary(c => c.Id, ToDto);
 
+    /// <summary>
+    /// The current preparation text of these library recipes (ADR 0037: the calendar feed shows it), by id; a recipe without
+    /// one, or no longer in the library, is left out. Unlike the ingredients, it is not snapshotted.
+    /// </summary>
+    public async Task<IReadOnlyDictionary<Guid, string>> InstructionsAsync(Guid householdId, IReadOnlyCollection<Guid> recipeIds, CancellationToken ct) =>
+        recipeIds.Count == 0 ? new Dictionary<Guid, string>()
+            : (await data.LibraryRecipesAsync(householdId, recipeIds, ct)).Where(r => !string.IsNullOrWhiteSpace(r.Instructions))
+                .ToDictionary(r => r.Id, r => r.Instructions!.Trim());
+
+    /// <summary>The French label of a food role (protein → Protéine), or the code itself.</summary>
+    public static string RoleLabel(string role) => FoodClassification.Roles.GetValueOrDefault(role, role);
+
     /// <summary>Stages the deletion of the household's contents with these ids.</summary>
     public async Task DeleteAsync(Guid householdId, IReadOnlyCollection<Guid> ids, CancellationToken ct)
     {

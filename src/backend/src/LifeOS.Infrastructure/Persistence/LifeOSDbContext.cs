@@ -97,6 +97,7 @@ public sealed class LifeOSDbContext(DbContextOptions<LifeOSDbContext> options) :
     public DbSet<MealProposal> MealProposals => Set<MealProposal>();
     public DbSet<PlannedSession> PlannedSessions => Set<PlannedSession>();
     public DbSet<PlannerRules> PlannerRules => Set<PlannerRules>();
+    public DbSet<CalendarFeed> CalendarFeeds => Set<CalendarFeed>();
 
     // Reminders module (ADR 0024): per account, reads published contracts only
     public DbSet<ReminderSettings> ReminderSettings => Set<ReminderSettings>();

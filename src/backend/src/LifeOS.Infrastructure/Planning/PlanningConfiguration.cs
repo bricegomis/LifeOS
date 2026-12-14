@@ -111,3 +111,17 @@ internal sealed class PlannerRulesConfiguration : IEntityTypeConfiguration<Plann
         builder.HasIndex(r => r.HouseholdId).IsUnique();
     }
 }
+
+internal sealed class CalendarFeedConfiguration : IEntityTypeConfiguration<CalendarFeed>
+{
+    public void Configure(EntityTypeBuilder<CalendarFeed> builder)
+    {
+        builder.ToTable("calendar_feeds", PlanningSchema.Name);
+        builder.HasKey(f => f.Id);
+        builder.Property(f => f.Id).ValueGeneratedNever();
+        builder.Property(f => f.Token).HasMaxLength(CalendarFeed.TokenLength).IsRequired();
+        builder.HasOne<Household>().WithMany().HasForeignKey(f => f.HouseholdId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasIndex(f => f.HouseholdId).IsUnique();
+        builder.HasIndex(f => f.Token).IsUnique();
+    }
+}

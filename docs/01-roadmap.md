@@ -487,5 +487,5 @@ propose des jeux à partir des notes et des jeux écartés.
 ## Après la roadmap
 
 Pistes non planifiées : acceptation automatique des propositions toujours validées,
-écriture vers l'agenda externe, autres personnes suivies, autres adultes connectés,
+écriture directe dans l'agenda externe (l'abonnement en lecture seule existe, ADR 0037), autres personnes suivies, autres adultes connectés,
 nouveaux domaines.

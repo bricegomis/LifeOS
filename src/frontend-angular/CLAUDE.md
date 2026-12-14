@@ -46,14 +46,14 @@
   table comparing the ratings; one page per game `games/game/:id` with ten stars per profile (`shared/ui/rating-stars`), the
   BoardGameGeek pill and window `games/bgg-dialog.component.ts`, extensions; boxes through `games/game-box.component.ts`; rules
   in `games/games-rules.ts`),
-  `planning` (Semainier, ADR 0035: the week page `/planning`, a calendar from 6:00 to 21:00, seven days on the computer
+  `planning` (Semainier, ADR 0035: the week page `/planning` (`?date=` opens on that day, the calendar feed's links), a calendar from 6:00 to 21:00, seven days on the computer
   and one day by quarter hours on the phone (day strip, arrows, swipe), meals and the main profile's sport sessions (ADR 0036) dragged to
   move or resized by their edges (long press on the phone), side by side when they overlap, a session added by a click or a pull on an empty
   time (computer) or « + », the proposal banner of meals and sessions, the meal window `planning/meal-dialog.component.ts`, the session
   window `planning/session-dialog.component.ts` (« Faite », « Pas faite »), the goals strip and legend `planning/week-sport-strip.component.ts`,
   and the rules window; rules in `planning/planner-rules.ts` and `planning/session-rules.ts`; the sport icons in `shared/ui/sport-icons.ts`),
   `household` (settings: profiles, notifications `reminders-settings.component.ts` with `SwPush`, ADR 0024, rules in
-  `reminder-rules.ts`, versions, account; the bell's page `/notifications`, ADR 0034, `notifications-page.component.ts`, whose
+  `reminder-rules.ts`, the calendar feed `calendar-feed-settings.component.ts`, ADR 0037, rules in `calendar-feed-rules.ts`, versions, account; the bell's page `/notifications`, ADR 0034, `notifications-page.component.ts`, whose
   state is `core/notifications/notifications.service.ts` shared with the shell's bell, rules in `core/notifications/notification-rules.ts`), and `today` (the day at a glance, `/today`, the home page, ADR 0021:
   what is left to tick today, then the night and energy; it reads and ticks through the Tasks, Sport, Health and Planning endpoints (today's meals, ADR 0035; the sport sessions, ADR 0036:
   « À valider » first with « Pas faite » and « Faite », today's in their moment)
