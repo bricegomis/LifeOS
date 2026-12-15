@@ -57,7 +57,7 @@ const AUTO_OPEN_DELAY_MS = 900
             @if (!connected()) {
               <p class="connect">
                 <mat-icon svgIcon="link" aria-hidden="true" /><span>Claude n’est pas encore relié à LifeOS.</span>
-                <a mat-button routerLink="/settings" (click)="close(false)">Le relier</a>
+                <a mat-button routerLink="/settings/assistant" (click)="close(false)">Le relier</a>
               </p>
             }
             <div class="foot"><button mat-button type="button" (click)="hideHere(t.label)">Ne plus montrer ici</button></div>

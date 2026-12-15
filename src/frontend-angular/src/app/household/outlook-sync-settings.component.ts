@@ -8,6 +8,7 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
 import {
   outlookConnection as path, outlookStateLine, outlookView, outlookWhen, pollDelayMs, type OutlookConnectionDto,
 } from './outlook-sync-rules'
+import { SettingsSummaryService } from './settings-summary.service'
 
 /**
  * Paramètres › Semainier dans Outlook (ADR 0038): LifeOS writes the accepted meals and planned sessions in a « LifeOS » calendar
@@ -137,6 +138,7 @@ import {
 export class OutlookSyncSettingsComponent implements OnInit {
   private readonly api = inject(LifeosApiService)
   private readonly confirm = inject(ConfirmService)
+  private readonly summary = inject(SettingsSummaryService, { optional: true })
   private timer: ReturnType<typeof setTimeout> | null = null
   readonly connection = signal<OutlookConnectionDto | null>(null)
   readonly loaded = signal(false)
@@ -201,6 +203,7 @@ export class OutlookSyncSettingsComponent implements OnInit {
   private show(c: OutlookConnectionDto): void {
     this.stop()
     this.connection.set(c)
+    this.summary?.update({ outlook: c })
     if (c.message) this.message.set(c.message)
     if (c.status === 'code') this.timer = setTimeout(() => void this.poll(), pollDelayMs(c))
     else if (c.status === 'on' && !c.needsReconnect && (!c.calendarName || c.pendingChanges > 0))

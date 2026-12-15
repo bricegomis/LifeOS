@@ -45,7 +45,7 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
             <button mat-stroked-button type="button" [disabled]="busy()" (click)="follow(m)"><mat-icon svgIcon="add_task" />Le suivre</button></p>
         }
         @if (m.needsFacts) {
-          <p class="lo-notice">Renseigne ton sexe et ta date de naissance dans <a routerLink="/settings">Paramètres</a> : la plage ou la cible de ce marqueur en dépend.</p>
+          <p class="lo-notice">Renseigne ton sexe et ta date de naissance dans <a routerLink="/settings/household">Paramètres › Foyer</a> : la plage ou la cible de ce marqueur en dépend.</p>
         }
         <span class="lo-tags">
           @if (m.status) { <span [class]="'lo-tag ' + status[m.status].tag">{{ status[m.status].label }}</span> }

@@ -1,3 +1,5 @@
+import { settingsGroupOf } from '../household/settings-groups.ts'
+
 export interface NavigationItem {
   path: string
   label: string
@@ -180,7 +182,7 @@ export function currentEntry(url: string): { block: NavigationBlock, item: Navig
  * domain on a detail page, or Paramètres. The domain is already given by the menu.
  */
 export function pageTitle(url: string): string {
-  if (pathOf(url).startsWith('/settings')) return 'Paramètres'
+  if (pathOf(url).startsWith('/settings')) return settingsGroupOf(pathOf(url))?.title ?? 'Paramètres'
   if (pathOf(url) === '/notifications') return 'Notifications'
   if (pathOf(url) === '/now') return 'Maintenant'
   const entry = currentEntry(url)
@@ -190,6 +192,7 @@ export function pageTitle(url: string): string {
 
 /** A page below a menu entry (a todo, a routine, a book): the phone's top bar offers a way back. */
 export function isDetailPage(url: string): boolean {
+  if (settingsGroupOf(pathOf(url))) return true
   const entry = currentEntry(url)
   return entry !== null && entry.item === null
 }
@@ -197,6 +200,7 @@ export function isDetailPage(url: string): boolean {
 /** Where the top bar's back arrow goes without a history of its own (opened on a detail page): the closest menu page above it. */
 export function fallbackBackPath(url: string): string {
   const path = pathOf(url)
+  if (settingsGroupOf(path)) return '/settings'
   const home = NAVIGATION_BLOCKS.flatMap(block => block.items).filter(item => path.startsWith(item.path + '/'))
     .sort((a, b) => b.path.length - a.path.length)[0]
   return home?.path ?? currentEntry(url)?.block.items[0]?.path ?? '/today'

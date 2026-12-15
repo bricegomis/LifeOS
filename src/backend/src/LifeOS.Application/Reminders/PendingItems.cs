@@ -45,7 +45,7 @@ public static class PendingItems
             var hours = (int)(now - failing).TotalHours;
             items.Add(new PendingItem("outlook", "garmin", "Outlook n'est plus mis à jour",
                 (hours < 24 ? $"Depuis {hours} h" : $"Depuis {hours / 24} jour{(hours >= 48 ? "s" : "")}")
-                + " : reconnecte ton compte Outlook.com dans Paramètres", "#/settings"));
+                + " : reconnecte ton compte Outlook.com dans Paramètres", "#/settings/calendar"));
         }
         if (facts.SessionsToValidate > 0)
             items.Add(new PendingItem("sessions", "garmin",
