@@ -45,6 +45,8 @@ public sealed class LifeOSApiFactory(
                 ["HealthFiles:StoragePath"] = Path.Combine(Path.GetTempPath(), $"lifeos-health-files-{Guid.NewGuid():N}"),
                 // The reminder sender runs by hand in the tests (ReminderSender.RunOnceAsync), never in the background.
                 ["Reminders:Sender"] = "false",
+                // Same for the Outlook sync (OutlookSyncLibrary.SyncAllAsync); no Microsoft application id, so it is off.
+                ["Outlook:Sync"] = "false",
                 ["HealthFiles:EncryptionKey"] = Convert.ToBase64String(new byte[32].Select((_, i) => (byte)(i + 1)).ToArray()),
             });
             // Fake VAPID keys: devices can subscribe; nothing reaches a real push service in the tests.

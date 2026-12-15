@@ -98,6 +98,8 @@ public sealed class LifeOSDbContext(DbContextOptions<LifeOSDbContext> options) :
     public DbSet<PlannedSession> PlannedSessions => Set<PlannedSession>();
     public DbSet<PlannerRules> PlannerRules => Set<PlannerRules>();
     public DbSet<CalendarFeed> CalendarFeeds => Set<CalendarFeed>();
+    public DbSet<OutlookConnection> OutlookConnections => Set<OutlookConnection>();
+    public DbSet<OutlookEvent> OutlookEvents => Set<OutlookEvent>();
 
     // Reminders module (ADR 0024): per account, reads published contracts only
     public DbSet<ReminderSettings> ReminderSettings => Set<ReminderSettings>();

@@ -22,6 +22,16 @@ public sealed class PendingAndSportRemindersTests
     }
 
     [Fact]
+    public void The_outlook_sync_failing_for_an_hour_goes_with_the_syncs()
+    {
+        Assert.Empty(PendingItems.From(new PendingFacts(0, 0, 0, 0, null, [], OutlookFailingSince: Now.AddMinutes(-59)), Now));
+        var item = Assert.Single(PendingItems.From(new PendingFacts(0, 0, 0, 0, null, [], OutlookFailingSince: Now.AddMinutes(-150)), Now));
+        Assert.Equal(("outlook", "garmin", "Outlook n'est plus mis à jour", "#/settings"), (item.Key, item.Group, item.Title, item.Url));
+        Assert.Equal("Depuis 2 h : reconnecte ton compte Outlook.com dans Paramètres", item.Detail);
+        Assert.StartsWith("Depuis 3 jours", Assert.Single(PendingItems.From(new PendingFacts(0, 0, 0, 0, null, [], OutlookFailingSince: Now.AddDays(-3)), Now)).Detail);
+    }
+
+    [Fact]
     public void Sessions_left_to_validate_go_with_garmin()
     {
         Assert.Empty(PendingItems.From(new PendingFacts(0, 0, 0, 0, null, [], 0), Now));

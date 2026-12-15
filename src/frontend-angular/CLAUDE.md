@@ -53,7 +53,7 @@
   window `planning/session-dialog.component.ts` (« Faite », « Pas faite »), the goals strip and legend `planning/week-sport-strip.component.ts`,
   and the rules window; rules in `planning/planner-rules.ts` and `planning/session-rules.ts`; the sport icons in `shared/ui/sport-icons.ts`),
   `household` (settings: profiles, notifications `reminders-settings.component.ts` with `SwPush`, ADR 0024, rules in
-  `reminder-rules.ts`, the calendar feed `calendar-feed-settings.component.ts`, ADR 0037, rules in `calendar-feed-rules.ts`, versions, account; the bell's page `/notifications`, ADR 0034, `notifications-page.component.ts`, whose
+  `reminder-rules.ts`, the Outlook.com sync `outlook-sync-settings.component.ts`, ADR 0038, rules in `outlook-sync-rules.ts`, then the calendar feed `calendar-feed-settings.component.ts` (folded), ADR 0037, rules in `calendar-feed-rules.ts`, versions, account; the bell's page `/notifications`, ADR 0034, `notifications-page.component.ts`, whose
   state is `core/notifications/notifications.service.ts` shared with the shell's bell, rules in `core/notifications/notification-rules.ts`), and `today` (the day at a glance, `/today`, the home page, ADR 0021:
   what is left to tick today, then the night and energy; it reads and ticks through the Tasks, Sport, Health and Planning endpoints (today's meals, ADR 0035; the sport sessions, ADR 0036:
   « À valider » first with « Pas faite » and « Faite », today's in their moment)

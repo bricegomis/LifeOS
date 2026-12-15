@@ -1,6 +1,7 @@
 # ADR 0038 — Le semainier écrit dans un calendrier Outlook.com
 
-Statut : proposé, 2026-12-15. Cadrage mené avec l'utilisateur le 2026-12-15 ; maquette en attente de validation (canevas
+Statut : accepté, 2026-12-15 ; livré en code le 2026-12-15 (la synchro attend l'identifiant de l'application Microsoft, voir
+[outlook-microsoft-app.md](../../outlook-microsoft-app.md)). Cadrage mené avec l'utilisateur le 2026-12-15 ; maquette validée le même jour (canevas
 « LifeOS — Maquettes », planches « Synchro Outlook.com — Paramètres, Outlook du travail et « À traiter » (ordinateur) » et
 « — Paramètres sur le téléphone »). Prolonge l'[ADR 0037](0037-planner-calendar-feed.md) (flux iCal), dont elle reprend le
 contenu, et s'appuie sur l'[ADR 0034](0034-notifications.md) (« À traiter ») et l'[ADR 0009](0009-modular-monolith-and-planning-core.md).
@@ -34,9 +35,11 @@ y compris dans un Microsoft 365 d'entreprise (entre deux entreprises, c'est envi
 
 - Une **application Microsoft** inscrite par l'utilisateur dans un annuaire Microsoft Entra (depuis juin 2024, une
   application doit être inscrite dans un annuaire ; un compte Azure gratuit en donne un). Type de comptes : « comptes
-  Microsoft personnels » ; « flux clients publics » autorisés ; aucun secret, aucune adresse de retour.
+  Microsoft personnels » ; « flux clients publics » autorisés ; aucun secret, aucune adresse de retour. Les étapes sont dans
+  [outlook-microsoft-app.md](../../outlook-microsoft-app.md).
 - Son **identifiant d'application** (public, pas un secret) est écrit dans `appsettings.json` (`Outlook:ClientId`), donc
-  pas de changement de compose. Sans identifiant, la section de Paramètres dit que la synchro n'est pas configurée.
+  pas de changement de compose. Sans identifiant, la section de Paramètres dit que la synchro n'est pas configurée et
+  renvoie à l'adresse .ics.
 
 ### Connexion
 
@@ -63,20 +66,23 @@ y compris dans un Microsoft 365 d'entreprise (entre deux entreprises, c'est envi
 - Les événements sortis de la fenêtre (plus de 4 semaines passées) sont **laissés** dans Outlook et oubliés par LifeOS : ils
   gardent l'historique.
 - **Lecture seule** : ce qui est changé dans Outlook n'est pas relu ; un événement modifié là-bas est réécrit au prochain
-  changement côté LifeOS. Un événement supprimé dans Outlook est recréé ; un calendrier supprimé est recréé avec tout son
-  contenu.
-- Les événements sont écrits en texte simple, en heure de Paris, **sans rappel** (`isReminderOn` faux : les rappels restent
-  ceux de LifeOS, ADR 0034) et marqués **Libre**, pour ne pas bloquer l'agenda.
+  changement de ce repas ou de cette séance dans LifeOS. Un événement supprimé dans Outlook est recréé à ce même moment ; un
+  calendrier supprimé est recréé avec tout son contenu au prochain changement (il faut alors le partager de nouveau).
+- Les événements sont écrits en texte simple, en UTC (Outlook les montre à l'heure de chacun), **sans rappel**
+  (`isReminderOn` faux : les rappels restent ceux de LifeOS, ADR 0034) et marqués **Libre**, pour ne pas bloquer l'agenda.
 - Microsoft limite les appels : LifeOS envoie les changements un par un et respecte `Retry-After` ; le premier envoi
   (quelques centaines d'événements au plus) peut prendre quelques minutes.
 
 ### État et alertes
 
-- La section de Paramètres montre le compte, le calendrier et l'**état** : « À jour · dernier envoi à 14:32 », ou
-  « À reconnecter » avec l'heure du dernier envoi réussi et le nombre de changements en attente.
+- La section de Paramètres montre le compte, le calendrier et l'**état** : « À jour · dernier envoi à 14:32 », les
+  changements en attente, ou « À reconnecter » avec l'heure du dernier envoi réussi et le nombre de changements en attente.
+  Un échec passager (Microsoft injoignable) est retenté chaque minute sans rien dire ; après une heure, la section l'affiche
+  avec l'erreur.
 - Après **1 heure d'échec** (jeton refusé, ou Microsoft injoignable), une ligne « Outlook n'est plus mis à jour depuis … »
   apparaît dans « **À traiter** » de la cloche (ADR 0034), lue par Reminders dans `PlanningReadContract` ; elle s'en va
-  d'elle-même une fois la synchro revenue.
+  d'elle-même une fois la synchro revenue. Elle compte avec Garmin dans le même interrupteur du résumé du matin (« Garmin
+  sans synchronisation depuis 24 h, Outlook pas mis à jour depuis 1 h, séances du semainier à valider »).
 
 ### Déconnexion
 
@@ -90,10 +96,22 @@ y compris dans un Microsoft 365 d'entreprise (entre deux entreprises, c'est envi
   identifiant LifeOS, identifiant Outlook, empreinte).
 - Un client Graph minimal écrit à la main sur `HttpClient` (jeton, calendrier, création / modification / suppression
   d'événement), sans SDK Microsoft ; un faux client pour les tests.
-- Un service en tâche de fond (sur le modèle de `ReminderSender`) fait le passage de chaque minute.
-- Routes selon l'ADR 0031 : `GET /api/planning/outlook-connection`, `POST /api/planning/outlook-connection` (démarre la
-  connexion et rend le code), `POST /api/planning/outlook-connection/poll`, `DELETE /api/planning/outlook-connection`.
+- Un service en tâche de fond (sur le modèle de `ReminderSender`) fait le passage de chaque minute, et tout de suite après
+  une connexion. Le jeton d'accès de Graph reste en mémoire jusqu'à son expiration : le jeton de renouvellement sert environ
+  une fois par heure.
+- Routes selon l'ADR 0031 : `GET` et `DELETE /api/planning/outlook-connection` (état, déconnexion),
+  `POST` et `DELETE /api/planning/outlook-connection/sign-in` (démarre la connexion et rend le code, l'abandonne),
+  `POST /api/planning/outlook-connection/sign-in/poll` (demande à Microsoft si le code a été saisi).
 - Pas d'outil MCP : Claude n'a rien à faire de la synchro.
+
+### Livraison
+
+Un lot, livré le 2026-12-15 : entités `OutlookConnection` et `OutlookEvent` (tables `planning.outlook_connections` et
+`planning.outlook_events`, migration `PlannerOutlookSync`), port `IOutlookCalendar` (Application) et `OutlookGraphClient`
+(Infrastructure), `OutlookSyncLibrary` et `OutlookSyncWorker` (Api), « À traiter » `outlook`, section « Semainier dans
+Outlook » de Paramètres au-dessus de l'adresse .ics repliée, tests (client HTTP, connexion, écriture, changements, événement
+et calendrier supprimés à la main, jeton refusé, « À traiter », reconnexion, déconnexion, isolation des foyers). Aucun
+changement de compose.
 
 ## Hors V1
 

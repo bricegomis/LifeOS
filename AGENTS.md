@@ -19,7 +19,8 @@
   modules, plus synthesis modules such as Budget (ADR 0020); the planner is the core, filled by proposals from an external AI agent
   that the user validates.
 - No stock, shopping list or Vue frontend. The API never calls an AI provider; it calls a public data source only
-  when an ADR decides it (ADR 0027: film and series ratings from TMDB and OMDb).
+  when an ADR decides it (ADR 0027: film and series ratings from TMDB and OMDb); ADR 0038 lets it write the household's
+  Outlook.com calendar through Microsoft Graph.
 
 ## Working rules
 - Read relevant documentation: `docs/PROJECT.md` (current state), `docs/01-roadmap.md`
@@ -51,6 +52,7 @@
   ADR 0035 (step 4 meal planner: meals proposed by Claude, made of elements, free-text rules, no stock nor shopping list),
   ADR 0036 (step 4 bis sport in the planner: planned sessions validated by Garmin, routines placed by Claude; lot 0: session follow-up, growing goals, guidelines; lot 1: Planning API of planned sessions and Claude's tools; lot 2: the Semainier page with the sessions; lot 3: home page, « Maintenant », « Me prévenir » and « À traiter »),
   ADR 0037 (the Semainier in Outlook: a secret, read-only iCal feed of the household's accepted meals and planned sessions),
+  ADR 0038 (the Semainier written every minute to a « LifeOS » calendar of a personal Outlook.com account through Microsoft Graph),
   ADR 0009 (target architecture and module boundary rules).
 - Prefer simple implementations; no unnecessary dependencies or speculative features.
 - Preserve household isolation and historical snapshots, IDs, aliases, sources and prices.

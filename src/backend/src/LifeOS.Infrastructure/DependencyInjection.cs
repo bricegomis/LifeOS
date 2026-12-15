@@ -1,3 +1,5 @@
+using LifeOS.Application.Planning;
+using LifeOS.Infrastructure.Planning;
 using LifeOS.Infrastructure.Files;
 using LifeOS.Application.Common.Interfaces;
 using LifeOS.Application.Food.Costs;
@@ -133,6 +135,13 @@ public static class DependencyInjection
         {
             http.Timeout = TimeSpan.FromSeconds(10);
             http.DefaultRequestHeaders.UserAgent.ParseAdd("LifeOS/1.0 (+board games)");
+        });
+        // The planner written to an Outlook.com calendar (ADR 0038): Microsoft's sign-in and Graph; off without an application id.
+        services.Configure<OutlookOptions>(configuration.GetSection(OutlookOptions.Section));
+        services.AddHttpClient<IOutlookCalendar, OutlookGraphClient>(http =>
+        {
+            http.Timeout = TimeSpan.FromSeconds(20);
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("LifeOS/1.0 (+planner calendar)");
         });
         services.Configure<HealthFileStorageOptions>(configuration.GetSection("HealthFiles"));
         services.AddSingleton<HealthFileStorage>();
