@@ -26,7 +26,7 @@ const PAGES: PaletteEntry[] = [
     key: `page-${item.path}`, group: 'Aller à', label: item.title ?? item.label,
     sub: item.title && item.title !== item.label ? `${block.title} · ${item.label}` : block.title, icon: block.icon, link: item.path,
   }))),
-  { key: 'page-/settings', group: 'Aller à', label: 'Paramètres', sub: 'Profils, Garmin, accès', icon: 'settings', link: '/settings' },
+  { key: 'page-/settings', group: 'Aller à', label: 'Paramètres', sub: 'Foyer, notifications, calendrier, assistant', icon: 'settings', link: '/settings' },
 ]
 
 /** Entries for a query: pages, then items (8 at most), then « Nouveau todo ». Without a query, the pages only. */

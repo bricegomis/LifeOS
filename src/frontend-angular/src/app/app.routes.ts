@@ -55,7 +55,20 @@ export const routes: Routes = [
       { path: 'routine/:id', outlet: 'panel', loadComponent: () => import('@/app/tasks/routine-page.component').then(module => module.RoutinePageComponent) },
       { path: 'supplement/:id', outlet: 'panel', loadComponent: () => import('@/app/health/supplement-page.component').then(module => module.SupplementPageComponent) },
       { path: 'notifications', loadComponent: () => import('@/app/household/notifications-page.component').then(module => module.NotificationsPageComponent) },
-      { path: 'settings', loadComponent: () => import('@/app/household/settings-page.component').then(module => module.SettingsPageComponent) },
+      // Paramètres: a summary of five groups, each its own page (2026-12-15).
+      {
+        path: 'settings',
+        loadComponent: () => import('@/app/household/settings-page.component').then(module => module.SettingsPageComponent),
+        children: [
+          { path: 'household', loadComponent: () => import('@/app/household/settings-household.component').then(module => module.SettingsHouseholdComponent) },
+          { path: 'notifications', loadComponent: () => import('@/app/household/reminders-settings.component').then(module => module.RemindersSettingsComponent) },
+          { path: 'calendar', loadComponent: () => import('@/app/household/settings-calendar.component').then(module => module.SettingsCalendarComponent) },
+          { path: 'assistant', loadComponent: () => import('@/app/household/settings-assistant.component').then(module => module.SettingsAssistantComponent) },
+          { path: 'account', loadComponent: () => import('@/app/household/settings-account.component').then(module => module.SettingsAccountComponent) },
+          { path: '', pathMatch: 'full', children: [] },
+          { path: '**', redirectTo: '' },
+        ],
+      },
       // Old links keep working.
       { path: 'articles', pathMatch: 'full', redirectTo: 'products' },
       { path: 'library', pathMatch: 'full', redirectTo: 'foods' },

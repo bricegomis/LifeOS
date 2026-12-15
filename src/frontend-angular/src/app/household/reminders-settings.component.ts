@@ -11,6 +11,7 @@ import { Capacitor } from '@capacitor/core'
 import { firstValueFrom } from 'rxjs'
 import { apiErrorMessage, LifeosApiService } from '@/app/core/api/lifeos-api.service'
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
+import { SettingsSummaryService } from './settings-summary.service'
 import { pushBlocker, timeField, timesInOrder, timeValue, type ReminderSettings } from './reminder-rules'
 
 /**
@@ -110,6 +111,7 @@ export class RemindersSettingsComponent implements OnInit {
   private readonly api = inject(LifeosApiService)
   private readonly push = inject(SwPush)
   private readonly snack = inject(MatSnackBar)
+  private readonly summary = inject(SettingsSummaryService, { optional: true })
   readonly settings = signal<ReminderSettings | null>(null)
   readonly busy = signal(false)
   readonly subscribed = signal(false)
@@ -142,6 +144,7 @@ export class RemindersSettingsComponent implements OnInit {
 
   private apply(settings: ReminderSettings): void {
     this.settings.set(settings)
+    this.summary?.update({ reminders: settings })
     this.morning = timeField(settings.morningAt)
     this.noon = timeField(settings.noonAt)
     this.evening = timeField(settings.eveningAt)

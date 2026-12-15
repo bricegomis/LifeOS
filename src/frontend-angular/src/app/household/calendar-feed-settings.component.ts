@@ -6,6 +6,7 @@ import { apiErrorMessage, LifeosApiService } from '@/app/core/api/lifeos-api.ser
 import { ConfirmService } from '@/app/shared/ui/confirm'
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
 import { apiBaseUrl } from '@/environments/environment'
+import { SettingsSummaryService } from './settings-summary.service'
 import { calendarFeeds as feeds, calendarFeedUrl, type CalendarFeedDto } from './calendar-feed-rules'
 
 /**
@@ -89,6 +90,7 @@ import { calendarFeeds as feeds, calendarFeedUrl, type CalendarFeedDto } from '.
 export class CalendarFeedSettingsComponent implements OnInit {
   private readonly api = inject(LifeosApiService)
   private readonly confirm = inject(ConfirmService)
+  private readonly settingsSummary = inject(SettingsSummaryService, { optional: true })
   readonly apiUrl = apiBaseUrl
   readonly feed = signal<CalendarFeedDto | null>(null)
   readonly loaded = signal(false)
@@ -156,6 +158,9 @@ export class CalendarFeedSettingsComponent implements OnInit {
   private async run(action: () => Promise<void>): Promise<void> {
     this.busy.set(true)
     this.error.set('')
-    try { await action() } catch (error) { this.error.set(apiErrorMessage(error)) } finally { this.busy.set(false) }
+    try {
+      await action()
+      this.settingsSummary?.update({ feedActive: this.feed() !== null })
+    } catch (error) { this.error.set(apiErrorMessage(error)) } finally { this.busy.set(false) }
   }
 }

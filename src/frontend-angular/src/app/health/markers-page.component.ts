@@ -50,7 +50,7 @@ import { filterMarkers, FOLLOW_UP_FILTERS, type MarkerFilter, type MarkerFollowU
       }
       @if (error()) { <p class="lo-empty" role="alert">{{ error() }}</p> }
       @if (needsFacts()) {
-        <p class="lo-notice">Renseigne ton sexe et ta date de naissance dans <a routerLink="/settings">Paramètres</a> : les plages et les cibles du catalogue en dépendent.</p>
+        <p class="lo-notice">Renseigne ton sexe et ta date de naissance dans <a routerLink="/settings/household">Paramètres › Foyer</a> : les plages et les cibles du catalogue en dépendent.</p>
       }
       @if (list(); as l) {
         <p class="lo-muted" role="status">{{ markers().length }} marqueur{{ markers().length > 1 ? 's' : '' }}</p>

@@ -6,6 +6,7 @@ import CloseIcon from '@material-symbols/svg-400/rounded/close.svg'
 import ArrowBackIcon from '@material-symbols/svg-400/rounded/arrow_back.svg'
 import ArrowForwardIcon from '@material-symbols/svg-400/rounded/arrow_forward.svg'
 import ChevronRightIcon from '@material-symbols/svg-400/rounded/chevron_right.svg'
+import ManageAccountsIcon from '@material-symbols/svg-400/rounded/manage_accounts.svg'
 import KeyboardArrowDownIcon from '@material-symbols/svg-400/rounded/keyboard_arrow_down.svg'
 import SettingsIcon from '@material-symbols/svg-400/rounded/settings.svg'
 import MoreHorizIcon from '@material-symbols/svg-400/rounded/more_horiz.svg'
@@ -183,6 +184,7 @@ export const ICONS: Record<string, string> = {
   arrow_back: ArrowBackIcon,
   arrow_forward: ArrowForwardIcon,
   chevron_right: ChevronRightIcon,
+  manage_accounts: ManageAccountsIcon,
   keyboard_arrow_down: KeyboardArrowDownIcon,
   settings: SettingsIcon,
   more_horiz: MoreHorizIcon,

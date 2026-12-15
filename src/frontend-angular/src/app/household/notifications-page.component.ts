@@ -23,7 +23,7 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
         </div>
         <div class="lo-actions">
           @if (unread()) { <button mat-button type="button" (click)="readAll()"><mat-icon svgIcon="done_all" />Tout marquer comme lu</button> }
-          <a mat-button routerLink="/settings" fragment="notifications"><mat-icon svgIcon="settings" />Réglages</a>
+          <a mat-button routerLink="/settings/notifications"><mat-icon svgIcon="settings" />Réglages</a>
         </div>
       </header>
 
