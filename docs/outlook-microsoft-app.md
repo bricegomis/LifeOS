@@ -14,8 +14,10 @@ il crée l'annuaire. Rien n'y est facturé, l'enregistrement d'une application e
 
 ## 2. Enregistrer l'application
 
-Dans le [centre d'administration Microsoft Entra](https://entra.microsoft.com), **Applications → Inscriptions
-d'applications → Nouvelle inscription** :
+Ouvrir [**Inscriptions d'applications**](https://portal.azure.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade)
+(portail Azure, Microsoft Entra ID → Gérer → Inscriptions d'applications, ou la recherche du portail), puis **Nouvelle
+inscription**. Pas « Applications d'entreprise » : une application créée là est réservée à l'annuaire, et une application
+pour comptes personnels n'y apparaît pas ; elle se retrouve sous l'onglet « Toutes les applications » des inscriptions.
 
 1. Nom : `LifeOS` (c'est ce que Microsoft affiche lors de la connexion).
 2. Types de comptes pris en charge : **Comptes Microsoft personnels uniquement**.
@@ -38,7 +40,8 @@ L'identifiant va dans `src/backend/src/LifeOS.Api/appsettings.json`, par une pet
 "Outlook": { "ClientId": "<ID d'application (client)>" }
 ```
 
-Pas de variable ni de changement du compose : l'identifiant est public. Une fois l'image déployée, la section
+Pas de variable ni de changement du compose : l'identifiant est public. Il y est depuis le 2026-12-15
+(`303544fd-1340-424c-95c4-ed109165535d`) ; le remplacer seulement si l'application est recréée. Une fois l'image déployée, la section
 « Semainier dans Outlook » de Paramètres propose « Connecter Outlook.com ».
 
 ## 4. Connecter et partager
