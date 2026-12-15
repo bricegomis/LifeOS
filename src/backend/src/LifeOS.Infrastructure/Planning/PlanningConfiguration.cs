@@ -125,3 +125,36 @@ internal sealed class CalendarFeedConfiguration : IEntityTypeConfiguration<Calen
         builder.HasIndex(f => f.Token).IsUnique();
     }
 }
+
+internal sealed class OutlookConnectionConfiguration : IEntityTypeConfiguration<OutlookConnection>
+{
+    public void Configure(EntityTypeBuilder<OutlookConnection> builder)
+    {
+        builder.ToTable("outlook_connections", PlanningSchema.Name);
+        builder.HasKey(c => c.Id);
+        builder.Property(c => c.Id).ValueGeneratedNever();
+        builder.Property(c => c.Account).HasMaxLength(OutlookConnection.AccountMaxLength);
+        builder.Property(c => c.CalendarId).HasMaxLength(OutlookEvent.EventIdMaxLength);
+        builder.Property(c => c.CalendarName).HasMaxLength(OutlookConnection.CalendarNameMaxLength);
+        builder.Property(c => c.LastError).HasMaxLength(OutlookConnection.ErrorMaxLength);
+        builder.Property(c => c.SignInUserCode).HasMaxLength(40);
+        builder.Property(c => c.SignInUri).HasMaxLength(200);
+        builder.HasOne<Household>().WithMany().HasForeignKey(c => c.HouseholdId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasIndex(c => c.HouseholdId).IsUnique();
+    }
+}
+
+internal sealed class OutlookEventConfiguration : IEntityTypeConfiguration<OutlookEvent>
+{
+    public void Configure(EntityTypeBuilder<OutlookEvent> builder)
+    {
+        builder.ToTable("outlook_events", PlanningSchema.Name);
+        builder.HasKey(e => e.Id);
+        builder.Property(e => e.Id).ValueGeneratedNever();
+        builder.Property(e => e.Key).HasMaxLength(OutlookEvent.KeyMaxLength).IsRequired();
+        builder.Property(e => e.EventId).HasMaxLength(OutlookEvent.EventIdMaxLength).IsRequired();
+        builder.Property(e => e.Fingerprint).HasMaxLength(OutlookEvent.FingerprintLength).IsRequired();
+        builder.HasOne<Household>().WithMany().HasForeignKey(e => e.HouseholdId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasIndex(e => new { e.HouseholdId, e.Key }).IsUnique();
+    }
+}

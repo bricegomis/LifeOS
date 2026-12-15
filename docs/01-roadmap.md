@@ -12,7 +12,7 @@ Vision : [00-vision.md](00-vision.md).
 | 1 bis | Assistant Claude | LifeOS se remplit et se consulte en discutant avec Claude (MCP) |
 | 2 | Sport | Séances réalisées, récurrence et bilan, utilisables seuls |
 | 3 | Tâches | Routines, todos et projets, utilisables seuls |
-| 4 | Semainier | Repas proposés par Claude et validés par l'utilisateur, puis le sport (accepté, maquette validée et livré 2026-12-13, [ADR 0036](architecture/decisions/0036-sport-in-planner.md) : séances prévues validées par Garmin, routines placées par Claude), puis le calendrier |
+| 4 | Semainier | Repas proposés par Claude et validés par l'utilisateur, puis le sport (accepté, maquette validée et livré 2026-12-13, [ADR 0036](architecture/decisions/0036-sport-in-planner.md) : séances prévues validées par Garmin, routines placées par Claude), puis le calendrier (adresse .ics, ADR 0037 ; calendrier Outlook.com écrit chaque minute, [ADR 0038](architecture/decisions/0038-planner-outlook-sync.md), 2026-12-15) |
 | 5 | Santé | Dossier de santé privé, relié au semainier |
 | 6 | iPhone natif | Hors ligne, widgets, notifications |
 | 7 | Budget | Budget mensuel, alimenté par les relevés et les compléments (livré) |
@@ -487,5 +487,5 @@ propose des jeux à partir des notes et des jeux écartés.
 ## Après la roadmap
 
 Pistes non planifiées : acceptation automatique des propositions toujours validées,
-écriture directe dans l'agenda externe (l'abonnement en lecture seule existe, ADR 0037), autres personnes suivies, autres adultes connectés,
+autres agendas écrits directement (Outlook.com l'est depuis l'ADR 0038, les autres s'abonnent à l'adresse .ics de l'ADR 0037), autres personnes suivies, autres adultes connectés,
 nouveaux domaines.

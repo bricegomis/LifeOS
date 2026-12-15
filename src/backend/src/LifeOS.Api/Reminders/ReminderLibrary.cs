@@ -184,7 +184,8 @@ public sealed class ReminderLibrary(LifeOSDbContext db, TaskReadContract tasks, 
             .Select(l => l.LastSuccessAt).FirstOrDefaultAsync(ct);
         var facts = new PendingFacts(await food.SuggestedRecipeCountAsync(householdId, ct), await sport.ProposalCountAsync(householdId, ct),
             await screen.SuggestionCountAsync(householdId, ct), await games.SuggestionCountAsync(householdId, ct), garmin,
-            await budget.MissingStatementsAsync(householdId, userId, ct), await planning.ToValidateCountAsync(householdId, ct));
+            await budget.MissingStatementsAsync(householdId, userId, ct), await planning.ToValidateCountAsync(householdId, ct),
+            await planning.OutlookFailingSinceAsync(householdId, ct));
         return PendingItems.From(facts, clock.GetUtcNow());
     }
 

@@ -23,11 +23,12 @@ import { openEditor } from '@/app/shared/ui/editor-dialog'
 import { ProfileDialogComponent, type ProfileDialogData } from './profile-dialog.component'
 import { RemindersSettingsComponent } from './reminders-settings.component'
 import { CalendarFeedSettingsComponent } from './calendar-feed-settings.component'
+import { OutlookSyncSettingsComponent } from './outlook-sync-settings.component'
 
 @Component({
   selector: 'app-settings-page',
   standalone: true,
-  imports: [BuildVersionComponent, RemindersSettingsComponent, CalendarFeedSettingsComponent, MatButtonModule, MatIconModule, MatSlideToggleModule],
+  imports: [BuildVersionComponent, RemindersSettingsComponent, OutlookSyncSettingsComponent, CalendarFeedSettingsComponent, MatButtonModule, MatIconModule, MatSlideToggleModule],
   template: `
     <div class="lo-page is-narrow">
       <header class="lo-page-head"><h1 class="lo-bar-title">Paramètres</h1></header>
@@ -65,6 +66,8 @@ import { CalendarFeedSettingsComponent } from './calendar-feed-settings.componen
       </section>
 
       <app-reminders-settings />
+
+      <app-outlook-sync-settings />
 
       <app-calendar-feed-settings />
 

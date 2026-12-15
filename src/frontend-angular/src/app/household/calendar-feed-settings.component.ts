@@ -9,7 +9,7 @@ import { apiBaseUrl } from '@/environments/environment'
 import { calendarFeeds as feeds, calendarFeedUrl, type CalendarFeedDto } from './calendar-feed-rules'
 
 /**
- * Paramètres › Calendrier du semainier (ADR 0037): the secret address Outlook (or Google, or the iPhone) subscribes to, to show
+ * Paramètres › Adresse .ics (ADR 0037), folded under the Outlook.com sync (ADR 0038): the secret address a calendar subscribes to, to show
  * the household's accepted meals and planned sessions beside the other appointments. Copy, regenerate (the old address stops
  * answering) and disable; when a calendar last read it, to see how often it comes.
  */
@@ -19,11 +19,19 @@ import { calendarFeeds as feeds, calendarFeedUrl, type CalendarFeedDto } from '.
   imports: [MatButtonModule, MatIconModule, SkeletonComponent],
   template: `
     <section id="calendar" class="lo-panel" aria-labelledby="calendar-feed-title">
-      <div class="lo-page-title">
-        <h2 id="calendar-feed-title">Calendrier du semainier</h2>
-        <p class="lo-muted">Abonne Outlook (ou Google, ou l’iPhone) à cette adresse pour voir les repas et les séances du foyer à côté
-          de tes autres rendez-vous. Lecture seule : on modifie dans LifeOS.</p>
+      <div class="feed-head">
+        <div class="lo-page-title">
+          <h2 id="calendar-feed-title">Adresse .ics (pour un autre calendrier)</h2>
+          <p class="lo-muted">{{ summary() }}</p>
+        </div>
+        <button mat-icon-button type="button" (click)="expanded.set(!expanded())" [attr.aria-expanded]="expanded()"
+          aria-controls="calendar-feed-body" [attr.aria-label]="expanded() ? 'Replier l’adresse .ics' : 'Déplier l’adresse .ics'">
+          <mat-icon [svgIcon]="expanded() ? 'keyboard_arrow_up' : 'keyboard_arrow_down'" /></button>
       </div>
+      @if (expanded()) {
+      <div id="calendar-feed-body" class="feed-body">
+      <p class="lo-muted">Abonne un calendrier (Google, l’iPhone, un deuxième Outlook) à cette adresse pour voir les repas et les
+        séances du foyer à côté de tes autres rendez-vous. Lecture seule : on modifie dans LifeOS.</p>
       @if (error()) { <p class="lo-error" role="alert">{{ error() }}</p> }
       @if (!loaded()) {
         <app-skeleton [rows]="1" />
@@ -53,7 +61,6 @@ import { calendarFeeds as feeds, calendarFeedUrl, type CalendarFeedDto } from '.
         <ol>
           <li>Ajouter un calendrier, puis « S’abonner à partir du web ».</li>
           <li>Coller l’adresse, nommer le calendrier « LifeOS » et choisir une couleur.</li>
-          <li>Faire de même sur l’Outlook du travail pour le voir là aussi.</li>
         </ol>
         <p class="lo-muted lo-small with-icon"><mat-icon svgIcon="schedule" aria-hidden="true" />Outlook relit l’adresse quand il veut, en général
           toutes les quelques heures : un changement fait dans LifeOS n’y apparaît pas tout de suite.</p>
@@ -62,10 +69,14 @@ import { calendarFeeds as feeds, calendarFeedUrl, type CalendarFeedDto } from '.
           <button mat-flat-button type="button" [disabled]="busy()" (click)="renew()"><mat-icon svgIcon="calendar_month" />Créer l’adresse</button>
         </div>
       }
+      </div>
+      }
     </section>
   `,
   styles: [`
     .lo-panel h2 { margin: 0; font: var(--mat-sys-title-medium); font-weight: 600; }
+    .feed-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .feed-body { display: flex; flex-direction: column; gap: 12px; }
     h3 { margin: 8px 0 0; font: var(--mat-sys-title-small); }
     ul, ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
     .feed-url { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
@@ -84,6 +95,16 @@ export class CalendarFeedSettingsComponent implements OnInit {
   readonly busy = signal(false)
   readonly error = signal('')
   readonly copied = signal(false)
+  /** Folded by default (ADR 0038): the Outlook.com sync comes first, the address serves other calendars. */
+  readonly expanded = signal(false)
+  readonly summary = computed(() => {
+    if (!this.loaded()) return ''
+    const feed = this.feed()
+    if (!feed) return 'Inactive.'
+    return feed.lastReadAt
+      ? `Active · lue par un calendrier le ${new Date(feed.lastReadAt).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}.`
+      : 'Active · aucun calendrier ne l’a encore lue.'
+  })
   readonly url = computed(() => { const feed = this.feed(); return feed && this.apiUrl ? calendarFeedUrl(this.apiUrl, feed.token) : '' })
   readonly lastRead = computed(() => {
     const read = this.feed()?.lastReadAt

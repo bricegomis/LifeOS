@@ -13,7 +13,9 @@ public static class PlanningModule
     public static IServiceCollection AddPlanningLibraries(this IServiceCollection services) =>
         services.AddScoped<MealPlanLibrary>().AddScoped<SessionPlanLibrary>()
             .AddScoped<IPlanningReadData, PlanningReadData>().AddScoped<PlanningReadContract>()
-            .AddScoped<CalendarFeedLibrary>();
+            .AddScoped<CalendarFeedLibrary>()
+            .AddScoped<OutlookSyncLibrary>().AddSingleton<OutlookTokenCache>().AddSingleton<OutlookSyncSignal>()
+            .AddHostedService<OutlookSyncWorker>();
 
     public static IEndpointRouteBuilder MapPlanningEndpoints(this IEndpointRouteBuilder app)
     {
@@ -131,6 +133,22 @@ public static class PlanningModule
                 ? Results.Text(calendar, "text/calendar; charset=utf-8")
                 : Results.NotFound())
             .AllowAnonymous().Produces<string>(contentType: "text/calendar").Produces(StatusCodes.Status404NotFound);
+
+        // The planner written to an Outlook.com calendar (ADR 0038): one connection per household, signed in with a device code.
+        var outlook = app.MapGroup("/api/planning/outlook-connection").RequireAuthorization().WithTags("Semainier");
+        outlook.MapGet("/", async (HouseholdContext household, OutlookSyncLibrary library, CancellationToken ct) =>
+            Results.Ok(await library.GetAsync(household.HouseholdId, ct))).Produces<OutlookConnectionDto>();
+        outlook.MapDelete("/", async (HouseholdContext household, OutlookSyncLibrary library, CancellationToken ct) =>
+            await library.DisconnectAsync(household.HouseholdId, ct) ? Results.NoContent() : Results.NotFound())
+            .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status404NotFound);
+        outlook.MapPost("/sign-in", async (HouseholdContext household, OutlookSyncLibrary library, CancellationToken ct) =>
+            Results.Ok(await library.StartSignInAsync(household.HouseholdId, ct)))
+            .Produces<OutlookConnectionDto>().ProducesProblem(StatusCodes.Status400BadRequest);
+        outlook.MapPost("/sign-in/poll", async (HouseholdContext household, OutlookSyncLibrary library, CancellationToken ct) =>
+            Results.Ok(await library.PollSignInAsync(household.HouseholdId, ct))).Produces<OutlookConnectionDto>();
+        outlook.MapDelete("/sign-in", async (HouseholdContext household, OutlookSyncLibrary library, CancellationToken ct) =>
+            await library.CancelSignInAsync(household.HouseholdId, ct) ? Results.NoContent() : Results.NotFound())
+            .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status404NotFound);
         return app;
     }
 

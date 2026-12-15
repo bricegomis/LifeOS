@@ -4,21 +4,23 @@ namespace LifeOS.Application.Reminders;
 /// <param name="GarminLastSuccess">Last successful Garmin sync of the account; null when Garmin was never synced.</param>
 /// <param name="MissingStatements">Bank accounts whose last month's statement is missing.</param>
 /// <param name="SessionsToValidate">Planned sport sessions whose day passed with nothing to validate them (ADR 0036).</param>
+/// <param name="OutlookFailingSince">Since when the planner's Outlook sync fails (ADR 0038); null when it goes through.</param>
 public sealed record PendingFacts(int Recipes, int Exercises, int Screen, int Games, DateTimeOffset? GarminLastSuccess,
-    IReadOnlyList<string> MissingStatements, int SessionsToValidate = 0);
+    IReadOnlyList<string> MissingStatements, int SessionsToValidate = 0, DateTimeOffset? OutlookFailingSince = null);
 
-/// <param name="Group">proposals, garmin (Garmin and the sessions it did not validate) or bank: the switch of the morning line.</param>
+/// <param name="Group">proposals, garmin (the syncs, Garmin and Outlook, and the sessions Garmin did not validate) or bank: the switch of the morning line.</param>
 /// <param name="Url">The page that treats it, as a hash route.</param>
 public sealed record PendingItem(string Key, string Group, string Title, string Detail, string Url);
 
 /// <summary>
 /// « À traiter » (ADR 0034): items that stay until treated, computed on read. Claude's proposals (recipes, exercises, films
-/// and series, games), Garmin with no successful sync for 24 hours, planned sport sessions left « à valider » (ADR 0036),
-/// last month's statement missing from the 5th.
+/// and series, games), Garmin with no successful sync for 24 hours, the Outlook sync failing for an hour (ADR 0038), planned
+/// sport sessions left « à valider » (ADR 0036), last month's statement missing from the 5th.
 /// </summary>
 public static class PendingItems
 {
     public static readonly TimeSpan GarminLate = TimeSpan.FromHours(24);
+    public static readonly TimeSpan OutlookLate = TimeSpan.FromHours(1);
     public static readonly IReadOnlyList<string> Groups = ["proposals", "garmin", "bank"];
 
     public static IReadOnlyList<PendingItem> From(PendingFacts facts, DateTimeOffset now)
@@ -37,6 +39,13 @@ public static class PendingItems
             var days = (int)((now - last).TotalDays);
             items.Add(new PendingItem("garmin", "garmin", "Garmin ne se synchronise plus",
                 days <= 1 ? "Dernière synchronisation il y a plus de 24 h" : $"Dernière synchronisation il y a {days} jours", "#/sports/garmin"));
+        }
+        if (facts.OutlookFailingSince is { } failing && now - failing >= OutlookLate)
+        {
+            var hours = (int)(now - failing).TotalHours;
+            items.Add(new PendingItem("outlook", "garmin", "Outlook n'est plus mis à jour",
+                (hours < 24 ? $"Depuis {hours} h" : $"Depuis {hours / 24} jour{(hours >= 48 ? "s" : "")}")
+                + " : reconnecte ton compte Outlook.com dans Paramètres", "#/settings"));
         }
         if (facts.SessionsToValidate > 0)
             items.Add(new PendingItem("sessions", "garmin",

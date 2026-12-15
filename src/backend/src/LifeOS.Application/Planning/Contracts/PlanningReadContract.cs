@@ -12,11 +12,15 @@ public interface IPlanningReadData
 {
     /// <summary>The sessions of the plan on these days (proposals not accepted left out), with their state.</summary>
     Task<IReadOnlyList<PlannedSessionReport>> SessionsAsync(Guid householdId, DateOnly from, DateOnly to, CancellationToken ct);
+
+    /// <summary>Since when the household's Outlook sync fails (ADR 0038); null when it goes through or is not connected.</summary>
+    Task<DateTimeOffset?> OutlookFailingSinceAsync(Guid householdId, CancellationToken ct);
 }
 
 /// <summary>
 /// Published read contract of the Planning module (ADR 0009): what Reminders reads of the planned sport sessions (ADR 0034,
-/// ADR 0036), today's sessions for « Me prévenir » and the sessions left « à valider » for « À traiter ».
+/// ADR 0036), today's sessions for « Me prévenir » and the sessions left « à valider » for « À traiter », and the Outlook sync
+/// failing (ADR 0038).
 /// </summary>
 public sealed class PlanningReadContract(IPlanningReadData data, TimeProvider clock)
 {
@@ -34,6 +38,9 @@ public sealed class PlanningReadContract(IPlanningReadData data, TimeProvider cl
         var today = Today();
         return (await data.SessionsAsync(householdId, today, today, ct)).Where(s => s.State == Planned).ToList();
     }
+
+    /// <summary>Since when the Outlook sync fails (ADR 0038), for « À traiter »; null when it goes through or is not connected.</summary>
+    public Task<DateTimeOffset?> OutlookFailingSinceAsync(Guid householdId, CancellationToken ct) => data.OutlookFailingSinceAsync(householdId, ct);
 
     /// <summary>The sessions of the last <see cref="ToValidateDays"/> days whose day passed with nothing to validate them.</summary>
     public async Task<int> ToValidateCountAsync(Guid householdId, CancellationToken ct)

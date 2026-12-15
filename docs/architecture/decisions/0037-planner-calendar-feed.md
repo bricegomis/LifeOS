@@ -103,14 +103,14 @@ Un lot, livré le 2026-12-14 : entité `CalendarFeed` (table `planning.calendar_
 ## Hors V1
 
 - Événements d'Outlook affichés dans le semainier (lecture d'une adresse iCal privée par l'API).
-- Écriture directe dans Outlook par Microsoft Graph, si le délai de relecture se révèle gênant à l'usage.
+- Écriture directe dans Outlook par Microsoft Graph : faite par l'[ADR 0038](0038-planner-outlook-sync.md) (calendrier
+  Outlook.com personnel) ; le flux reste pour les autres calendriers.
 - Un flux par adulte, ou filtré (seulement les repas, seulement le sport).
 - Tâches avec une heure dans le flux.
 
 ## Questions ouvertes
 
-- Le délai de relecture d'Outlook, à mesurer à l'usage ; s'il gêne, la voie Microsoft Graph sera cadrée dans une
-  nouvelle ADR.
+- Le délai de relecture d'Outlook gênait à l'usage : la voie Microsoft Graph est prise par l'[ADR 0038](0038-planner-outlook-sync.md).
 
 ## Conséquences
 

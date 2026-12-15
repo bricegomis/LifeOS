@@ -295,7 +295,20 @@
   preparation (`MealContentContract.InstructionsAsync`), and the planned sessions with the state `SessionPlanLibrary` computes
   and the routine lines of `SportReadContract`, 28 days back to 366 ahead, written by `Application/Planning/CalendarFeedWriter`
   (UTC times, escaping, folding, no alarm). Links open `{first https web redirect URI}#/planning?date=`. `POST` creates or
-  regenerates, `DELETE /{id}` disables. The API calls no calendar.
+  regenerates, `DELETE /{id}` disables.
+- Outlook sync (ADR 0038): one `OutlookConnection` per household (`planning.outlook_connections`: account, refresh token
+  protected by Data Protection `LifeOS.Planning.Outlook.RefreshToken.v1`, calendar Graph id and name, last check and send,
+  failing since, error, « à reconnecter », the pending device code) and one `OutlookEvent` per written event
+  (`planning.outlook_events`: the feed UID as key, Graph event id, start, SHA-256 fingerprint of `OutlookEventContent`).
+  `IOutlookCalendar` (Application) is the port, `OutlookGraphClient` (Infrastructure, `HttpClient`, options `Outlook`:
+  `ClientId` public, empty = not configured) speaks to `login.microsoftonline.com/consumers` (device code, refresh token
+  rotated at each use) and Graph. `OutlookSyncLibrary` (`Api/Planning`) serves `/api/planning/outlook-connection`
+  (`GET`, `DELETE`; `/sign-in` `POST`/`DELETE`; `/sign-in/poll` `POST`) and reconciles the events of
+  `CalendarFeedLibrary.EventsAsync` with the stored ones: create, update (404 → create), delete, forget those older than the
+  window (left in Outlook), recreate a lost calendar (« LifeOS (2) »… on a name conflict). `OutlookSyncWorker` runs it every
+  minute and at once after a sign-in (`OutlookSyncSignal`); access tokens stay in `OutlookTokenCache`; `Outlook:Sync=false`
+  turns the worker off (tests). A refused token marks « à reconnecter »; `PlanningReadContract.OutlookFailingSinceAsync`
+  feeds the « outlook » pending item of Reminders after 1 h.
 
 ## Migrations
 - In `src/LifeOS.Infrastructure/Persistence/Migrations`, applied at API startup unless

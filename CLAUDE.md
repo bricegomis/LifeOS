@@ -133,8 +133,14 @@ code, identifiers and code comments are English.
 - Semainier in Outlook (accepted and delivered 2026-12-14, mockup validated): ADR 0037 (a secret iCal address per household in
   Paramètres, copied, regenerated or disabled; Outlook subscribes read-only; accepted meals with their elements, recipe ingredients
   and preparation, and planned sessions with ✓ / ✗ and routine exercises, 4 weeks back and all ahead; no alarm, no pending
-  proposal, no « Rien à prévoir »; the API calls no calendar, Outlook reads it at its own pace; direct writing through Microsoft
-  Graph only if that delay hurts).
+  proposal, no « Rien à prévoir »; Outlook reads it at its own pace; kept for other calendars beside ADR 0038).
+- Semainier written to Outlook.com (accepted and delivered 2026-12-15, mockup validated): ADR 0038 (the household connects one
+  personal Outlook.com account in Paramètres by a Microsoft device code; the API creates its own « LifeOS » calendar there, keeps
+  its Graph id (never matched by name) and writes the same events as the .ics feed through Microsoft Graph every minute, only what
+  changed (fingerprint per event), as UTC text, free, no reminder; nothing read back; a deleted event or calendar is recreated;
+  disconnecting leaves the calendar frozen; « À reconnecter » in Paramètres and « Outlook n'est plus mis à jour » in « À traiter »
+  after 1 h; the refresh token is kept encrypted by Data Protection; the public client id `Outlook:ClientId` sits in
+  `appsettings.json`, registered as in `docs/outlook-microsoft-app.md`; the user shares the calendar with the work account).
 - Step 1 bis target: ADR 0011 (conversational assistant through an MCP endpoint in the
   API; Supabase removed, the API signs users in with Google and becomes the OAuth
   server; the assistant acts with the account's rights, writes libraries directly
@@ -142,7 +148,8 @@ code, identifiers and code comments are English.
 - Public data sources (decided 2026-11-30): the API may call a public data API (ratings, posters, later maybe Open Food
   Facts) when an ADR decides it; only AI providers are forbidden. ADR 0027: films and series get public ratings from TMDB
   then OMDb (IMDb, Rotten Tomatoes, Metacritic) at creation, a missing poster from TMDB, a fix by TMDB address, an hourly
-  retry and a 30-day refresh; keys `PublicRatings__TmdbApiKey` / `PublicRatings__OmdbApiKey`, optional.
+  retry and a 30-day refresh; keys `PublicRatings__TmdbApiKey` / `PublicRatings__OmdbApiKey`, optional. ADR 0038: the API
+  writes the household's Outlook.com calendar through Microsoft Graph with the account's delegated consent.
 - What exists today: `docs/PROJECT.md` (kept current at every delivery). ADR 0006
   (foods/products/receipts) and ADR 0007 (recipes, household reviews) as amended by
   ADR 0010, and ADR 0008 (first week planner removed).
