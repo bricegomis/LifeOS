@@ -114,9 +114,18 @@ public sealed class OutlookSyncTests(PostgresContainerFixture postgres)
         outlook.Events.Values.Where(e => e.Calendar == calendar).Select(e => e.Content).OrderBy(e => e.Start).ToList();
 
     [Fact]
-    public async Task Without_a_Microsoft_application_the_sync_says_so_and_cannot_start()
+    public async Task The_shipped_settings_name_the_Microsoft_application()
     {
         await using var factory = new LifeOSApiFactory(postgres.ConnectionString);
+        using var http = factory.CreateClient().AsUser(Guid.NewGuid());
+        Assert.Equal("off", (await Read<OutlookConnectionDto>(await http.GetAsync(Connection))).Status);
+    }
+
+    [Fact]
+    public async Task Without_a_Microsoft_application_the_sync_says_so_and_cannot_start()
+    {
+        await using var root = new LifeOSApiFactory(postgres.ConnectionString);
+        await using var factory = root.WithWebHostBuilder(b => b.UseSetting("Outlook:ClientId", ""));
         using var http = factory.CreateClient().AsUser(Guid.NewGuid());
         Assert.Equal("unconfigured", (await Read<OutlookConnectionDto>(await http.GetAsync(Connection))).Status);
         Assert.Equal(HttpStatusCode.BadRequest, (await http.PostAsync($"{Connection}/sign-in", null)).StatusCode);
