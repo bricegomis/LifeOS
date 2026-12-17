@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import type { PlannedSessionDto, PlannerGoalDto, SportChoice } from './planning.models'
+import type { ExtraSessionDto, PlannedSessionDto, PlannerGoalDto, SportChoice } from './planning.models'
 import {
-  applyKind, createdByHand, dayNote, discomfortText, durationChoices, goalLine, isDraggable, lanes, parisMinutes, sessionDraft, sessionMeta, sessionRequest,
+  applyKind, createdByHand, dayNote, discomfortText, durationChoices, extraMeta, extraRange, extraSlot, extraSourceLabel, extraTitle, goalLine, isDraggable, lanes, parisMinutes, sessionDraft, sessionMeta, sessionRequest,
   sessionSlot, sessionTitle,
 } from './session-rules.ts'
 
@@ -162,5 +162,45 @@ describe('undoing « Faite »', () => {
     assert.equal(createdByHand(session({ state: 'done', doneBy: 'hand', doneSession: done('garmin') })), null)
     assert.equal(createdByHand(session({ state: 'done', doneBy: 'session', doneSession: done('manual') })), null)
     assert.equal(createdByHand(session({ state: 'done', doneBy: 'hand', routineId: 'r1' })), null)
+  })
+})
+
+function extra(overrides: Partial<ExtraSessionDto> = {}): ExtraSessionDto {
+  return {
+    id: 'x1', date: '2026-12-17', startedAt: '2026-12-17T08:14:00+01:00', endedAt: '2026-12-17T08:35:00+01:00', sport: 'running', sportLabel: 'Course',
+    templateName: null, durationMinutes: 21, distanceKm: 3.44, source: 'garmin', ...overrides,
+  }
+}
+
+describe('done sessions not planned, « en plus »', () => {
+  it('sits at its real Paris time with its sport, duration, distance and source', () => {
+    const run = extra()
+    assert.deepEqual(extraSlot(run), { start: 8 * 60 + 14, duration: 21 })
+    assert.equal(extraRange(run), '8:14 – 8:35')
+    assert.equal(extraTitle(run), 'Course')
+    assert.equal(extraMeta(run), 'En plus · 21 min · 3,44 km · Garmin')
+  })
+
+  it('reads the time in Paris whatever the instant\'s offset, and names a typed session', () => {
+    const typed = extra({ startedAt: '2026-12-17T07:14:00Z', source: 'manual', distanceKm: null, templateName: 'Footing 20' })
+    assert.equal(extraSlot(typed).start, 8 * 60 + 14)
+    assert.equal(extraTitle(typed), 'Footing 20')
+    assert.equal(extraSourceLabel(typed), 'Manuelle')
+    assert.equal(extraMeta(typed), 'En plus · 21 min · Manuelle')
+  })
+
+  it('keeps several sessions of one day apart, each at its own time', () => {
+    const morning = extraSlot(extra()), noon = extraSlot(extra({ id: 'x2', startedAt: '2026-12-17T12:00:00+01:00', durationMinutes: 30 }))
+    assert.ok(noon.start >= morning.start + morning.duration)
+  })
+
+  it('clamps to the calendar and shows the real times when it crosses midnight', () => {
+    const late = extra({ startedAt: '2026-12-17T23:30:00+01:00', endedAt: '2026-12-18T00:30:00+01:00', durationMinutes: 60 })
+    assert.deepEqual(extraSlot(late), { start: 21 * 60 - 15, duration: 15 })
+    assert.equal(extraRange(late), '23:30 – 0:30 (+1 j)')
+    const early = extra({ startedAt: '2026-12-17T05:00:00+01:00', durationMinutes: 90 })
+    assert.deepEqual(extraSlot(early), { start: 6 * 60, duration: 30 })
+    const evening = extra({ startedAt: '2026-12-17T20:00:00+01:00', durationMinutes: 90 })
+    assert.deepEqual(extraSlot(evening), { start: 20 * 60, duration: 60 })
   })
 })

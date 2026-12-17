@@ -163,6 +163,11 @@ nouveau stockage de fichiers.
    faite ; « Faite » ne crée rien pour une routine ni quand une séance faite la valide déjà ; une nouvelle proposition fait
    expirer les séances encore en attente des mêmes jours.
 2. Page Semainier : blocs, popup, bandeau, avertissements, « À valider », barre du téléphone (livré le 2026-12-13).
+   Amendé le 2026-12-17 : les séances faites qui ne valident aucune séance prévue (`extraSessions` de
+   `/api/planning/sport-weeks/{jour}`) s'affichent aussi, en lecture seule, comme blocs « En plus » (pointillés, sans
+   état ni « Faite / Pas faite ») à leur heure réelle de Paris, bornée à la grille 6:00-21:00 ; une séance qui passe minuit
+   reste sur son jour de début (heures réelles dans le libellé, « +1 j »). Un clic ouvre `sports/session/:id`. Elles
+   n'entrent ni dans les objectifs prévus, ni dans les états, ni dans les rappels.
    Fixé à l'implémentation : les blocs qui se chevauchent (repas et séances) se partagent la colonne côte à côte ; une
    séance faite se place à l'heure réelle de la séance faite ; seules les séances prévues, proposées ou à valider se
    glissent ; « Faite » et « Pas faite » sont dans la popup (« Finalement faite » ou « Remettre à valider » ensuite,

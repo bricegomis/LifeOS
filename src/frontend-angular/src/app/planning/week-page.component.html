@@ -124,6 +124,16 @@
                 @if (s.ready) { <span class="ready"><mat-icon svgIcon="check_circle" />{{ s.ready }}</span> }
                 <span class="grip bottom" (pointerdown)="startDrag($event, b, 'bottom')" aria-hidden="true"></span>
               </div>
+            } @else if (b.kind === 'extra') {
+              @let extra = b.extra!;
+              <div class="block session extra" role="link" tabindex="0" [class.is-short]="short" [class.is-fixed]="true"
+                [style.top.px]="top(b.start)" [style.height.px]="heightOf(b)" [style.left]="left(b)" [style.width]="width(b)"
+                (click)="openBlock(b)" (keydown.enter)="openBlock(b)"
+                [attr.aria-label]="extraRange(extra) + ', ' + extraTitle(extra) + ', séance faite en plus, ' + extraMeta(extra)">
+                <span class="time"><mat-icon [svgIcon]="extraIcon(extra)" />{{ short ? clock(b.start) : extraRange(extra) }}</span>
+                <span class="title">{{ extraTitle(extra) }}</span>
+                <span class="meta">{{ extraMeta(extra) }}</span>
+              </div>
             } @else {
               @let session = b.session!;
               <div class="block session" role="button" tabindex="0" [class]="'is-' + session.state"
