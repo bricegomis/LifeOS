@@ -1,4 +1,4 @@
-import type { DiscomfortDayDto, PlannedSessionDto, PlannedSessionRequest, PlannerGoalDto, SessionState, SportChoice, TemplateChoice } from './planning.models'
+import type { DiscomfortDayDto, ExtraSessionDto, PlannedSessionDto, PlannedSessionRequest, PlannerGoalDto, SessionState, SportChoice, TemplateChoice } from './planning.models'
 import { DAY_END, DAY_START, MIN_DURATION, minutesOf, STEP, timeOf } from './planner-rules.ts'
 
 /** Sport sessions of the Semainier (ADR 0036): what a block shows, how blocks share a column, the goals strip and the window. */
@@ -87,6 +87,36 @@ export function sessionMeta(session: PlannedSessionDto): string {
   if (session.routineName || session.templateName) bits.push(session.sportLabel)
   if (session.distanceKm) bits.push(`${decimalText(session.distanceKm)} km`)
   return bits.join(' · ')
+}
+
+// Done sessions that were not planned (« en plus »)
+
+/**
+ * Where an unplanned done session is drawn: at its real Paris start of its day, clamped to the calendar (6:00-21:00). A session
+ * crossing midnight stays on the day it started, cut at the end of the calendar; the label gives its real times.
+ */
+export function extraSlot(extra: ExtraSessionDto): { start: number, duration: number } {
+  const real = parisMinutes(extra.startedAt)
+  const start = Math.max(DAY_START, Math.min(DAY_END - MIN_DURATION, real))
+  const end = Math.max(start + MIN_DURATION, Math.min(DAY_END, real + extra.durationMinutes))
+  return { start, duration: end - start }
+}
+
+/** « 8:14 – 8:35 », the real times; « 23:30 – 0:30 (+1 j) » when the session crosses midnight. */
+export function extraRange(extra: ExtraSessionDto): string {
+  const start = parisMinutes(extra.startedAt), end = start + extra.durationMinutes
+  const clock = (m: number) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`
+  return end >= 24 * 60 ? `${clock(start)} – ${clock(end - 24 * 60)} (+1 j)` : `${clock(start)} – ${clock(end)}`
+}
+
+export function extraSourceLabel(extra: Pick<ExtraSessionDto, 'source'>): string { return extra.source === 'garmin' ? 'Garmin' : 'Manuelle' }
+
+export function extraTitle(extra: ExtraSessionDto): string { return extra.templateName ?? extra.sportLabel }
+
+/** « En plus · 21 min · 3,44 km · Garmin ». */
+export function extraMeta(extra: ExtraSessionDto): string {
+  return ['En plus', durationText(extra.durationMinutes), extra.distanceKm ? `${decimalText(extra.distanceKm, 2)} km` : '', extraSourceLabel(extra)]
+    .filter(Boolean).join(' · ')
 }
 
 // Blocks sharing a day

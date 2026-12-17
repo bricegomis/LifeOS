@@ -99,6 +99,12 @@
 }
 .session.is-notdone .title { text-decoration: line-through; }
 
+.session.extra {
+  background: var(--mat-sys-surface-container); color: var(--mat-sys-on-surface);
+  border: 1px dashed var(--mat-sys-outline); border-left: 3px solid var(--mat-sys-outline); text-decoration: none;
+}
+.session.extra .time { color: var(--mat-sys-on-surface-variant); }
+
 .grip { position: absolute; left: 0; right: 0; height: 6px; cursor: ns-resize; }
 .grip.top { top: 0; }
 .grip.bottom { bottom: 0; }

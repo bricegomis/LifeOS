@@ -5,7 +5,7 @@ import { MatButtonModule } from '@angular/material/button'
 import { MatDialog } from '@angular/material/dialog'
 import { MatIconModule } from '@angular/material/icon'
 import { MatSnackBar } from '@angular/material/snack-bar'
-import { RouterLink } from '@angular/router'
+import { Router, RouterLink } from '@angular/router'
 import { firstValueFrom, map } from 'rxjs'
 import { apiErrorMessage } from '@/app/core/api/lifeos-api.service'
 import { HANDSET_QUERY } from '@/app/shared/ui/breakpoints'
@@ -15,7 +15,7 @@ import { sportIcon } from '@/app/shared/ui/sport-icons'
 import { MealDialogComponent, type MealDialogData, type MealDialogResult } from './meal-dialog.component'
 import { type GarminLine, PlanningApiService } from './planning-api.service'
 import type {
-  MealMoment, MealProfile, MealProposalDto, PlannedMealDto, PlannedSessionDto, PlannerSportWeekDto, RoutineChoice, SportChoice, TemplateChoice,
+  ExtraSessionDto, MealMoment, MealProfile, MealProposalDto, PlannedMealDto, PlannedSessionDto, PlannerSportWeekDto, RoutineChoice, SportChoice, TemplateChoice,
 } from './planning.models'
 import {
   addDays, type CalendarDay, calendarDay, clock, DAY_END, DAY_START, daysFrom, type DragMode, dragTarget, freeMoments, mealSummary, minutesOf,
@@ -24,14 +24,14 @@ import {
 import { RulesDialogComponent } from './rules-dialog.component'
 import { SessionDialogComponent, type SessionDialogData, type SessionDialogResult } from './session-dialog.component'
 import {
-  DEFAULT_SESSION_DURATION, DEFAULT_SESSION_START, dayNote, discomfortText, goalLine, isDraggable, isShown, lanes, parisMinutes, sessionIcon,
-  sessionMeta, sessionSlot, sessionTitle, STATE_LABELS,
+  DEFAULT_SESSION_DURATION, DEFAULT_SESSION_START, dayNote, discomfortText, extraMeta, extraRange, extraSlot, extraTitle, goalLine, isDraggable,
+  isShown, lanes, parisMinutes, sessionIcon, sessionMeta, sessionSlot, sessionTitle, STATE_LABELS,
 } from './session-rules'
 import { WeekSportStripComponent } from './week-sport-strip.component'
 
-/** A meal or a sport session drawn in a day column, side by side with the blocks whose times overlap. */
+/** A meal, a planned sport session or a done session « en plus » drawn in a day column, side by side with the blocks whose times overlap. */
 interface Block {
-  kind: 'meal' | 'session'
+  kind: 'meal' | 'session' | 'extra'
   id: string
   date: string
   start: number
@@ -40,6 +40,7 @@ interface Block {
   cols: number
   meal?: PlannedMealDto
   session?: PlannedSessionDto
+  extra?: ExtraSessionDto
 }
 
 interface Drag { block: Block, mode: DragMode, dx: number, dy: number, columnWidth: number, moved: boolean }
@@ -78,6 +79,7 @@ export class WeekPageComponent implements OnInit, OnDestroy {
   private readonly api = inject(PlanningApiService)
   private readonly dialog = inject(MatDialog)
   private readonly snack = inject(MatSnackBar)
+  private readonly router = inject(Router)
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef)
   readonly phone = toSignal(inject(BreakpointObserver).observe(HANDSET_QUERY).pipe(map(state => state.matches)), { initialValue: false })
 
@@ -139,6 +141,11 @@ export class WeekPageComponent implements OnInit, OnDestroy {
     for (const session of this.shownSessions()) {
       const slot = sessionSlot(session)
       add({ kind: 'session', id: session.id, date: session.date, start: slot.start, duration: slot.duration, session })
+    }
+    // Done sessions that validate no planned one: read-only, at their real time.
+    for (const extra of this.sportWeek()?.extraSessions ?? []) {
+      const slot = extraSlot(extra)
+      add({ kind: 'extra', id: extra.id, date: extra.date, start: slot.start, duration: slot.duration, extra })
     }
     for (const list of byDay.values()) {
       const placed = lanes(list.map(b => ({ id: `${b.kind}:${b.id}`, start: b.start, duration: b.duration })))
@@ -263,12 +270,17 @@ export class WeekPageComponent implements OnInit, OnDestroy {
   nowShown(day: string): boolean { return day === this.today() && this.now() >= DAY_START && this.now() <= DAY_END }
   sessionTitle = sessionTitle
   sessionMeta = sessionMeta
+  extraTitle = extraTitle
+  extraMeta = extraMeta
+  extraRange = extraRange
+  extraIcon(extra: ExtraSessionDto): string { return sportIcon(extra.sport) }
   stateLabel(session: PlannedSessionDto): string { return STATE_LABELS[session.state] }
   sessionIcon(session: PlannedSessionDto): string { return sessionIcon(session, sportIcon) }
-  isDraggable(block: Block): boolean { return block.kind === 'meal' || isDraggable(block.session!) }
+  isDraggable(block: Block): boolean { return block.kind === 'meal' || (block.kind === 'session' && isDraggable(block.session!)) }
   /** A planned or proposed session overlapping a meal, and the meal it overlaps, carry the warning. */
   warns(block: Block): boolean {
     if (block.kind === 'meal') return block.meal!.sessionOverlaps.some(id => this.shownSessions().some(s => s.id === id && s.state === 'planned'))
+    if (block.kind === 'extra') return false
     const s = block.session!
     return (s.state === 'planned' || s.state === 'pending') && s.mealOverlaps.length > 0
   }
@@ -449,6 +461,7 @@ export class WeekPageComponent implements OnInit, OnDestroy {
 
   openBlock(block: Block): void {
     if (block.kind === 'meal') this.open(block.meal!, block.date, block.meal!.moment)
+    else if (block.kind === 'extra') { if (!this.justDragged) void this.router.navigate(['/sports/session', block.id]) }
     else this.openSession(block.session!, block.date, block.start, block.duration)
   }
 

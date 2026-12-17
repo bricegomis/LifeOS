@@ -47,6 +47,52 @@ public sealed class PlannedSportSessionsTests(PostgresContainerFixture postgres)
     }
 
     [Fact]
+    public async Task The_week_lists_done_sessions_that_validate_no_planned_session_and_only_those()
+    {
+        await using var factory = new LifeOSApiFactory(postgres.ConnectionString);
+        using var http = factory.CreateClient().AsUser(Guid.NewGuid());
+        using var service = await ServiceAsync(factory, http);
+
+        // A planned evening ride, validated by the Garmin ride; the planned session keeps its state.
+        var ride = await Read<PlannedSessionDto>(await http.PostAsJsonAsync(Sessions,
+            new PlannedSessionRequest(Yesterday, new TimeOnly(18, 0), 30, "cycling")));
+        (await service.PutAsJsonAsync("/api/sport/import/garmin/activities/301", Activity("road_biking", Yesterday, 16, 25, 9000))).EnsureSuccessStatusCode();
+        // Not planned: a morning run, a walk, and a late run crossing midnight (21:30 UTC is 22:30 or 23:30 in Paris).
+        (await service.PutAsJsonAsync("/api/sport/import/garmin/activities/302", Activity("running", Yesterday, 7, 21, 3440))).EnsureSuccessStatusCode();
+        (await service.PutAsJsonAsync("/api/sport/import/garmin/activities/303", Activity("walking", Yesterday, 11, 30, 2500))).EnsureSuccessStatusCode();
+        (await service.PutAsJsonAsync("/api/sport/import/garmin/activities/304", Activity("running", Yesterday, 21, 120, 15000))).EnsureSuccessStatusCode();
+
+        var week = (await http.GetFromJsonAsync<PlannerSportWeekDto>($"/api/planning/sport-weeks/{Yesterday:yyyy-MM-dd}"))!;
+        var planned = await One(http, ride.Id);
+        Assert.Equal(("done", "garmin"), (planned.State, planned.DoneBy));
+
+        // Unplanned sessions appear, each once, on the Paris day they started; the one validating the ride does not.
+        Assert.Equal(3, week.ExtraSessions.Count);
+        Assert.DoesNotContain(week.ExtraSessions, s => s.Id == planned.DoneSession!.Id);
+        Assert.All(week.ExtraSessions, s => Assert.Equal(("garmin", Yesterday), (s.Source, s.Date)));
+        var run = week.ExtraSessions.Single(s => s.Sport == "running" && s.DurationMinutes == 21);
+        Assert.Equal(3.44m, run.DistanceKm);
+        Assert.Equal(7, run.StartedAt.UtcDateTime.Hour);
+        var late = week.ExtraSessions.Single(s => s.DurationMinutes == 120);
+        Assert.Equal(Yesterday, late.Date);
+        Assert.True(late.EndedAt > late.StartedAt.AddMinutes(100));
+        Assert.Contains(week.ExtraSessions, s => s.Sport == "walking");
+
+        // They change nothing to the plan: the planned list holds the ride only, and the extras are not planned sessions.
+        var plan = await List(http, Yesterday, Yesterday);
+        Assert.Equal(ride.Id, Assert.Single(plan).Id);
+
+        // Once a planned session of the same sport exists, the morning run is validated by it and leaves the extras.
+        var morning = await Read<PlannedSessionDto>(await http.PostAsJsonAsync(Sessions,
+            new PlannedSessionRequest(Yesterday, new TimeOnly(8, 0), 30, "running")));
+        var after = (await http.GetFromJsonAsync<PlannerSportWeekDto>($"/api/planning/sport-weeks/{Yesterday:yyyy-MM-dd}"))!;
+        var morningDone = await One(http, morning.Id);
+        Assert.Equal("done", morningDone.State);
+        Assert.DoesNotContain(after.ExtraSessions, s => s.Id == morningDone.DoneSession!.Id);
+        Assert.Equal(week.ExtraSessions.Count - 1, after.ExtraSessions.Count);
+    }
+
+    [Fact]
     public async Task Garmin_validates_the_planned_session_and_takes_over_else_the_user_decides_by_hand()
     {
         await using var factory = new LifeOSApiFactory(postgres.ConnectionString);

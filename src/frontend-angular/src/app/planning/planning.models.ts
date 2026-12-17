@@ -161,12 +161,27 @@ export interface DiscomfortDayDto {
   note: string | null
 }
 
+/** A done session that validates no planned session (a run or a walk not planned), as the week's `extraSessions` carry it. */
+export interface ExtraSessionDto {
+  id: string
+  /** The Paris day it started. */
+  date: string
+  startedAt: string
+  endedAt: string
+  sport: string
+  sportLabel: string
+  templateName: string | null
+  durationMinutes: number
+  distanceKm: number | null
+  source: 'garmin' | 'manual'
+}
+
 export interface PlannerSportWeekDto {
   monday: string
   sunday: string
   goals: PlannerGoalDto[]
-  /** Done sessions of the week that validate no planned session; only their count is shown. */
-  extraSessions: unknown[]
+  /** Done sessions of the week that validate no planned session: drawn in the calendar as « en plus ». */
+  extraSessions: ExtraSessionDto[]
   discomfort: DiscomfortDayDto[]
 }
 
