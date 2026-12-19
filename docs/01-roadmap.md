@@ -8,13 +8,13 @@ Vision : [00-vision.md](00-vision.md).
 
 | # | Étape | Résultat |
 | --- | --- | --- |
-| 1 | Alimentation saine | Un module Alimentation simple, testé et conforme à l'ADR 0009 |
-| 1 bis | Assistant Claude | LifeOS se remplit et se consulte en discutant avec Claude (MCP) |
-| 2 | Sport | Séances réalisées, récurrence et bilan, utilisables seuls |
-| 3 | Tâches | Routines, todos et projets, utilisables seuls |
-| 4 | Semainier | Repas proposés par Claude et validés par l'utilisateur, puis le sport (accepté, maquette validée et livré 2026-12-13, [ADR 0036](architecture/decisions/0036-sport-in-planner.md) : séances prévues validées par Garmin, routines placées par Claude), puis le calendrier (adresse .ics, ADR 0037 ; calendrier Outlook.com écrit chaque minute, [ADR 0038](architecture/decisions/0038-planner-outlook-sync.md), 2026-12-15) |
-| 5 | Santé | Dossier de santé privé, relié au semainier |
-| 6 | iPhone natif | Hors ligne, widgets, notifications |
+| 1 | Alimentation saine | Un module Alimentation simple, testé et conforme à l'ADR 0009 (livré) |
+| 1 bis | Assistant Claude | LifeOS se remplit et se consulte en discutant avec Claude (MCP) (livré) |
+| 2 | Sport | Séances réalisées, récurrence et bilan, utilisables seuls (livré) |
+| 3 | Tâches | Routines, todos et projets, utilisables seuls (livré) |
+| 4 | Semainier | Repas et séances de sport proposés par Claude et validés par l'utilisateur, visibles dans Outlook (livré) ; tâches, santé, loisirs et bilan énergétique quand l'usage le demande |
+| 5 | Santé | Dossier de santé privé (livré) ; relié au semainier quand l'usage le demande |
+| 6 | iPhone natif | Hors ligne et notifications par la web app (livrés) ; widget « à faire aujourd'hui » et retrait du Swift mort |
 | 7 | Budget | Budget mensuel, alimenté par les relevés et les compléments (livré) |
 | 8 | Lecture | Livres lus, en cours, à lire ou écartés ; temps de lecture plus tard (livré) |
 | 9 | Films et séries | Ce qui est vu, à voir ou écarté, épisode par épisode ; suggestions par l'assistant (livré) |
@@ -72,36 +72,17 @@ Tâches et Santé ; ils sont livrés.
 - Accès à Docker sur le poste de développement, nécessaire pour lancer en local les
   tests d'intégration et une base PostgreSQL.
 
-## En attendant le semainier
+## Maintenant
 
-Le semainier (étape 4) attend que les modules aient servi. D'ici là, dans cet ordre
-proposé (chaque point commence par un cadrage, puis une maquette validée) :
+Les étapes 1 à 5 et 7 à 10 sont livrées, semainier compris (ADR 0035 à 0038), et servent au quotidien ; l'étape 6
+l'est en partie par la web app. Restent :
 
-1. **Accueil « Aujourd'hui » unifié** — livré le 2026-11-26
-   ([ADR 0021](architecture/decisions/0021-today-home.md)) : todos et routines du foyer du jour
-   ou en retard, routines sportives, défis et compléments cochés depuis l'accueil, avec la nuit
-   et l'énergie. Il deviendra l'accueil du semainier.
-2. **Usage réel.** Une à deux semaines d'usage de Sport, Tâches et Santé, avec la
-   liste de ce qui gêne, traitée en une passe.
-   **Mettre en service les notifications** (livrées le 2026-11-29, [ADR 0024](architecture/decisions/0024-iphone-web-app.md),
-   à faire par l'utilisateur plus tard) : générer les clés VAPID (`npx web-push generate-vapid-keys`), les donner au
-   conteneur API dans la pile Portainer (`WEBPUSH_PUBLIC_KEY`, `WEBPUSH_PRIVATE_KEY`, `WEBPUSH_SUBJECT`), redémarrer l'API, puis
-   sur l'iPhone (web app de l'écran d'accueil, iOS 16.4+) régler les heures dans Paramètres › Notifications, activer
-   l'appareil et envoyer un essai. Les notifications de l'[ADR 0034](architecture/decisions/0034-notifications.md) (cloche, tâches
-   à l'heure, série en jeu, « À traiter », messages de Claude) sont terminées depuis le 2026-12-12 ; reste à les essayer à l'usage
-   et à ajuster ce qui gêne.
-3. **iPhone, première partie** (étape 6 sans le semainier) : les notifications sont
-   livrées par la web app (ADR 0024) ; restent le widget « à faire aujourd'hui »,
-   retrait du code Swift du widget « prochain événement » et de la Live Activity de
-   cuisine. Demande macOS et Xcode.
-4. **Budget** (étape 7), **Lecture** (étape 8) et **Films et séries** (étape 9), livrés.
-   Les étapes 7 à 9 sont des domaines indépendants du semainier ; elles peuvent
-   passer avant ou après lui.
-5. **Besoins alimentaires et recettes suggérées**
-   ([ADR 0030](architecture/decisions/0030-food-needs-and-suggested-recipes.md)) : maquette validée le 2026-12-06 ;
-   livré le 2026-12-06 en deux lots : page « Besoins » de l'Alimentation (règles par profil, paliers et essais de
-   réintroduction reliés aux aliments, matériel et habitudes du foyer), puis recettes suggérées par Claude, à
-   accepter, modifier ou écarter, et leurs outils. Reste à remplir les besoins avec l'utilisateur.
+- **Passe UX/UI continue** : revue de l'appli écran par écran (ordinateur et iPhone), problèmes classés par
+  priorité, traités par petites PR.
+- **ADR à écrire** : marqueurs calculés et âge biologique (TyG, TG/HDL, PhenoAge…), voir l'étape 5.
+- **iPhone** (étape 6) : widget « à faire aujourd'hui », retrait du code Swift mort (widget « prochain
+  événement », Live Activity de cuisine). Demande macOS et Xcode.
+- **Vidéo d'exercice envoyée** ([ADR 0028](architecture/decisions/0028-exercises-by-muscle.md), lot 4).
 
 ## Étape 1 — Alimentation saine
 
@@ -263,7 +244,10 @@ module publie son contrat de lecture (tâches à placer, durée, échéance, ét
 valide et qui s'ajuste aux imprévus.
 
 **Décisions prises.** Cadrage fait du 2026-12-08 au 2026-12-12 :
-[ADR 0035](architecture/decisions/0035-meal-planner.md), acceptée le 2026-12-12.
+[ADR 0035](architecture/decisions/0035-meal-planner.md), acceptée le 2026-12-12 ; le sport par
+l'[ADR 0036](architecture/decisions/0036-sport-in-planner.md) (2026-12-13), le calendrier par
+l'[ADR 0037](architecture/decisions/0037-planner-calendar-feed.md) (adresse .ics, 2026-12-14) et
+l'[ADR 0038](architecture/decisions/0038-planner-outlook-sync.md) (calendrier Outlook.com, 2026-12-15).
 
 - Le Semainier est un domaine du menu. La V1 ne contient que les repas, proposés par Claude sur un nombre de jours
   libre, acceptés, modifiés ou refusés par l'utilisateur.
@@ -286,9 +270,13 @@ valide et qui s'ajuste aux imprévus.
    repas sur l'accueil « Aujourd'hui ». Validée le 2026-12-13.
 3. **Repas planifiés, propositions et règles**, en trois lots : l'API (module Planning, contenu des repas dans
    l'Alimentation, outils de l'assistant), la page Semainier, puis l'accueil, « Maintenant », le hors-ligne et la
-   barre d'onglets.
-4. **Sport dans le semainier** : séances prévues et routines du jour, avec son propre cadrage.
-5. Ensuite : tâches, santé, loisirs et bilan énergétique dans le semainier, chacun quand l'usage le demande.
+   barre d'onglets. Livré le 2026-12-13.
+4. **Sport dans le semainier** ([ADR 0036](architecture/decisions/0036-sport-in-planner.md)) : séances prévues
+   validées par Garmin, par une routine ou à la main, routines placées par Claude. Livré le 2026-12-13.
+5. **Calendrier** : adresse .ics secrète du foyer ([ADR 0037](architecture/decisions/0037-planner-calendar-feed.md)),
+   livrée le 2026-12-14 ; calendrier « LifeOS » d'un compte Outlook.com écrit chaque minute
+   ([ADR 0038](architecture/decisions/0038-planner-outlook-sync.md)), livré le 2026-12-15.
+6. **Reste** : tâches, santé, loisirs et bilan énergétique dans le semainier, chacun quand l'usage le demande.
 
 **Terminé quand.** La semaine est prête sans saisie manuelle, l'utilisateur la
 valide en quelques minutes, et une séance manquée produit une proposition
@@ -299,8 +287,7 @@ d'ajustement des repas.
 **But.** Tenir le dossier de santé au même endroit et en tenir compte dans le planning.
 
 **Décisions prises.** Cadrage fait le 2026-11-22 :
-[ADR 0018](architecture/decisions/0018-health-module.md). Étape avancée avant le
-semainier, qui viendra quand le reste aura servi.
+[ADR 0018](architecture/decisions/0018-health-module.md), étape avancée avant le semainier.
 
 - Compléments : dose par jour, moment, conditionnement, prix, magasin et liens
   d'achat, à l'année ou en cure ; une coche par complément et par jour ; coût par mois calculé.
@@ -327,37 +314,32 @@ semainier, qui viendra quand le reste aura servi.
 
 **Contrat de lecture.** Sommeil et récupération par jour et par compte (ADR 0019). Fait.
 
-**ADR à écrire (notées le 2026-11-27, à cadrer avant tout code).**
+**Génotype** livré le 2026-11-30 ([ADR 0026](architecture/decisions/0026-health-genotype.md)) ;
+catalogue partagé des marqueurs livré le 2026-12-09 ([ADR 0033](architecture/decisions/0033-shared-marker-catalogue.md)).
 
-- **Génotype** : livré le 2026-11-30, [ADR 0026](architecture/decisions/0026-health-genotype.md) :
-  variants suivis par profil (rsID, gène, génotype, allèle à surveiller, textes, marqueurs liés), lus
-  par l'API dans l'unique fichier brut SelfDecode du profil, ApoE calculé, onglet Génotype dans
-  Analyses ; la liste de base est ajoutée par l'assistant.
+**ADR à écrire (à cadrer avant tout code).**
+
 - **Marqueurs calculés et âge biologique** : ratios et indices tirés d'autres marqueurs
   (TyG, TG/HDL, neutrophiles / lymphocytes, testostérone libre et biodisponible,
   testostérone / estradiol, LH / FSH, IMC) et âge biologique (PhenoAge, UK Biobank).
   Calculés par l'API à partir de marqueurs reliés explicitement (jamais par leur nom) ou
   par l'assistant ; prudence médicale sur l'affichage.
 
-**Reste à cadrer à l'étape 4.** Ce que le semainier et l'agent reçoivent du reste du dossier ; le lien symptômes ↔ repas et sport ; l'objectif calorique.
-
 **Terminé quand.** Compléments, symptômes, analyses et documents sont suivis dans
 LifeOS au quotidien. Le lien avec le semainier (rendez-vous, prises, objectif
-calorique) se fait quand le semainier existe.
+calorique, symptômes ↔ repas et sport) se fait quand l'usage le demande (étape 4).
 
 ## Étape 6 — iPhone natif
 
 **But.** Rendre l'usage quotidien sur téléphone fiable et rapide.
 
-**Contenu prévu.** Lecture hors ligne des prochains jours, coches mises en file,
-notifications, widgets du semainier. Hors ligne de l'accueil, notifications et onglet « Maintenant » passent
-d'abord par la web app, sans Capacitor ([ADR 0024](architecture/decisions/0024-iphone-web-app.md), 2026-11-29). Retrait du code Swift du widget « prochain
-événement » et de la Live Activity de cuisine (session de cuisine supprimée par
-l'ADR 0010).
-Demande macOS et Xcode ; l'installation réelle reste une vérification humaine.
+**Livré par la web app**, sans Capacitor ([ADR 0024](architecture/decisions/0024-iphone-web-app.md),
+2026-11-29 ; [ADR 0034](architecture/decisions/0034-notifications.md), 2026-12-12) : accueil et repas du jour
+hors ligne, coches mises en file, notifications, onglet « Maintenant ».
 
-Cette étape ne dépend pas de l'étape 5 : elle peut passer avant la santé si
-l'usage mobile du semainier le demande.
+**Reste.** Widget « à faire aujourd'hui » ; retrait du code Swift mort : widget « prochain événement » et Live
+Activity de cuisine (session de cuisine supprimée par l'ADR 0010). Demande macOS et Xcode ; l'installation réelle
+reste une vérification humaine.
 
 ## Étape 7 — Budget
 
