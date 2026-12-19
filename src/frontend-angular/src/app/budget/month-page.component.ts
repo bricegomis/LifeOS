@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common'
-import { Component, effect, inject, signal } from '@angular/core'
+import { Component, computed, effect, inject, signal } from '@angular/core'
 import { MatButtonModule } from '@angular/material/button'
 import { MatIconModule } from '@angular/material/icon'
 import { Router, RouterLink } from '@angular/router'
@@ -8,14 +8,20 @@ import { apiErrorMessage } from '@/app/core/api/lifeos-api.service'
 import { BudgetApiService } from './budget-api.service'
 import { SELECTED_MONTH } from './budget-month'
 import { amountLabel, euro, kindOf, percent } from './budget-rules'
-import type { BudgetMonthDto, BudgetMonthLineDto } from './budget.models'
+import type { BudgetMonthCategoryDto, BudgetMonthDto, BudgetMonthLineDto } from './budget.models'
+import { IncomeShareComponent } from './income-share.component'
+import { incomeShare, monthShare, slotBackground } from './income-share'
 import { MonthSwitchComponent } from './month-switch.component'
+import { ShareMeterComponent } from './share-meter.component'
 
-/** The month (ADR 0020): incomes, expenses and rest, envelopes, then every line by poste with planned, real and gap. */
+/**
+ * The month (ADR 0020): incomes, expenses and rest, the planned and real bars on the planned income, envelopes, then every
+ * poste folded with its real share of the income and its planned tick, its lines with planned, real and gap.
+ */
 @Component({
   selector: 'app-budget-month-page',
   standalone: true,
-  imports: [MatButtonModule, MatIconModule, MonthSwitchComponent, NgTemplateOutlet, RouterLink],
+  imports: [IncomeShareComponent, MatButtonModule, MatIconModule, MonthSwitchComponent, NgTemplateOutlet, RouterLink, ShareMeterComponent],
   template: `
     <div class="lo-page">
       <header class="lo-page-head">
@@ -39,6 +45,12 @@ import { MonthSwitchComponent } from './month-switch.component'
           <div class="lo-stat"><span class="lo-stat-label">Reste du mois</span><span class="lo-stat-value" [class.is-negative]="d.rest < 0">{{ euro(d.rest) }}</span><span class="lo-stat-note">prévu {{ euro(d.plannedRest) }}</span></div>
           <div class="lo-stat"><span class="lo-stat-label">Extras</span><span class="lo-stat-value">{{ euro(d.extras) }}</span><span class="lo-stat-note">non planifiés</span></div>
         </div>
+        @if (share(); as s) {
+          <section class="lo-section lo-card share-card" aria-labelledby="share-title">
+            <div class="lo-section-head"><h2 id="share-title">Sur ton revenu prévu</h2><span class="lo-muted">{{ euro(s.income) }} = 100 %</span></div>
+            <app-income-share [bars]="s.bars" [income]="s.income" />
+          </section>
+        }
         @if (!d.categories.length && !d.incomes.length) {
           <p class="lo-empty">Aucune ligne prévue. Crée tes lignes dans <a routerLink="/budget/lines">Lignes prévues</a>, ou demande à Claude de les reprendre de ton fichier Excel.</p>
         }
@@ -58,10 +70,25 @@ import { MonthSwitchComponent } from './month-switch.component'
             </div>
           </section>
         }
-        @for (c of d.categories; track c.category) {
-          <section class="lo-section">
-            <div class="lo-section-head"><h2>{{ c.category }}</h2><span class="lo-muted">{{ euro(c.real) }}{{ c.planned ? ' / ' + euro(c.planned) : '' }}</span></div>
-            <div class="lo-list">@for (r of c.lines; track r.line.id) { <ng-container *ngTemplateOutlet="row; context: { $implicit: r }" /> }</div>
+        @if (d.categories.length) {
+          <section class="lo-section" aria-labelledby="postes-title">
+            <div class="lo-section-head"><h2 id="postes-title">Postes</h2><span class="lo-muted">Réel sur le revenu prévu · trait = prévu</span></div>
+            <div class="lo-list">
+              @for (c of d.categories; track c.category) {
+                <div class="poste">
+                  <button type="button" class="lo-row-main poste-head" [attr.aria-expanded]="isOpen(c.category)" (click)="toggle(c.category)">
+                    <span class="swatch" [style.background]="background(c.category)" aria-hidden="true"></span>
+                    <span class="lo-row-text"><span class="lo-row-title">{{ c.category }}</span><span class="lo-row-sub">{{ posteSub(c) }}</span></span>
+                    <app-share-meter class="meter" [value]="Math.max(0, c.real)" [income]="d.plannedIncome" [planned]="c.planned" [slot]="share()?.slots?.get(c.category)" />
+                    <span class="amount"><strong [class.is-negative]="c.planned > 0 && c.real > c.planned + 0.5">{{ euro(c.real) }}</strong><span class="lo-row-sub">{{ ofIncome(c.real) }}</span></span>
+                    <mat-icon class="chevron" svgIcon="keyboard_arrow_down" aria-hidden="true" />
+                  </button>
+                  @if (isOpen(c.category)) {
+                    <div class="poste-lines">@for (r of c.lines; track r.line.id) { <ng-container *ngTemplateOutlet="row; context: { $implicit: r }" /> }</div>
+                  }
+                </div>
+              }
+            </div>
           </section>
         }
         @if (d.incomes.length) {
@@ -104,6 +131,21 @@ import { MonthSwitchComponent } from './month-switch.component'
     .fill.is-over { background: var(--mat-sys-error); }
     .amount { display: flex; flex: 0 0 auto; flex-direction: column; align-items: flex-end; text-align: right; }
     a.lo-row-main { text-decoration: none; }
+    .share-card { padding: 16px; }
+    .poste + .poste { border-top: 1px solid var(--mat-sys-outline-variant); }
+    .poste-head { width: 100%; min-height: 64px; cursor: pointer; font: inherit; }
+    .poste-head .lo-row-text { flex: 0 1 240px; }
+    .swatch { width: 14px; height: 14px; flex: 0 0 14px; border-radius: 4px; }
+    .meter { flex: 1 1 auto; min-width: 60px; }
+    .chevron { flex: 0 0 24px; color: var(--mat-sys-on-surface-variant); transition: transform 150ms; }
+    .poste-head[aria-expanded="true"] .chevron { transform: rotate(180deg); }
+    .poste-lines { padding-left: 24px; border-top: 1px solid var(--mat-sys-outline-variant); background: var(--mat-sys-surface-container-low); }
+    @media (max-width: 760px) {
+      .poste-head { flex-wrap: wrap; row-gap: 8px; }
+      .poste-head .lo-row-text { flex: 1 1 0; }
+      .meter { flex: 1 0 100%; order: 5; }
+    }
+    @media (prefers-reduced-motion: reduce) { .chevron { transition: none; } }
   `],
 })
 export class BudgetMonthPageComponent {
@@ -116,6 +158,13 @@ export class BudgetMonthPageComponent {
   readonly percent = percent
   readonly kindOf = kindOf
   readonly amountLabel = amountLabel
+  readonly Math = Math
+  readonly opened = signal<ReadonlySet<string>>(new Set())
+  /** Each poste on the planned income; none without a planned income. */
+  readonly share = computed(() => {
+    const d = this.data()
+    return d && d.plannedIncome > 0 && d.categories.length ? monthShare(d) : null
+  })
 
   constructor() {
     effect(() => { void this.load(this.month()) })
@@ -132,6 +181,22 @@ export class BudgetMonthPageComponent {
     if (r.line.kind === 'income') return r.planned ? 'prévu ' + euro(r.planned) : 'non prévu'
     const gap = Math.abs(r.gap) >= 0.5 ? ` · ${r.gap > 0 ? '+' : '−'}${euro(Math.abs(r.gap))}` : ''
     return 'prévu ' + euro(r.planned) + gap
+  }
+
+  posteSub(c: BudgetMonthCategoryDto): string {
+    if (!c.planned) return 'non prévu'
+    const over = c.real - c.planned
+    return 'prévu ' + euro(c.planned) + (over >= 0.5 ? ' · dépassé de ' + euro(over) : ' · reste ' + euro(-over))
+  }
+
+  ofIncome(value: number): string { return incomeShare(Math.max(0, value), this.data()?.plannedIncome ?? 0) }
+  background(category: string): string { return slotBackground(this.share()?.slots.get(category)) }
+  isOpen(category: string): boolean { return this.opened().has(category) }
+  toggle(category: string): void {
+    const next = new Set(this.opened())
+    if (next.has(category)) next.delete(category)
+    else next.add(category)
+    this.opened.set(next)
   }
 
   toUnclassified(): void { void this.router.navigate(['/budget/operations'], { queryParams: { filter: 'unclassified' } }) }

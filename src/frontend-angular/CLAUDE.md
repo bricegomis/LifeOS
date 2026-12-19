@@ -30,7 +30,9 @@
   `health/health-image.component.ts`; rules in `health/supplement-rules.ts`,
   `health/symptom-rules.ts`, `health/marker-rules.ts`, `health/document-rules.ts`, `health/genotype-rules.ts`),
   `budget` (private budget, ADR 0020: month, operations with OFX import and classification, planned lines, one page per line
-  `budget/line/:id`, rules, evolution; rules in `budget/budget-rules.ts`),
+  `budget/line/:id`, rules, evolution; rules in `budget/budget-rules.ts`; each poste on the planned income on the lines and month pages:
+  stacked bar `budget/income-share.component.ts`, row gauge `budget/share-meter.component.ts`, rules in `budget/income-share.ts`, chart
+  colours `--lo-chart-1…6` of `theme.scss`),
   `reading` (ADR 0022, menu « Loisirs », shown « Livres et BD »: library `/reading` with a « Séries » tab (`?tab=series`;
   `reading/series` redirects there) and state tabs, search, format and genre chips, grid or list; one page per book
   `reading/book/:id` and per series `reading/series/:id`; book and series covers through `reading/book-cover.component.ts`
@@ -89,7 +91,7 @@
     `lo-desktop-only` / `lo-phone-only`, `lo-bar-title` on a page `h1` the phone top bar already shows. Library pages use `app-list-page`; a list page that cannot use it searches with its bar `app-search-field`, never a form field. A detail page edits with a `mat-flat-button` « Modifier » on the computer and a pencil `mat-icon-button` on the phone. On the phone, adding is always the floating `lo-fab`.
   - Loading: `app-skeleton` (list rows or `variant="page"`), never a bare « Chargement… ». A tick shows at once
     (optimistic), only the touched item waits. UI text uses « tu » (ADR 0016).
-  - Colours only from theme variables (`var(--mat-sys-*)`): no hex value, no `--lifeos-*`
+  - Colours only from theme variables (`var(--mat-sys-*)`; charts with several series also `var(--lo-chart-1…6)`): no hex value, no `--lifeos-*`
     token (they are gone). The theme follows the system light/dark setting (each variable is
     a `light-dark()` value), so a screen must read well in both schemes.
   - Windows: `openEditor(dialog, Component, data)` + `app-editor-frame` (full screen on the

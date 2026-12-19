@@ -54,7 +54,12 @@ Un seul thème Material 3, déclaré une fois :
 Les couleurs viennent uniquement des variables du thème (`--mat-sys-*`) : les anciennes
 variables `--lifeos-*` et `src/styles.css` ont disparu avec la migration. Repères : un
 fond tertiaire (`tertiary-container`) signale ce qui reste à compléter ou un total
-partiel ; un fond d'erreur doux (`error-container`), un aliment hors saison.
+partiel ; un fond d'erreur doux (`error-container`), un aliment hors saison. Seule
+exception (2026-12-19, [ADR 0020](0020-budget-module.md)) : les graphiques qui
+distinguent plusieurs séries prennent les six couleurs de catégories `--lo-chart-1` à
+`--lo-chart-6` (et leur encre `--lo-chart-ink-1` à `-6`), déclarées dans `src/theme.scss` en
+`light-dark()`, lisibles en clair comme en sombre ; une couleur suit son élément, jamais son
+rang.
 
 ### Icônes
 
