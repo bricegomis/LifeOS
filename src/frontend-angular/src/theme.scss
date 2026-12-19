@@ -23,4 +23,19 @@ html {
     surface-container-high: light-dark(#ebe7de, #2c2a22),
     surface-container-highest: light-dark(#e4e1d8, #37352d),
   ));
+
+  // Chart series (ADR 0016, for the budget's postes on the income, ADR 0020): six hues in a fixed order whose
+  // neighbours stay apart for colour-blind readers, stepped for each scheme, and the ink written on them.
+  --lo-chart-1: light-dark(#257de0, #338ced);
+  --lo-chart-2: light-dark(#f47230, #e76624);
+  --lo-chart-3: light-dark(#00b894, #00a888);
+  --lo-chart-4: light-dark(#f2a600, #d28e05);
+  --lo-chart-5: light-dark(#ee7fac, #e24d8b);
+  --lo-chart-6: light-dark(#008a17, #0aac23);
+  --lo-chart-ink-1: light-dark(#ffffff, #15130d);
+  --lo-chart-ink-2: #1c1b16;
+  --lo-chart-ink-3: #1c1b16;
+  --lo-chart-ink-4: #1c1b16;
+  --lo-chart-ink-5: #1c1b16;
+  --lo-chart-ink-6: light-dark(#ffffff, #15130d);
 }

@@ -2,7 +2,10 @@
 
 Statut : accepté, 2026-11-23. Étape 7 de la [roadmap](../../01-roadmap.md).
 Maquette validée le 2026-11-23 (canevas des maquettes, « Budget — ordinateur » et
-« Budget — smartphone ») ; module livré en code le même jour (schéma `budget`). Applique l'[ADR 0009](0009-modular-monolith-and-planning-core.md)
+« Budget — smartphone ») ; module livré en code le même jour (schéma `budget`).
+Complété le 2026-12-19 : chaque poste sur le revenu prévu (voir « Postes sur le revenu »),
+maquette validée le même jour (canevas, « Budget — chaque poste sur le revenu », la barre
+retenue plutôt que l'anneau) et livrée en code le même jour, sans changement d'API. Applique l'[ADR 0009](0009-modular-monolith-and-planning-core.md)
 (module Budget, schéma `budget`), l'[ADR 0011](0011-conversational-assistant-mcp.md)
 (outils de l'assistant) et l'[ADR 0016](0016-angular-material-ui-kit.md) (UI kit).
 
@@ -137,6 +140,35 @@ Pour un mois, calculé à la lecture :
 - total des extras ;
 - nombre d'opérations non classées.
 
+### Postes sur le revenu
+
+Pour voir d'un coup d'œil ce que pèse chaque poste, le **revenu prévu du mois vaut
+100 %** (les revenus reçus ne servent pas d'échelle) :
+
+- une **barre empilée** : chaque poste y est un bloc dont la longueur est son prévu,
+  avec sa part du revenu (« 27 % ») quand le bloc est assez large ; les six plus gros
+  postes gardent chacun sa couleur, les autres sont réunis en « Autres postes » (gris,
+  la légende les nomme) ; un trait marque le revenu prévu ; au-delà, un crochet rouge
+  dit « Dépasse le revenu de X € », sinon « Reste X € sur le revenu » ;
+- **Lignes prévues** : une carte « Ton prévu sur ton revenu » (revenu prévu, dépenses
+  prévues et leur part, « Manque chaque mois » ou « Reste chaque mois »), la barre du
+  prévu, puis la part des fixes et des enveloppes et ce qui reste pour les enveloppes après
+  les fixes ; sans revenu prévu, la page invite à créer la ligne de salaire. Les postes
+  deviennent des lignes repliées, du plus gros au plus petit : pastille de couleur, jauge
+  sur le revenu, montant par mois et part du revenu ; un appui déplie leurs lignes, une
+  recherche les déplie toutes. Revenus et hors budget restent des sections simples ;
+- **Mois** : une carte « Sur ton revenu prévu » avec deux barres, « Prévu » et
+  « Réel » (sans « Réel » pour un mois à venir), à la même échelle ; le réel compte aussi
+  les opérations non classées, en hachures. Les postes deviennent des lignes repliées dont
+  la jauge est le réel sur le revenu prévu, avec un trait au prévu du poste ; le montant
+  réel passe en rouge au-delà du prévu (« dépassé de X € », sinon « reste X € »).
+
+Les couleurs des postes sont les six couleurs de catégories du thème (`--lo-chart-*`,
+[ADR 0016](0016-angular-material-ui-kit.md)), attribuées par ordre de prévu et gardées
+d'une barre à l'autre. Pas de simulation (changer un montant pour voir l'effet) pour
+l'instant. Tout est calculé dans l'application à partir des lignes prévues et du mois que
+l'API renvoie déjà.
+
 ### Évolution
 
 Sur 6 mois, 12 mois ou depuis le début : réel par poste et par ligne, avec le prévu ;
@@ -166,13 +198,14 @@ crée depuis l'assistant à partir du fichier, puis l'utilisateur les relit.
 
 Menu « Budget » dans la navigation, avec :
 
-- **Mois** (page d'accueil du module) : choix du mois, reste du mois, postes avec
-  prévu, réel et écart, enveloppes en barre d'avancement, extras, accès aux opérations
-  non classées ;
+- **Mois** (page d'accueil du module) : choix du mois, reste du mois, barres « Prévu »
+  et « Réel » sur le revenu prévu, postes repliés avec prévu, réel et écart, enveloppes
+  en barre d'avancement, extras, accès aux opérations non classées ;
 - **Opérations** : liste avec recherche et filtres (mois, ligne, non classées), import
   d'un fichier OFX, saisie à la main, rangement et étalement ;
-- **Lignes prévues** : postes et lignes, revenus, une page par ligne avec ses
-  opérations et son évolution ;
+- **Lignes prévues** : le prévu sur le revenu (barre et chiffres), postes repliés avec
+  leur part du revenu et leurs lignes, revenus, une page par ligne avec ses opérations et
+  son évolution ;
 - **Règles** : liste ordonnée, création et test sur les opérations existantes ;
 - **Évolution** : graphiques par poste, extras, lignes à diminuer.
 
