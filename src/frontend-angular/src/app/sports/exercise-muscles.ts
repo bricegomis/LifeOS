@@ -1,7 +1,7 @@
 import type { ExerciseContraction, ExerciseDto, ExerciseKind, ExerciseLevel, ExerciseProposalDto, ExerciseProposalLineDto, ExerciseWeekSetsDto } from './sports.models'
 
 /** What the filters and the muscle search read: a library exercise or a catalogue one. */
-export type ExerciseCard = Pick<ExerciseDto, 'name' | 'kind' | 'contraction' | 'level' | 'atHome' | 'atGym' | 'equipment' | 'primaryMuscles' | 'secondaryMuscles'>
+export type ExerciseCard = Pick<ExerciseDto, 'name' | 'aliases' | 'kind' | 'contraction' | 'level' | 'atHome' | 'atGym' | 'equipment' | 'primaryMuscles' | 'secondaryMuscles'>
 
 /**
  * Rules of the exercise card and of the exercises page (ADR 0028): 36 muscles in 16 zones (same codes as the API's
@@ -42,7 +42,7 @@ export const MUSCLES: Readonly<Record<string, string>> = {
   'calves-gastroc-lateral': 'Gastrocnémien externe', 'calves-soleus': 'Soléaire', 'tibialis-anterior': 'Jambier antérieur',
 }
 
-export const KINDS: Readonly<Record<ExerciseKind, string>> = { strength: 'Renforcement', core: 'Gainage', mobility: 'Mobilité', stretch: 'Étirement', cardio: 'Cardio' }
+export const KINDS: Readonly<Record<ExerciseKind, string>> = { strength: 'Renforcement', core: 'Gainage', mobility: 'Mobilité', stretch: 'Étirement', cardio: 'Cardio', crossfit: 'CrossFit' }
 export const CONTRACTIONS: Readonly<Record<ExerciseContraction, string>> = {
   concentric_eccentric: 'Concentrique et excentrique', isometric: 'Isométrique', eccentric: 'Excentrique',
   static_stretch: 'Étirement statique', active_mobility: 'Mobilité active', motor_control: 'Contrôle moteur',
@@ -52,6 +52,8 @@ export const EQUIPMENT: Readonly<Record<string, string>> = {
   bodyweight: 'Poids du corps', mat: 'Tapis', band: 'Élastique', dumbbell: 'Haltère', kettlebell: 'Kettlebell', bench: 'Banc',
   chair: 'Chaise', step: 'Marche', barbell: 'Barre', cable: 'Poulie', machine: 'Machine',
   pullup_bar: 'Barre de traction', foam_roller: 'Rouleau de massage', exercise_ball: 'Swiss ball', medicine_ball: 'Médecine-ball',
+  rings: 'Anneaux', jump_rope: 'Corde à sauter', plyo_box: 'Box de saut', rower: 'Rameur', assault_bike: 'Vélo d’assaut',
+  climbing_rope: 'Corde à grimper', sandbag: 'Sac de sable',
 }
 
 /** The muscle of a silhouette path (`biceps-left` → `biceps`); null for the head, hands, knees and other regions without one. */
@@ -139,10 +141,13 @@ export interface ExerciseFilters {
 export function emptyFilters(): ExerciseFilters { return { query: '', where: '', kinds: new Set(), contraction: '', equipment: '', level: '' } }
 
 const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+/** A word of the name or of an acronym (T2B), accents and case ignored. */
+const nameMatches = (exercise: Pick<ExerciseCard, 'name' | 'aliases'>, word: string) =>
+  plain(exercise.name).includes(word) || (exercise.aliases ?? []).some(a => plain(a).includes(word))
 
 export function matchesFilters(exercise: ExerciseCard, f: ExerciseFilters): boolean {
   const query = plain(f.query.trim())
-  return (!query || plain(exercise.name).includes(query))
+  return (!query || nameMatches(exercise, query))
     && (f.where !== 'home' || exercise.atHome) && (f.where !== 'gym' || exercise.atGym)
     && (!f.kinds.size || (!!exercise.kind && f.kinds.has(exercise.kind)))
     && (!f.contraction || exercise.contraction === f.contraction)
@@ -154,12 +159,12 @@ export function matchesFilters(exercise: ExerciseCard, f: ExerciseFilters): bool
  * Exercises to add to a routine, found by words of their name (accents and case ignored): the household's own and the
  * shared ones it uses first, then the other shared ones, by name; archived and excluded ones left out.
  */
-export function pickExercises<T extends Pick<ExerciseDto, 'id' | 'name' | 'isArchived'>>(
+export function pickExercises<T extends Pick<ExerciseDto, 'id' | 'name' | 'aliases' | 'isArchived'>>(
   exercises: readonly T[], query: string, mine: ReadonlySet<string>, excluded: ReadonlySet<string>, limit = 40,
 ): T[] {
   const words = plain(query).split(/\s+/).filter(Boolean)
   return exercises
-    .filter(e => !e.isArchived && !excluded.has(e.id) && words.every(w => plain(e.name).includes(w)))
+    .filter(e => !e.isArchived && !excluded.has(e.id) && words.every(w => nameMatches(e, w)))
     .sort((a, b) => Number(mine.has(b.id)) - Number(mine.has(a.id)) || a.name.localeCompare(b.name, 'fr'))
     .slice(0, limit)
 }

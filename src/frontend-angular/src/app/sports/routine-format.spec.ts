@@ -7,7 +7,7 @@ import {
 } from './routine-format.ts'
 import type { ExerciseCompletionDto, ExerciseDto, RoutineDto, RoutineLineDto, RoutineReportDto, RoutineSessionDto } from './sports.models.ts'
 
-const card = { ...emptyExerciseDraft(), instructions: null, indications: null, precautions: null, homeAlternative: null, videoUrl: null }
+const card = { ...emptyExerciseDraft(), instructions: null, indications: null, precautions: null, homeAlternative: null, videoUrl: null, rxStandard: null, scaling: null }
 const wallSit: ExerciseDto = { ...card, id: 'e1', name: 'Chaise contre le mur', instructions: 'Dos au mur.', measure: 'hold', defaultLoadKg: 10, hasImage: false, isArchived: false, measureLocked: true, perSide: false, photos: [], catalogId: null }
 const bridge: ExerciseDto = { ...card, id: 'e2', name: 'Pont fessier', instructions: null, measure: 'reps', defaultLoadKg: null, hasImage: false, isArchived: false, measureLocked: false, perSide: false, photos: [], catalogId: null }
 
@@ -147,6 +147,9 @@ describe('routine formatting', () => {
     assert.equal(exerciseRequest({ ...emptyExerciseDraft(), name: 'Gainage', videoUrl: 'youtu.be/x' }), 'Vidéo : une adresse qui commence par https://.')
     const gym = exerciseRequest({ ...emptyExerciseDraft(), name: 'Presse', atHome: false, atGym: true, homeAlternative: ' Fente ' })
     assert.equal(typeof gym === 'object' && gym.homeAlternative, 'Fente')
+    const t2b = exerciseRequest({ ...emptyExerciseDraft(), name: 'Toes to bar', aliases: [' T2B ', 'TTB', 'T2B'], rxStandard: ' Orteils à la barre ' })
+    assert.deepEqual(typeof t2b === 'object' && [t2b.aliases, t2b.rxStandard, t2b.scaling], [['T2B', 'TTB'], 'Orteils à la barre', null])
+    assert.equal(exerciseRequest({ ...emptyExerciseDraft(), name: 'X', aliases: ['x'.repeat(31)] }), 'Acronymes : 8 au plus, 30 caractères chacun.')
   })
 
   it('notes an exercise done alone, the load starting at its usual load and empty meaning bodyweight', () => {

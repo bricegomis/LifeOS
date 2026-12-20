@@ -57,7 +57,7 @@ export const ASSISTANT_TIPS: Record<string, AssistantTip> = {
   '/sports/exercises': { label: 'Exercices', examples: [
     'Propose-moi des exercices pour renforcer les genoux, à la maison',
     'Décris le pont fessier comme le ferait un kiné',
-    'Ajoute une photo à chaque exercice qui n’en a pas',
+    'Ajoute les mouvements CrossFit de haltérophilie avec leurs acronymes, photos et vidéos',
   ] },
   '/sports/challenges': { label: 'Défis', examples: [
     'J’ai fait 30 pompes',

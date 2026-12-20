@@ -15,10 +15,11 @@ namespace LifeOS.Api.Sports;
 /// <param name="Measure">hold (seconds) or reps; frozen once the exercise has been done.</param>
 /// <param name="DefaultLoadKg">Usual load in kg, by steps of 0.5, offered as the target in a routine; none or 0 means bodyweight.</param>
 /// <param name="PerSide">Done on the left then on the right; a set's target applies to each side.</param>
-/// <param name="Kind">strength, core, mobility, stretch or cardio (ADR 0028).</param>
+/// <param name="Kind">strength, core, mobility, stretch, cardio or crossfit (ADR 0028, ADR 0040).</param>
+/// <param name="Aliases">Acronyms and other names (T2B, DU), 8 at most, searched like the name (ADR 0040).</param>
 /// <param name="Contraction">concentric_eccentric, isometric, eccentric, static_stretch, active_mobility or motor_control.</param>
 /// <param name="Level">beginner, intermediate or advanced.</param>
-/// <param name="Equipment">Codes: bodyweight, mat, band, dumbbell, kettlebell, bench, chair, step, barbell, cable, machine, pullup_bar, foam_roller, exercise_ball, medicine_ball.</param>
+/// <param name="Equipment">Codes: bodyweight, mat, band, dumbbell, kettlebell, bench, chair, step, barbell, cable, machine, pullup_bar, foam_roller, exercise_ball, medicine_ball, rings, jump_rope, plyo_box, rower, assault_bike, climbing_rope, sandbag.</param>
 /// <param name="PrimaryMuscles">Muscle codes (the assistant tool get_exercise_reference); at least one when any muscle is given.</param>
 /// <param name="EasierExerciseId">Another exercise of the household.</param>
 public sealed record ExerciseRequest(
@@ -40,10 +41,13 @@ public sealed record ExerciseRequest(
     [property: StringLength(500)] string? HomeAlternative = null,
     [property: StringLength(500)] string? VideoUrl = null,
     Guid? EasierExerciseId = null,
-    Guid? HarderExerciseId = null)
+    Guid? HarderExerciseId = null,
+    IReadOnlyList<string>? Aliases = null,
+    [property: StringLength(500)] string? RxStandard = null,
+    [property: StringLength(500)] string? Scaling = null)
 {
     public ExerciseDescription Description => new(Kind, Contraction, Level, AtHome, AtGym, Equipment, PrimaryMuscles, SecondaryMuscles,
-        Indications, Precautions, HomeAlternative, VideoUrl, EasierExerciseId, HarderExerciseId);
+        Indications, Precautions, HomeAlternative, VideoUrl, EasierExerciseId, HarderExerciseId, Aliases, RxStandard, Scaling);
 }
 
 public sealed record ExercisePhotoCaptionRequest([property: StringLength(60)] string? Caption);

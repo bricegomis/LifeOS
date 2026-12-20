@@ -226,7 +226,7 @@ export interface ChallengeReportDto {
 /** Routines, their passes and exercises (ADR 0014, ADR 0015). */
 export type ExerciseMeasure = 'hold' | 'reps'
 
-export type ExerciseKind = 'strength' | 'core' | 'mobility' | 'stretch' | 'cardio'
+export type ExerciseKind = 'strength' | 'core' | 'mobility' | 'stretch' | 'cardio' | 'crossfit'
 export type ExerciseContraction = 'concentric_eccentric' | 'isometric' | 'eccentric' | 'static_stretch' | 'active_mobility' | 'motor_control'
 export type ExerciseLevel = 'beginner' | 'intermediate' | 'advanced'
 
@@ -257,6 +257,11 @@ export interface ExerciseRequest {
   videoUrl: string | null
   easierExerciseId: string | null
   harderExerciseId: string | null
+  /** Acronyms and other names (T2B, DU), searched like the name (ADR 0040). */
+  aliases?: string[]
+  /** The standard as prescribed (« Rx ») and how to scale it down, free text (ADR 0040). */
+  rxStandard?: string | null
+  scaling?: string | null
 }
 
 export interface ExercisePhotoDto { id: string, caption: string | null }

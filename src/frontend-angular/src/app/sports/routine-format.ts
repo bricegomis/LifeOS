@@ -247,6 +247,7 @@ export function emptyExerciseDraft(): ExerciseRequest {
     name: '', instructions: '', measure: 'hold', defaultLoadKg: null, perSide: false, kind: null, contraction: null, level: null,
     atHome: true, atGym: false, equipment: [], primaryMuscles: [], secondaryMuscles: [], indications: '', precautions: '',
     homeAlternative: '', videoUrl: '', easierExerciseId: null, harderExerciseId: null,
+    aliases: [], rxStandard: '', scaling: '',
   }
 }
 export function exerciseRequest(draft: ExerciseRequest): ExerciseRequest | string {
@@ -256,11 +257,14 @@ export function exerciseRequest(draft: ExerciseRequest): ExerciseRequest | strin
   if (load === undefined) return 'Charge : 0 à 500 kg, par pas de 0,5 ; laisse vide au poids du corps.'
   if (!draft.atHome && !draft.atGym) return 'Où : à la maison, en salle, ou les deux.'
   if (draft.secondaryMuscles.length && !draft.primaryMuscles.length) return 'Choisis au moins un muscle principal.'
+  if ((draft.aliases ?? []).length > 8 || (draft.aliases ?? []).some(a => a.trim().length > 30)) return 'Acronymes : 8 au plus, 30 caractères chacun.'
   const videoUrl = draft.videoUrl?.trim() || null
   if (videoUrl && !/^https:\/\/\S+$/.test(videoUrl)) return 'Vidéo : une adresse qui commence par https://.'
   return {
     ...draft, name, instructions: draft.instructions?.trim() || null, defaultLoadKg: load, videoUrl,
     indications: draft.indications?.trim() || null, precautions: draft.precautions?.trim() || null,
     homeAlternative: draft.atGym ? draft.homeAlternative?.trim() || null : null,
+    aliases: [...new Set((draft.aliases ?? []).map(a => a.trim()).filter(Boolean))],
+    rxStandard: draft.rxStandard?.trim() || null, scaling: draft.scaling?.trim() || null,
   }
 }
