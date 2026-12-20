@@ -1,6 +1,6 @@
 # ADR 0040 — CrossFit : bibliothèque de mouvements, glossaire et séances WOD
 
-Statut : accepté, 2026-12-20 (cadrage mené avec l'utilisateur ; maquette du lot 1 validée le même jour). Lot 1 livré en code le 2026-12-20 ; lot 2 à cadrer et à maquetter.
+Statut : accepté, 2026-12-20 (cadrage mené avec l'utilisateur ; maquette du lot 1 validée le même jour). Lot 1 livré en code le 2026-12-20 ; lot 2 (maquette validée le 2026-12-20) livré en code le même jour.
 Étend l'[ADR 0028](0028-exercises-by-muscle.md) (fiche d'exercice, photos, lien vidéo, exercices communs) et
 l'[ADR 0036](0036-sport-in-planner.md) (séances faites, notes, charges, résultats).
 
@@ -25,7 +25,7 @@ mouvements, et l'API n'appelle jamais d'IA ni de source externe sans ADR.
    texte (500 caractères) ; matériel ajouté : anneaux, corde à sauter, box, rameur, vélo d'assaut, corde à grimper, sac de sable.
 3. **Glossaire** : un onglet « Glossaire CrossFit » de la page Exercices, texte fixe changé par PR (acronymes des mouvements et des formats : WOD, AMRAP, EMOM, For Time,
    Tabata, Rx, scaled, time cap, RM…), cherchable, chaque entrée renvoyant à la fiche du mouvement quand il existe.
-4. **Séance WOD** (lot 2) : une séance de sport de type CrossFit porte un **format** (AMRAP, EMOM, For Time, Tabata, Force,
+4. **Séance WOD** (lot 2, livré : tables `sport_session_wods` et `sport_session_wod_movements`, `PUT` et `DELETE /api/sport/sessions/{id}/wod`, outils `set_sport_session_wod` et `clear_sport_session_wod` ; le score ne prend que les champs de son format ; comparé au dernier WOD du même nom, sans tenir compte de la casse, seulement si même format et même Rx ou scaled) : une séance de sport de type CrossFit porte un **format** (AMRAP, EMOM, For Time, Tabata, Force,
    autre), un time cap, une liste ordonnée de **mouvements** (exercice de la bibliothèque, répétitions, charge, Rx ou
    scaled) et un **score** (temps, tours + répétitions, charge maximale). Elle est liée aux séances de sport existantes
    (planifiée, validée par Garmin).

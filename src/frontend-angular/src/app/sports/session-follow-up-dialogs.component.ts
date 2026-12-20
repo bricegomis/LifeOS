@@ -22,7 +22,7 @@ import type { ExerciseDto, SessionLoadDto, SportSessionDto } from './sports.mode
 /** What both windows return: the session with its follow-up, and a message for the snack bar. */
 export interface FollowUpResult { session: SportSessionDto, message: string }
 
-abstract class FollowUpDialog {
+export abstract class FollowUpDialog {
   protected readonly api = inject(SportsApiService)
   private readonly ref = inject<MatDialogRef<unknown, FollowUpResult>>(MatDialogRef)
   readonly busy = signal(false)

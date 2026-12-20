@@ -72,6 +72,34 @@ internal sealed class SportSessionConfiguration : IEntityTypeConfiguration<Sport
             loads.HasIndex(l => l.ExerciseId);
         });
         builder.Navigation(s => s.Loads).HasField("_loads").UsePropertyAccessMode(PropertyAccessMode.Field);
+        builder.Ignore(s => s.OrderedWodMovements);
+        builder.OwnsOne(s => s.Wod, wod =>
+        {
+            wod.ToTable("sport_session_wods", SportsSchema.Name, t =>
+                t.HasCheckConstraint("ck_sport_session_wod_format", "\"Format\" IN ('fortime','amrap','emom','tabata','force','other')"));
+            wod.WithOwner().HasForeignKey("SessionId");
+            wod.Property(w => w.Name).HasMaxLength(SessionWod.MaxNameLength).IsRequired();
+            wod.Property(w => w.Format).HasMaxLength(10).IsRequired();
+            wod.Property(w => w.ScoreLoadKg).HasPrecision(7, 2);
+            wod.Property(w => w.ScoreText).HasMaxLength(SessionWod.MaxTextLength);
+            wod.Property(w => w.Note).HasMaxLength(SessionWod.MaxNoteLength);
+            wod.HasIndex(w => w.Name);
+        });
+        builder.OwnsMany(s => s.WodMovements, movements =>
+        {
+            movements.ToTable("sport_session_wod_movements", SportsSchema.Name, t =>
+                t.HasCheckConstraint("ck_sport_session_wod_movement_load", "\"LoadKg\" IS NULL OR (\"LoadKg\" >= 0 AND \"LoadKg\" <= 1000)"));
+            movements.WithOwner().HasForeignKey("SessionId");
+            movements.HasKey(m => m.Id);
+            movements.Property(m => m.Id).ValueGeneratedNever();
+            movements.Property(m => m.Reps).HasMaxLength(WodMovement.MaxRepsLength);
+            movements.Property(m => m.LoadKg).HasPrecision(7, 2);
+            // An own or a shared exercise: the application checks it is visible to the household.
+            movements.HasOne<Exercise>().WithMany().HasForeignKey(m => m.ExerciseId).OnDelete(DeleteBehavior.NoAction);
+            movements.HasIndex("SessionId", nameof(WodMovement.Position));
+            movements.HasIndex(m => m.ExerciseId);
+        });
+        builder.Navigation(s => s.WodMovements).HasField("_wodMovements").UsePropertyAccessMode(PropertyAccessMode.Field);
         builder.OwnsOne(s => s.Aftermath, aftermath =>
         {
             aftermath.ToTable("sport_session_aftermaths", SportsSchema.Name, t =>

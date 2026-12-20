@@ -90,6 +90,12 @@
   (`/api/sport/guidelines`, `SportGuidelinesLibrary`). Tools: `set_sport_session_notes`, `set_sport_session_loads`,
   `set_sport_session_aftermath`, `clear_sport_session_aftermath`, `get_sport_session_photo`, `get_sport_guidelines`,
   `set_sport_guidelines`; `create_weekly_goal`/`change_weekly_goal` take the growth.
+- WOD (ADR 0040, lot 2): a `SportSession` owns at most one `SessionWod` (`sport_session_wods`: name, format `fortime`, `amrap`, `emom`,
+  `tabata`, `force` or `other`, time cap, a score whose fields depend on the format, note) and up to 20 ordered `WodMovement`s
+  (`sport_session_wod_movements`: an `ExerciseId` the household sees, own or shared, reps as the board writes them, load, `Scaled`).
+  `SetWod` replaces both, `ClearWod` removes them; Garmin never touches them. « Rx » is computed (movements, none scaled);
+  `SportSessionLibrary.WodAsync` adds the profile's earlier WODs of the same name (case ignored) and the comparison with the latest,
+  `Comparable` only for the same format and the same Rx (`SessionWod.Better`). Tools `set_sport_session_wod`, `clear_sport_session_wod`.
 - Routines (ADR 0014, ADR 0015): a `Routine` owns dated versions (days of the week as bits,
   jokers, ordered lines with targets and an optional load, null = bodyweight); a change
   applies from today and past days are judged with the version they had. A routine is done

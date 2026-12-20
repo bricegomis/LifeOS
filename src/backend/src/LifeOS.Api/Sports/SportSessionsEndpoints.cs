@@ -46,6 +46,33 @@ public sealed record SessionLoadRequest(
 
 public sealed record SessionLoadsRequest([property: Required] IReadOnlyList<SessionLoadRequest> Loads);
 
+/// <param name="ExerciseId">An exercise of the library (the household's own or a shared one).</param>
+/// <param name="Reps">As the board writes them: « 21-15-9 », « 10 ».</param>
+public sealed record WodMovementRequest(
+    Guid ExerciseId,
+    [property: StringLength(WodMovement.MaxRepsLength)] string? Reps,
+    [property: Range(0, 1000)] decimal? LoadKg,
+    bool Scaled = false);
+
+/// <param name="Format">fortime, amrap, emom, tabata, force or other.</param>
+/// <param name="TimeCapMinutes">For an AMRAP, its duration.</param>
+/// <param name="ScoreSeconds">For Time: the time.</param>
+/// <param name="ScoreRounds">AMRAP: complete rounds; EMOM: minutes done.</param>
+/// <param name="ScoreReps">AMRAP: repetitions after the rounds; Tabata: the worst round; Force: repetitions of the load.</param>
+/// <param name="ScoreLoadKg">Force: the heaviest load.</param>
+/// <param name="ScoreText">Other: free text. A score field outside the format is refused.</param>
+public sealed record SessionWodRequest(
+    [property: Required, StringLength(SessionWod.MaxNameLength)] string Name,
+    [property: Required] string Format,
+    [property: Range(1, 240)] int? TimeCapMinutes = null,
+    [property: Range(1, 86400)] int? ScoreSeconds = null,
+    [property: Range(0, 1000)] int? ScoreRounds = null,
+    [property: Range(0, 10000)] int? ScoreReps = null,
+    [property: Range(0, 1000)] decimal? ScoreLoadKg = null,
+    [property: StringLength(SessionWod.MaxTextLength)] string? ScoreText = null,
+    [property: StringLength(SessionWod.MaxNoteLength)] string? Note = null,
+    IReadOnlyList<WodMovementRequest>? Movements = null);
+
 /// <param name="Zones">Zone codes of the exercise card (ADR 0028), at least one.</param>
 /// <param name="Days">Days it bothered after the session, 1 to 14.</param>
 public sealed record SessionAftermathRequest(
@@ -103,6 +130,13 @@ public static class SportSessionsEndpoints
                 CancellationToken ct) =>
             await sessions.SetLoadsAsync(household.HouseholdId, id, request.Loads, ct) is { } session ? Results.Ok(session) : Results.NotFound())
             .Produces<SportSessionDto>().ProducesValidationProblem().ProducesProblem(StatusCodes.Status404NotFound);
+        g.MapPut("/{id:guid}/wod", async (Guid id, SessionWodRequest request, HouseholdContext household, SportSessionLibrary sessions,
+                CancellationToken ct) =>
+            await sessions.SetWodAsync(household.HouseholdId, id, request, ct) is { } session ? Results.Ok(session) : Results.NotFound())
+            .Produces<SportSessionDto>().ProducesValidationProblem().ProducesProblem(StatusCodes.Status404NotFound);
+        g.MapDelete("/{id:guid}/wod", async (Guid id, HouseholdContext household, SportSessionLibrary sessions, CancellationToken ct) =>
+            await sessions.ClearWodAsync(household.HouseholdId, id, ct) is { } session ? Results.Ok(session) : Results.NotFound())
+            .Produces<SportSessionDto>().ProducesProblem(StatusCodes.Status404NotFound);
         g.MapPut("/{id:guid}/aftermath", async (Guid id, SessionAftermathRequest request, HouseholdContext household, SportSessionLibrary sessions,
                 CancellationToken ct) =>
             await sessions.SetAftermathAsync(household.HouseholdId, id, request, ct) is { } session ? Results.Ok(session) : Results.NotFound())
@@ -231,6 +265,38 @@ public sealed class SportSessionLibrary(LifeOSDbContext db, SportProfiles profil
         return await DetailAsync(householdId, session, ct);
     }
 
+    /// <summary>
+    /// Writes the WOD of a session. Each movement takes an exercise the household sees; a new movement takes an active one, an
+    /// archived exercise already on the WOD stays.
+    /// </summary>
+    public async Task<SportSessionDto?> SetWodAsync(Guid householdId, Guid id, SessionWodRequest r, CancellationToken ct)
+    {
+        var session = await FindAsync(householdId, id, ct);
+        if (session is null) return null;
+        var movements = r.Movements ?? [];
+        var ids = movements.Select(m => m.ExerciseId).Distinct().ToList();
+        var exercises = await db.Exercises.AsNoTracking().Where(e => ids.Contains(e.Id)).ToDictionaryAsync(e => e.Id, ct);
+        var kept = session.WodMovements.Select(m => m.ExerciseId).ToHashSet();
+        foreach (var exerciseId in ids)
+        {
+            if (!exercises.TryGetValue(exerciseId, out var exercise) || !exercise.IsVisibleTo(householdId))
+                throw new ArgumentException("Exercice introuvable dans ta bibliothèque : crée-le d'abord.");
+            if (exercise.IsArchived && !kept.Contains(exerciseId)) throw new ArgumentException($"L'exercice « {exercise.Name} » est archivé.");
+        }
+        session.SetWod(new WodValues(r.Name, r.Format, r.TimeCapMinutes, r.ScoreSeconds, r.ScoreRounds, r.ScoreReps, r.ScoreLoadKg, r.ScoreText, r.Note),
+            movements.Select(m => new WodMovementValues(m.ExerciseId, m.Reps, m.LoadKg, m.Scaled)).ToList(), clock.GetUtcNow());
+        await db.SaveChangesAsync(ct);
+        return await DetailAsync(householdId, session, ct);
+    }
+
+    public async Task<SportSessionDto?> ClearWodAsync(Guid householdId, Guid id, CancellationToken ct)
+    {
+        var session = await FindAsync(householdId, id, ct);
+        if (session is null) return null;
+        if (session.ClearWod(clock.GetUtcNow())) await db.SaveChangesAsync(ct);
+        return await DetailAsync(householdId, session, ct);
+    }
+
     public async Task<SportSessionDto?> SetAftermathAsync(Guid householdId, Guid id, SessionAftermathRequest r, CancellationToken ct)
     {
         var session = await FindAsync(householdId, id, ct);
@@ -274,6 +340,7 @@ public sealed class SportSessionLibrary(LifeOSDbContext db, SportProfiles profil
         });
         return dto with
         {
+            Wod = await WodAsync(householdId, session, ct),
             Photos = session.OrderedPhotos.Select(SessionPhotoDto.From).ToList(),
             Loads = lines.Select(l =>
             {
@@ -282,6 +349,37 @@ public sealed class SportSessionLibrary(LifeOSDbContext db, SportProfiles profil
                     l.Note, previous, l.LoadKg is { } kg && previous?.LoadKg is { } before ? kg - before : null);
             }).ToList(),
         };
+    }
+
+    /// <summary>The WOD with its movements and the profile's earlier sessions with a WOD of the same name (ignoring case).</summary>
+    private async Task<SessionWodDto?> WodAsync(Guid householdId, SportSession session, CancellationToken ct)
+    {
+        if (session.Wod is not { } wod) return null;
+        var lines = session.OrderedWodMovements.ToList();
+        var ids = lines.Select(m => m.ExerciseId).Distinct().ToList();
+        var exercises = ids.Count == 0 ? [] : await db.Exercises.AsNoTracking().Where(e => ids.Contains(e.Id)).ToDictionaryAsync(e => e.Id, ct);
+        var name = wod.Name.ToLower();
+        var earlier = await db.SportSessions.AsNoTracking()
+            .Where(s => s.HouseholdId == householdId && s.MemberProfileId == session.MemberProfileId && s.Id != session.Id
+                && s.StartedAt < session.StartedAt && s.Wod != null && s.Wod.Name.ToLower() == name)
+            .OrderByDescending(s => s.StartedAt).Take(10).ToListAsync(ct);
+        static bool IsRx(SportSession s) => s.WodMovements.Count > 0 && s.WodMovements.All(m => !m.Scaled);
+        var rx = IsRx(session);
+        var history = earlier.Select(s => new WodHistoryDto(s.Id, s.Date, s.Wod!.Format, s.Wod.ScoreLabel(), IsRx(s))).ToList();
+        WodComparisonDto? comparison = null;
+        if (earlier.Count > 0)
+        {
+            var last = earlier[0];
+            var better = wod.Better(last.Wod!);
+            var comparable = better is not null && IsRx(last) == rx;
+            comparison = new WodComparisonDto(last.Id, last.Date, last.Wod!.ScoreLabel(), IsRx(last), comparable,
+                comparable ? better > 0 ? "better" : better < 0 ? "worse" : "same" : null);
+        }
+        return new SessionWodDto(wod.Name, wod.Format, SessionWod.Formats[wod.Format], wod.TimeCapMinutes, rx, wod.ScoreSeconds, wod.ScoreRounds,
+            wod.ScoreReps, wod.ScoreLoadKg, wod.ScoreText, wod.ScoreLabel(), wod.Note,
+            lines.Select(m => new WodMovementDto(m.Id, m.ExerciseId, exercises.GetValueOrDefault(m.ExerciseId)?.Name ?? "Exercice",
+                exercises.GetValueOrDefault(m.ExerciseId)?.Aliases ?? [], m.Reps, m.LoadKg, m.Scaled)).ToList(),
+            history, comparison);
     }
 
     private static SportSessionValues Values(SportSessionRequest r, DateOnly date, TimeOnly start, TimeOnly end)

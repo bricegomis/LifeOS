@@ -4,7 +4,7 @@ import { LifeosApiService } from '@/app/core/api/lifeos-api.service'
 import { LIBRARY_IMAGE, reduceImage } from '@/app/shared/image-reduction'
 import type {
   ChallengeReportDto, DailyChallengeDto, DailyChallengeRequest, ExerciseCompletionDto, ExerciseDto, ExerciseLogRequest, ExerciseProgressDto, ExerciseRequest, ExerciseWeekSetsDto, ExerciseProposalDto,
-  CreatedImportTokenDto, GarminStatusDto, ImportTokenDto, RoutineReportDto, RoutineRequest, SessionAftermathRequest, SessionLoadRequest, SportCatalog,
+  CreatedImportTokenDto, GarminStatusDto, ImportTokenDto, RoutineReportDto, RoutineRequest, SessionAftermathRequest, SessionLoadRequest, SessionWodRequest, SportCatalog,
   SportGuidelinesDto, SportSessionDto, Vo2MaxDto, SportSessionRequest,
   SportTemplateDto, SportTemplateRequest, WeekReportDto, WeeklyGoalDto, WeeklyGoalRequest,
 } from './sports.models'
@@ -59,6 +59,13 @@ export class SportsApiService {
   /** Replaces every line of loads and results. */
   setSessionLoads(sessionId: string, loads: SessionLoadRequest[]): Observable<SportSessionDto> {
     return this.api.put<SportSessionDto>(`/sport/sessions/${id(sessionId)}/loads`, { loads })
+  }
+  /** Writes the WOD of a session with its movements (ADR 0040). */
+  setSessionWod(sessionId: string, request: SessionWodRequest): Observable<SportSessionDto> {
+    return this.api.put<SportSessionDto>(`/sport/sessions/${id(sessionId)}/wod`, request)
+  }
+  clearSessionWod(sessionId: string): Observable<SportSessionDto> {
+    return this.api.delete<SportSessionDto>(`/sport/sessions/${id(sessionId)}/wod`)
   }
   setSessionAftermath(sessionId: string, request: SessionAftermathRequest): Observable<SportSessionDto> {
     return this.api.put<SportSessionDto>(`/sport/sessions/${id(sessionId)}/aftermath`, request)

@@ -73,6 +73,11 @@ public sealed class SportSession : Entity
     private readonly List<SportSessionLoad> _loads = [];
     public IReadOnlyList<SportSessionLoad> Loads => _loads;
     public IEnumerable<SportSessionLoad> OrderedLoads => _loads.OrderBy(l => l.Position);
+    /// <summary>The WOD of a CrossFit session (ADR 0040) and its ordered movements.</summary>
+    public SessionWod? Wod { get; private set; }
+    private readonly List<WodMovement> _wodMovements = [];
+    public IReadOnlyList<WodMovement> WodMovements => _wodMovements;
+    public IEnumerable<WodMovement> OrderedWodMovements => _wodMovements.OrderBy(m => m.Position);
     /// <summary>« Suites de la séance »: one sheet at most, no daily journal.</summary>
     public SessionAftermath? Aftermath { get; private set; }
 
@@ -178,6 +183,30 @@ public sealed class SportSession : Entity
         _loads.Clear();
         _loads.AddRange(created);
         UpdatedAt = now;
+    }
+
+    /// <summary>
+    /// Writes the WOD with its movements, replacing the previous one. Every movement points to an exercise the household sees
+    /// (checked by the caller); the same exercise may come back.
+    /// </summary>
+    public void SetWod(WodValues values, IReadOnlyList<WodMovementValues> movements, DateTimeOffset now)
+    {
+        if (movements.Count > WodMovement.MaxLines) throw new ArgumentException($"{WodMovement.MaxLines} mouvements au plus par WOD.");
+        var wod = SessionWod.Create(values);
+        var created = movements.Select((m, i) => WodMovement.Create(m, i)).ToList();
+        Wod = wod;
+        _wodMovements.Clear();
+        _wodMovements.AddRange(created);
+        UpdatedAt = now;
+    }
+
+    public bool ClearWod(DateTimeOffset now)
+    {
+        if (Wod is null) return false;
+        Wod = null;
+        _wodMovements.Clear();
+        UpdatedAt = now;
+        return true;
     }
 
     /// <summary>Writes the « Suites de la séance » sheet, replacing the previous one.</summary>
