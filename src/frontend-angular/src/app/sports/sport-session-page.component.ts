@@ -15,6 +15,9 @@ import { SessionEditorComponent, type SessionEditorData } from './session-editor
 import {
   type FollowUpResult, type LoadsDialogData, SessionAftermathDialogComponent, SessionLoadsDialogComponent,
 } from './session-follow-up-dialogs.component'
+import { SessionWodDialogComponent, type WodDialogData } from './session-wod-dialog.component'
+import { comparisonText, movementText } from './wod-rules'
+import { claudeUrl } from '@/app/shared/assistant-tips/assistant-tips'
 import { aftermathMeta, aftermathTitle, lastTimeText, loadText, MAX_SESSION_PHOTOS } from './session-follow-up'
 import { SessionPhotoComponent } from './session-photo.component'
 import { decimal, duration, integer, longDay, sessionPace, sessionTitle, timeRange, zoneRows } from './sport-format'
@@ -130,6 +133,56 @@ import { sportIcon } from '@/app/shared/ui/sport-icons'
           <p class="lo-help">Le tableau du WOD, un chrono, un selfie après la séance. Les photos restent à toi et ne partent à Claude que quand tu le lui demandes.</p>
         </section>
 
+        @if (s.sport === 'crossfit' || s.wod) {
+          <section class="lo-panel" aria-labelledby="wod-title">
+            <div class="lo-panel-head">
+              <h2 id="wod-title">WOD</h2>
+              <button mat-stroked-button type="button" [disabled]="busy()" (click)="editWod()"><mat-icon svgIcon="edit" />{{ s.wod ? 'Modifier' : 'Noter le WOD' }}</button>
+            </div>
+            @if (s.wod; as wod) {
+              <p class="wod-title"><strong>{{ wod.name }}</strong>
+                <span class="lo-tag">{{ wod.formatLabel }}</span>
+                @if (wod.timeCapMinutes) { <span class="lo-tag">Cap {{ wod.timeCapMinutes }} min</span> }
+                @if (wod.movements.length) { <span class="lo-tag" [class.is-ok]="wod.rx" [class.is-warn]="!wod.rx">{{ wod.rx ? 'Rx' : 'Scaled' }}</span> }
+              </p>
+              @if (wod.scoreLabel) { <p class="wod-score">{{ wod.scoreLabel }}</p> }
+              @if (comparison(); as text) { <p class="lo-notice">{{ text }}</p> }
+              @if (wod.movements.length) {
+                <div class="lo-list">
+                  @for (m of wod.movements; track m.id; let i = $index) {
+                    <div class="lo-row">
+                      <a class="lo-row-main" [routerLink]="['/sports/exercise', m.exerciseId]">
+                        <span class="lo-lead-icon" aria-hidden="true">{{ i + 1 }}</span>
+                        <span class="lo-row-text">
+                          <span class="lo-row-title">{{ m.exerciseName }}@if (m.aliases.length) { <span class="acr"> {{ m.aliases[0] }}</span> }</span>
+                          @if (movementText(m)) { <span class="lo-row-sub">{{ movementText(m) }}</span> }
+                        </span>
+                      </a>
+                    </div>
+                  }
+                </div>
+              }
+              @if (wod.note) { <p class="lo-muted">{{ wod.note }}</p> }
+              @if (wod.history.length) {
+                <h3 class="wod-history">{{ wod.name }}, les fois précédentes</h3>
+                <div class="lo-list">
+                  @for (h of wod.history; track h.sessionId) {
+                    <div class="lo-row">
+                      <a class="lo-row-main" [routerLink]="['/sports/session', h.sessionId]">
+                        <span class="lo-row-text"><span class="lo-row-title">{{ longDay(h.date) }}</span></span>
+                        <span class="lo-tag">{{ h.scoreLabel ?? 'sans score' }} · {{ h.rx ? 'Rx' : 'Scaled' }}</span>
+                      </a>
+                    </div>
+                  }
+                </div>
+              }
+            } @else {
+              <p class="lo-muted">Le nom, le format, les mouvements de ta bibliothèque et le score. Envoie la photo du tableau à Claude : il lit le tableau et note le WOD pour toi.</p>
+            }
+            <a mat-button [href]="boardUrl(s)" target="_blank" rel="noopener"><mat-icon svgIcon="star_shine" />Faire lire le tableau par Claude</a>
+          </section>
+        }
+
         <section class="lo-panel" aria-labelledby="loads-title">
           <div class="lo-panel-head">
             <h2 id="loads-title">Charges et résultats</h2>
@@ -178,6 +231,10 @@ import { sportIcon } from '@/app/shared/ui/sport-icons'
     .lo-lead-icon.big { width: 64px; height: 64px; border-radius: 16px; }
     .lo-lead-icon.big mat-icon { width: 36px; height: 36px; }
     .lo-tag mat-icon { width: 16px; height: 16px; }
+    .wod-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 8px; font: var(--mat-sys-title-medium); }
+    .wod-score { font: var(--mat-sys-headline-medium); color: var(--mat-sys-primary); margin: 0 0 8px; }
+    .wod-history { font: var(--mat-sys-title-small); margin: 16px 0 4px; }
+    .acr { color: var(--mat-sys-primary); font-weight: 500; }
     .photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
     .photo { position: relative; }
     .photo-remove { position: absolute; top: 4px; right: 4px; background: var(--mat-sys-surface-container-lowest); }
@@ -275,6 +332,22 @@ export class SportSessionPageComponent implements OnInit {
     catch (error) { this.snack.open(apiErrorMessage(error), 'OK', { duration: 6000 }); return }
     this.follow(await firstValueFrom(openEditor<SessionLoadsDialogComponent, LoadsDialogData, FollowUpResult>(this.dialog, SessionLoadsDialogComponent,
       { session, exercises, mine: new Set(mine.map(exercise => exercise.id)) }).afterClosed()))
+  }
+
+  async editWod(): Promise<void> {
+    const session = this.session()
+    if (!session) return
+    let exercises: ExerciseDto[], mine: ExerciseDto[]
+    try { [exercises, mine] = await Promise.all([firstValueFrom(this.api.exercises(true, true)), firstValueFrom(this.api.exercises(true))]) }
+    catch (error) { this.snack.open(apiErrorMessage(error), 'OK', { duration: 6000 }); return }
+    this.follow(await firstValueFrom(openEditor<SessionWodDialogComponent, WodDialogData, FollowUpResult>(this.dialog, SessionWodDialogComponent,
+      { session, exercises, mine: new Set(mine.map(exercise => exercise.id)) }).afterClosed()))
+  }
+
+  readonly comparison = computed(() => comparisonText(this.session()?.wod?.comparison ?? null, longDay))
+  readonly movementText = movementText
+  boardUrl(session: SportSessionDto): string {
+    return claudeUrl(`Voici le tableau du WOD de ma séance de CrossFit du ${session.date} (session ${session.id}). Lis la photo de la séance, puis écris le WOD : nom, format, time cap, mouvements de ma bibliothèque avec répétitions et charges, Rx ou scaled.`)
   }
 
   async editAftermath(): Promise<void> {

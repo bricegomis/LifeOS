@@ -78,6 +78,50 @@ export interface SportSessionDto {
   /** Only when one session is read. */
   photos?: SessionPhotoDto[] | null
   loads?: SessionLoadDto[] | null
+  /** The WOD of a CrossFit session (ADR 0040) with its history; only when one session is read. */
+  wod?: SessionWodDto | null
+}
+
+export type WodFormat = 'fortime' | 'amrap' | 'emom' | 'tabata' | 'force' | 'other'
+
+export interface WodMovementDto {
+  id: string
+  exerciseId: string
+  exerciseName: string
+  /** Acronyms of the exercise (T2B). */
+  aliases: string[]
+  /** As the board writes them: « 21-15-9 ». */
+  reps: string | null
+  loadKg: number | null
+  scaled: boolean
+}
+
+export interface WodHistoryDto { sessionId: string, date: string, format: WodFormat, scoreLabel: string | null, rx: boolean }
+
+/** The latest earlier WOD of the same name; `trend` only when both have the same format and the same Rx or scaled. */
+export interface WodComparisonDto { sessionId: string, date: string, scoreLabel: string | null, rx: boolean, comparable: boolean, trend: 'better' | 'worse' | 'same' | null }
+
+export interface SessionWodRequest {
+  name: string
+  format: WodFormat
+  timeCapMinutes: number | null
+  scoreSeconds: number | null
+  scoreRounds: number | null
+  scoreReps: number | null
+  scoreLoadKg: number | null
+  scoreText: string | null
+  note: string | null
+  movements: { exerciseId: string, reps: string | null, loadKg: number | null, scaled: boolean }[]
+}
+
+export interface SessionWodDto extends Omit<SessionWodRequest, 'movements'> {
+  formatLabel: string
+  /** Every movement as prescribed. */
+  rx: boolean
+  scoreLabel: string | null
+  movements: WodMovementDto[]
+  history: WodHistoryDto[]
+  comparison: WodComparisonDto | null
 }
 
 export interface SessionPhotoDto { id: string, position: number, contentType: string, addedAt: string }

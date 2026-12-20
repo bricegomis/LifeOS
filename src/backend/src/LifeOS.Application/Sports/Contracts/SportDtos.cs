@@ -10,6 +10,7 @@ namespace LifeOS.Application.Sports.Contracts;
 /// <param name="Aftermath">« Suites de la séance », the one sheet of the session, if noted.</param>
 /// <param name="Photos">Only when one session is read.</param>
 /// <param name="Loads">Loads and results, with the last time; only when one session is read.</param>
+/// <param name="Wod">The WOD of a CrossFit session (ADR 0040) with its history; only when one session is read.</param>
 public sealed record SportSessionDto(
     Guid Id, Guid MemberProfileId, DateOnly Date, DateTimeOffset StartedAt, DateTimeOffset EndedAt, string Sport, string SportLabel,
     Guid? TemplateId, string? TemplateName, int DurationMinutes, decimal? DistanceKm, int? Calories,
@@ -17,7 +18,7 @@ public sealed record SportSessionDto(
     int? ElevationGainMeters, decimal? AverageSpeedKmh, decimal? AerobicTrainingEffect, decimal? AnaerobicTrainingEffect,
     IReadOnlyList<int>? HeartRateZoneSeconds, long? GarminActivityId, string? GarminType, string? GarminName, bool SportOverridden,
     int PhotoCount, int LoadCount, SessionAftermathDto? Aftermath,
-    IReadOnlyList<SessionPhotoDto>? Photos = null, IReadOnlyList<SessionLoadDto>? Loads = null)
+    IReadOnlyList<SessionPhotoDto>? Photos = null, IReadOnlyList<SessionLoadDto>? Loads = null, SessionWodDto? Wod = null)
 {
     public static SportSessionDto From(SportSession s, IReadOnlyDictionary<Guid, string> templateNames) => new(
         s.Id, s.MemberProfileId, s.Date, s.StartedAt, s.EndedAt, s.Sport, SportCatalog.Sports[s.Sport],
@@ -41,6 +42,22 @@ public sealed record SessionLoadDto(Guid Id, Guid ExerciseId, string ExerciseNam
     SessionLoadLastDto? Last, decimal? LoadDeltaKg);
 
 public sealed record SessionLoadLastDto(Guid SessionId, DateOnly Date, decimal? LoadKg, int? Sets, int? Reps, string? Note);
+
+/// <param name="Rx">Every movement done as prescribed (at least one movement, none scaled).</param>
+/// <param name="ScoreLabel">The score as one line (« 5:12 », « 6 tours + 12 »), null when none is noted.</param>
+/// <param name="History">The profile's earlier sessions with a WOD of the same name, latest first, ten at most.</param>
+/// <param name="Comparison">The latest of them, with whether the two can be compared and which is better.</param>
+public sealed record SessionWodDto(string Name, string Format, string FormatLabel, int? TimeCapMinutes, bool Rx, int? ScoreSeconds,
+    int? ScoreRounds, int? ScoreReps, decimal? ScoreLoadKg, string? ScoreText, string? ScoreLabel, string? Note,
+    IReadOnlyList<WodMovementDto> Movements, IReadOnlyList<WodHistoryDto> History, WodComparisonDto? Comparison);
+
+public sealed record WodMovementDto(Guid Id, Guid ExerciseId, string ExerciseName, IReadOnlyList<string> Aliases, string? Reps, decimal? LoadKg, bool Scaled);
+
+public sealed record WodHistoryDto(Guid SessionId, DateOnly Date, string Format, string? ScoreLabel, bool Rx);
+
+/// <param name="Comparable">Same format and same Rx or scaled; otherwise no trend is given.</param>
+/// <param name="Trend">better, worse or same, only when comparable.</param>
+public sealed record WodComparisonDto(Guid SessionId, DateOnly Date, string? ScoreLabel, bool Rx, bool Comparable, string? Trend);
 
 /// <param name="Zones">Zone codes of the exercise card (ADR 0028).</param>
 /// <param name="Days">Days it bothered, from the day after the session to <paramref name="LastDay"/>.</param>

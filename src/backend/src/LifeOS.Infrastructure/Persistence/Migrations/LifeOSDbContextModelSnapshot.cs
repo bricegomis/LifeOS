@@ -6142,6 +6142,58 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                                 .HasForeignKey("SessionId");
                         });
 
+                    b.OwnsOne("LifeOS.Domain.Sports.SessionWod", "Wod", b1 =>
+                        {
+                            b1.Property<Guid>("SessionId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<string>("Format")
+                                .IsRequired()
+                                .HasMaxLength(10)
+                                .HasColumnType("character varying(10)");
+
+                            b1.Property<string>("Name")
+                                .IsRequired()
+                                .HasMaxLength(60)
+                                .HasColumnType("character varying(60)");
+
+                            b1.Property<string>("Note")
+                                .HasMaxLength(500)
+                                .HasColumnType("character varying(500)");
+
+                            b1.Property<decimal?>("ScoreLoadKg")
+                                .HasPrecision(7, 2)
+                                .HasColumnType("numeric(7,2)");
+
+                            b1.Property<int?>("ScoreReps")
+                                .HasColumnType("integer");
+
+                            b1.Property<int?>("ScoreRounds")
+                                .HasColumnType("integer");
+
+                            b1.Property<int?>("ScoreSeconds")
+                                .HasColumnType("integer");
+
+                            b1.Property<string>("ScoreText")
+                                .HasMaxLength(200)
+                                .HasColumnType("character varying(200)");
+
+                            b1.Property<int?>("TimeCapMinutes")
+                                .HasColumnType("integer");
+
+                            b1.HasKey("SessionId");
+
+                            b1.HasIndex("Name");
+
+                            b1.ToTable("sport_session_wods", "sports", t =>
+                                {
+                                    t.HasCheckConstraint("ck_sport_session_wod_format", "\"Format\" IN ('fortime','amrap','emom','tabata','force','other')");
+                                });
+
+                            b1.WithOwner()
+                                .HasForeignKey("SessionId");
+                        });
+
                     b.OwnsMany("LifeOS.Domain.Sports.SportSessionLoad", "Loads", b1 =>
                         {
                             b1.Property<Guid>("Id")
@@ -6225,11 +6277,61 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                                 .HasForeignKey("SessionId");
                         });
 
+                    b.OwnsMany("LifeOS.Domain.Sports.WodMovement", "WodMovements", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("uuid");
+
+                            b1.Property<Guid>("ExerciseId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<decimal?>("LoadKg")
+                                .HasPrecision(7, 2)
+                                .HasColumnType("numeric(7,2)");
+
+                            b1.Property<int>("Position")
+                                .HasColumnType("integer");
+
+                            b1.Property<string>("Reps")
+                                .HasMaxLength(40)
+                                .HasColumnType("character varying(40)");
+
+                            b1.Property<bool>("Scaled")
+                                .HasColumnType("boolean");
+
+                            b1.Property<Guid>("SessionId")
+                                .HasColumnType("uuid");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("ExerciseId");
+
+                            b1.HasIndex("SessionId", "Position");
+
+                            b1.ToTable("sport_session_wod_movements", "sports", t =>
+                                {
+                                    t.HasCheckConstraint("ck_sport_session_wod_movement_load", "\"LoadKg\" IS NULL OR (\"LoadKg\" >= 0 AND \"LoadKg\" <= 1000)");
+                                });
+
+                            b1.HasOne("LifeOS.Domain.Sports.Exercise", null)
+                                .WithMany()
+                                .HasForeignKey("ExerciseId")
+                                .OnDelete(DeleteBehavior.NoAction)
+                                .IsRequired();
+
+                            b1.WithOwner()
+                                .HasForeignKey("SessionId");
+                        });
+
                     b.Navigation("Aftermath");
 
                     b.Navigation("Loads");
 
                     b.Navigation("Photos");
+
+                    b.Navigation("Wod");
+
+                    b.Navigation("WodMovements");
                 });
 
             modelBuilder.Entity("LifeOS.Domain.Sports.SportTemplate", b =>

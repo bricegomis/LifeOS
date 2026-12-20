@@ -169,6 +169,45 @@ public sealed class SportAssistantTools
         return (await sessions.SetLoadsAsync(household.HouseholdId, sessionId, request.Loads, ct)).OrNotFound("Séance");
     }
 
+    [McpServerTool(Name = "set_sport_session_wod", Idempotent = true, Title = "WOD d'une séance")]
+    [Description("Écrit ou remplace le WOD d'une séance de CrossFit réalisée (un seul par séance), par exemple lu sur la photo du tableau " +
+        "(get_sport_session_photo) : nom (« Fran »), format (fortime, amrap, emom, tabata, force ou other), time cap en minutes (la durée d'un " +
+        "AMRAP), mouvements dans l'ordre et score. Chaque mouvement est un exercice de la bibliothèque (search_exercises, par nom ou " +
+        "acronyme ; créez-le avec create_exercise s'il manque, jamais de mouvement sans exercice) avec ses répétitions telles qu'écrites au " +
+        "tableau (« 21-15-9 »), une charge facultative et scaled = true si la version n'est pas Rx. Le score dépend du format et un champ " +
+        "d'un autre format est refusé : fortime scoreSeconds ; amrap scoreRounds + scoreReps ; emom scoreRounds (minutes réussies) ; tabata " +
+        "scoreReps (pire tour) ; force scoreLoadKg + scoreReps ; other scoreText. Notez ce que l'utilisateur donne, n'inventez ni score ni " +
+        "charge. La réponse donne l'historique du même WOD et sa comparaison avec la dernière fois (comparable seulement si même format et " +
+        "même Rx ou scaled).")]
+    public static async Task<SportSessionDto> SetSportSessionWod(IHttpContextAccessor accessor, SportSessionLibrary sessions,
+        Guid sessionId, string name, string format,
+        [Description("Time cap en minutes (1-240).")] int? timeCapMinutes = null,
+        [Description("Mouvements dans l'ordre : exerciseId obligatoire, reps (« 21-15-9 »), loadKg (0-1000), scaled.")]
+        List<WodMovementRequest>? movements = null,
+        [Description("For Time : le temps en secondes.")] int? scoreSeconds = null,
+        [Description("AMRAP : tours complets ; EMOM : minutes réussies.")] int? scoreRounds = null,
+        [Description("AMRAP : répétitions après les tours ; Tabata : pire tour ; Force : répétitions de la charge.")] int? scoreReps = null,
+        [Description("Force : la charge la plus lourde en kg.")] decimal? scoreLoadKg = null,
+        [Description("Autre format : le résultat en texte (200 caractères).")] string? scoreText = null,
+        [Description("Note libre (500 caractères).")] string? note = null,
+        CancellationToken ct = default)
+    {
+        var household = await AssistantRequest.HouseholdAsync(accessor);
+        var request = AssistantRequest.Validated(new SessionWodRequest(name, format, timeCapMinutes, scoreSeconds, scoreRounds, scoreReps,
+            scoreLoadKg, scoreText, note, movements));
+        foreach (var movement in request.Movements ?? []) AssistantRequest.Validated(movement);
+        return (await sessions.SetWodAsync(household.HouseholdId, sessionId, request, ct)).OrNotFound("Séance");
+    }
+
+    [McpServerTool(Name = "clear_sport_session_wod", Destructive = true, Idempotent = true, Title = "Retirer le WOD d'une séance")]
+    [Description("Retire le WOD d'une séance et ses mouvements ; la séance, ses photos, notes et charges restent.")]
+    public static async Task<SportSessionDto> ClearSportSessionWod(IHttpContextAccessor accessor, SportSessionLibrary sessions,
+        Guid sessionId, CancellationToken ct = default)
+    {
+        var household = await AssistantRequest.HouseholdAsync(accessor);
+        return (await sessions.ClearWodAsync(household.HouseholdId, sessionId, ct)).OrNotFound("Séance");
+    }
+
     [McpServerTool(Name = "set_sport_session_aftermath", Idempotent = true, Title = "Suites d'une séance")]
     [Description("Note ou remplace la fiche « Suites de la séance » (une seule par séance, pas de journal quotidien) : courbatures ou " +
         "gêne après une séance. Zones : " + ZoneHelp + ". Servez-vous-en pour espacer les séances et placer le prochain WOD du même type.")]
