@@ -60,7 +60,7 @@ public sealed class SessionWodTests(PostgresContainerFixture postgres)
         Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync($"/api/sport/sessions/{now.Id}/wod",
             new SessionWodRequest("Fran", "fortime", Movements: [new WodMovementRequest(theirs.Id, null, null)]))).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await other.PutAsJsonAsync($"/api/sport/sessions/{now.Id}/wod", new SessionWodRequest("Fran", "fortime"))).StatusCode);
-        Assert.Null((await (await other.GetAsync($"/api/sport/sessions/{now.Id}")).Content.ReadFromJsonAsync<SportSessionDto>())?.Wod);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync($"/api/sport/sessions/{now.Id}")).StatusCode);
 
         var cleared = (await (await client.DeleteAsync($"/api/sport/sessions/{now.Id}/wod")).EnsureSuccessStatusCode().Content.ReadFromJsonAsync<SportSessionDto>())!;
         Assert.Null(cleared.Wod);
