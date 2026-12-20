@@ -3,12 +3,13 @@ import { map, type Observable } from 'rxjs'
 import { LifeosApiService } from '@/app/core/api/lifeos-api.service'
 import type {
   LibraryChoice, MealMoveRequest, MealProfile, MealProposalDto, PlannedMealDto, PlannedMealRequest, PlannedSessionDto, PlannedSessionRequest,
-  PlannerRulesDto, PlannerSportWeekDto, RoutineChoice, SportChoice, TemplateChoice,
+  PlannerRulesDto, PlannerSportWeekDto, RoutineChoice, SportChoice, TemplateChoice, WorkdayDto, WorkdayRequest,
 } from './planning.models'
 
 const id = (value: string) => encodeURIComponent(value)
 const meals = '/planning/meals'
 const sessions = '/planning/sessions'
+const workdays = '/planning/workdays'
 
 /**
  * Every HTTP call of the Semainier (ADR 0035, ADR 0036). Recipes and foods are read through the Food endpoints, sports, templates,
@@ -51,6 +52,12 @@ export class PlanningApiService {
   /** Removes a done session of Sport: the one « Faite » created, when « Faite » is undone. */
   deleteDoneSession(sportSessionId: string): Observable<void> { return this.api.delete(`/sport/sessions/${id(sportSessionId)}`) }
   sportWeek(day: string): Observable<PlannerSportWeekDto> { return this.api.get<PlannerSportWeekDto>(`/planning/sport-weeks/${id(day)}`) }
+
+  /** Day statuses (ADR 0039) of every profile; the page keeps the main profile's. */
+  workdays(from: string, to: string): Observable<WorkdayDto[]> { return this.api.get<WorkdayDto[]>(workdays, { from, to }) }
+  /** Sets or replaces the status of a day (main profile unless one is named). */
+  setWorkday(request: WorkdayRequest): Observable<WorkdayDto> { return this.api.put<WorkdayDto>(workdays, request) }
+  deleteWorkday(workdayId: string): Observable<void> { return this.api.delete(`${workdays}/${id(workdayId)}`) }
 
   sports(): Observable<SportChoice[]> { return this.api.get<{ sports: SportChoice[] }>('/sport/catalog').pipe(map(catalog => catalog.sports)) }
   /** Active session templates of the household. */

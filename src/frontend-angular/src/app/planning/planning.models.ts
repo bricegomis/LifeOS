@@ -39,6 +39,8 @@ export interface PlannedMealDto {
   refuseReason: string | null
   /** Sport sessions of the plan overlapping this meal (ADR 0036): a warning, nothing moves. */
   sessionOverlaps: string[]
+  /** The main profile's status of the day (ADR 0039), null when nothing is noted. */
+  workday: WorkdayStatus | null
 }
 
 /** planned, done, notdone, tovalidate (its day passed with nothing), pending (proposed), refused or expired (ADR 0036). */
@@ -74,6 +76,8 @@ export interface PlannedSessionDto {
   proposalId: string | null
   refuseReason: string | null
   mealOverlaps: string[]
+  /** The profile's status of the day (ADR 0039): Claude reads it, nothing is removed by the app. */
+  workday: WorkdayStatus | null
 }
 
 /** A proposal of Claude: meals and sport sessions; the counts cover both. */
@@ -189,3 +193,21 @@ export interface PlannerSportWeekDto {
 export interface SportChoice { code: string, label: string, hasDistance: boolean }
 export interface TemplateChoice { id: string, name: string, sport: string, durationMinutes: number, distanceKm: number | null }
 export interface RoutineChoice { id: string, name: string }
+
+/** A day's status of a profile (ADR 0039): at the office, remote, travelling or off. */
+export type WorkdayStatus = 'office' | 'remote' | 'travel' | 'off'
+
+export interface WorkdayDto {
+  id: string
+  date: string
+  profileId: string
+  profileName: string
+  /** The household's main profile, the only one the page shows. */
+  main: boolean
+  status: WorkdayStatus
+  statusLabel: string
+  note: string | null
+  updatedAt: string
+}
+
+export interface WorkdayRequest { date: string, status: WorkdayStatus, note: string | null, profileId?: string | null }

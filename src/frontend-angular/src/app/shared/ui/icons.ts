@@ -173,6 +173,10 @@ import WorkIcon from '@material-symbols/svg-400/rounded/work.svg'
 import EventBusyIcon from '@material-symbols/svg-400/rounded/event_busy.svg'
 import PendingActionsIcon from '@material-symbols/svg-400/rounded/pending_actions.svg'
 import LinkIcon from '@material-symbols/svg-400/rounded/link.svg'
+import ApartmentIcon from '@material-symbols/svg-400/rounded/apartment.svg'
+import HomeWorkIcon from '@material-symbols/svg-400/rounded/home_work.svg'
+import LuggageIcon from '@material-symbols/svg-400/rounded/luggage.svg'
+import BeachAccessIcon from '@material-symbols/svg-400/rounded/beach_access.svg'
 
 /**
  * Material Symbols used by the app (ADR 0016), bundled as SVG so only these icons ship and nothing is
@@ -351,6 +355,10 @@ export const ICONS: Record<string, string> = {
   work: WorkIcon,
   event_busy: EventBusyIcon,
   pending_actions: PendingActionsIcon,
+  apartment: ApartmentIcon,
+  home_work: HomeWorkIcon,
+  luggage: LuggageIcon,
+  beach_access: BeachAccessIcon,
 }
 
 export function provideLifeosIcons() {

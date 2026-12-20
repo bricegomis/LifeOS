@@ -45,10 +45,11 @@ public sealed record PlannedSessionDoneDto(Guid Id, string Sport, string SportLa
 /// <param name="DoneBy">For a done session: garmin or session (a matching done session), routine (a finished pass) or hand (« Faite »).</param>
 /// <param name="DoneSession">The done session shown in place of the planned one, when there is one.</param>
 /// <param name="MealOverlaps">Meals of the plan whose time overlaps this session: a warning, nothing is moved.</param>
+/// <param name="Workday">The status of the session's day for its profile (ADR 0039): office, remote, travel, off, or null.</param>
 public sealed record PlannedSessionDto(Guid Id, DateOnly Date, TimeOnly Start, TimeOnly End, int DurationMinutes, string Sport,
     string SportLabel, Guid? TemplateId, string? TemplateName, Guid? RoutineId, string? RoutineName, decimal? DistanceKm, string? Note,
     int? RemindMinutesBefore, string State, string? DoneBy, PlannedSessionDoneDto? DoneSession, string? NotDoneReason, Guid? ProposalId,
-    string? RefuseReason, IReadOnlyList<Guid> MealOverlaps);
+    string? RefuseReason, IReadOnlyList<Guid> MealOverlaps, string? Workday);
 
 /// <summary>A goal of the week: done (sessions really done), planned (sessions of the plan still to do) and proposed (waiting).</summary>
 public sealed record PlannerGoalDto(Guid GoalId, string Label, string Kind, string? Unit, decimal Target, decimal Achieved, decimal Planned,
@@ -299,6 +300,7 @@ public sealed class SessionPlanLibrary(LifeOSDbContext db, SportPlannerContract 
         var meals = await db.PlannedMeals.AsNoTracking()
             .Where(m => m.HouseholdId == householdId && m.Date >= from && m.Date <= to && (m.Decision == null || m.Decision == PlannedMeal.Accepted))
             .Select(m => new { m.Id, m.Date, m.Start, m.DurationMinutes }).ToListAsync(ct);
+        var workdays = await WorkdayLibrary.StatusesAsync(db, householdId, dates, ct);
         return sessions.Select(s =>
         {
             var routineDone = s.RoutineId is { } routine && s.IsInPlan && s.Outcome is null && routineDays.Contains((routine, s.Date));
@@ -315,7 +317,7 @@ public sealed class SessionPlanLibrary(LifeOSDbContext db, SportPlannerContract 
                     .Select(meal => meal.Id).ToList();
             return new PlannedSessionDto(s.Id, s.Date, s.Start, s.End, s.DurationMinutes, s.Sport, SportPlannerContract.Label(s.Sport),
                 s.TemplateId, s.TemplateName, s.RoutineId, s.RoutineName, s.DistanceKm, s.Note, s.RemindMinutesBefore, state, doneBy,
-                doneSession, s.OutcomeReason, s.ProposalId, s.RefuseReason, overlaps);
+                doneSession, s.OutcomeReason, s.ProposalId, s.RefuseReason, overlaps, workdays.GetValueOrDefault((s.MemberProfileId, s.Date)));
         }).ToList();
     }
 
@@ -366,7 +368,5 @@ public sealed class SessionPlanLibrary(LifeOSDbContext db, SportPlannerContract 
     }
 
     private async Task<Guid> MainProfileAsync(Guid householdId, CancellationToken ct) =>
-        await db.MemberProfiles.Where(p => p.HouseholdId == householdId)
-            .OrderBy(p => p.CreatedAt).ThenBy(p => p.Id).Select(p => (Guid?)p.Id).FirstOrDefaultAsync(ct)
-        ?? throw new ArgumentException("Aucun profil dans ton foyer.");
+        await WorkdayLibrary.MainProfileAsync(db, householdId, ct) ?? throw new ArgumentException("Aucun profil dans ton foyer.");
 }

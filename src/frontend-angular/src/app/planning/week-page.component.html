@@ -30,8 +30,9 @@
     <nav class="strip" aria-label="Jours de la semaine">
       @for (d of strip(); track d.date) {
         <button type="button" class="chip" [class.is-selected]="d.date === first()" [class.is-today]="d.date === today()" [class.is-sore]="!!soreOf(d.date)"
-          [attr.aria-label]="d.label + (soreOf(d.date) ? ', gêne après une séance' : '')" [attr.aria-current]="d.date === first() ? 'date' : null" (click)="selectDay(d.date)">
+          [attr.aria-label]="d.label + (workdayOf(d.date) ? ', ' + workdayLabel(workdayOf(d.date)!).toLowerCase() : '') + (soreOf(d.date) ? ', gêne après une séance' : '')" [attr.aria-current]="d.date === first() ? 'date' : null" (click)="selectDay(d.date)">
           <span class="dow">{{ d.dow.slice(0, 1) }}</span><span class="num">{{ d.num }}</span>
+          @if (workdayOf(d.date); as w) { <mat-icon class="chip-workday" [svgIcon]="workdayIcon(w)" [attr.title]="workdayTitle(w)" /> }
         </button>
       }
     </nav>
@@ -61,6 +62,17 @@
 
   @if (!loading()) { <app-week-sport-strip [goals]="goals()" [toValidate]="toValidate()" [phone]="phone()" /> }
 
+  @if (phone() && !loading()) {
+    <div class="phone-workday">
+      @if (workdayOf(first()); as w) {
+        <button type="button" class="workday" [attr.data-status]="w.status" [attr.aria-label]="'Statut du jour : ' + workdayTitle(w) + '. Modifier'"
+          (click)="openWorkday(first())"><mat-icon [svgIcon]="workdayIcon(w)" />{{ workdayLabel(w) }}@if (w.note) { <span class="workday-note">· {{ w.note }}</span> }</button>
+      } @else {
+        <button mat-button type="button" class="workday-add" (click)="openWorkday(first())"><mat-icon svgIcon="add" />Statut du jour</button>
+      }
+    </div>
+  }
+
   @if (phone() && soreOf(first())) {
     <p class="lo-notice sore-notice"><mat-icon svgIcon="healing" />{{ soreTitle(first()) }}</p>
   }
@@ -74,6 +86,13 @@
         <div class="day-head" [class.is-today]="d.date === today()" [class.is-sore]="!!soreOf(d.date)">
           <span class="dow">{{ d.dow }}</span><span class="num">{{ d.num }}</span>
           <span class="day-note">{{ noteOf(d.date) }}</span>
+          @if (workdayOf(d.date); as w) {
+            <button type="button" class="workday" [attr.data-status]="w.status" [attr.title]="workdayTitle(w)"
+              [attr.aria-label]="'Statut du ' + d.label + ' : ' + workdayTitle(w) + '. Modifier'" (click)="openWorkday(d.date)">
+              <mat-icon [svgIcon]="workdayIcon(w)" />{{ workdayLabel(w) }}</button>
+          } @else {
+            <button type="button" class="workday-add" [attr.aria-label]="'Ajouter un statut au ' + d.label" (click)="openWorkday(d.date)">+ Statut</button>
+          }
           @if (soreOf(d.date)) { <span class="sore" [attr.title]="soreTitle(d.date)"><mat-icon svgIcon="healing" />{{ soreOf(d.date) }}</span> }
         </div>
       }
@@ -83,7 +102,7 @@
         }
       </div>
       @for (d of days(); track d.date) {
-        <div class="day-col" [class.is-today]="d.date === today()" [class.is-sore]="!!soreOf(d.date)" [style.height.px]="height()">
+        <div class="day-col" [class.is-today]="d.date === today()" [class.is-sore]="!!soreOf(d.date)" [class.is-away]="isAway(d.date)" [style.height.px]="height()">
           @for (m of ticks(); track m) { <span class="line" [class.is-quarter]="m % 60 !== 0" [style.top.px]="top(m)"></span> }
           @if (!phone()) {
             <div class="slots" (pointermove)="hoverSlot(d.date, $event)" (pointerleave)="leaveSlot()" (pointerdown)="pullSlot(d.date, $event)" aria-hidden="true"></div>

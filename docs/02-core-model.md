@@ -109,6 +109,10 @@ suggestion ou une recette écartée se supprime.
 porte le contenu d'un repas (`food.meal_contents`, `food.meal_elements`) et le publie au Planning par son contrat
 `MealContentContract`. Un repas proposé est une ligne de `meals` rattachée à sa proposition, avec sa décision.
 
+Statut des jours ([ADR 0039](architecture/decisions/0039-planner-workdays.md)) : `workdays`, un statut par profil du foyer et
+par jour (`office`, `remote`, `travel`, `off`) avec une note facultative ; lu par Claude avant de proposer, montré pour le
+profil principal sur la page Semainier ; l'application n'en déduit rien et ne retire aucune séance ni aucun repas.
+
 Un repas planifié a une date, un moment (petit-déjeuner, midi, soir ; au plus un repas par date et par moment), une
 heure de début et une durée (par défaut 8 h, 12 h 30 ou 18 h 30 et 1 h ; entre 6 h et 21 h, par pas de 15 minutes ;
 l'heure décide du moment, et déplacer un repas sur un moment pris échange les deux repas), un

@@ -11,7 +11,7 @@ public static class PlanningModule
     /// whose port is computed by <see cref="SessionPlanLibrary"/>.
     /// </summary>
     public static IServiceCollection AddPlanningLibraries(this IServiceCollection services) =>
-        services.AddScoped<MealPlanLibrary>().AddScoped<SessionPlanLibrary>()
+        services.AddScoped<MealPlanLibrary>().AddScoped<SessionPlanLibrary>().AddScoped<WorkdayLibrary>()
             .AddScoped<IPlanningReadData, PlanningReadData>().AddScoped<PlanningReadContract>()
             .AddScoped<CalendarFeedLibrary>()
             .AddScoped<OutlookSyncLibrary>().AddSingleton<OutlookTokenCache>().AddSingleton<OutlookSyncSignal>()
@@ -116,6 +116,18 @@ public static class PlanningModule
         rules.MapPut("/", async (PlannerRulesRequest request, HouseholdContext household, MealPlanLibrary library, CancellationToken ct) =>
             Results.Ok(await library.WriteRulesAsync(household.HouseholdId, request.Text, ct)))
             .Produces<PlannerRulesDto>().ProducesValidationProblem();
+
+        // Workdays (ADR 0039): where each profile works on a day
+        var workdays = app.MapGroup("/api/planning/workdays").RequireAuthorization().WithTags("Semainier").AddRequestValidation();
+        workdays.MapGet("/", async (DateOnly from, DateOnly to, Guid? profileId, HouseholdContext household, WorkdayLibrary library, CancellationToken ct) =>
+            Results.Ok(await library.ListAsync(household.HouseholdId, from, to, profileId, ct)))
+            .Produces<List<WorkdayDto>>().ProducesValidationProblem();
+        workdays.MapPut("/", async (WorkdayRequest request, HouseholdContext household, WorkdayLibrary library, CancellationToken ct) =>
+            Results.Ok(await library.SetAsync(household.HouseholdId, request, ct)))
+            .Produces<WorkdayDto>().ProducesValidationProblem();
+        workdays.MapDelete("/{id:guid}", async (Guid id, HouseholdContext household, WorkdayLibrary library, CancellationToken ct) =>
+            await library.DeleteAsync(household.HouseholdId, id, ct) ? Results.NoContent() : Results.NotFound())
+            .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status404NotFound);
 
         // The calendar feed (ADR 0037): managed by the signed-in household, read anonymously by Outlook with its secret token.
         var feeds = app.MapGroup("/api/planning/calendar-feeds").WithTags("Semainier");

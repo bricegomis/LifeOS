@@ -48,10 +48,11 @@ public sealed record PlannerRulesRequest([property: StringLength(PlannerRules.Ma
 
 /// <param name="State">planned (in the plan), pending (proposed, waiting), refused or expired.</param>
 /// <param name="SessionOverlaps">Sport sessions of the plan whose time overlaps this meal (ADR 0036): a warning, nothing is moved.</param>
+/// <param name="Workday">The status of the meal's day for the main profile (ADR 0039): office, remote, travel, off, or null.</param>
 public sealed record PlannedMealDto(Guid Id, DateOnly Date, string Moment, TimeOnly Start, TimeOnly End, int DurationMinutes,
     string Place, IReadOnlyList<Guid> ProfileIds, bool Nothing, string? NothingNote, string? Note,
     IReadOnlyList<MealElementDto> Elements, string State, Guid? ProposalId, string? RefuseReason, bool Eaten,
-    IReadOnlyList<Guid> SessionOverlaps);
+    IReadOnlyList<Guid> SessionOverlaps, string? Workday);
 
 /// <summary>A proposal with its meals and sport sessions; the counts cover both.</summary>
 public sealed record MealProposalDto(Guid Id, string Explanation, DateTimeOffset CreatedAt, DateOnly From, DateOnly To,
@@ -386,11 +387,14 @@ public sealed class MealPlanLibrary(LifeOSDbContext db, MealContentContract cont
             .Where(s => s.HouseholdId == householdId && dates.Contains(s.Date) && (s.Decision == null || s.Decision == PlannedMeal.Accepted)
                 && (s.Outcome == null || s.Outcome != PlannedSession.NotDone))
             .Select(s => new { s.Id, s.Date, s.Start, s.DurationMinutes }).ToListAsync(ct);
+        var workdays = await WorkdayLibrary.StatusesAsync(db, householdId, dates, ct);
+        var main = dates.Count == 0 ? null : await WorkdayLibrary.MainProfileAsync(db, householdId, ct);
         return meals.Select(m => new PlannedMealDto(m.Id, m.Date, m.Moment, m.Start, m.End, m.DurationMinutes, m.Place,
             m.ProfileIds.Where(profiles.Contains).ToList(), m.Nothing, m.NothingNote, m.Note,
             m.ContentId is { } c && read.TryGetValue(c, out var content) ? content.Elements : [],
             m.StateOn(today), m.ProposalId, m.RefuseReason, m.Eaten,
             m.IsInPlan ? planned.Where(s => s.Date == m.Date && SessionPlanLibrary.Overlap(m.Start, m.DurationMinutes, s.Start, s.DurationMinutes))
-                .Select(s => s.Id).ToList() : [])).ToList();
+                .Select(s => s.Id).ToList() : [],
+            main is { } p ? workdays.GetValueOrDefault((p, m.Date)) : null)).ToList();
     }
 }

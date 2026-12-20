@@ -53,6 +53,7 @@
   ADR 0036 (step 4 bis sport in the planner: planned sessions validated by Garmin, routines placed by Claude; lot 0: session follow-up, growing goals, guidelines; lot 1: Planning API of planned sessions and Claude's tools; lot 2: the Semainier page with the sessions; lot 3: home page, « Maintenant », « Me prévenir » and « À traiter »),
   ADR 0037 (the Semainier in Outlook: a secret, read-only iCal feed of the household's accepted meals and planned sessions),
   ADR 0038 (the Semainier written every minute to a « LifeOS » calendar of a personal Outlook.com account through Microsoft Graph),
+  ADR 0039 (day statuses in the Semainier: office, remote, travel or off per profile and day, read by Claude, nothing inferred),
   ADR 0009 (target architecture and module boundary rules).
 - Prefer simple implementations; no unnecessary dependencies or speculative features.
 - Preserve household isolation and historical snapshots, IDs, aliases, sources and prices.

@@ -296,6 +296,12 @@
   and the routine lines of `SportReadContract`, 28 days back to 366 ahead, written by `Application/Planning/CalendarFeedWriter`
   (UTC times, escaping, folding, no alarm). Links open `{first https web redirect URI}#/planning?date=`. `POST` creates or
   regenerates, `DELETE /{id}` disables.
+- Day statuses (ADR 0039): a `Workday` (`planning.workdays`) is one status per household profile (composite FK, cascade) and
+  day — `office`, `remote`, `travel`, `off` (check constraint) — with a note (200), unique per profile and day. `WorkdayLibrary`
+  (`Api/Planning`) lists (62 days at most), upserts (main profile by default) and deletes; endpoints `/api/planning/workdays`
+  (`GET`, `PUT` on the collection, `DELETE /{id}`); tools `get_workdays`, `set_workday`, `clear_workday`. `PlannedMealDto.Workday`
+  (main profile) and `PlannedSessionDto.Workday` (the session's profile) come from `WorkdayLibrary.StatusesAsync`. Nothing is
+  inferred: no conflict warning, no session removed; Claude proposes.
 - Outlook sync (ADR 0038): one `OutlookConnection` per household (`planning.outlook_connections`: account, refresh token
   protected by Data Protection `LifeOS.Planning.Outlook.RefreshToken.v1`, calendar Graph id and name, last check and send,
   failing since, error, « à reconnecter », the pending device code) and one `OutlookEvent` per written event

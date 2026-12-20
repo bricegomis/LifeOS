@@ -92,11 +92,12 @@ public sealed class LifeOSDbContext(DbContextOptions<LifeOSDbContext> options) :
     public DbSet<ScreenTitle> ScreenTitles => Set<ScreenTitle>();
     public DbSet<BoardGame> BoardGames => Set<BoardGame>();
 
-    // Planning module (ADR 0035): planned meals, Claude's proposals, planner rules
+    // Planning module (ADR 0035): planned meals, Claude's proposals, planner rules, workdays (ADR 0039)
     public DbSet<PlannedMeal> PlannedMeals => Set<PlannedMeal>();
     public DbSet<MealProposal> MealProposals => Set<MealProposal>();
     public DbSet<PlannedSession> PlannedSessions => Set<PlannedSession>();
     public DbSet<PlannerRules> PlannerRules => Set<PlannerRules>();
+    public DbSet<Workday> Workdays => Set<Workday>();
     public DbSet<CalendarFeed> CalendarFeeds => Set<CalendarFeed>();
     public DbSet<OutlookConnection> OutlookConnections => Set<OutlookConnection>();
     public DbSet<OutlookEvent> OutlookEvents => Set<OutlookEvent>();

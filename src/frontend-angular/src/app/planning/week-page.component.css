@@ -3,6 +3,29 @@
 .garmin { display: inline-flex; align-items: center; gap: 6px; font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
 .garmin mat-icon { width: 18px; height: 18px; }
 
+/* Day statuses (ADR 0039): a chip under the date, the columns of a day away from the office lightly tinted. */
+.day-col.is-away { background: color-mix(in srgb, var(--mat-sys-tertiary) 5%, transparent); }
+.workday {
+  display: inline-flex; align-items: center; gap: 3px; max-width: 100%; margin-top: 2px; padding: 1px 8px; border: 0; border-radius: 8px; cursor: pointer;
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: var(--mat-sys-label-small);
+  background: var(--mat-sys-surface-container-high); color: var(--mat-sys-on-surface);
+}
+.workday mat-icon { flex: none; width: 14px; height: 14px; }
+.workday[data-status='remote'] { background: var(--mat-sys-tertiary-container); color: var(--mat-sys-on-tertiary-container); }
+.workday[data-status='travel'] { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
+.workday[data-status='off'] { background: var(--mat-sys-primary-container); color: var(--mat-sys-on-primary-container); }
+.day-head .workday-add {
+  margin-top: 2px; padding: 1px 6px; border: 0; border-radius: 8px; cursor: pointer; background: transparent;
+  font: var(--mat-sys-label-small); color: var(--mat-sys-on-surface-variant); opacity: .6;
+}
+.day-head:hover .workday-add, .day-head .workday-add:focus-visible { opacity: 1; }
+@media (hover: none) { .day-head .workday-add { opacity: 1; } }
+.phone-workday { display: flex; align-items: center; margin-bottom: 8px; }
+.phone-workday .workday { padding: 4px 12px; font: var(--mat-sys-label-large); }
+.phone-workday .workday mat-icon { width: 18px; height: 18px; }
+.workday-note { margin-left: 4px; font-weight: normal; }
+.chip .chip-workday { width: 14px; height: 14px; color: var(--mat-sys-tertiary); }
+
 /* Days still bothered after a session (« Suites de la séance ») are pink. */
 .day-col.is-sore { background: color-mix(in srgb, var(--mat-sys-error) 7%, transparent); }
 .day-head .day-note { min-height: 16px; font: var(--mat-sys-label-small); color: var(--mat-sys-tertiary); }

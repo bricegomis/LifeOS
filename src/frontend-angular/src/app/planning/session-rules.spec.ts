@@ -10,7 +10,7 @@ function session(overrides: Partial<PlannedSessionDto> = {}): PlannedSessionDto 
   return {
     id: 's1', date: '2026-12-12', start: '10:00:00', end: '10:45:00', durationMinutes: 45, sport: 'running', sportLabel: 'Course',
     templateId: null, templateName: null, routineId: null, routineName: null, distanceKm: null, note: null, remindMinutesBefore: null,
-    state: 'planned', doneBy: null, doneSession: null, notDoneReason: null, proposalId: null, refuseReason: null, mealOverlaps: [],
+    state: 'planned', doneBy: null, doneSession: null, notDoneReason: null, proposalId: null, refuseReason: null, mealOverlaps: [], workday: null,
     ...overrides,
   }
 }

@@ -275,7 +275,8 @@ l'[ADR 0038](architecture/decisions/0038-planner-outlook-sync.md) (calendrier Ou
    validées par Garmin, par une routine ou à la main, routines placées par Claude. Livré le 2026-12-13.
 5. **Calendrier** : adresse .ics secrète du foyer ([ADR 0037](architecture/decisions/0037-planner-calendar-feed.md)),
    livrée le 2026-12-14 ; calendrier « LifeOS » d'un compte Outlook.com écrit chaque minute
-   ([ADR 0038](architecture/decisions/0038-planner-outlook-sync.md)), livré le 2026-12-15.
+   ([ADR 0038](architecture/decisions/0038-planner-outlook-sync.md)), livré le 2026-12-15 ; statut des jours (télétravail,
+   bureau, déplacement, congé) lu par Claude ([ADR 0039](architecture/decisions/0039-planner-workdays.md)), livré le 2026-12-20.
 6. **Reste** : tâches, santé, loisirs et bilan énergétique dans le semainier, chacun quand l'usage le demande.
 
 **Terminé quand.** La semaine est prête sans saisie manuelle, l'utilisateur la
