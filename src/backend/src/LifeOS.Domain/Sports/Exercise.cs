@@ -26,6 +26,7 @@ public sealed class Exercise : Entity
     public const int MaxInstructionsLength = 2000;
     public const int MaxNotesLength = 2000;
     public const int MaxPhotos = 6;
+    public const int MaxAliases = 8;
     private static readonly string[] Captions = ["Départ", "Arrivée"];
 
     /// <summary>Null for a shared exercise of the catalogue.</summary>
@@ -59,6 +60,12 @@ public sealed class Exercise : Entity
     public string? HomeAlternative { get; private set; }
     /// <summary>An https link to a demonstration video (YouTube is played in the card).</summary>
     public string? VideoUrl { get; private set; }
+    /// <summary>Other names and acronyms (T2B, DU, WB), searched like the name (ADR 0040).</summary>
+    public List<string> Aliases { get; private set; } = [];
+    /// <summary>The standard as prescribed (« Rx »), free text.</summary>
+    public string? RxStandard { get; private set; }
+    /// <summary>How to scale it down, free text.</summary>
+    public string? Scaling { get; private set; }
     public Guid? EasierExerciseId { get; private set; }
     public Guid? HarderExerciseId { get; private set; }
     /// <summary>The catalogue entry of a shared exercise (<see cref="CatalogExercise.Id"/>); null for a household's own exercise.</summary>
@@ -122,6 +129,9 @@ public sealed class Exercise : Entity
         Precautions = Text(d.Precautions, MaxNotesLength, "Précautions");
         HomeAlternative = Text(d.HomeAlternative, 500, "Équivalent à la maison");
         VideoUrl = Url(d.VideoUrl);
+        Aliases = AliasList(d.Aliases);
+        RxStandard = Text(d.RxStandard, 500, "Standard Rx");
+        Scaling = Text(d.Scaling, 500, "Mise à l'échelle");
         if (d.EasierExerciseId == Id || d.HarderExerciseId == Id) throw new ArgumentException("Une variante est un autre exercice.");
         if (d.EasierExerciseId is not null && d.EasierExerciseId == d.HarderExerciseId)
             throw new ArgumentException("La variante plus facile et la plus difficile sont deux exercices différents.");
@@ -233,6 +243,14 @@ public sealed class Exercise : Entity
         return codes;
     }
 
+    private static List<string> AliasList(IEnumerable<string>? values)
+    {
+        var aliases = (values ?? []).Select(v => v?.Trim() ?? "").Where(v => v.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        if (aliases.Count > MaxAliases) throw new ArgumentException($"{MaxAliases} acronymes ou autres noms au plus.");
+        if (aliases.Any(a => a.Length > 30)) throw new ArgumentException("Acronyme ou autre nom : 30 caractères maximum.");
+        return aliases;
+    }
+
     private static string? Url(string? value)
     {
         var url = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
@@ -258,7 +276,10 @@ public sealed record ExerciseDescription(
     string? HomeAlternative = null,
     string? VideoUrl = null,
     Guid? EasierExerciseId = null,
-    Guid? HarderExerciseId = null);
+    Guid? HarderExerciseId = null,
+    IReadOnlyList<string>? Aliases = null,
+    string? RxStandard = null,
+    string? Scaling = null);
 
 /// <summary>One of the ordered photos of an exercise; the first is the thumbnail.</summary>
 public sealed class ExercisePhoto

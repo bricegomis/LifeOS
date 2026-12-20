@@ -23,6 +23,9 @@ describe('exercise muscles (ADR 0028)', () => {
     const all = [band, rotation, plank, press, old]
     assert.deepEqual(pickExercises(all, 'rotation EXTERNE', new Set(['r']), new Set()).map(e => e.id), ['r', 'b'])
     assert.deepEqual(pickExercises(all, 'elastique', new Set(), new Set()).map(e => e.id), ['b'])
+    const t2b = exercise('t', 'Toes to bar', { aliases: ['T2B', 'TTB'], kind: 'crossfit' })
+    assert.deepEqual(pickExercises([...all, t2b], 't2b', new Set(), new Set()).map(e => e.id), ['t'])
+    assert.deepEqual([t2b, rotation].filter(e => matchesFilters(e, { ...emptyFilters(), query: 'ttb' })).map(e => e.id), ['t'])
     assert.deepEqual(pickExercises(all, '', new Set(['l']), new Set(['p'])).map(e => e.id), ['l', 'r', 'b'])
     assert.equal(pickExercises(all, '', new Set(), new Set(), 2).length, 2)
   })

@@ -42,6 +42,7 @@ import type { ExerciseCompletionDto, ExerciseDto, RoutineDto } from './sports.mo
           <div class="lo-page-title">
             <h1>{{ e.name }}</h1>
             <span class="lo-muted">{{ summary() }}</span>
+            @if (e.aliases?.length) { <span class="aliases">@for (a of e.aliases; track a) { <span class="lo-tag">{{ a }}</span> }</span> }
           </div>
           @if (!e.isArchived && !e.shared) {
             <button mat-flat-button type="button" class="lo-desktop-only" (click)="edit()"><mat-icon svgIcon="edit" />Modifier</button>
@@ -99,6 +100,16 @@ import type { ExerciseCompletionDto, ExerciseDto, RoutineDto } from './sports.mo
 
             @if (e.atGym && e.homeAlternative) {
               <p class="lo-notice home"><mat-icon svgIcon="home" /><span><strong>À la maison :</strong> {{ e.homeAlternative }}</span></p>
+            }
+
+            @if (e.rxStandard || e.scaling) {
+              <section class="lo-panel" aria-labelledby="rx">
+                <h2 id="rx"><mat-icon svgIcon="fitness_center" />Rx et scaled</h2>
+                <dl class="rx">
+                  @if (e.rxStandard) { <div><dt>Rx</dt><dd>{{ e.rxStandard }}</dd></div> }
+                  @if (e.scaling) { <div><dt>Scaled</dt><dd>{{ e.scaling }}</dd></div> }
+                </dl>
+              </section>
             }
 
             @if (indications().length) {
@@ -197,6 +208,11 @@ import type { ExerciseCompletionDto, ExerciseDto, RoutineDto } from './sports.mo
     .lo-panel ul, .lo-panel ol { margin: 0; padding-left: 20px; }
     .lo-panel li { margin: 3px 0; }
     .lo-panel p { margin: 0; }
+    .aliases { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+    .rx { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin: 0; }
+    .rx div { border: 1px solid var(--mat-sys-outline-variant); border-radius: 12px; padding: 10px 12px; }
+    .rx dt { font: var(--mat-sys-title-small); color: var(--mat-sys-primary); }
+    .rx dd { margin: 4px 0 0; }
     .precautions { background: var(--mat-sys-error-container); color: var(--mat-sys-on-error-container); }
     .precautions h2 mat-icon { color: inherit; }
     .home { display: flex; gap: 8px; align-items: flex-start; }

@@ -13,6 +13,7 @@ import { apiErrorMessage } from '@/app/core/api/lifeos-api.service'
 import { openEditor } from '@/app/shared/ui/editor-dialog'
 import { ListPageComponent } from '@/app/shared/ui/list-page.component'
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
+import { CrossfitGlossaryComponent } from './crossfit-glossary.component'
 import { ExerciseDialogComponent, type ExerciseDialogResult } from './exercise-dialog.component'
 import { ExerciseImageComponent } from './exercise-image.component'
 import { ExerciseLogDialogComponent } from './exercise-log-dialog.component'
@@ -38,7 +39,7 @@ const PAGE = 60
   selector: 'app-exercises-page',
   standalone: true,
   imports: [
-    ExerciseImageComponent, ExerciseProposalsComponent, ListPageComponent, MatButtonModule, MatFormFieldModule, MatIconModule, MatSelectModule, MatSlideToggleModule,
+    CrossfitGlossaryComponent, ExerciseImageComponent, ExerciseProposalsComponent, ListPageComponent, MatButtonModule, MatFormFieldModule, MatIconModule, MatSelectModule, MatSlideToggleModule,
     MuscleMapComponent, NgTemplateOutlet, RouterLink, SkeletonComponent,
   ],
   template: `
@@ -49,8 +50,11 @@ const PAGE = 60
           Exercices <span class="count">{{ exercises().length }}</span></button>
         <button type="button" class="tab" [class.is-on]="tab() === 'proposals'" [attr.aria-pressed]="tab() === 'proposals'" (click)="setTab('proposals')">
           Propositions @if (proposals().length) { <span class="badge-count">{{ proposals().length }}</span> }</button>
+        <button type="button" class="tab" [class.is-on]="tab() === 'glossary'" [attr.aria-pressed]="tab() === 'glossary'" (click)="setTab('glossary')">Glossaire CrossFit</button>
       </div>
-      @if (tab() === 'proposals') {
+      @if (tab() === 'glossary') {
+        <app-crossfit-glossary (searchMovement)="searchMovement($event)" />
+      } @else if (tab() === 'proposals') {
         <app-exercise-proposals [proposals]="proposals()" (answered)="dropProposal($event)" />
       } @else {
       <div class="layout">
@@ -165,6 +169,7 @@ const PAGE = 60
                 <app-exercise-image [exerciseId]="exercise.id" [hasImage]="exercise.hasImage" [version]="exercise.photos[0]?.id ?? ''" [alt]="'Photo : ' + exercise.name" />
                 <span class="lo-row-text">
                   <span class="lo-row-title">{{ exercise.name }}
+                    @if (exercise.aliases?.length) { <span class="lo-tag">{{ exercise.aliases!.join(' · ') }}</span> }
                     @if (exercise.atGym && !exercise.atHome) { <span class="lo-tag">Salle</span> }
                     @if (!exercise.shared) { <span class="lo-tag is-ok">Du foyer</span> }
                     @if (exercise.isArchived) { <span class="lo-tag is-off">Archivé</span> }
@@ -247,7 +252,7 @@ export class ExercisesPageComponent implements OnInit {
   readonly equipment = labels(EQUIPMENT)
   readonly legend = [{ value: 0, label: '0' }, { value: 1, label: '1-2' }, { value: 2, label: '3-5' }, { value: 3, label: '6-9' }, { value: 4, label: '10+' }]
   readonly page = PAGE
-  readonly tab = signal<'exercises' | 'proposals'>('exercises')
+  readonly tab = signal<'exercises' | 'proposals' | 'glossary'>('exercises')
   readonly mineOnly = signal(false)
   /** The household's own exercises and the shared ones it uses. */
   readonly mine = signal<ReadonlySet<string>>(new Set())
@@ -279,13 +284,22 @@ export class ExercisesPageComponent implements OnInit {
     const muscles = (this.route.snapshot.queryParamMap.get('muscles') ?? '').split(',').filter(m => m in MUSCLES)
     if (muscles.length) this.selected.set(new Set(muscles))
     if (this.route.snapshot.queryParamMap.get('tab') === 'proposals') this.setTab('proposals')
+    if (this.route.snapshot.queryParamMap.get('tab') === 'glossary') this.setTab('glossary')
+    const q = this.route.snapshot.queryParamMap.get('q')
+    if (q) this.query.set(q)
     if (this.route.snapshot.queryParamMap.get('mine') === '1') this.mineOnly.set(true)
     await this.load()
   }
 
   dropProposal(id: string): void { this.proposals.set(this.proposals().filter(p => p.id !== id)) }
 
-  setTab(tab: 'exercises' | 'proposals'): void {
+  /** A movement acronym of the glossary: the exercises page searched by it. */
+  searchMovement(term: string): void {
+    this.query.set(term)
+    this.setTab('exercises')
+  }
+
+  setTab(tab: 'exercises' | 'proposals' | 'glossary'): void {
     this.tab.set(tab)
     this.limit.set(PAGE)
   }

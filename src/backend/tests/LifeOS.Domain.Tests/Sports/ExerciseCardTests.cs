@@ -28,6 +28,20 @@ public sealed class ExerciseCardTests
     }
 
     [Fact]
+    public void A_crossfit_movement_keeps_its_acronyms_standard_and_scaling()
+    {
+        var t2b = Exercise.Create(Guid.NewGuid(), "Toes to bar", null, "reps", null);
+        t2b.Describe(new ExerciseDescription("crossfit", Equipment: ["pullup_bar"], AtHome: false, AtGym: true,
+            Aliases: [" T2B ", "TTB", "t2b"], RxStandard: "Orteils à la barre", Scaling: "Genoux à la poitrine"));
+        Assert.Equal(["T2B", "TTB"], t2b.Aliases);
+        Assert.Equal(("Orteils à la barre", "Genoux à la poitrine"), (t2b.RxStandard, t2b.Scaling));
+
+        Assert.Throws<ArgumentException>(() => t2b.Describe(new ExerciseDescription(Aliases: Enumerable.Range(0, 9).Select(i => $"A{i}").ToList())));
+        Assert.Throws<ArgumentException>(() => t2b.Describe(new ExerciseDescription(Aliases: [new string('x', 31)])));
+        Assert.Throws<ArgumentException>(() => t2b.Describe(new ExerciseDescription(Scaling: new string('x', 501))));
+    }
+
+    [Fact]
     public void Every_muscle_belongs_to_a_known_zone()
     {
         Assert.Equal(36, ExerciseCatalog.Muscles.Count);

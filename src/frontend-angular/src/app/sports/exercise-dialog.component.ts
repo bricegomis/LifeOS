@@ -120,6 +120,19 @@ export interface ExerciseDialogResult { exercise: ExerciseDto, message: string }
           </mat-form-field>
         }
         <mat-form-field appearance="outline">
+          <mat-label>Acronymes et autres noms</mat-label>
+          <input matInput name="aliases" maxlength="200" placeholder="T2B, TTB" [ngModel]="aliasText" (ngModelChange)="setAliases($event)" />
+          <mat-hint>Séparés par des virgules ; cherchés comme le nom.</mat-hint>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Standard Rx</mat-label>
+          <input matInput name="rxStandard" maxlength="500" placeholder="Ex. 43 kg (H) / 29 kg (F)" [(ngModel)]="draft.rxStandard" />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>Mise à l’échelle (scaled)</mat-label>
+          <input matInput name="scaling" maxlength="500" placeholder="Ex. Genoux à la poitrine" [(ngModel)]="draft.scaling" />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
           <mat-label>Indications, une par ligne</mat-label>
           <textarea matInput name="indications" rows="2" maxlength="2000" placeholder="Épaule douloureuse, prévention…" [(ngModel)]="draft.indications"></textarea>
         </mat-form-field>
@@ -234,6 +247,12 @@ export class ExerciseDialogComponent implements OnInit {
     this.draft.primaryMuscles = next.primary
     this.draft.secondaryMuscles = next.secondary
   }
+  /** The acronyms typed as one comma-separated text. */
+  aliasText = (this.draft.aliases ?? []).join(', ')
+  setAliases(text: string): void {
+    this.aliasText = text
+    this.draft.aliases = text.split(',').map(a => a.trim()).filter(Boolean)
+  }
   toggleEquipment(code: string): void {
     this.draft.equipment = this.draft.equipment.includes(code) ? this.draft.equipment.filter(c => c !== code) : [...this.draft.equipment, code]
   }
@@ -302,6 +321,7 @@ function draftOf(e: ExerciseDto): ExerciseRequest {
     kind: e.kind, contraction: e.contraction, level: e.level, atHome: e.atHome, atGym: e.atGym, equipment: [...e.equipment],
     primaryMuscles: [...e.primaryMuscles], secondaryMuscles: [...e.secondaryMuscles], indications: e.indications ?? '',
     precautions: e.precautions ?? '', homeAlternative: e.homeAlternative ?? '', videoUrl: e.videoUrl ?? '',
+    aliases: [...(e.aliases ?? [])], rxStandard: e.rxStandard ?? '', scaling: e.scaling ?? '',
     easierExerciseId: e.easierExerciseId, harderExerciseId: e.harderExerciseId,
   }
 }

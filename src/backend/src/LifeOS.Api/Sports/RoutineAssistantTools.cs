@@ -23,11 +23,16 @@ public sealed class RoutineAssistantTools
         "passage en cours à la fois par routine et par jour.";
 
     public const string CardHelp = "Fiche façon kiné (ADR 0028) : codes dans get_exercise_reference. kind : strength, core, mobility" +
-        ", stretch ou cardio ; contraction : concentric_eccentric, isometric, eccentric, static_stretch, active_mobility ou motor_control ; " +
+        ", stretch, cardio ou crossfit (mouvements de CrossFit, ADR 0040) ; contraction : concentric_eccentric, isometric, eccentric, static_stretch, active_mobility ou motor_control ; " +
         "level : beginner, intermediate ou advanced ; equipment : plusieurs codes ; primaryMuscles et secondaryMuscles : codes des " +
         "36 muscles, au moins un principal, jamais le même dans les deux listes (les muscles profonds vont au muscle visible le plus " +
         "proche : coiffe des rotateurs → deltoid-rear, psoas → hip-flexor, piriforme → fessiers, tibial postérieur → mollets). " +
         "indications, precautions : une par ligne. Ce ne sont pas des avis médicaux.";
+
+    public const string AliasHelp = "Acronymes et autres noms cherchables, 8 au plus, 30 caractères chacun : « T2B », « TTB » pour Toes to bar, " +
+        "« DU » pour Double-under (ADR 0040). Le nom reste le nom français, l'anglais s'y ajoute comme alias.";
+    public const string RxHelp = "Le standard prescrit (« Rx ») d'un mouvement CrossFit : charge de référence, hauteur, amplitude (500 caractères).";
+    public const string ScalingHelp = "Comment alléger le mouvement (« scaled ») : charge, variante, volume (500 caractères).";
 
     [McpServerTool(Name = "get_exercise_reference", ReadOnly = true, Title = "Listes de la fiche d'exercice")]
     [Description("Les listes fixes de la fiche d'exercice : 16 zones avec leurs 36 muscles, types, contractions, niveaux et matériel " +
@@ -76,12 +81,15 @@ public sealed class RoutineAssistantTools
         [Description("Lien https d'une vidéo de démonstration (YouTube de préférence, lu dans la fiche).")] string? videoUrl = null,
         [Description("Exercice plus facile, du foyer ou commun.")] Guid? easierExerciseId = null,
         [Description("Exercice plus difficile, du foyer ou commun.")] Guid? harderExerciseId = null,
+        [Description(AliasHelp)] string[]? aliases = null,
+        [Description(RxHelp)] string? rxStandard = null,
+        [Description(ScalingHelp)] string? scaling = null,
         CancellationToken ct = default)
     {
         var household = await AssistantRequest.HouseholdAsync(accessor);
         var exercise = await exercises.CreateAsync(household.HouseholdId, AssistantRequest.Validated(new ExerciseRequest(name, instructions,
             measure, defaultLoadKg, perSide, kind, contraction, level, atHome, atGym, equipment, primaryMuscles, secondaryMuscles,
-            indications, precautions, homeAlternative, videoUrl, easierExerciseId, harderExerciseId)), ct);
+            indications, precautions, homeAlternative, videoUrl, easierExerciseId, harderExerciseId, aliases, rxStandard, scaling)), ct);
         if (string.IsNullOrWhiteSpace(imageUrl)) return exercise;
         return (await exercises.AddPhotoFromUrlAsync(household.HouseholdId, exercise.Id, imageUrl, null, ct)).OrNotFound("Exercice");
     }
@@ -98,7 +106,7 @@ public sealed class RoutineAssistantTools
         var e = (await exercises.GetAsync(household.HouseholdId, exerciseId, ct)).OrNotFound("Exercice");
         var request = AssistantRequest.Validated(new ExerciseRequest(name, instructions, measure, defaultLoadKg, perSide, e.Kind, e.Contraction,
             e.Level, e.AtHome, e.AtGym, e.Equipment, e.PrimaryMuscles, e.SecondaryMuscles, e.Indications, e.Precautions, e.HomeAlternative,
-            e.VideoUrl, e.EasierExerciseId, e.HarderExerciseId));
+            e.VideoUrl, e.EasierExerciseId, e.HarderExerciseId, e.Aliases, e.RxStandard, e.Scaling));
         return (await exercises.UpdateAsync(household.HouseholdId, exerciseId, request, ct)).OrNotFound("Exercice");
     }
 
@@ -114,13 +122,16 @@ public sealed class RoutineAssistantTools
         [Description("Lien https d'une vidéo de démonstration (YouTube de préférence).")] string? videoUrl = null,
         [Description("Exercice plus facile, du foyer ou commun.")] Guid? easierExerciseId = null,
         [Description("Exercice plus difficile, du foyer ou commun.")] Guid? harderExerciseId = null,
+        [Description(AliasHelp)] string[]? aliases = null,
+        [Description(RxHelp)] string? rxStandard = null,
+        [Description(ScalingHelp)] string? scaling = null,
         CancellationToken ct = default)
     {
         var household = await AssistantRequest.HouseholdAsync(accessor);
         var e = (await exercises.GetAsync(household.HouseholdId, exerciseId, ct)).OrNotFound("Exercice");
         var request = AssistantRequest.Validated(new ExerciseRequest(e.Name, e.Instructions, e.Measure, e.DefaultLoadKg, e.PerSide, kind,
             contraction, level, atHome, atGym, equipment, primaryMuscles, secondaryMuscles, indications, precautions, homeAlternative,
-            videoUrl, easierExerciseId, harderExerciseId));
+            videoUrl, easierExerciseId, harderExerciseId, aliases, rxStandard, scaling));
         return (await exercises.UpdateAsync(household.HouseholdId, exerciseId, request, ct)).OrNotFound("Exercice");
     }
 
@@ -157,7 +168,7 @@ public sealed class RoutineAssistantTools
     }
 
     [McpServerTool(Name = "search_exercises", ReadOnly = true, Title = "Chercher un exercice")]
-    [Description("Cherche parmi tous les exercices que le foyer peut utiliser, les siens et les communs, par nom, muscles, lieu, type " +
+    [Description("Cherche parmi tous les exercices que le foyer peut utiliser, les siens et les communs, par nom ou acronyme (T2B, DU), muscles, lieu, type " +
         "et matériel ; résumé sans consigne (get_exercise pour la fiche complète). Les exercices communs sont pauvres en rééducation " +
         "(isométrie, excentrique) : créez alors l'exercice avec create_exercise. " + SharedHelp + " " + CardHelp)]
     public static async Task<List<ExerciseSummaryDto>> SearchExercises(IHttpContextAccessor accessor, ExerciseLibrary exercises,
@@ -175,7 +186,7 @@ public sealed class RoutineAssistantTools
         var wanted = (muscles ?? []).ToHashSet();
         return (await exercises.ListAsync(household.HouseholdId, includeArchived: false, all: true, ct))
             .Where(e => !e.IsArchived && (!ownOnly || !e.Shared))
-            .Where(e => words.All(w => Plain(e.Name).Contains(w)))
+            .Where(e => words.All(w => Plain(e.Name).Contains(w) || (e.Aliases ?? []).Any(a => Plain(a).Contains(w))))
             .Where(e => wanted.Count == 0 || e.PrimaryMuscles.Any(wanted.Contains) || (includeSecondary && e.SecondaryMuscles.Any(wanted.Contains)))
             .Where(e => where is null || (where == "home" ? e.AtHome : e.AtGym))
             .Where(e => kind is null || e.Kind == kind)

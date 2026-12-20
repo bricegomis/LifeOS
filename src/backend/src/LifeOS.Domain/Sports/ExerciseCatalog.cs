@@ -78,6 +78,7 @@ public static class ExerciseCatalog
         ["mobility"] = "Mobilité",
         ["stretch"] = "Étirement",
         ["cardio"] = "Cardio",
+        ["crossfit"] = "CrossFit",
     };
 
     public static readonly IReadOnlyDictionary<string, string> Contractions = new Dictionary<string, string>
@@ -114,5 +115,12 @@ public static class ExerciseCatalog
         ["foam_roller"] = "Rouleau de massage",
         ["exercise_ball"] = "Swiss ball",
         ["medicine_ball"] = "Médecine-ball",
+        ["rings"] = "Anneaux",
+        ["jump_rope"] = "Corde à sauter",
+        ["plyo_box"] = "Box de saut",
+        ["rower"] = "Rameur",
+        ["assault_bike"] = "Vélo d'assaut",
+        ["climbing_rope"] = "Corde à grimper",
+        ["sandbag"] = "Sac de sable",
     };
 }

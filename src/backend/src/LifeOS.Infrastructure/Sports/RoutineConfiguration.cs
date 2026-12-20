@@ -36,6 +36,9 @@ internal sealed class ExerciseConfiguration : IEntityTypeConfiguration<Exercise>
         builder.Property(e => e.Precautions).HasMaxLength(Exercise.MaxNotesLength);
         builder.Property(e => e.HomeAlternative).HasMaxLength(500);
         builder.Property(e => e.VideoUrl).HasMaxLength(500);
+        builder.Property(e => e.Aliases).HasDefaultValueSql("'{}'::text[]");
+        builder.Property(e => e.RxStandard).HasMaxLength(500);
+        builder.Property(e => e.Scaling).HasMaxLength(500);
         builder.Property(e => e.CatalogId).HasMaxLength(100);
         builder.Ignore(e => e.HasImage);
         builder.Ignore(e => e.IsShared);
