@@ -16,6 +16,7 @@ import { MealDialogComponent, type MealDialogData, type MealDialogResult } from 
 import { type GarminLine, PlanningApiService } from './planning-api.service'
 import type {
   ExtraSessionDto, MealMoment, MealProfile, MealProposalDto, PlannedMealDto, PlannedSessionDto, PlannerSportWeekDto, RoutineChoice, SportChoice, TemplateChoice,
+  WorkdayDto,
 } from './planning.models'
 import {
   addDays, type CalendarDay, calendarDay, clock, DAY_END, DAY_START, daysFrom, type DragMode, dragTarget, freeMoments, mealSummary, minutesOf,
@@ -28,6 +29,8 @@ import {
   isShown, lanes, parisMinutes, sessionIcon, sessionMeta, sessionSlot, sessionTitle, STATE_LABELS,
 } from './session-rules'
 import { WeekSportStripComponent } from './week-sport-strip.component'
+import { WorkdayDialogComponent, type WorkdayDialogData, type WorkdayDialogResult } from './workday-dialog.component'
+import { isAwayDay, mainWorkdays, workdayChoice, workdayTitle } from './workday-rules'
 
 /** A meal, a planned sport session or a done session « en plus » drawn in a day column, side by side with the blocks whose times overlap. */
 interface Block {
@@ -92,6 +95,8 @@ export class WeekPageComponent implements OnInit, OnDestroy {
   readonly sessions = signal<PlannedSessionDto[]>([])
   readonly proposals = signal<MealProposalDto[]>([])
   readonly sportWeek = signal<PlannerSportWeekDto | null>(null)
+  /** The main profile's status per day of the week (ADR 0039). */
+  readonly workdays = signal(new Map<string, WorkdayDto>())
   readonly profiles = signal<MealProfile[]>([])
   readonly sports = signal<SportChoice[]>([])
   readonly templates = signal<TemplateChoice[]>([])
@@ -203,16 +208,18 @@ export class WeekPageComponent implements OnInit, OnDestroy {
     this.error.set('')
     try {
       // Sessions are read for the whole week: the goals strip counts those to validate even when the phone shows one day.
-      const [meals, sessions, proposals, sportWeek] = await Promise.all([
+      const [meals, sessions, proposals, sportWeek, workdays] = await Promise.all([
         firstValueFrom(this.api.meals(days[0]!.date, days[days.length - 1]!.date)),
         firstValueFrom(this.api.sessions(monday, addDays(monday, 6))),
         firstValueFrom(this.api.proposals()),
         firstValueFrom(this.api.sportWeek(monday)).catch(() => null),
+        firstValueFrom(this.api.workdays(monday, addDays(monday, 6))),
       ])
       this.meals.set(meals)
       this.sessions.set(sessions)
       this.proposals.set(proposals)
       this.sportWeek.set(sportWeek)
+      this.workdays.set(mainWorkdays(workdays))
     } catch (error) { this.error.set(apiErrorMessage(error)) }
     finally {
       this.loading.set(false)
@@ -287,6 +294,25 @@ export class WeekPageComponent implements OnInit, OnDestroy {
   sessionsOf(day: string): PlannedSessionDto[] { return this.shownSessions().filter(s => s.date === day) }
   noteOf(day: string): string { return dayNote(this.sessionsOf(day)) }
   soreOf(day: string): string { return discomfortText((this.sportWeek()?.discomfort ?? []).filter(d => d.date === day)) }
+  workdayOf(day: string): WorkdayDto | undefined { return this.workdays().get(day) }
+  isAway(day: string): boolean { return isAwayDay(this.workdayOf(day)) }
+  workdayIcon(workday: WorkdayDto): string { return workdayChoice(workday.status).icon }
+  workdayLabel(workday: WorkdayDto): string { return workdayChoice(workday.status).label }
+  workdayTitle(workday: WorkdayDto): string { return workdayTitle(workday) }
+
+  /** Sets, changes or removes the day's status (ADR 0039); Claude reads it, nothing else changes on the page. */
+  openWorkday(day: string): void {
+    const ref = openEditor<WorkdayDialogComponent, WorkdayDialogData, WorkdayDialogResult>(this.dialog, WorkdayDialogComponent,
+      { date: day, label: calendarDay(day).label, current: this.workdayOf(day) ?? null })
+    ref.afterClosed().subscribe(result => {
+      if (!result) return
+      const next = new Map(this.workdays())
+      if (result.workday) next.set(day, result.workday); else next.delete(day)
+      this.workdays.set(next)
+      this.snack.open(result.workday ? `${this.workdayLabel(result.workday)} noté` : 'Statut retiré', undefined, { duration: 3000 })
+    })
+  }
+
   soreTitle(day: string): string {
     const list = (this.sportWeek()?.discomfort ?? []).filter(d => d.date === day)
     return list.map(d => `Gêne après ${d.sportLabel.toLowerCase()} : ${d.zoneLabels.join(', ').toLowerCase()}, ${d.maxIntensity}/10`

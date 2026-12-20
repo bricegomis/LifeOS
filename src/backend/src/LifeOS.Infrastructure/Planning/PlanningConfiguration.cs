@@ -112,6 +112,23 @@ internal sealed class PlannerRulesConfiguration : IEntityTypeConfiguration<Plann
     }
 }
 
+internal sealed class WorkdayConfiguration : IEntityTypeConfiguration<Workday>
+{
+    public void Configure(EntityTypeBuilder<Workday> builder)
+    {
+        builder.ToTable("workdays", PlanningSchema.Name, t =>
+            t.HasCheckConstraint("ck_workday_status", "\"Status\" IN ('office', 'remote', 'travel', 'off')"));
+        builder.HasKey(w => w.Id);
+        builder.Property(w => w.Id).ValueGeneratedNever();
+        builder.Property(w => w.Status).HasMaxLength(10).IsRequired();
+        builder.Property(w => w.Note).HasMaxLength(Workday.MaxNoteLength);
+        builder.HasOne<Household>().WithMany().HasForeignKey(w => w.HouseholdId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<MemberProfile>().WithMany().HasForeignKey(w => new { w.MemberProfileId, w.HouseholdId })
+            .HasPrincipalKey(p => new { p.Id, p.HouseholdId }).OnDelete(DeleteBehavior.Cascade);
+        builder.HasIndex(w => new { w.HouseholdId, w.MemberProfileId, w.Date }).IsUnique();
+    }
+}
+
 internal sealed class CalendarFeedConfiguration : IEntityTypeConfiguration<CalendarFeed>
 {
     public void Configure(EntityTypeBuilder<CalendarFeed> builder)

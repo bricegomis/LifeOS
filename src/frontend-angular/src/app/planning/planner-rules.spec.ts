@@ -6,7 +6,7 @@ import { addDays, calendarDay, dragTarget, elementLabel, freeMoments, mealDraft,
 
 const meal = (over: Partial<PlannedMealDto>): PlannedMealDto => ({
   id: 'm', date: '2026-12-14', moment: 'lunch', start: '12:30:00', end: '13:30:00', durationMinutes: 60, place: 'work', profileIds: ['me'],
-  nothing: false, nothingNote: null, note: null, elements: [], state: 'planned', proposalId: null, refuseReason: null, sessionOverlaps: [], ...over,
+  nothing: false, nothingNote: null, note: null, elements: [], state: 'planned', proposalId: null, refuseReason: null, sessionOverlaps: [], workday: null, ...over,
 })
 
 describe('planner days and times', () => {

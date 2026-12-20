@@ -26,7 +26,8 @@ public sealed class PlanningAssistantTools
     [McpServerTool(Name = "get_planned_meals", ReadOnly = true, Title = "Repas du semainier")]
     [Description("Les repas du semainier entre deux dates (62 jours au plus) : ceux du plan (state planned) et les repas proposés qui " +
         "attendent une réponse (pending), avec leurs éléments (nom de la recette ou de l'aliment tel qu'il était à la planification). " +
-        "decided = true ajoute les repas proposés refusés (avec la raison donnée) ou expirés. Lisez les semaines passées pour varier.")]
+        "decided = true ajoute les repas proposés refusés (avec la raison donnée) ou expirés. workday donne le statut du jour du profil " +
+        "principal (office, remote, travel, off ; absent = rien de noté). Lisez les semaines passées pour varier.")]
     public static async Task<List<PlannedMealDto>> GetPlannedMeals(IHttpContextAccessor accessor, MealPlanLibrary library,
         DateOnly from, DateOnly to, bool decided = false, CancellationToken ct = default)
     {
@@ -53,11 +54,44 @@ public sealed class PlanningAssistantTools
         return await library.WriteRulesAsync(household.HouseholdId, AssistantRequest.Validated(new PlannerRulesRequest(text)).Text, ct);
     }
 
+    [McpServerTool(Name = "get_workdays", ReadOnly = true, Title = "Statuts du jour")]
+    [Description("Où chaque profil travaille entre deux dates (62 jours au plus) : status office (au bureau), remote (télétravail), " +
+        "travel (en déplacement) ou off (congé), avec une note facultative ; un jour absent = rien de noté, ne supposez rien. main = true " +
+        "pour le profil principal, celui que montre la page Semainier. profileId facultatif pour un seul profil (get_household). L'appli ne " +
+        "vérifie rien avec ces statuts : à vous de repérer un repas « au travail » ou une séance « Vélo taf » un jour sans bureau, et de " +
+        "proposer à l'utilisateur de les changer.")]
+    public static async Task<List<WorkdayDto>> GetWorkdays(IHttpContextAccessor accessor, WorkdayLibrary library, DateOnly from, DateOnly to,
+        Guid? profileId = null, CancellationToken ct = default)
+    {
+        var household = await AssistantRequest.HouseholdAsync(accessor);
+        return await library.ListAsync(household.HouseholdId, from, to, profileId, ct);
+    }
+
+    [McpServerTool(Name = "set_workday", Title = "Poser le statut d'un jour")]
+    [Description("Pose ou remplace le statut d'un jour pour un profil (le profil principal par défaut) : status office, remote, travel ou " +
+        "off, note facultative (200 caractères). Faites-le quand l'utilisateur le dit ou qu'il accepte ce que vous lisez dans Google Agenda ; " +
+        "ne l'écrivez plus dans les règles du semainier.")]
+    public static async Task<WorkdayDto> SetWorkday(IHttpContextAccessor accessor, WorkdayLibrary library, DateOnly date, string status,
+        string? note = null, Guid? profileId = null, CancellationToken ct = default)
+    {
+        var household = await AssistantRequest.HouseholdAsync(accessor);
+        return await library.SetAsync(household.HouseholdId, AssistantRequest.Validated(new WorkdayRequest(date, status, note, profileId)), ct);
+    }
+
+    [McpServerTool(Name = "clear_workday", Destructive = true, Title = "Retirer le statut d'un jour")]
+    [Description("Retire le statut d'un jour pour un profil (le profil principal par défaut) : le jour redevient « rien de noté ».")]
+    public static async Task<string> ClearWorkday(IHttpContextAccessor accessor, WorkdayLibrary library, DateOnly date, Guid? profileId = null,
+        CancellationToken ct = default)
+    {
+        var household = await AssistantRequest.HouseholdAsync(accessor);
+        return await library.ClearAsync(household.HouseholdId, date, profileId, ct) ? "Statut retiré." : "Rien n'était noté ce jour-là.";
+    }
+
     [McpServerTool(Name = "propose_meals", Title = "Proposer des repas")]
     [Description("Propose des repas sur les jours demandés ; rien ne change dans le plan tant que l'utilisateur n'a pas accepté, repas par " +
         "repas, sur la page Semainier ou en vous le demandant. Avant de proposer : lisez get_food_needs, get_planner_rules, les repas des " +
-        "semaines passées (get_planned_meals), les recettes et leurs avis, et Google Agenda (présence des enfants, télétravail, vacances, " +
-        "sorties) ; demandez à l'utilisateur ce qu'il reste au frigo et au congélateur. Ne proposez rien sur un moment marqué « Rien à " +
+        "semaines passées (get_planned_meals), les recettes et leurs avis, les statuts du jour (get_workdays : un jour en télétravail, " +
+        "le midi se prend à la maison, pas au travail) et Google Agenda (présence des enfants, vacances, sorties) ; demandez à l'utilisateur ce qu'il reste au frigo et au congélateur. Ne proposez rien sur un moment marqué « Rien à " +
         "prévoir ». Un repas proposé remplace, une fois accepté, le repas prévu à ce moment ; une nouvelle proposition fait expirer les repas " +
         "encore en attente aux mêmes moments. Ensuite, proposez dans la conversation les todos de préparation (create_todo, avec l'accord " +
         "de l'utilisateur) et la liste de courses. " + MealHelp)]
@@ -136,7 +170,9 @@ public sealed class PlanningAssistantTools
         "garmin ou session quand une séance faite du même jour l'a validée, avec doneSession, la séance réellement faite, qui prend le dessus ; " +
         "routine pour un passage terminé ; hand pour « Faite » à la main), tovalidate (jour passé sans rien), notdone (avec notDoneReason), " +
         "pending (proposée, en attente) ; mealOverlaps liste les repas du plan qui chevauchent la séance. decided = true ajoute les séances " +
-        "proposées refusées ou expirées. Lisez les semaines passées (prévu / fait, raisons) avant de proposer pour ne pas surcharger.")]
+        "proposées refusées ou expirées. workday donne le statut du jour du profil (office, remote, travel, off ; absent = rien de " +
+        "noté) : une séance « Vélo taf » un jour sans bureau reste prévue tant que vous ne l'avez pas retirée avec l'accord de l'utilisateur. " +
+        "Lisez les semaines passées (prévu / fait, raisons) avant de proposer pour ne pas surcharger.")]
     public static async Task<List<PlannedSessionDto>> GetPlannedSessions(IHttpContextAccessor accessor, SessionPlanLibrary library,
         DateOnly from, DateOnly to, bool decided = false, CancellationToken ct = default)
     {
@@ -161,7 +197,8 @@ public sealed class PlanningAssistantTools
         "dans le plan tant que l'utilisateur n'a pas accepté, séance par séance. Avant de proposer, lisez : get_sport_guidelines (consignes), " +
         "list_weekly_goals et get_sport_planner_week (fait / prévu / proposé), get_planned_sessions des semaines passées (prévu / fait, " +
         "séances pas faites et leurs raisons : ne surchargez pas, toutes les routines ne sont pas à placer), les séances faites récentes et " +
-        "leurs « Suites » (list_sport_sessions, get_sport_session), get_sleep_and_recovery (sommeil, VFC, Body Battery : pas de semaine " +
+        "leurs « Suites » (list_sport_sessions, get_sport_session), les statuts du jour (get_workdays : pas de trajet à vélo vers le " +
+        "travail un jour en télétravail, en déplacement ou en congé), get_sleep_and_recovery (sommeil, VFC, Body Battery : pas de semaine " +
         "allégée automatique, tenez compte de la récupération), les muscles des exercices des routines (list_routines, get_exercise) pour ne " +
         "pas charger deux fois les mêmes zones, les repas du plan (le repas se place juste après la séance, jamais avant) et Google Agenda. " +
         "L'appli ne vérifie pas ces règles : expliquez vos choix et dites quand vous vous écartez d'une consigne. Une nouvelle proposition " +

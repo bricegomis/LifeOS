@@ -53,7 +53,9 @@
   move or resized by their edges (long press on the phone), side by side when they overlap, a session added by a click or a pull on an empty
   time (computer) or « + », the proposal banner of meals and sessions, the meal window `planning/meal-dialog.component.ts`, the session
   window `planning/session-dialog.component.ts` (« Faite », « Pas faite »), unplanned done sessions (the week's `extraSessions`) as read-only « En plus » blocks opening `sports/session/:id`, the goals strip and legend `planning/week-sport-strip.component.ts`,
-  and the rules window; rules in `planning/planner-rules.ts` and `planning/session-rules.ts`; the sport icons in `shared/ui/sport-icons.ts`),
+  the rules window, and the day statuses (ADR 0039: the main profile's chip or « + Statut » under each date, an icon on the phone's
+  strip, the window `planning/workday-dialog.component.ts`, days away from the office tinted, rules in `planning/workday-rules.ts`);
+  rules in `planning/planner-rules.ts` and `planning/session-rules.ts`; the sport icons in `shared/ui/sport-icons.ts`),
   `household` (settings, a summary `settings-page.component.ts` with one child route per group `/settings/{household,notifications,calendar,assistant,account}`, groups and summary lines in `settings-groups.ts`, read by `settings-summary.service.ts` provided by the page (a group calls `update()` or `refresh()` after a change): profiles, notifications `reminders-settings.component.ts` with `SwPush`, ADR 0024, rules in
   `reminder-rules.ts`, the Outlook.com sync `outlook-sync-settings.component.ts`, ADR 0038, rules in `outlook-sync-rules.ts`, then the calendar feed `calendar-feed-settings.component.ts` (folded), ADR 0037, rules in `calendar-feed-rules.ts`, versions, account; the bell's page `/notifications`, ADR 0034, `notifications-page.component.ts`, whose
   state is `core/notifications/notifications.service.ts` shared with the shell's bell, rules in `core/notifications/notification-rules.ts`), and `today` (the day at a glance, `/today`, the home page, ADR 0021:

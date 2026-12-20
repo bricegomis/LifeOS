@@ -141,6 +141,11 @@ code, identifiers and code comments are English.
   disconnecting leaves the calendar frozen; « À reconnecter » in Paramètres and « Outlook n'est plus mis à jour » in « À traiter »
   after 1 h; the refresh token is kept encrypted by Data Protection; the public client id `Outlook:ClientId` sits in
   `appsettings.json`, registered as in `docs/outlook-microsoft-app.md`; the user shares the calendar with the work account).
+- Day statuses (accepted and delivered 2026-12-20, mockup validated): ADR 0039 (one status per household profile and day —
+  `office`, `remote`, `travel`, `off` — with an optional note, table `planning.workdays`; the Semainier shows and edits the main
+  profile's under each date, days away from the office tinted; Claude reads, sets and clears them (`get_workdays`, `set_workday`,
+  `clear_workday`) and sees `workday` on planned meals and sessions; the app infers nothing and removes nothing, Claude proposes
+  removing a « Vélo taf » on a remote day; no recurrence, nothing in Outlook, the .ics feed or the home page).
 - Step 1 bis target: ADR 0011 (conversational assistant through an MCP endpoint in the
   API; Supabase removed, the API signs users in with Google and becomes the OAuth
   server; the assistant acts with the account's rights, writes libraries directly
