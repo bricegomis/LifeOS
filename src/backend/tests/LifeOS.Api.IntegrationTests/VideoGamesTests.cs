@@ -3,6 +3,10 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using LifeOS.Api.VideoGames;
+using LifeOS.Infrastructure.Files;
+using LifeOS.Application.VideoGames;
+using LifeOS.Domain.VideoGames;
+using Microsoft.AspNetCore.TestHost;
 using LifeOS.Application.VideoGames.Contracts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -199,5 +203,89 @@ public sealed class VideoGamesTests(PostgresContainerFixture postgres)
         Assert.Equal((true, false), (toPlay[0].Playing, toPlay[1].Playing));
         Assert.Equal((9m, 3, "coop-local"), (toPlay[1].Mean!.Value, toPlay[1].Pegi!.Value, Assert.Single(toPlay[1].Modes)));
         Assert.Equal(1, await contract.SuggestionCountAsync(household, default));
+    }
+
+    private sealed class FakeIgdb : IIgdbSource
+    {
+        public List<IgdbQuery> Asked { get; } = [];
+        public bool Down { get; set; }
+        public bool Enabled => true;
+
+        public Task<IgdbAnswer> LookupAsync(IgdbQuery query, CancellationToken ct)
+        {
+            Asked.Add(query);
+            if (Down) throw new HttpRequestException("api.igdb.com answered 503.");
+            if (query.Slug == "inconnu") return Task.FromResult(new IgdbAnswer(IgdbFacts.NotFound, null));
+            var id = query.IgdbId ?? (query.Slug is null ? 113112 : 42);
+            return Task.FromResult(new IgdbAnswer(
+                new IgdbFacts(id, $"https://www.igdb.com/games/g{id}", id == 113112 ? 88 : 70, 1200, 93, 2020, "Supergiant Games", "Supergiant Games",
+                    ["Roguelike"], ["pc", "switch"], ["solo"], 1, 1, "Fuis les Enfers."),
+                "https://images.igdb.com/igdb/image/upload/t_cover_big/co2i1c.jpg"));
+        }
+    }
+
+    private sealed class FakeCovers : IRemoteImageSource
+    {
+        public Task<DownloadedImage> DownloadAsync(string url, CancellationToken ct) =>
+            Task.FromResult(new DownloadedImage([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 1], "image/png"));
+    }
+
+    [Fact]
+    public async Task IGDB_is_asked_at_creation_fills_empty_fields_and_a_wrong_match_is_fixed_by_its_page()
+    {
+        var igdb = new FakeIgdb();
+        await using var factory = new LifeOSApiFactory(postgres.ConnectionString);
+        await using var app = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+        {
+            services.AddSingleton<IIgdbSource>(igdb).AddSingleton<IRemoteImageSource, FakeCovers>();
+            services.Remove(services.Single(d => d.ImplementationType == typeof(IgdbRefresher)));
+        }));
+        using var client = app.CreateClient().AsUser(Guid.NewGuid());
+
+        var hades = await Create(client, "Hades", platforms: ["ps5"]);
+        Assert.Equal(new IgdbQuery("Hades", null), Assert.Single(igdb.Asked));
+        Assert.Equal((113112, 88, 93), (hades.Igdb.Id, hades.Igdb.Rating, hades.Igdb.CriticRating));
+        Assert.Equal("https://www.igdb.com/games/g113112", hades.Igdb.Url);
+        Assert.Equal(["ps5"], hades.Platforms);
+        Assert.Equal((2020, "Supergiant Games", "Fuis les Enfers."), (hades.Year, hades.Developer, hades.Description));
+        Assert.Equal(["Roguelike"], hades.Genres);
+        Assert.True(hades.HasImage);
+        Assert.NotNull(hades.Igdb.CheckedAt);
+
+        // Fixed by the page of the right game, then by its number; a page IGDB does not know is refused.
+        var fixedBySlug = await Read<VideoGameDto>(await client.PostAsJsonAsync($"{Games}/{hades.Id}/igdb", new VideoGameIgdbRequest("https://www.igdb.com/games/hades-ii")));
+        Assert.Equal(42, fixedBySlug.Igdb.Id);
+        Assert.Equal("hades-ii", igdb.Asked.Last().Slug);
+        var byNumber = await Read<VideoGameDto>(await client.PostAsJsonAsync($"{Games}/{hades.Id}/igdb", new VideoGameIgdbRequest("113112")));
+        Assert.Equal(113112, byNumber.Igdb.Id);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync($"{Games}/{hades.Id}/igdb", new VideoGameIgdbRequest("igdb.com/games/inconnu"))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync($"{Games}/{hades.Id}/igdb", new VideoGameIgdbRequest("pas une adresse"))).StatusCode);
+
+        // A rename forgets the match and looks up again.
+        var renamed = await Read<VideoGameDto>(await client.PutAsJsonAsync($"{Games}/{hades.Id}", new VideoGameRequest("Hades II")));
+        Assert.Equal("Hades II", igdb.Asked.Last().Title);
+        Assert.Equal(113112, renamed.Igdb.Id);
+    }
+
+    [Fact]
+    public async Task A_game_added_while_IGDB_is_down_is_looked_up_by_the_background_refresh()
+    {
+        var igdb = new FakeIgdb { Down = true };
+        await using var factory = new LifeOSApiFactory(postgres.ConnectionString);
+        await using var app = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+        {
+            services.AddSingleton<IIgdbSource>(igdb).AddSingleton<IRemoteImageSource, FakeCovers>();
+            services.Remove(services.Single(d => d.ImplementationType == typeof(IgdbRefresher)));
+        }));
+        using var client = app.CreateClient().AsUser(Guid.NewGuid());
+
+        var celeste = await Create(client, "Celeste");
+        Assert.Null(celeste.Igdb.CheckedAt);
+        igdb.Down = false;
+        using (var scope = app.Services.CreateScope())
+            Assert.True(await scope.ServiceProvider.GetRequiredService<VideoGameLibrary>().RefreshDueIgdbAsync(30, TimeSpan.FromDays(30), default) >= 1);
+        var after = await client.GetFromJsonAsync<VideoGameDto>($"{Games}/{celeste.Id}");
+        Assert.Equal(113112, after!.Igdb.Id);
+        Assert.NotNull(after.Igdb.CheckedAt);
     }
 }

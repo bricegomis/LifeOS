@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import type { VideoGameDto } from './video-games.models.ts'
 import {
-  filterGames, hoursLabel, infoLine, normalize, parseGenres, parseHours, parseWhole, platformsOf, tabCounts, withRating,
+  filterGames, hoursLabel, igdbSummary, infoLine, normalize, parseIgdb, parseGenres, parseHours, parseWhole, platformsOf, tabCounts, withRating,
 } from './video-games-rules.ts'
 
 function game(over: Partial<VideoGameDto> = {}): VideoGameDto {
@@ -11,6 +11,7 @@ function game(over: Partial<VideoGameDto> = {}): VideoGameDto {
     modes: ['solo'], pegi: 12, description: null, notes: null, state: 'toplay', veryWanted: false, droppedReason: null, notWantedReason: null,
     suggestedOn: null, suggestionReason: null, hoursPlayed: null, progress: null, lastPlayedOn: null, finishedOn: [], hasImage: false, mean: null,
     lovedByAll: false, ratings: [{ memberProfileId: 'a', profileName: 'Moi', rating: null, comment: null }, { memberProfileId: 'b', profileName: 'Mia', rating: null, comment: null }],
+    igdb: { id: null, rating: null, votes: null, criticRating: null, checkedAt: null, url: null },
     updatedAt: '2026-12-21T10:00:00Z', ...over,
   }
 }
@@ -59,5 +60,17 @@ describe('video games rules', () => {
     assert.ok(Number.isNaN(parseWhole('-1')))
     assert.deepEqual(parseGenres('Aventure, aventure ; RPG'), ['Aventure', 'RPG'])
     assert.deepEqual(platformsOf(games).map(p => p.code), ['pc', 'switch'])
+  })
+
+  it('says what IGDB knows and reads its pages', () => {
+    const none = { id: null, rating: null, votes: null, criticRating: null, checkedAt: null, url: null }
+    assert.deepEqual(igdbSummary({ ...none, id: 1, rating: 88, votes: 1200, criticRating: 93 }), { value: '88', detail: 'Joueurs 88 (1\u202f200 votes) · Presse 93' })
+    assert.deepEqual(igdbSummary({ ...none, id: 1 }), { value: '–', detail: 'Pas encore de note' })
+    assert.equal(igdbSummary({ ...none, checkedAt: '2026-12-21T10:00:00Z' }).detail, 'Jeu non trouvé : colle sa page IGDB')
+    assert.deepEqual(parseIgdb('https://www.igdb.com/games/Hades-II?x=1'), { id: null, slug: 'hades-ii' })
+    assert.deepEqual(parseIgdb('113112'), { id: 113112, slug: null })
+    assert.equal(parseIgdb('pas une adresse'), null)
+    const byIgdb = [game({ id: 'a', title: 'A' }), game({ id: 'b', title: 'B', igdb: { ...none, rating: 90 } })]
+    assert.deepEqual(filterGames(byIgdb, 'toplay', { query: '', platform: null, coop: false, loved: false }, 'igdb').map(g => g.id), ['b', 'a'])
   })
 })

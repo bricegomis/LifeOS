@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using System.Text;
+using System.Text.RegularExpressions;
 using LifeOS.Api.Files;
 using LifeOS.Application.VideoGames;
 using LifeOS.Domain.VideoGames;
@@ -62,6 +63,12 @@ public sealed record VideoGameProgressRequest(
 public sealed record VideoGameRatingRequest([property: Range(0, 10)] int? Rating,
     [property: StringLength(VideoGame.MaxCommentLength)] string? Comment);
 
+/// <param name="Igdb">The IGDB page (https://www.igdb.com/games/hades), its numeric id is not shown on it; empty = look up again.</param>
+public sealed record VideoGameIgdbRequest([property: StringLength(300)] string? Igdb = null);
+
+/// <summary>IGDB's data (not household ratings): players' and press ratings out of 100, players' votes, the game's page.</summary>
+public sealed record VideoGameIgdbDto(int? Id, int? Rating, int? Votes, int? CriticRating, DateTimeOffset? CheckedAt, string? Url);
+
 /// <summary>One profile of the household and what it thinks of the game; rating and comment null = not rated.</summary>
 public sealed record VideoGameRatingDto(Guid MemberProfileId, string ProfileName, int? Rating, string? Comment);
 
@@ -98,13 +105,14 @@ public sealed record VideoGameDto(
     decimal? Mean,
     bool LovedByAll,
     List<VideoGameRatingDto> Ratings,
+    VideoGameIgdbDto Igdb,
     DateTimeOffset UpdatedAt);
 
 /// <summary>
 /// The household's video game library (ADR 0042), shared by the endpoints and the assistant tools; rules in
 /// <see cref="VideoGame"/>. A null result means "not in this household".
 /// </summary>
-public sealed class VideoGameLibrary(LifeOSDbContext db, VideoGameImageStorage images, IRemoteImageSource remoteImages, TimeProvider clock,
+public sealed class VideoGameLibrary(LifeOSDbContext db, VideoGameImageStorage images, IRemoteImageSource remoteImages, IIgdbSource igdb, TimeProvider clock,
     ILogger<VideoGameLibrary> logger)
 {
     public static readonly string[] SearchStates = ["toplay", "playing", "wanted", "suggested", "done", "dropped", "notwanted", "any"];
@@ -161,6 +169,7 @@ public sealed class VideoGameLibrary(LifeOSDbContext db, VideoGameImageStorage i
         if (r.VeryWanted) game.SetVeryWanted(true, now);
         db.VideoGames.Add(game);
         await db.SaveChangesAsync(ct);
+        await TryLookUpIgdbAsync(game, ct);
         return await DtoAsync(game, ct);
     }
 
@@ -172,6 +181,7 @@ public sealed class VideoGameLibrary(LifeOSDbContext db, VideoGameImageStorage i
         game.Update(r.Title, r.Year, r.Developer, r.Publisher, r.Platforms, r.Genres, r.MinPlayers, r.MaxPlayers, r.Modes, r.Pegi,
             r.Description, r.Notes, clock.GetUtcNow());
         await db.SaveChangesAsync(ct);
+        if (game.IgdbCheckedAt is null && game.IgdbId is null) await TryLookUpIgdbAsync(game, ct);
         return await DtoAsync(game, ct);
     }
 
@@ -272,6 +282,86 @@ public sealed class VideoGameLibrary(LifeOSDbContext db, VideoGameImageStorage i
         return await DtoAsync(game, ct);
     }
 
+    // IGDB (ADR 0042)
+
+    /// <summary>Asks IGDB again now, optionally with the right page (or number) when the game was matched with another.</summary>
+    public async Task<VideoGameDto?> RefreshIgdbAsync(Guid householdId, Guid id, string? page, CancellationToken ct)
+    {
+        if (!igdb.Enabled)
+            throw new ArgumentException("Les données IGDB ne sont pas configurées : ajoute les identifiants Twitch IGDB sur le serveur.");
+        var game = await FindAsync(householdId, id, ct);
+        if (game is null) return null;
+        (int? Id, string? Slug)? reference = string.IsNullOrWhiteSpace(page) ? null : ParseIgdb(page);
+        IgdbAnswer answer;
+        try { answer = await igdb.LookupAsync(new IgdbQuery(game.Title, reference is null ? game.IgdbId : reference.Value.Id, reference?.Slug), ct); }
+        catch (Exception e) when (!ct.IsCancellationRequested && e is not ArgumentException)
+        {
+            logger.LogWarning(e, "IGDB n'a pas répondu pour le jeu {GameId}.", game.Id);
+            throw new ArgumentException("IGDB n'a pas répondu ; réessaie plus tard.");
+        }
+        if (reference is not null && answer.Facts.Id is null) throw new ArgumentException("IGDB ne connaît pas ce jeu.");
+        if (reference is not null && answer.Facts.Id is { } matched) game.MatchIgdb(matched);
+        await ApplyIgdbAsync(game, answer, ct);
+        return await DtoAsync(game, ct);
+    }
+
+    /// <summary>« https://www.igdb.com/games/hades » (its slug), « hades » or the IGDB number « 113112 ».</summary>
+    public static (int? Id, string? Slug) ParseIgdb(string page)
+    {
+        var text = page.Trim();
+        if (int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var id) && id > 0) return (id, null);
+        var match = Regex.Match(text, @"^(https?://)?(www\.)?igdb\.com/games/([a-z0-9][a-z0-9\-_.]*)(/|\?|#|$)",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+        if (match.Success) return (null, match.Groups[3].Value.ToLowerInvariant());
+        throw new ArgumentException("Colle l'adresse de la page du jeu sur igdb.com ou son numéro.");
+    }
+
+    /// <summary>
+    /// For the background refresh: games of every household never looked up first, then those checked more than
+    /// <paramref name="staleAfter"/> ago, <paramref name="max"/> at most.
+    /// </summary>
+    public async Task<int> RefreshDueIgdbAsync(int max, TimeSpan staleAfter, CancellationToken ct)
+    {
+        if (!igdb.Enabled) return 0;
+        var stale = clock.GetUtcNow() - staleAfter;
+        var games = await db.VideoGames.Where(g => g.IgdbCheckedAt == null || g.IgdbCheckedAt < stale)
+            .OrderBy(g => g.IgdbCheckedAt != null).ThenBy(g => g.IgdbCheckedAt).ThenBy(g => g.CreatedAt).Take(max).ToListAsync(ct);
+        foreach (var game in games) await TryLookUpIgdbAsync(game, ct);
+        return games.Count;
+    }
+
+    /// <summary>Never fails the action that triggered it: a lookup that goes wrong is logged and retried by the background refresh.</summary>
+    private async Task TryLookUpIgdbAsync(VideoGame game, CancellationToken ct)
+    {
+        if (!igdb.Enabled) return;
+        try { await ApplyIgdbAsync(game, await igdb.LookupAsync(new IgdbQuery(game.Title, game.IgdbId), ct), ct); }
+        catch (Exception e) when (!ct.IsCancellationRequested)
+        {
+            logger.LogWarning(e, "Données IGDB non récupérées pour le jeu {GameId}.", game.Id);
+        }
+    }
+
+    /// <summary>Keeps IGDB's answer, fills the card's empty fields, and stores IGDB's cover when the game has none.</summary>
+    private async Task ApplyIgdbAsync(VideoGame game, IgdbAnswer answer, CancellationToken ct)
+    {
+        game.ApplyIgdb(answer.Facts);
+        game.MarkIgdbChecked(clock.GetUtcNow());
+        await db.SaveChangesAsync(ct);
+        if (game.HasImage || answer.CoverUrl is not { } url) return;
+        try
+        {
+            var image = await remoteImages.DownloadAsync(url, ct);
+            using var content = new MemoryStream(image.Bytes);
+            await images.ReplaceImageAsync(content, image.Bytes.Length, image.ContentType, null,
+                stored => game.SetImage(stored.FileName, stored.ContentType), () => db.SaveChangesAsync(ct), logger, ct);
+        }
+        catch (Exception e) when (e is ArgumentException or HttpRequestException or IOException
+            || (e is TaskCanceledException && !ct.IsCancellationRequested))
+        {
+            logger.LogWarning(e, "Jaquette IGDB non récupérée pour le jeu {GameId}.", game.Id);
+        }
+    }
+
     /// <summary>Lower case, without accents, punctuation as spaces.</summary>
     public static string Normalize(string text)
     {
@@ -300,7 +390,8 @@ public sealed class VideoGameLibrary(LifeOSDbContext db, VideoGameImageStorage i
         return new VideoGameDto(g.Id, g.Title, g.Year, g.Developer, g.Publisher, g.PlatformCodes.ToList(), g.Genres.ToList(), g.MinPlayers,
             g.MaxPlayers, g.ModeCodes.ToList(), g.Pegi, g.Description, g.Notes, g.State, g.VeryWanted, g.DroppedReason, g.NotWantedReason,
             g.SuggestedOn, g.SuggestionReason, g.HoursPlayed, g.Progress, g.LastPlayedOn, g.FinishedOn.ToList(), g.HasImage, g.Mean,
-            g.LovedBy(profiles.Select(p => p.Id).ToList()), ratings, g.UpdatedAt);
+            g.LovedBy(profiles.Select(p => p.Id).ToList()), ratings,
+            new VideoGameIgdbDto(g.IgdbId, g.IgdbRating, g.IgdbVotes, g.IgdbCriticRating, g.IgdbCheckedAt, g.IgdbUrl), g.UpdatedAt);
     }
 
     private async Task<VideoGameDto?> ChangeAsync(Guid householdId, Guid id, Action<VideoGame> change, CancellationToken ct)

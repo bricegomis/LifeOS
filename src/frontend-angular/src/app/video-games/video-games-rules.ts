@@ -1,4 +1,4 @@
-import type { VideoGameDto, VideoGameState } from './video-games.models.ts'
+import type { VideoGameDto, VideoGameIgdbDto, VideoGameState } from './video-games.models.ts'
 
 const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.']
 
@@ -42,8 +42,8 @@ export const PEGI_AGES = [3, 7, 12, 16, 18]
 export function platformLabel(code: string): string { return PLATFORMS.find(p => p.code === code)?.label ?? code }
 export function modeLabel(code: string): string { return MODES.find(m => m.code === code)?.label ?? code }
 
-/** Sort by title, household mean, or one profile's rating (its id). */
-export type VideoGameSort = 'title' | 'mean' | { profileId: string }
+/** Sort by title, household mean, IGDB rating, or one profile's rating (its id). */
+export type VideoGameSort = 'title' | 'mean' | 'igdb' | { profileId: string }
 
 export interface VideoGameFilter {
   query: string
@@ -75,6 +75,7 @@ export function matches(game: VideoGameDto, filter: VideoGameFilter): boolean {
 export function sortGames(games: VideoGameDto[], sort: VideoGameSort): VideoGameDto[] {
   const value = (game: VideoGameDto): number | null => {
     if (sort === 'mean') return game.mean
+    if (sort === 'igdb') return game.igdb.rating
     if (sort === 'title') return null
     return game.ratings.find(r => r.memberProfileId === sort.profileId)?.rating ?? null
   }
@@ -160,6 +161,25 @@ export function stateDetail(game: VideoGameDto): string {
     case 'suggested': return game.suggestedOn ? `Suggéré le ${dateLabel(game.suggestedOn)}` : ''
     default: return ''
   }
+}
+
+/** The IGDB pill: the players' rating out of 100 with its votes and the press rating, or why there is none. */
+export function igdbSummary(igdb: VideoGameIgdbDto): { value: string, detail: string } {
+  if (igdb.rating !== null || igdb.criticRating !== null) {
+    const players = igdb.rating !== null ? `Joueurs ${igdb.rating}${igdb.votes !== null ? ` (${igdb.votes.toLocaleString('fr-FR')} votes)` : ''}` : ''
+    const press = igdb.criticRating !== null ? `Presse ${igdb.criticRating}` : ''
+    return { value: String(igdb.rating ?? igdb.criticRating), detail: [players, press].filter(Boolean).join(' · ') }
+  }
+  if (igdb.id !== null) return { value: '–', detail: 'Pas encore de note' }
+  return { value: '–', detail: igdb.checkedAt ? 'Jeu non trouvé : colle sa page IGDB' : 'Pas encore cherché' }
+}
+
+/** An IGDB page (https://www.igdb.com/games/hades), its slug or its number; null when it is none of them. */
+export function parseIgdb(text: string): { id: number | null, slug: string | null } | null {
+  const value = text.trim()
+  if (/^\d{1,9}$/.test(value)) return Number(value) > 0 ? { id: Number(value), slug: null } : null
+  const match = /^(?:https?:\/\/)?(?:www\.)?igdb\.com\/games\/([a-z0-9][a-z0-9\-_.]*)(?:[/?#]|$)/i.exec(value)
+  return match ? { id: null, slug: match[1]!.toLowerCase() } : null
 }
 
 /** Genres typed in one field, separated by commas; trimmed, without duplicates, 10 at most. */

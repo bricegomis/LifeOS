@@ -4053,6 +4053,25 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("HouseholdId")
                         .HasColumnType("uuid");
 
+                    b.Property<DateTimeOffset?>("IgdbCheckedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("IgdbCriticRating")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("IgdbId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("IgdbRating")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("IgdbUrl")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<int?>("IgdbVotes")
+                        .HasColumnType("integer");
+
                     b.Property<string>("ImageContentType")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
@@ -4130,11 +4149,15 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                     b.HasAlternateKey("Id", "HouseholdId")
                         .HasName("AK_games_Id_HouseholdId1");
 
+                    b.HasIndex("IgdbCheckedAt");
+
                     b.HasIndex("HouseholdId", "Title");
 
                     b.ToTable("games", "videogames", t =>
                         {
                             t.HasCheckConstraint("ck_video_game_hours", "\"HoursPlayed\" IS NULL OR \"HoursPlayed\" >= 0");
+
+                            t.HasCheckConstraint("ck_video_game_igdb", "(\"IgdbRating\" IS NULL OR \"IgdbRating\" BETWEEN 0 AND 100) AND (\"IgdbCriticRating\" IS NULL OR \"IgdbCriticRating\" BETWEEN 0 AND 100)");
 
                             t.HasCheckConstraint("ck_video_game_image", "(\"ImagePath\" IS NULL) = (\"ImageContentType\" IS NULL)");
 

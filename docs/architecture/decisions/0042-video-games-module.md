@@ -65,9 +65,9 @@ Une note 0 à 10 et un commentaire facultatifs par jeu et par profil, quel que s
   avec le nombre de votes quand il est connu), et la date de la réponse. Ce n'est pas une note du foyer ; la pastille dit
   « IGDB » et renvoie à la page du jeu.
 - **À l'ajout** (appli ou assistant), l'API cherche par le titre : nom exact, sinon le premier résultat. Elle remplit les
-  champs **vides** (année, développeur, éditeur, genres, plateformes, joueurs et modes, PEGI, description) sans jamais
+  champs **vides** (année, développeur, éditeur, genres, plateformes, joueurs et modes, description ; le PEGI reste saisi à la main, IGDB n'en donne pas de stable) sans jamais
   remplacer une valeur saisie, et prend la jaquette s'il n'y en a pas. Un échec n'empêche pas l'ajout.
-- **Correction** par l'adresse de la bonne page IGDB (ou son numéro) dans la fenêtre « IGDB » de la fiche ; l'assistant peut
+- **Correction** par l'adresse de la bonne page IGDB (son identifiant n'y figure pas : l'API cherche par le « slug » de l'adresse) ou par le numéro IGDB dans la fenêtre « IGDB » de la fiche ; l'assistant peut
   faire de même. **Relance** toutes les heures des jeux jamais trouvés, **rafraîchissement** tous les 30 jours, 30 à la fois.
 - **Clés** : `PublicRatings__IgdbClientId` et `PublicRatings__IgdbClientSecret` (identifiants Twitch, jeton obtenu par l'API et
   gardé en mémoire), facultatifs : sans eux rien n'est cherché et la fenêtre le dit. Hôtes ajoutés : `api.igdb.com`,

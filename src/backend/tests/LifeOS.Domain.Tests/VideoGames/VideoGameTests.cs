@@ -145,4 +145,45 @@ public sealed class VideoGameTests
         game.RemoveImage();
         Assert.False(game.HasImage);
     }
+
+    private static readonly IgdbFacts HadesFacts = new(113112, "https://www.igdb.com/games/hades", 88, 1200, 93, 2020, "Supergiant Games", "Supergiant Games",
+        ["Roguelike", "Action"], ["pc", "switch", "atari"], ["solo"], 1, 1, "Fuis les Enfers.");
+
+    [Fact]
+    public void IGDB_fills_only_the_empty_fields_and_a_new_title_forgets_the_match()
+    {
+        var game = Game();
+        game.Update("Hades", null, "Moi", null, ["ps5"], null, null, null, null, null, null, null, Now);
+        game.ApplyIgdb(HadesFacts);
+        game.MarkIgdbChecked(Now);
+        Assert.Equal((113112, 88, 1200, 93), (game.IgdbId, game.IgdbRating, game.IgdbVotes, game.IgdbCriticRating));
+        Assert.Equal(("Moi", "Supergiant Games", 2020, "Fuis les Enfers."), (game.Developer, game.Publisher, game.Year, game.Description));
+        Assert.Equal(["ps5"], game.PlatformCodes);
+        Assert.Equal(["Roguelike", "Action"], game.Genres);
+        Assert.Equal(["solo"], game.ModeCodes);
+        Assert.Equal((1, 1), (game.MinPlayers, game.MaxPlayers));
+
+        var other = Game(title: "Hollow Knight");
+        other.ApplyIgdb(HadesFacts);
+        Assert.Equal(["pc", "switch"], other.PlatformCodes);
+
+        game.Update("Hades II", null, null, null, null, null, null, null, null, null, null, null, Now);
+        Assert.Equal((null, null, null), (game.IgdbId, game.IgdbRating, game.IgdbCheckedAt));
+    }
+
+    [Fact]
+    public void IGDB_not_found_keeps_the_card_and_a_fix_by_hand_resets_the_ratings()
+    {
+        var game = Game();
+        game.ApplyIgdb(IgdbFacts.NotFound);
+        Assert.Null(game.IgdbId);
+        game.ApplyIgdb(HadesFacts);
+        game.MarkIgdbChecked(Now);
+        game.MatchIgdb(113112);
+        Assert.Equal((88, true), (game.IgdbRating, game.IgdbCheckedAt is null));
+        game.MatchIgdb(7);
+        Assert.Equal((7, null, null), (game.IgdbId, game.IgdbRating, game.IgdbUrl));
+        Assert.Throws<ArgumentException>(() => game.MatchIgdb(0));
+        Assert.Throws<ArgumentException>(() => game.ApplyIgdb(HadesFacts with { Rating = 101 }));
+    }
 }

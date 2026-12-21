@@ -26,6 +26,7 @@ using LifeOS.Infrastructure.Reading;
 using LifeOS.Application.Reading.Contracts;
 using LifeOS.Application.Games;
 using LifeOS.Application.Games.Contracts;
+using LifeOS.Application.VideoGames;
 using LifeOS.Application.VideoGames.Contracts;
 using LifeOS.Application.Screen;
 using LifeOS.Application.Screen.Contracts;
@@ -137,6 +138,13 @@ public static class DependencyInjection
         services.AddSingleton<GameImageStorage>();
         services.Configure<VideoGameImageStorageOptions>(configuration.GetSection("VideoGameImages"));
         services.AddSingleton<VideoGameImageStorage>();
+        // IGDB data of video games (ADR 0042): nothing is asked without the Twitch client id and secret.
+        services.Configure<IgdbOptions>(configuration.GetSection(IgdbOptions.Section));
+        services.AddHttpClient<IIgdbSource, IgdbClient>(http =>
+        {
+            http.Timeout = TimeSpan.FromSeconds(10);
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("LifeOS/1.0 (+video games)");
+        });
         // BoardGameGeek rating of board games (ADR 0029): nothing is asked without a token.
         services.Configure<BoardGameGeekOptions>(configuration.GetSection(BoardGameGeekOptions.Section));
         services.AddHttpClient<IBoardGameGeekSource, BoardGameGeekClient>(http =>

@@ -10,6 +10,17 @@ export interface VideoGameRatingDto {
   comment: string | null
 }
 
+/** IGDB's data (not the household's): players' and press ratings out of 100; null = unknown. */
+export interface VideoGameIgdbDto {
+  id: number | null
+  rating: number | null
+  votes: number | null
+  criticRating: number | null
+  /** When IGDB last answered; null = to look up. */
+  checkedAt: string | null
+  url: string | null
+}
+
 export interface VideoGameDto {
   id: string
   title: string
@@ -42,6 +53,7 @@ export interface VideoGameDto {
   lovedByAll: boolean
   /** One line per profile of the household, in the household's order. */
   ratings: VideoGameRatingDto[]
+  igdb: VideoGameIgdbDto
   updatedAt: string
 }
 
