@@ -22,7 +22,7 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
           <p class="lo-intro">Ce que LifeOS t’a envoyé ces 30 derniers jours, même quand aucun appareil ne l’a reçu.</p>
         </div>
         <div class="lo-actions">
-          @if (unread()) { <button mat-button type="button" (click)="readAll()"><mat-icon svgIcon="done_all" />Tout marquer comme lu</button> }
+          @if (unread() || hasProposals()) { <button mat-button type="button" (click)="readAll()"><mat-icon svgIcon="done_all" />Tout marquer comme lu</button> }
           <a mat-button routerLink="/settings/notifications"><mat-icon svgIcon="settings" />Réglages</a>
         </div>
       </header>
@@ -90,6 +90,7 @@ export class NotificationsPageComponent implements OnInit {
   readonly state = this.bell.state
   readonly unread = computed(() => this.state()?.unread ?? 0)
   readonly pending = computed(() => this.state()?.pending ?? [])
+  readonly hasProposals = computed(() => this.pending().some(p => p.group === 'proposals'))
   readonly days = computed(() => byDay(this.state()?.items ?? [], parisDay(new Date())))
 
   ngOnInit(): void { void this.bell.refresh() }
@@ -105,7 +106,10 @@ export class NotificationsPageComponent implements OnInit {
 
   pendingIcon(item: PendingItemDto): string { return pendingIcon(item.group, item.key) }
 
-  treat(item: PendingItemDto): void { void this.router.navigateByUrl(routeOf(item.url)) }
+  treat(item: PendingItemDto): void {
+    void this.bell.markPendingSeen(item)
+    void this.router.navigateByUrl(routeOf(item.url))
+  }
 
   readAll(): void { void this.bell.markAllRead() }
 }

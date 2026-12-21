@@ -177,16 +177,52 @@ public sealed class ReminderLibrary(LifeOSDbContext db, TaskReadContract tasks, 
         return SportReminders.StreaksAtStake(challenges.Concat(routines).ToList());
     }
 
-    /// <summary>« À traiter » (ADR 0034) of the account, computed on read from the contracts and the Garmin link.</summary>
+    /// <summary>
+    /// « À traiter » (ADR 0034) of the account, computed on read from the contracts and the Garmin link. Claude's proposals count
+    /// only what the account has not seen yet: they stay in their module, the item leaves the bell once seen.
+    /// </summary>
     public async Task<IReadOnlyList<PendingItem>> PendingAsync(Guid householdId, Guid userId, CancellationToken ct)
     {
         var garmin = await db.GarminLinks.AsNoTracking().Where(l => l.HouseholdId == householdId && l.UserId == userId)
             .Select(l => l.LastSuccessAt).FirstOrDefaultAsync(ct);
-        var facts = new PendingFacts(await food.SuggestedRecipeCountAsync(householdId, ct), await sport.ProposalCountAsync(householdId, ct),
-            await screen.SuggestionCountAsync(householdId, ct), await games.SuggestionCountAsync(householdId, ct), garmin,
+        var counts = await ProposalCountsAsync(householdId, ct);
+        var seen = await db.SeenProposals.Where(p => p.HouseholdId == householdId && p.OwnerUserId == userId).ToListAsync(ct);
+        // Proposals accepted or refused lower the count: what was seen follows it down, so the next ones show again.
+        foreach (var memory in seen.Where(m => counts.TryGetValue(m.Key, out var count) && count < m.Count))
+            memory.See(counts[memory.Key], clock.GetUtcNow());
+        if (db.ChangeTracker.HasChanges()) await db.SaveChangesAsync(ct);
+        int Unseen(string key) => counts[key] - (seen.FirstOrDefault(m => m.Key == key)?.Count ?? 0);
+        var facts = new PendingFacts(Unseen("recipes"), Unseen("exercises"), Unseen("screen"), Unseen("games"), garmin,
             await budget.MissingStatementsAsync(householdId, userId, ct), await planning.ToValidateCountAsync(householdId, ct),
             await planning.OutlookFailingSinceAsync(householdId, ct));
         return PendingItems.From(facts, clock.GetUtcNow());
+    }
+
+    private async Task<Dictionary<string, int>> ProposalCountsAsync(Guid householdId, CancellationToken ct) => new()
+    {
+        ["recipes"] = await food.SuggestedRecipeCountAsync(householdId, ct),
+        ["exercises"] = await sport.ProposalCountAsync(householdId, ct),
+        ["screen"] = await screen.SuggestionCountAsync(householdId, ct),
+        ["games"] = await games.SuggestionCountAsync(householdId, ct),
+    };
+
+    /// <summary>
+    /// Marks Claude's proposals as seen (ADR 0034): the item of « À traiter » leaves the bell, the suggestions stay in their
+    /// module and a later suggestion brings it back. <paramref name="key"/> null marks every kind; false when the key is unknown.
+    /// </summary>
+    public async Task<bool> SeeProposalsAsync(HouseholdContext household, string? key, CancellationToken ct)
+    {
+        if (key is not null && !SeenProposals.Keys.Contains(key)) return false;
+        var counts = await ProposalCountsAsync(household.HouseholdId, ct);
+        var seen = await db.SeenProposals.Where(p => p.HouseholdId == household.HouseholdId && p.OwnerUserId == household.UserId).ToListAsync(ct);
+        var now = clock.GetUtcNow();
+        foreach (var k in SeenProposals.Keys.Where(k => key is null || k == key))
+        {
+            if (seen.FirstOrDefault(m => m.Key == k) is { } memory) memory.See(counts[k], now);
+            else db.SeenProposals.Add(SeenProposals.Create(household.HouseholdId, household.UserId, k, counts[k], now));
+        }
+        await db.SaveChangesAsync(ct);
+        return true;
     }
 
     /// <summary>
@@ -271,6 +307,7 @@ public sealed class ReminderLibrary(LifeOSDbContext db, TaskReadContract tasks, 
 
     public async Task MarkAllReadAsync(HouseholdContext household, CancellationToken ct)
     {
+        await SeeProposalsAsync(household, null, ct);
         var now = clock.GetUtcNow();
         await Notifications(household.HouseholdId, household.UserId).Where(n => n.ReadAt == null)
             .ExecuteUpdateAsync(set => set.SetProperty(n => n.ReadAt, now), ct);

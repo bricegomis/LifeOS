@@ -185,3 +185,30 @@ public sealed class SentNotification : Entity
 
     public void MarkRead(DateTimeOffset now) => ReadAt ??= now;
 }
+
+/// <summary>
+/// How many of a kind of Claude's proposals the account has already seen in « À traiter » (ADR 0034): the suggestions stay in
+/// their module, only the item leaves the bell once seen, and comes back when more arrive. <see cref="Key"/> is the item's key
+/// (recipes, exercises, screen, games).
+/// </summary>
+public sealed class SeenProposals : Entity
+{
+    public static readonly IReadOnlyList<string> Keys = ["recipes", "exercises", "screen", "games"];
+
+    public Guid HouseholdId { get; private set; }
+    public Guid OwnerUserId { get; private set; }
+    public string Key { get; private set; } = "";
+    public int Count { get; private set; }
+    public DateTimeOffset UpdatedAt { get; private set; }
+
+    private SeenProposals() { }
+
+    public static SeenProposals Create(Guid householdId, Guid ownerUserId, string key, int count, DateTimeOffset now)
+    {
+        if (householdId == Guid.Empty || ownerUserId == Guid.Empty) throw new ArgumentException("Foyer et compte obligatoires.");
+        if (!Keys.Contains(key)) throw new ArgumentException("Proposition inconnue.");
+        return new SeenProposals { Id = Guid.NewGuid(), HouseholdId = householdId, OwnerUserId = ownerUserId, Key = key, Count = Math.Max(0, count), UpdatedAt = now };
+    }
+
+    public void See(int count, DateTimeOffset now) => (Count, UpdatedAt) = (Math.Max(0, count), now);
+}

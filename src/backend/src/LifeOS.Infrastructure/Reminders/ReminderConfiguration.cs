@@ -60,3 +60,17 @@ internal sealed class SentNotificationConfiguration : IEntityTypeConfiguration<S
         builder.HasIndex(n => n.SentAt);
     }
 }
+
+internal sealed class SeenProposalsConfiguration : IEntityTypeConfiguration<SeenProposals>
+{
+    public void Configure(EntityTypeBuilder<SeenProposals> builder)
+    {
+        builder.ToTable("seen_proposals", RemindersSchema.Name);
+        builder.HasKey(p => p.Id);
+        builder.Property(p => p.Id).ValueGeneratedNever();
+        builder.Property(p => p.Key).HasMaxLength(20).IsRequired();
+        builder.HasOne<Household>().WithMany().HasForeignKey(p => p.HouseholdId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne<UserAccount>().WithMany().HasForeignKey(p => p.OwnerUserId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasIndex(p => new { p.HouseholdId, p.OwnerUserId, p.Key }).IsUnique();
+    }
+}
