@@ -58,3 +58,25 @@ public sealed class ReminderSettingsTests
         Assert.Equal(Now, notification.ReadAt);
     }
 }
+
+public sealed class SeenProposalsTests
+{
+    private static readonly DateTimeOffset Now = new(2026, 12, 21, 7, 0, 0, TimeSpan.Zero);
+
+    [Fact]
+    public void Seeing_remembers_the_count_and_never_goes_below_zero()
+    {
+        var seen = SeenProposals.Create(Guid.NewGuid(), Guid.NewGuid(), "screen", 3, Now);
+        Assert.Equal(3, seen.Count);
+        seen.See(1, Now.AddHours(1));
+        Assert.Equal(1, seen.Count);
+        seen.See(-2, Now);
+        Assert.Equal(0, seen.Count);
+    }
+
+    [Fact]
+    public void Only_the_proposal_kinds_are_known()
+    {
+        Assert.Throws<ArgumentException>(() => SeenProposals.Create(Guid.NewGuid(), Guid.NewGuid(), "garmin", 1, Now));
+    }
+}

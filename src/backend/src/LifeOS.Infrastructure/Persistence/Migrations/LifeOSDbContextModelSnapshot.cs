@@ -2796,6 +2796,38 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                     b.ToTable("settings", "reminders");
                 });
 
+            modelBuilder.Entity("LifeOS.Domain.Reminders.SeenProposals", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Count")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("HouseholdId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<Guid>("OwnerUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerUserId");
+
+                    b.HasIndex("HouseholdId", "OwnerUserId", "Key")
+                        .IsUnique();
+
+                    b.ToTable("seen_proposals", "reminders");
+                });
+
             modelBuilder.Entity("LifeOS.Domain.Reminders.SentNotification", b =>
                 {
                     b.Property<Guid>("Id")
@@ -5527,6 +5559,21 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                 });
 
             modelBuilder.Entity("LifeOS.Domain.Reminders.ReminderSettings", b =>
+                {
+                    b.HasOne("LifeOS.Domain.Households.Household", null)
+                        .WithMany()
+                        .HasForeignKey("HouseholdId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("LifeOS.Domain.Households.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LifeOS.Domain.Reminders.SeenProposals", b =>
                 {
                     b.HasOne("LifeOS.Domain.Households.Household", null)
                         .WithMany()
