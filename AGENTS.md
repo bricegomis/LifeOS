@@ -55,7 +55,7 @@
   ADR 0038 (the Semainier written every minute to a « LifeOS » calendar of a personal Outlook.com account through Microsoft Graph),
   ADR 0039 (day statuses in the Semainier: office, remote, travel or off per profile and day, read by Claude, nothing inferred),
   ADR 0041 (library norm: one behaviour and one code shape for every household library),
-  ADR 0042 (video games: household library, ratings per profile, IGDB, Claude's suggestions; proposed, mockup first),
+  ADR 0042 (video games: household library, ratings per profile, IGDB, Claude's suggestions; accepted, mockup validated, code to deliver),
   ADR 0009 (target architecture and module boundary rules).
 - Prefer simple implementations; no unnecessary dependencies or speculative features.
 - Preserve household isolation and historical snapshots, IDs, aliases, sources and prices.

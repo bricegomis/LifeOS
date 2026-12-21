@@ -484,7 +484,7 @@ pense, et laisser Claude recommander la suite à partir de ce qui a plu.
 **Déroulé.**
 
 1. **Cadrage fonctionnel.** Fait.
-2. **Maquette cliquable** : bibliothèque, suggérés, fiche jeu (ordinateur et smartphone). À faire, à valider avant tout code.
+2. **Maquette cliquable** : bibliothèque, suggérés, fiche jeu (ordinateur et smartphone). Validée le 2026-12-21.
 3. **Volume d'images** `lifeos_video_game_images` et variables IGDB dans `docker-compose.yaml`, redéployé avant le code.
 4. **Jeux, états, notes du foyer, temps de jeu.**
 5. **IGDB et suggestions.**

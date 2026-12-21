@@ -1,6 +1,6 @@
 # ADR 0041 — Bibliothèque de XXX : la norme commune des bibliothèques du foyer
 
-Statut : proposé, 2026-12-21. Cadrage mené avec l'utilisateur (« même UI/UX et mêmes normes de dev, c'est le
+Statut : accepté, 2026-12-21 (la maquette des jeux vidéo, première bibliothèque bâtie dessus, est validée). Cadrage mené avec l'utilisateur (« même UI/UX et mêmes normes de dev, c'est le
 fonctionnement d'une bibliothèque de XXX »). Audit de l'existant fait le même jour (voir « Écarts relevés »).
 Généralise les [ADR 0022](0022-reading-module.md) (livres), [ADR 0025](0025-films-and-series-module.md) (films et séries) et
 [ADR 0029](0029-board-games-module.md) (jeux de société) ; s'appuie sur l'[ADR 0016](0016-angular-material-ui-kit.md) (UI kit),

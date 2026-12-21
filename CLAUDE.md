@@ -146,7 +146,7 @@ code, identifiers and code comments are English.
   profile's under each date, days away from the office tinted; Claude reads, sets and clears them (`get_workdays`, `set_workday`,
   `clear_workday`) and sees `workday` on planned meals and sessions; the app infers nothing and removes nothing, Claude proposes
   removing a « Vélo taf » on a remote day; no recurrence, nothing in Outlook, the .ics feed or the home page).
-- Library norm and video games (proposed 2026-12-21, no mockup yet): ADR 0041 (every household library — books, films and series,
+- Library norm and video games (accepted 2026-12-21, mockup validated, code to deliver): ADR 0041 (every household library — books, films and series,
   board games, video games — follows one norm: state families, Claude's suggestions as an item in « Suggéré », ratings per profile,
   public source rules, library page and sheet, image volume, MCP tool names, tests; the existing modules are aligned one PR at a time
   after the video games) and ADR 0042 (video games: household library with platforms, modes, PEGI, play time, progress, a note per
