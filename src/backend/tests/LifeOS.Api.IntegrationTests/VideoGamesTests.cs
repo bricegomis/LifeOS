@@ -10,6 +10,8 @@ using Microsoft.AspNetCore.TestHost;
 using LifeOS.Application.VideoGames.Contracts;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
 
 namespace LifeOS.Api.IntegrationTests;
 
@@ -288,4 +290,67 @@ public sealed class VideoGamesTests(PostgresContainerFixture postgres)
         Assert.Equal(113112, after!.Igdb.Id);
         Assert.NotNull(after.Igdb.CheckedAt);
     }
+
+    [Fact]
+    public async Task The_assistant_adds_rates_plays_and_suggests_in_its_household_only()
+    {
+        await using var factory = new LifeOSApiFactory(postgres.ConnectionString);
+        await using var mcp = await factory.CreateClient().AsUser(Guid.NewGuid()).ConnectMcpAsync();
+        await using var neighbour = await factory.CreateClient().AsUser(Guid.NewGuid()).ConnectMcpAsync();
+
+        var tools = (await mcp.ListToolsAsync()).Select(tool => tool.Name).ToList();
+        Assert.Contains("suggest_video_game", tools);
+        Assert.Contains("rate_video_game", tools);
+        Assert.DoesNotContain(tools, t => t.StartsWith("delete_video_game", StringComparison.Ordinal));
+
+        var hades = await Call(mcp, "create_video_game", new()
+        {
+            ["title"] = "Hades", ["platforms"] = new[] { "switch" }, ["genres"] = new[] { "Roguelike" }, ["modes"] = new[] { "solo" }, ["pegi"] = 12,
+        });
+        var id = hades.GetProperty("id").GetString();
+        Assert.Equal("toplay", hades.GetProperty("state").GetString());
+        var profile = hades.GetProperty("ratings")[0].GetProperty("memberProfileId").GetString();
+        var rated = await Call(mcp, "rate_video_game", new() { ["gameId"] = id, ["memberProfileId"] = profile, ["rating"] = 9 });
+        Assert.Equal(9m, rated.GetProperty("mean").GetDecimal());
+        Assert.Single((await Call(mcp, "search_video_games", new() { ["platform"] = "switch", ["pegi"] = 12 })).EnumerateArray());
+
+        var playing = await Call(mcp, "set_video_game_state", new() { ["gameId"] = id, ["state"] = "playing", ["hours"] = 12.5, ["progress"] = 40 });
+        Assert.Equal("playing", playing.GetProperty("state").GetString());
+        Assert.Equal(40, playing.GetProperty("progress").GetInt32());
+        var done = await Call(mcp, "set_video_game_state", new() { ["gameId"] = id, ["state"] = "done" });
+        Assert.Equal(("done", 100), (done.GetProperty("state").GetString(), done.GetProperty("progress").GetInt32()));
+
+        var suggested = await Call(mcp, "suggest_video_game", new() { ["title"] = "Celeste", ["reason"] = "Tu as aimé Hades.", ["platforms"] = new[] { "switch" } });
+        Assert.Equal("suggested", suggested.GetProperty("state").GetString());
+        var suggestedId = suggested.GetProperty("id").GetString();
+        await Error(mcp, "rate_video_game", new() { ["gameId"] = suggestedId, ["memberProfileId"] = profile, ["rating"] = 5 });
+        var accepted = await Call(mcp, "accept_video_game_suggestion", new() { ["gameId"] = suggestedId });
+        Assert.Equal(("wanted", "Tu as aimé Hades."), (accepted.GetProperty("state").GetString(), accepted.GetProperty("suggestionReason").GetString()));
+        await Error(mcp, "suggest_video_game", new() { ["reason"] = "Sans titre" });
+
+        Assert.Contains("introuvable", await Error(neighbour, "get_video_game", new() { ["gameId"] = id }));
+        Assert.Contains("introuvable", await Error(neighbour, "rate_video_game", new() { ["gameId"] = id, ["memberProfileId"] = profile, ["rating"] = 1 }));
+        Assert.Empty((await Call(neighbour, "search_video_games", new() { ["state"] = "any" })).EnumerateArray());
+    }
+
+    private static async Task<JsonElement> Call(McpClient mcp, string tool, Dictionary<string, object?> arguments)
+    {
+        var result = await mcp.CallToolAsync(tool, Json(arguments));
+        var text = Text(result);
+        Assert.True(result.IsError != true, $"{tool} failed: {text}");
+        return JsonDocument.Parse(text).RootElement.Clone();
+    }
+
+    private static async Task<string> Error(McpClient mcp, string tool, Dictionary<string, object?> arguments)
+    {
+        var result = await mcp.CallToolAsync(tool, Json(arguments));
+        Assert.True(result.IsError, $"{tool} should have failed: {Text(result)}");
+        return Text(result);
+    }
+
+    private static Dictionary<string, object?> Json(Dictionary<string, object?> arguments) =>
+        arguments.ToDictionary(pair => pair.Key, pair => (object?)JsonSerializer.SerializeToElement(pair.Value));
+
+    private static string Text(CallToolResult result) =>
+        string.Join("", result.Content.OfType<TextContentBlock>().Select(block => block.Text));
 }
