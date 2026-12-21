@@ -467,6 +467,34 @@ et Léo), choisir un jeu pour la soirée et laisser Claude en proposer.
 **Terminé quand.** La ludothèque est remplie (avec l'aide de Claude), chacun a noté les jeux qu'il connaît, et Claude
 propose des jeux à partir des notes et des jeux écartés.
 
+## Étape 11 — Jeux vidéo
+
+**But.** Savoir quels jeux vidéo sont à jouer, en cours, terminés ou voulus, ce que chacun (l'utilisateur, Mia et Léo) en
+pense, et laisser Claude recommander la suite à partir de ce qui a plu.
+
+**Décisions prises.** Cadrage fait le 2026-12-21 :
+[ADR 0042](architecture/decisions/0042-video-games-module.md), qui applique la norme des bibliothèques
+([ADR 0041](architecture/decisions/0041-library-norm.md)).
+
+- Bibliothèque du foyer : titre, jaquette, plateformes, genres, joueurs et modes, PEGI, temps de jeu, avancement, notes.
+- États Suggéré, Envie, À jouer, En cours, Terminé, Abandonné, Pas envie.
+- Une note sur 10 et un commentaire par profil ; informations et note publiques sur IGDB ; suggestions de Claude ; menu « Loisirs ».
+- Pas de sessions, succès, import Steam ou console en V1.
+
+**Déroulé.**
+
+1. **Cadrage fonctionnel.** Fait.
+2. **Maquette cliquable** : bibliothèque, suggérés, fiche jeu (ordinateur et smartphone). Validée le 2026-12-21.
+3. **Volume d'images** `lifeos_video_game_images` et variables IGDB dans `docker-compose.yaml`, redéployé avant le code.
+4. **Jeux, états, notes du foyer, temps de jeu.**
+5. **IGDB et suggestions.**
+6. **Outils de l'assistant** et contrat de lecture pour le semainier.
+7. **Socle commun et alignement** des trois autres bibliothèques (ADR 0041) : jeux de société, puis livres, puis films et séries,
+   une PR chacun, après la livraison de ce module.
+
+**Terminé quand.** La bibliothèque est remplie (avec l'aide de Claude), chacun a noté les jeux qu'il connaît, Claude suggère
+à partir des notes et des jeux écartés, et les quatre bibliothèques suivent la même norme.
+
 ## Après la roadmap
 
 Pistes non planifiées : acceptation automatique des propositions toujours validées,
