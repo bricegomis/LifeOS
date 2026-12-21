@@ -242,7 +242,9 @@
   forgets the match, `MatchIgdb` fixes it by hand. `VideoGameLibrary` looks up at creation and on a rename (never failing the action),
   stores IGDB's cover when there is none, and `POST /api/video-games/games/{id}/igdb` asks again with an optional IGDB page (its slug) or
   number; `IgdbRefresher` (hosted, hourly, 30 games) retries games not checked and refreshes those older than 30 days.
-  The assistant tools come in a later lot.
+  Tools in `VideoGamesAssistantTools` (`search_video_games`, `get_video_game`, `list_video_game_genres`, `create_video_game`,
+  `update_video_game`, `set_video_game_state`, `rate_video_game`, `set_video_game_image_from_url`, `refresh_video_game_igdb`,
+  `suggest_video_game`, `accept_video_game_suggestion`; no deletion).
 - Budget (ADR 0020): a synthesis module, private to an account like Health (rows carry `HouseholdId`, `OwnerUserId`,
   `MemberProfileId`; every query filters on household and account). It reads domain modules only through their published
   contracts (`HealthReadContract.SupplementsMonthlyCostAsync`); the architecture test allows `Application/<Module>/Contracts`
