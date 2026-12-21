@@ -155,6 +155,11 @@ export const ASSISTANT_TIPS: Record<string, AssistantTip> = {
     'Ajoute Azul et Les Aventuriers du Rail à la ludothèque',
     'Mets 8/10 de la part de Léo à Dixit',
   ] },
+  '/video-games': { label: 'Jeux vidéo', examples: [
+    'Ajoute mes jeux Switch à la bibliothèque',
+    'Que me conseilles-tu après Zelda ?',
+    'Mets 9/10 de la part de Léo à Mario Kart',
+  ] },
 }
 
 /** Choices kept on the device: the global switch, the pages where the sparkle is hidden, and those already shown once. */

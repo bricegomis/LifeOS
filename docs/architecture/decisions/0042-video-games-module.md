@@ -52,7 +52,7 @@ les informations utiles à partir du titre.
 Choisis à la main, rien ne les calcule. Passages proposés : Envie → À jouer (« Je l'ai ») ; À jouer → En cours ; En cours → Terminé ou
 Abandonné ; Terminé ou Abandonné → En cours (« Rejouer ») ; Suggéré → Envie (« Accepter ») ou Pas envie ; Pas envie → Envie.
 Un jeu en cours ou terminé ne passe ni en Envie ni en Pas envie. Un jeu ajouté à la main choisit parmi Envie, À jouer et Pas envie.
-Passer à « En cours » règle l'avancement à 0 % s'il est vide ; passer à « Terminé » le règle à 100 % et ajoute la date du jour.
+Passer à « En cours » règle l'avancement à 0 % s'il est vide, ou quand on rejoue un jeu terminé ; passer à « Terminé » le règle à 100 % et ajoute la date du jour.
 
 ### Notes du foyer (norme 0041 §3)
 

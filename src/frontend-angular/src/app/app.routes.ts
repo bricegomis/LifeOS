@@ -50,6 +50,7 @@ export const routes: Routes = [
       // Semainier: the week's meals proposed by Claude (ADR 0035).
       { path: 'planning', loadChildren: () => import('@/app/planning/planning.routes').then(module => module.PLANNING_ROUTES) },
       { path: 'games', loadChildren: () => import('@/app/games/games.routes').then(module => module.GAMES_ROUTES) },
+      { path: 'video-games', loadChildren: () => import('@/app/video-games/video-games.routes').then(module => module.VIDEO_GAMES_ROUTES) },
       // The computer's side panel (ADR 0023): a todo, a household routine or a supplement next to the list.
       { path: 'todo/:id', outlet: 'panel', loadComponent: () => import('@/app/tasks/todo-page.component').then(module => module.TodoPageComponent) },
       { path: 'routine/:id', outlet: 'panel', loadComponent: () => import('@/app/tasks/routine-page.component').then(module => module.RoutinePageComponent) },

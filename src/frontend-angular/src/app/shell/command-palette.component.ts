@@ -16,6 +16,7 @@ const SOURCES: { kind: string, label: string, icon: string, path: string, query?
   { kind: 'book', label: 'Livre', icon: 'menu_book', path: '/reading/books', link: id => `/reading/book/${id}` },
   { kind: 'screen', label: 'Film ou série', icon: 'movie', path: '/screen/titles', link: id => `/screen/title/${id}` },
   { kind: 'game', label: 'Jeu de société', icon: 'casino', path: '/games/board-games', query: { state: 'any' }, link: id => `/games/game/${id}` },
+  { kind: 'video-game', label: 'Jeu vidéo', icon: 'sports_esports', path: '/video-games/games', query: { state: 'any' }, link: id => `/video-games/game/${id}` },
   {
     kind: 'supplement', label: 'Complément', icon: 'medication', path: '/health/supplements', query: { includeStopped: false },
     pick: body => (body as { supplements: Named[] }).supplements, link: id => `/health/supplement/${id}`,
