@@ -20,6 +20,8 @@ internal sealed class VideoGameConfiguration : IEntityTypeConfiguration<VideoGam
             t.HasCheckConstraint("ck_video_game_progress", "\"Progress\" IS NULL OR \"Progress\" BETWEEN 0 AND 100");
             t.HasCheckConstraint("ck_video_game_hours", "\"HoursPlayed\" IS NULL OR \"HoursPlayed\" >= 0");
             t.HasCheckConstraint("ck_video_game_suggestion", "(\"State\" = 'suggested') = (\"SuggestedOn\" IS NOT NULL)");
+            t.HasCheckConstraint("ck_video_game_igdb",
+                "(\"IgdbRating\" IS NULL OR \"IgdbRating\" BETWEEN 0 AND 100) AND (\"IgdbCriticRating\" IS NULL OR \"IgdbCriticRating\" BETWEEN 0 AND 100)");
             t.HasCheckConstraint("ck_video_game_image", "(\"ImagePath\" IS NULL) = (\"ImageContentType\" IS NULL)");
         });
         builder.HasKey(g => g.Id);
@@ -32,6 +34,8 @@ internal sealed class VideoGameConfiguration : IEntityTypeConfiguration<VideoGam
         builder.Property(g => g.Genres).HasColumnName("genres").IsRequired();
         builder.Property(g => g.ModeCodes).HasColumnName("modes").IsRequired();
         builder.Property(g => g.FinishedOn).HasColumnName("finished_on").IsRequired();
+        builder.Property(g => g.IgdbUrl).HasMaxLength(VideoGame.MaxPeopleLength);
+        builder.HasIndex(g => g.IgdbCheckedAt);
         builder.Property(g => g.Description).HasMaxLength(VideoGame.MaxDescriptionLength);
         builder.Property(g => g.Notes).HasMaxLength(VideoGame.MaxNotesLength);
         builder.Property(g => g.State).HasMaxLength(10).IsRequired();

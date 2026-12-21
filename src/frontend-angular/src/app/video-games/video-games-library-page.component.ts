@@ -133,6 +133,7 @@ const VIEW_KEY = 'lifeos.video-games.view'
               <span role="columnheader">Jeu</span>
               @for (p of profiles(); track p.id) { <span role="columnheader" class="num">{{ p.name }}</span> }
               <span role="columnheader" class="num">Moyenne</span>
+              <span role="columnheader" class="num">IGDB</span>
             </div>
             @for (g of shown(); track g.id) {
               <a class="lo-table-row" role="row" [routerLink]="['/video-games/game', g.id]" [style.grid-template-columns]="columns()">
@@ -145,6 +146,7 @@ const VIEW_KEY = 'lifeos.video-games.view'
                     <span class="pill" [class.is-high]="r.rating !== null && r.rating >= 7" [class.is-none]="r.rating === null">{{ rating(r.rating) }}</span></span>
                 }
                 <span role="cell" class="num strong">{{ rating(g.mean) }}</span>
+                <span role="cell" class="num lo-muted">{{ g.igdb.rating ?? '–' }}</span>
               </a>
             }
           </div>
@@ -161,7 +163,7 @@ const VIEW_KEY = 'lifeos.video-games.view'
                     }
                   </span>
                 </span>
-                <span class="phone-side"><strong>{{ rating(g.mean) }}</strong></span>
+                <span class="phone-side"><strong>{{ rating(g.mean) }}</strong><span class="lo-muted">IGDB {{ g.igdb.rating ?? '–' }}</span></span>
               </a>
             }
           </div>
@@ -282,13 +284,13 @@ export class VideoGamesLibraryPageComponent implements OnInit {
   readonly profiles = computed(() => profilesOf(this.games()))
   readonly sorts = computed(() => [
     { key: 'title', label: 'Titre' }, { key: 'mean', label: 'Moyenne' },
-    ...this.profiles().map(p => ({ key: p.id, label: `Note de ${p.name}` })),
+    ...this.profiles().map(p => ({ key: p.id, label: `Note de ${p.name}` })), { key: 'igdb', label: 'IGDB' },
   ])
-  readonly columns = computed(() => `minmax(220px, 1fr) repeat(${this.profiles().length + 1}, 80px)`)
+  readonly columns = computed(() => `minmax(220px, 1fr) repeat(${this.profiles().length + 2}, 80px)`)
   private readonly filter = computed<VideoGameFilter>(() => ({ query: this.query(), platform: this.platform(), coop: this.coop(), loved: this.loved() }))
   private readonly sort = computed<VideoGameSort>(() => {
     const key = this.sortKey()
-    return key === 'title' || key === 'mean' ? key : { profileId: key }
+    return key === 'title' || key === 'mean' || key === 'igdb' ? key : { profileId: key }
   })
   readonly activeFilters = computed(() => (this.platform() ? 1 : 0) + (this.coop() ? 1 : 0) + (this.loved() ? 1 : 0) + (this.sortKey() !== 'title' ? 1 : 0))
   readonly counts = computed(() => tabCounts(this.games(), this.filter()))

@@ -11,6 +11,7 @@ import { apiErrorMessage } from '@/app/core/api/lifeos-api.service'
 import { openEditor } from '@/app/shared/ui/editor-dialog'
 import { RatingStarsComponent } from '@/app/shared/ui/rating-stars.component'
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
+import { IgdbDialogComponent, type IgdbDialogData, type IgdbDialogResult } from './igdb-dialog.component'
 import { VideoGameCoverComponent } from './video-game-cover.component'
 import { VideoGameDialogComponent, type VideoGameDialogData, type VideoGameDialogResult } from './video-game-dialog.component'
 import { VideoGameProgressDialogComponent, type VideoGameProgressDialogData, type VideoGameProgressDialogResult } from './video-game-progress-dialog.component'
@@ -18,7 +19,7 @@ import { VideoGameRatingDialogComponent, type VideoGameRatingDialogData, type Vi
 import { VideoGameStateDialogComponent, type VideoGameStateDialogData, type VideoGameStateDialogResult } from './video-game-state-dialog.component'
 import { VideoGamesApiService } from './video-games-api.service'
 import type { VideoGameDto, VideoGameRatingDto } from './video-games.models'
-import { dateLabel, hoursLabel, modeLabel, platformLabel, playersLabel, ratingLabel, stateDetail, STATES, withRating } from './video-games-rules'
+import { dateLabel, hoursLabel, igdbSummary, modeLabel, platformLabel, playersLabel, ratingLabel, stateDetail, STATES, withRating } from './video-games-rules'
 
 interface Action { label: string, icon: string, main: boolean, pressed?: boolean, run: () => void }
 
@@ -57,6 +58,22 @@ interface Action { label: string, icon: string, main: boolean, pressed?: boolean
               @if (g.genres.length) {
                 <span class="lo-chips">@for (c of g.genres; track c) { <span class="lo-chip">{{ c }}</span> }</span>
               }
+              <div class="igdb">
+                @if (g.igdb.url) {
+                  <a class="igdb-pill" [href]="g.igdb.url" target="_blank" rel="noopener" [attr.aria-label]="'IGDB : ' + igdb().value + ' sur 100, ' + igdb().detail + ' (ouvre le site)'">
+                    <span class="igdb-value">{{ igdb().value }}</span>
+                    <span class="igdb-text"><span class="igdb-site">IGDB</span><span class="igdb-detail">{{ igdb().detail }}</span></span>
+                    <mat-icon svgIcon="open_in_new" aria-hidden="true" />
+                  </a>
+                } @else {
+                  <span class="igdb-pill">
+                    <span class="igdb-value">{{ igdb().value }}</span>
+                    <span class="igdb-text"><span class="igdb-site">IGDB</span><span class="igdb-detail">{{ igdb().detail }}</span></span>
+                  </span>
+                }
+                <button mat-icon-button type="button" class="igdb-edit" (click)="openIgdb(g)"
+                  aria-label="Mettre à jour les données IGDB ou corriger le jeu trouvé" title="Mettre à jour ou corriger"><mat-icon svgIcon="sync" /></button>
+              </div>
             </div>
           </div>
 
@@ -170,6 +187,22 @@ interface Action { label: string, icon: string, main: boolean, pressed?: boolean
     .fact-list { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
     .fact-list li { display: flex; align-items: flex-start; gap: 8px; }
     .fact-list mat-icon { flex: 0 0 auto; width: 20px; height: 20px; color: var(--mat-sys-on-surface-variant); }
+    .igdb { display: flex; align-items: center; gap: 4px; }
+    .igdb-pill {
+      display: inline-flex; min-width: 0; align-items: center; gap: 10px; padding: 6px 12px 6px 8px; border: 1px solid var(--mat-sys-outline-variant);
+      border-radius: 12px; background: var(--mat-sys-surface-container); color: var(--mat-sys-on-surface); text-decoration: none;
+    }
+    a.igdb-pill:hover { background: var(--mat-sys-surface-container-high); }
+    a.igdb-pill:focus-visible { outline: 3px solid var(--mat-sys-primary); outline-offset: 2px; }
+    .igdb-pill mat-icon { flex: 0 0 auto; width: 18px; height: 18px; color: var(--mat-sys-on-surface-variant); }
+    .igdb-value {
+      display: inline-flex; min-width: 40px; height: 40px; align-items: center; justify-content: center; border-radius: 8px;
+      background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); font: var(--mat-sys-title-medium); font-weight: 700;
+    }
+    .igdb-text { display: flex; min-width: 0; flex-direction: column; }
+    .igdb-site { font: var(--mat-sys-label-large); }
+    .igdb-detail { color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-body-small); }
+    .igdb-edit { color: var(--mat-sys-on-surface-variant); }
     .lo-tag mat-icon { width: 16px; height: 16px; margin-right: 4px; }
     .state { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .reason { display: flex; gap: 8px; margin: 0; padding: 12px; border-radius: 12px; background: var(--mat-sys-surface); }
@@ -216,6 +249,7 @@ export class VideoGamePageComponent implements OnInit {
   readonly pending = signal<string | null>(null)
   readonly state = computed(() => STATES[this.game()?.state ?? 'toplay'])
   readonly detail = computed(() => { const g = this.game(); return g ? stateDetail(g) : '' })
+  readonly igdb = computed(() => { const g = this.game(); return g ? igdbSummary(g.igdb) : { value: '–', detail: '' } })
   readonly owned = computed(() => ['toplay', 'playing', 'done', 'dropped'].includes(this.game()?.state ?? ''))
   readonly hours = computed(() => hoursLabel(this.game()?.hoursPlayed ?? null) || '–')
   readonly finished = computed(() => (this.game()?.finishedOn ?? []).map(dateLabel).join(', '))
@@ -296,6 +330,11 @@ export class VideoGamePageComponent implements OnInit {
   async openRating(game: VideoGameDto, rating: VideoGameRatingDto): Promise<void> {
     this.apply(await firstValueFrom(openEditor<VideoGameRatingDialogComponent, VideoGameRatingDialogData, VideoGameRatingDialogResult>(this.dialog,
       VideoGameRatingDialogComponent, { game, rating }).afterClosed()))
+  }
+
+  async openIgdb(game: VideoGameDto): Promise<void> {
+    this.apply(await firstValueFrom(openEditor<IgdbDialogComponent, IgdbDialogData, IgdbDialogResult>(this.dialog,
+      IgdbDialogComponent, { game }).afterClosed()))
   }
 
   async openProgress(game: VideoGameDto): Promise<void> {

@@ -235,7 +235,14 @@
   one rating 0..10 and comment per household profile, not on a suggestion; mean and « aimé de tous » computed on read. Management code
   `VideoGameLibrary` (`Api/VideoGames`, endpoints `/api/video-games/games` and `/api/video-games/genres`); covers in `VideoGameImageStorage`
   (`/data/videogames`); read contract `Application/VideoGames/Contracts/VideoGamesReadContract` (suggestion count, games to play).
-  IGDB data and the assistant tools come in later lots.
+  IGDB (ADR 0042): `IgdbId`, `IgdbUrl`, `IgdbRating` (players, /100), `IgdbVotes`, `IgdbCriticRating` and `IgdbCheckedAt`; the port
+  `Application/VideoGames/IIgdbSource` is `Infrastructure/VideoGames/IgdbClient` (Twitch client-credentials token kept in memory,
+  `POST api.igdb.com/v4/games`: search by title, exact name else first result, or `where id`/`where slug` for a fix; keys
+  `PublicRatings:IgdbClientId`/`IgdbClientSecret`, none = disabled). `ApplyIgdb` fills only empty fields (never the PEGI); a new title
+  forgets the match, `MatchIgdb` fixes it by hand. `VideoGameLibrary` looks up at creation and on a rename (never failing the action),
+  stores IGDB's cover when there is none, and `POST /api/video-games/games/{id}/igdb` asks again with an optional IGDB page (its slug) or
+  number; `IgdbRefresher` (hosted, hourly, 30 games) retries games not checked and refreshes those older than 30 days.
+  The assistant tools come in a later lot.
 - Budget (ADR 0020): a synthesis module, private to an account like Health (rows carry `HouseholdId`, `OwnerUserId`,
   `MemberProfileId`; every query filters on household and account). It reads domain modules only through their published
   contracts (`HealthReadContract.SupplementsMonthlyCostAsync`); the architecture test allows `Application/<Module>/Contracts`

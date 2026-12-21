@@ -98,6 +98,16 @@ public sealed class VideoGame : Entity
     public List<DateOnly> FinishedOn { get; private set; } = [];
     public string? ImagePath { get; private set; }
     public string? ImageContentType { get; private set; }
+    /// <summary>The game's id on IGDB, found from the title or given by hand to fix a wrong match.</summary>
+    public int? IgdbId { get; private set; }
+    /// <summary>The game's page on igdb.com.</summary>
+    public string? IgdbUrl { get; private set; }
+    /// <summary>IGDB's players' rating and the press rating, both out of 100 (not household ratings), with the players' votes.</summary>
+    public int? IgdbRating { get; private set; }
+    public int? IgdbVotes { get; private set; }
+    public int? IgdbCriticRating { get; private set; }
+    /// <summary>When IGDB last answered for this game; null = to look up (new, renamed or rematched game).</summary>
+    public DateTimeOffset? IgdbCheckedAt { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset UpdatedAt { get; private set; }
 
@@ -362,8 +372,75 @@ public sealed class VideoGame : Entity
     {
         if (string.IsNullOrWhiteSpace(title) || title.Trim().Length > MaxTitleLength)
             throw new ArgumentException($"Titre obligatoire ({MaxTitleLength} caractères maximum).");
-        Title = title.Trim();
+        var clean = title.Trim();
+        if (Title is { Length: > 0 } && Title != clean)
+        {
+            IgdbId = null;
+            IgdbUrl = null;
+            IgdbRating = null;
+            IgdbVotes = null;
+            IgdbCriticRating = null;
+            IgdbCheckedAt = null;
+        }
+        Title = clean;
         UpdatedAt = now;
+    }
+
+    /// <summary>
+    /// Keeps what IGDB answered: its id (null = not found), page, players' and press ratings; the card's empty fields are filled
+    /// with IGDB's facts, never replacing a value typed by the user.
+    /// </summary>
+    public void ApplyIgdb(IgdbFacts facts)
+    {
+        if (facts.Id is < 1) throw new ArgumentException("Identifiant IGDB invalide.");
+        if (facts.Rating is < 0 or > 100 || facts.CriticRating is < 0 or > 100) throw new ArgumentException("Une note IGDB va de 0 à 100.");
+        if (facts.Votes is < 0) throw new ArgumentException("Votes IGDB invalides.");
+        IgdbId = facts.Id;
+        IgdbUrl = facts.Id is null ? null : Truncate(facts.Url, MaxPeopleLength);
+        IgdbRating = facts.Rating;
+        IgdbVotes = facts.Votes;
+        IgdbCriticRating = facts.CriticRating;
+        if (facts.Id is null) return;
+        if (Year is null && facts.Year is >= MinYear and <= MaxYear) Year = facts.Year;
+        Developer ??= Truncate(facts.Developer, MaxPeopleLength);
+        Publisher ??= Truncate(facts.Publisher, MaxPeopleLength);
+        Description ??= Truncate(facts.Description, MaxDescriptionLength);
+        if (Genres.Count == 0)
+            Genres = (facts.Genres ?? []).Select(g => Truncate(g, MaxGenreLength)).OfType<string>()
+                .Distinct(StringComparer.OrdinalIgnoreCase).Take(MaxGenres).ToList();
+        if (PlatformCodes.Count == 0) PlatformCodes = KnownCodes(facts.Platforms, Platforms);
+        if (ModeCodes.Count == 0) ModeCodes = KnownCodes(facts.Modes, Modes);
+        if (MinPlayers is null && MaxPlayers is null && facts.MaxPlayers is >= 1 and <= MaxPlayerCount)
+        {
+            MinPlayers = facts.MinPlayers is >= 1 and <= MaxPlayerCount && facts.MinPlayers <= facts.MaxPlayers ? facts.MinPlayers : 1;
+            MaxPlayers = facts.MaxPlayers;
+        }
+    }
+
+    /// <summary>IGDB answered: the game is next looked up when ratings are refreshed.</summary>
+    public void MarkIgdbChecked(DateTimeOffset now) => IgdbCheckedAt = now;
+
+    /// <summary>Fixes a wrong match by hand: the game is looked up again with this IGDB id.</summary>
+    public void MatchIgdb(int igdbId)
+    {
+        if (igdbId < 1) throw new ArgumentException("Identifiant IGDB invalide.");
+        IgdbCheckedAt = null;
+        if (IgdbId == igdbId) return;
+        IgdbId = igdbId;
+        IgdbUrl = null;
+        IgdbRating = null;
+        IgdbVotes = null;
+        IgdbCriticRating = null;
+    }
+
+    private static List<string> KnownCodes(IEnumerable<string>? codes, IReadOnlyDictionary<string, string> allowed) =>
+        allowed.Keys.Where((codes ?? []).Contains).ToList();
+
+    private static string? Truncate(string? text, int max)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return null;
+        var value = text.Trim();
+        return value.Length <= max ? value : value[..max];
     }
 
     private void ClearMarks()
@@ -406,4 +483,12 @@ public sealed class VideoGameRating
         Rating = rating;
         Comment = comment;
     }
+}
+
+/// <summary>What IGDB knows about a game; every field null when it found nothing. Platforms and modes are codes of the fixed lists.</summary>
+public sealed record IgdbFacts(int? Id, string? Url, int? Rating, int? Votes, int? CriticRating, int? Year, string? Developer,
+    string? Publisher, IReadOnlyList<string>? Genres, IReadOnlyList<string>? Platforms, IReadOnlyList<string>? Modes, int? MinPlayers,
+    int? MaxPlayers, string? Description)
+{
+    public static readonly IgdbFacts NotFound = new(null, null, null, null, null, null, null, null, null, null, null, null, null, null);
 }

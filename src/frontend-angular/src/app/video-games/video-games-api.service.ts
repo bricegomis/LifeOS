@@ -43,6 +43,11 @@ export class VideoGamesApiService {
     return this.api.put<VideoGameDto>(`${base}/${id(gameId)}/ratings/${id(profileId)}`, { rating, comment })
   }
 
+  /** Asks IGDB again, with the right page (or its number) when the game was matched with another one. */
+  refreshIgdb(gameId: string, igdb: string | null): Observable<VideoGameDto> {
+    return this.api.post<VideoGameDto>(`${base}/${id(gameId)}/igdb`, { igdb })
+  }
+
   /** Reduces the picture, then uploads it; returns the updated game. */
   uploadCover(gameId: string, file: File): Observable<VideoGameDto> {
     return from(reduceImage(file, LIBRARY_IMAGE)).pipe(switchMap(image => {

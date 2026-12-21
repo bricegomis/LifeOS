@@ -8,7 +8,7 @@ namespace LifeOS.Api.VideoGames;
 public static class VideoGamesModule
 {
     /// <summary>Management code shared by the Video games endpoints and the assistant tools (ADR 0042).</summary>
-    public static IServiceCollection AddVideoGameLibraries(this IServiceCollection services) => services.AddScoped<VideoGameLibrary>();
+    public static IServiceCollection AddVideoGameLibraries(this IServiceCollection services) => services.AddScoped<VideoGameLibrary>().AddHostedService<IgdbRefresher>();
 
     public static IEndpointRouteBuilder MapVideoGamesEndpoints(this IEndpointRouteBuilder app)
     {
@@ -72,6 +72,12 @@ public static class VideoGamesModule
         games.MapPut("/{id:guid}/progress", async (Guid id, VideoGameProgressRequest request, HouseholdContext household,
                 VideoGameLibrary library, CancellationToken ct) =>
             Found(await library.UpdateProgressAsync(household.HouseholdId, id, request, ct)))
+            .Produces<VideoGameDto>().ProducesValidationProblem().ProducesProblem(StatusCodes.Status404NotFound);
+
+        // IGDB: ask again, with the right page when the game was matched with another one
+        games.MapPost("/{id:guid}/igdb", async (Guid id, VideoGameIgdbRequest request, HouseholdContext household, VideoGameLibrary library,
+                CancellationToken ct) =>
+            Found(await library.RefreshIgdbAsync(household.HouseholdId, id, request.Igdb, ct)))
             .Produces<VideoGameDto>().ProducesValidationProblem().ProducesProblem(StatusCodes.Status404NotFound);
 
         // Household ratings
