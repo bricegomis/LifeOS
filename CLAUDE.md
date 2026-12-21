@@ -146,6 +146,11 @@ code, identifiers and code comments are English.
   profile's under each date, days away from the office tinted; Claude reads, sets and clears them (`get_workdays`, `set_workday`,
   `clear_workday`) and sees `workday` on planned meals and sessions; the app infers nothing and removes nothing, Claude proposes
   removing a « Vélo taf » on a remote day; no recurrence, nothing in Outlook, the .ics feed or the home page).
+- Library norm and video games (proposed 2026-12-21, no mockup yet): ADR 0041 (every household library — books, films and series,
+  board games, video games — follows one norm: state families, Claude's suggestions as an item in « Suggéré », ratings per profile,
+  public source rules, library page and sheet, image volume, MCP tool names, tests; the existing modules are aligned one PR at a time
+  after the video games) and ADR 0042 (video games: household library with platforms, modes, PEGI, play time, progress, a note per
+  profile, IGDB data and rating, Claude's suggestions; menu « Loisirs »; new volume `lifeos_video_game_images`).
 - Step 1 bis target: ADR 0011 (conversational assistant through an MCP endpoint in the
   API; Supabase removed, the API signs users in with Google and becomes the OAuth
   server; the assistant acts with the account's rights, writes libraries directly
