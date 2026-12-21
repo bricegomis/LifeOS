@@ -44,6 +44,9 @@ services:
       # Durable storage for optional board game boxes
       GameImages__StoragePath: /data/games
       GameImages__MaxFileBytes: 10485760
+      # Durable storage for optional video game covers (ADR 0042)
+      VideoGameImages__StoragePath: /data/videogames
+      VideoGameImages__MaxFileBytes: 10485760
       # Health files (documents, photos), encrypted at rest. The key (32 bytes, base64:
       # `openssl rand -base64 32`) is backed up apart: without it the files are unreadable.
       HealthFiles__StoragePath: /data/health
@@ -56,6 +59,9 @@ services:
       PublicRatings__OmdbApiKey: ${OMDB_API_KEY:-}
       # BoardGameGeek rating of board games (ADR 0029): application token from boardgamegeek.com; empty = not looked up.
       PublicRatings__BggApiToken: ${BGG_API_TOKEN:-}
+      # IGDB data and rating of video games (ADR 0042): Twitch application client id and secret; empty = not looked up.
+      PublicRatings__IgdbClientId: ${IGDB_CLIENT_ID:-}
+      PublicRatings__IgdbClientSecret: ${IGDB_CLIENT_SECRET:-}
       # Web Push reminders (ADR 0024): VAPID keys from `npx web-push generate-vapid-keys`; without them, no notification.
       WebPush__PublicKey: ${WEBPUSH_PUBLIC_KEY:-}
       WebPush__PrivateKey: ${WEBPUSH_PRIVATE_KEY:-}
@@ -77,6 +83,7 @@ services:
       - book_images:/data/books
       - screen_images:/data/screen
       - game_images:/data/games
+      - video_game_images:/data/videogames
       - health_files:/data/health
       - dataprotection_keys:/data/dataprotection
   web:
@@ -131,6 +138,8 @@ volumes:
     name: lifeos_screen_images
   game_images:
     name: lifeos_game_images
+  video_game_images:
+    name: lifeos_video_game_images
   health_files:
     name: lifeos_health_files
   dataprotection_keys:
