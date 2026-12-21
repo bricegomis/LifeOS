@@ -154,6 +154,7 @@ import StarIcon from '@material-symbols/svg-400/rounded/star.svg'
 import StarFillIcon from '@material-symbols/svg-400/rounded/star-fill.svg'
 import PlayCircleIcon from '@material-symbols/svg-400/rounded/play_circle.svg'
 import KeyboardArrowUpIcon from '@material-symbols/svg-400/rounded/keyboard_arrow_up.svg'
+import SportsEsportsIcon from '@material-symbols/svg-400/rounded/sports_esports.svg'
 import CasinoIcon from '@material-symbols/svg-400/rounded/casino.svg'
 import GroupsIcon from '@material-symbols/svg-400/rounded/groups.svg'
 import ExtensionIcon from '@material-symbols/svg-400/rounded/extension.svg'
@@ -336,6 +337,7 @@ export const ICONS: Record<string, string> = {
   star_fill: StarFillIcon,
   play_circle: PlayCircleIcon,
   keyboard_arrow_up: KeyboardArrowUpIcon,
+  sports_esports: SportsEsportsIcon,
   casino: CasinoIcon,
   groups: GroupsIcon,
   extension: ExtensionIcon,

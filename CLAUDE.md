@@ -150,7 +150,12 @@ code, identifiers and code comments are English.
   board games, video games — follows one norm: state families, Claude's suggestions as an item in « Suggéré », ratings per profile,
   public source rules, library page and sheet, image volume, MCP tool names, tests; the existing modules are aligned one PR at a time
   after the video games) and ADR 0042 (video games: household library with platforms, modes, PEGI, play time, progress, a note per
+<<<<<<< HEAD
+  profile, IGDB data and rating, Claude's suggestions; menu « Loisirs »; new volume `lifeos_video_game_images`; delivered by lots — lot 1
+  2026-12-21: library API and screens; IGDB and Claude's tools to come).
+=======
   profile, IGDB data and rating, Claude's suggestions; menu « Loisirs »; new volume `lifeos_video_game_images`).
+>>>>>>> a1936fb4a4ef5147db82b8c92bd8ecf8af9d2556
 - Step 1 bis target: ADR 0011 (conversational assistant through an MCP endpoint in the
   API; Supabase removed, the API signs users in with Google and becomes the OAuth
   server; the assistant acts with the account's rights, writes libraries directly
@@ -258,7 +263,7 @@ code, identifiers and code comments are English.
 - Never run migrations against a shared/production database by hand, reset user data, or
   touch the VPS (a merged migration is applied by the API at startup). Once the app holds
   critical data, the user backs up PostgreSQL **and** the `lifeos_receipts`,
-  `lifeos_food_images`, `lifeos_sport_images`, `lifeos_task_images`, `lifeos_book_images`, `lifeos_screen_images`, `lifeos_game_images`, `lifeos_health_files`, `lifeos_dataprotection_keys` and `lifeos_garmin_tokens` volumes, plus the
+  `lifeos_food_images`, `lifeos_sport_images`, `lifeos_task_images`, `lifeos_book_images`, `lifeos_screen_images`, `lifeos_game_images`, `lifeos_video_game_images`, `lifeos_health_files`, `lifeos_dataprotection_keys` and `lifeos_garmin_tokens` volumes, plus the
   `HEALTH_FILES_KEY` encryption key kept apart, then refreshes the containers themselves. A change that needs the compose
   (a new volume, variable or service) ships in two PRs: first one touching only `docker-compose.yaml`
   (harmless for the running image), merged, then the user runs « Pull and redeploy » in Portainer; only

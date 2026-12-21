@@ -1,0 +1,203 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
+using LifeOS.Api.VideoGames;
+using LifeOS.Application.VideoGames.Contracts;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace LifeOS.Api.IntegrationTests;
+
+/// <summary>ADR 0042: the household's video game library, rated per profile, play time and progress, and the read contract.</summary>
+[Collection(PostgresCollection.Name)]
+public sealed class VideoGamesTests(PostgresContainerFixture postgres)
+{
+    private const string Games = "/api/video-games/games";
+
+    private static async Task<T> Read<T>(HttpResponseMessage response)
+    {
+        Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
+        return (await response.Content.ReadFromJsonAsync<T>())!;
+    }
+
+    private static async Task<VideoGameDto> Create(HttpClient client, string title, string? state = null, List<string>? platforms = null,
+        List<string>? genres = null, List<string>? modes = null, int? pegi = null) =>
+        await Read<VideoGameDto>(await client.PostAsJsonAsync(Games, new VideoGameCreateRequest(title, state, Platforms: platforms, Genres: genres,
+            Modes: modes, Pegi: pegi)));
+
+    private static async Task<Guid> Profile(HttpClient client, string name) =>
+        (await Read<JsonElement>(await client.PostAsJsonAsync("/api/households/profiles/", new { displayName = name, portionCoefficient = 0.5m })))
+            .GetProperty("id").GetGuid();
+
+    private static Task<List<VideoGameDto>> List(HttpClient client, string query = "") =>
+        client.GetFromJsonAsync<List<VideoGameDto>>($"{Games}?{query}")!;
+
+    private static async Task<VideoGameDto> Post(HttpClient client, Guid id, string action, object? body = null) =>
+        await Read<VideoGameDto>(body is null ? await client.PostAsync($"{Games}/{id}/{action}", null)
+            : await client.PostAsJsonAsync($"{Games}/{id}/{action}", body));
+
+    [Fact]
+    public async Task Games_move_between_states_and_the_search_filters_them()
+    {
+        await using var factory = new LifeOSApiFactory(postgres.ConnectionString);
+        using var client = factory.CreateClient().AsUser(Guid.NewGuid());
+
+        var zelda = await Create(client, "Zelda : Tears of the Kingdom", platforms: ["switch"], genres: ["Aventure"], modes: ["solo"], pegi: 12);
+        var kart = await Create(client, "Mario Kart 8", platforms: ["switch"], genres: ["Course"], modes: ["coop-local", "versus-local"], pegi: 3);
+        var wanted = await Create(client, "Split Fiction", "wanted", ["ps5", "pc"], modes: ["coop-online"], pegi: 12);
+        Assert.Equal("toplay", zelda.State);
+        Assert.Equal(["pc", "ps5"], wanted.Platforms);
+
+        // Search: state, text without accents, platform, genre, coop, PEGI.
+        Assert.Equal(2, (await List(client)).Count);
+        Assert.Single(await List(client, "q=tears"));
+        Assert.Equal("Mario Kart 8", Assert.Single(await List(client, "platform=switch&mode=coop")).Title);
+        Assert.Equal("Split Fiction", Assert.Single(await List(client, "state=wanted&mode=coop")).Title);
+        Assert.Equal("Mario Kart 8", Assert.Single(await List(client, "genre=course")).Title);
+        Assert.Equal("Mario Kart 8", Assert.Single(await List(client, "pegi=3")).Title);
+        Assert.Equal(3, (await List(client, "state=any")).Count);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync($"{Games}?state=nope")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync($"{Games}?platform=atari")).StatusCode);
+        Assert.Equal(["Aventure", "Course"], await client.GetFromJsonAsync<List<string>>("/api/video-games/genres"));
+
+        // To play → playing → dropped → playing → done; play time only for a game of the library.
+        zelda = await Post(client, zelda.Id, "start");
+        Assert.Equal(("playing", 0), (zelda.State, zelda.Progress));
+        zelda = await Read<VideoGameDto>(await client.PutAsJsonAsync($"{Games}/{zelda.Id}/progress",
+            new VideoGameProgressRequest(142.5m, 65, new DateOnly(2026, 12, 19))));
+        Assert.Equal((142.5m, 65), (zelda.HoursPlayed, zelda.Progress));
+        zelda = await Post(client, zelda.Id, "drop", new VideoGameReasonRequest("Trop long"));
+        Assert.Equal(("dropped", "Trop long"), (zelda.State, zelda.DroppedReason));
+        zelda = await Post(client, zelda.Id, "start");
+        zelda = await Post(client, zelda.Id, "finish");
+        Assert.Equal(("done", 100), (zelda.State, zelda.Progress));
+        Assert.Single(zelda.FinishedOn);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsync($"{Games}/{zelda.Id}/finish", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync($"{Games}/{zelda.Id}/not-wanted", new VideoGameReasonRequest(null))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync($"{Games}/{wanted.Id}/progress",
+            new VideoGameProgressRequest(1, 1, null))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync($"{Games}/{kart.Id}/progress",
+            new VideoGameProgressRequest(1, 101, null))).StatusCode);
+
+        // Wanted: very wanted first, then « Je l'ai ».
+        wanted = await Read<VideoGameDto>(await client.PutAsJsonAsync($"{Games}/{wanted.Id}/very-wanted", new VideoGameVeryWantedRequest(true)));
+        Assert.True(wanted.VeryWanted);
+        wanted = await Post(client, wanted.Id, "to-play");
+        Assert.Equal(("toplay", false), (wanted.State, wanted.VeryWanted));
+
+        // The card keeps its state and play time when edited.
+        var edited = await Read<VideoGameDto>(await client.PutAsJsonAsync($"{Games}/{zelda.Id}",
+            new VideoGameRequest("Zelda TOTK", 2023, "Nintendo EPD", "Nintendo", ["switch"], ["Aventure"], 1, 1, ["solo"], 12)));
+        Assert.Equal(("Zelda TOTK", "done", 142.5m), (edited.Title, edited.State, edited.HoursPlayed));
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync($"{Games}/{zelda.Id}",
+            new VideoGameRequest("Zelda", Platforms: ["atari"]))).StatusCode);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync($"{Games}/{kart.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"{Games}/{kart.Id}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_suggestion_is_accepted_into_wishes_or_set_aside()
+    {
+        await using var factory = new LifeOSApiFactory(postgres.ConnectionString);
+        using var client = factory.CreateClient().AsUser(Guid.NewGuid());
+        var kirby = await Read<VideoGameDto>(await client.PostAsJsonAsync(Games,
+            new VideoGameCreateRequest("Kirby", "suggested", SuggestionReason: "Coop à deux, PEGI 3.")));
+        Assert.Equal(("suggested", "Coop à deux, PEGI 3."), (kirby.State, kirby.SuggestionReason));
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync(Games, new VideoGameCreateRequest("Sans raison", "suggested"))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync($"{Games}/{kirby.Id}/ratings/{kirby.Ratings[0].MemberProfileId}",
+            new VideoGameRatingRequest(8, null))).StatusCode);
+        Assert.Single(await List(client, "state=suggested"));
+
+        kirby = await Post(client, kirby.Id, "accept");
+        Assert.Equal(("wanted", "Coop à deux, PEGI 3."), (kirby.State, kirby.SuggestionReason));
+        kirby = await Post(client, kirby.Id, "suggestion", new VideoGameSuggestionRequest("Mia le réclame."));
+        Assert.Equal("suggested", kirby.State);
+        kirby = await Post(client, kirby.Id, "not-wanted", new VideoGameReasonRequest("Trop enfantin"));
+        Assert.Equal(("notwanted", "Trop enfantin"), (kirby.State, kirby.NotWantedReason));
+    }
+
+    [Fact]
+    public async Task Every_profile_rates_and_loved_by_all_needs_each_of_them()
+    {
+        await using var factory = new LifeOSApiFactory(postgres.ConnectionString);
+        using var client = factory.CreateClient().AsUser(Guid.NewGuid());
+        using var other = factory.CreateClient().AsUser(Guid.NewGuid());
+        var game = await Create(client, "Stardew Valley");
+        var me = Assert.Single(game.Ratings).MemberProfileId;
+        var mia = await Profile(client, "Mia");
+        var foreign = await Profile(other, "Ailleurs");
+
+        game = await Read<VideoGameDto>(await client.PutAsJsonAsync($"{Games}/{game.Id}/ratings/{me}", new VideoGameRatingRequest(8, null)));
+        Assert.Equal([8, null], game.Ratings.Select(r => r.Rating));
+        Assert.False(game.LovedByAll);
+        game = await Read<VideoGameDto>(await client.PutAsJsonAsync($"{Games}/{game.Id}/ratings/{mia}", new VideoGameRatingRequest(0, "Ennuyeux")));
+        Assert.Equal(4m, game.Mean);
+        game = await Read<VideoGameDto>(await client.PutAsJsonAsync($"{Games}/{game.Id}/ratings/{mia}", new VideoGameRatingRequest(9, null)));
+        Assert.True(game.LovedByAll);
+        Assert.Single(await List(client, "loved=true"));
+        game = await Read<VideoGameDto>(await client.PutAsJsonAsync($"{Games}/{game.Id}/ratings/{mia}", new VideoGameRatingRequest(null, null)));
+        Assert.Equal((8m, (int?)null), (game.Mean, game.Ratings[1].Rating));
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync($"{Games}/{game.Id}/ratings/{foreign}", new VideoGameRatingRequest(5, null))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync($"{Games}/{game.Id}/ratings/{me}", new VideoGameRatingRequest(11, null))).StatusCode);
+    }
+
+    [Fact]
+    public async Task Games_ratings_and_covers_stay_in_their_household()
+    {
+        await using var factory = new LifeOSApiFactory(postgres.ConnectionString);
+        using var client = factory.CreateClient().AsUser(Guid.NewGuid());
+        using var other = factory.CreateClient().AsUser(Guid.NewGuid());
+        var hades = await Create(client, "Hades", genres: ["Roguelike"]);
+        var me = hades.Ratings[0].MemberProfileId;
+
+        byte[] png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0];
+        var form = new MultipartFormDataContent();
+        var image = new ByteArrayContent(png);
+        image.Headers.ContentType = new MediaTypeHeaderValue("image/png");
+        form.Add(image, "image", "jaquette.png");
+        Assert.True((await Read<VideoGameDto>(await client.PutAsync($"{Games}/{hades.Id}/image", form))).HasImage);
+        using (var read = await client.GetAsync($"{Games}/{hades.Id}/image"))
+            Assert.Equal(HttpStatusCode.OK, read.StatusCode);
+
+        Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync($"{Games}/{hades.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync($"{Games}/{hades.Id}/image")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.PutAsJsonAsync($"{Games}/{hades.Id}", new VideoGameRequest("Piratage"))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.PostAsync($"{Games}/{hades.Id}/start", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.PutAsJsonAsync($"{Games}/{hades.Id}/ratings/{me}", new VideoGameRatingRequest(1, null))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.DeleteAsync($"{Games}/{hades.Id}")).StatusCode);
+        Assert.Empty(await List(other, "state=any"));
+        Assert.Empty((await other.GetFromJsonAsync<List<string>>("/api/video-games/genres"))!);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync($"{Games}/{hades.Id}/image")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"{Games}/{hades.Id}/image")).StatusCode);
+    }
+
+    [Fact]
+    public async Task The_read_contract_lists_the_games_to_play_and_the_suggestions_of_one_household()
+    {
+        await using var factory = new LifeOSApiFactory(postgres.ConnectionString);
+        using var clientA = factory.CreateClient().AsUser(Guid.NewGuid());
+        using var clientB = factory.CreateClient().AsUser(Guid.NewGuid());
+        var kart = await Create(clientA, "Mario Kart 8", platforms: ["switch"], modes: ["coop-local"], pegi: 3);
+        await Read<VideoGameDto>(await clientA.PutAsJsonAsync($"{Games}/{kart.Id}/ratings/{kart.Ratings[0].MemberProfileId}", new VideoGameRatingRequest(9, null)));
+        var celeste = await Create(clientA, "Celeste");
+        await Post(clientA, celeste.Id, "start");
+        await Create(clientA, "Split Fiction", "wanted");
+        await Read<VideoGameDto>(await clientA.PostAsJsonAsync(Games, new VideoGameCreateRequest("Kirby", "suggested", SuggestionReason: "Coop.")));
+        await Create(clientB, "Autre foyer");
+
+        Guid household;
+        await using (var db = factory.CreateDbContext())
+            household = await db.VideoGames.Where(g => g.Id == kart.Id).Select(g => g.HouseholdId).SingleAsync();
+        using var scope = factory.Services.CreateScope();
+        var contract = scope.ServiceProvider.GetRequiredService<VideoGamesReadContract>();
+        var toPlay = await contract.GamesToPlayAsync(household, default);
+        Assert.Equal(["Celeste", "Mario Kart 8"], toPlay.Select(g => g.Title));
+        Assert.Equal((true, false), (toPlay[0].Playing, toPlay[1].Playing));
+        Assert.Equal((9m, 3, "coop-local"), (toPlay[1].Mean!.Value, toPlay[1].Pegi!.Value, Assert.Single(toPlay[1].Modes)));
+        Assert.Equal(1, await contract.SuggestionCountAsync(household, default));
+    }
+}

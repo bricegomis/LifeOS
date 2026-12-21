@@ -46,6 +46,8 @@ describe('navigation', () => {
     assert.equal(pageTitle('/screen'), 'Films et séries')
     assert.equal(currentEntry('/screen/title/3')?.block.id, 'leisure')
     assert.equal(pageTitle('/games'), 'Jeux de société')
+    assert.equal(pageTitle('/video-games'), 'Jeux vidéo')
+    assert.equal(currentEntry('/video-games/game/3')?.block.id, 'leisure')
     assert.equal(currentEntry('/games/game/3')?.block.id, 'leisure')
   })
 

@@ -13,6 +13,7 @@ using LifeOS.Domain.Sports;
 using LifeOS.Domain.Health;
 using LifeOS.Domain.Reading;
 using LifeOS.Domain.Games;
+using LifeOS.Domain.VideoGames;
 using LifeOS.Domain.Planning;
 using LifeOS.Domain.Screen;
 using LifeOS.Domain.Tasks;
@@ -91,6 +92,7 @@ public sealed class LifeOSDbContext(DbContextOptions<LifeOSDbContext> options) :
     // Films and series module (ADR 0025)
     public DbSet<ScreenTitle> ScreenTitles => Set<ScreenTitle>();
     public DbSet<BoardGame> BoardGames => Set<BoardGame>();
+    public DbSet<VideoGame> VideoGames => Set<VideoGame>();
 
     // Planning module (ADR 0035): planned meals, Claude's proposals, planner rules, workdays (ADR 0039)
     public DbSet<PlannedMeal> PlannedMeals => Set<PlannedMeal>();

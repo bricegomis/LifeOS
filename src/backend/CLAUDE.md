@@ -8,7 +8,7 @@
 - Modules (ADR 0009): `Households` (core: households, members, profiles), `Food`
   (foods, recipes, reviews, stores, products and prices, receipts), `Sports` (session
   templates, logged sessions, weekly goals, daily challenges; ADR 0013; exercises and
-  daily routines and their passes; ADR 0014, ADR 0015), `Tasks` (todos with checklist, household routines, projects; ADR 0017), `Health` (supplements, symptoms, analyses, body measures, documents, appointments; ADR 0018), `Reading` (books, readings, quotes, series; ADR 0022), `Screen` (films and series; ADR 0025), `Games` (board games; ADR 0029), and the synthesis modules `Budget` (ADR 0020), `Reminders` (ADR 0024) and `Planning` (the meal planner, ADR 0035). Each has a folder in every project: `Domain/Food/Recipes` (entities and
+  daily routines and their passes; ADR 0014, ADR 0015), `Tasks` (todos with checklist, household routines, projects; ADR 0017), `Health` (supplements, symptoms, analyses, body measures, documents, appointments; ADR 0018), `Reading` (books, readings, quotes, series; ADR 0022), `Screen` (films and series; ADR 0025), `Games` (board games; ADR 0029), `VideoGames` (video games; ADR 0042), and the synthesis modules `Budget` (ADR 0020), `Reminders` (ADR 0024) and `Planning` (the meal planner, ADR 0035). Each has a folder in every project: `Domain/Food/Recipes` (entities and
   rules), `Infrastructure/Food/Recipes` (EF mapping), `Api/Food/Recipes` (endpoints and
   DTOs). Plain management endpoints use the DbContext directly on their own module's
   tables; actions with real rules, or called by another module, are use cases in
@@ -24,19 +24,19 @@
   Domain/Application reference EF or HTTP. Add a new module's name to its list when
   you create the folder.
 - Routes (ADR 0031): `/api/{module}/{resource-plural-kebab}[/{id}[/{sub-resource or action}]]`, one prefix per
-  module (`food`, `sport`, `tasks`, `health`, `reading`, `screen`, `games`, `planning`, `budget`, `reminders`, `households`,
+  module (`food`, `sport`, `tasks`, `health`, `reading`, `screen`, `games`, `video-games`, `planning`, `budget`, `reminders`, `households`,
   `account`); nest only where the foreign key requires it; CRUD by the HTTP method, never a CRUD verb in the path,
   other actions after the id (`POST /{id}/archive`); an external service imports through `/api/{module}/import/{source}/…`,
   the only routes taking the import token. Exceptions (`/mcp`, `/.well-known/*`, `/connect/*`, `/api/version`) are
   listed in `RouteConventionTests`, which fails on any other route outside the pattern. New module checklist: its
   folder in every project and in `ModuleBoundaryTests`, its route prefix in `RouteConventionTests`, its schema.
 - Files (receipt photos `/data/receipts`, food and recipe images `/data/foods`, exercise
-  images `/data/sports`, todo images `/data/tasks`, book covers `/data/books`, film and series posters `/data/screen`, board game boxes `/data/games`, health files `/data/health`, encrypted at rest with `HealthFiles:EncryptionKey`
+  images `/data/sports`, todo images `/data/tasks`, book covers `/data/books`, film and series posters `/data/screen`, board game boxes `/data/games`, video game covers `/data/videogames`, health files `/data/health`, encrypted at rest with `HealthFiles:EncryptionKey`
   through `EncryptedFileStorage`) live on durable volumes, only served through authenticated,
   household-checked routes. The storage code is shared, outside the modules
   (`Infrastructure/Files`, `Api/Files`); each module declares its own storage class
   (`FoodImageStorage`, `ReceiptPhotoStorage`, `SportImageStorage`, `TaskImageStorage`, `BookImageStorage`,
-  `ScreenImageStorage`, `GameImageStorage`, `HealthFileStorage`).
+  `ScreenImageStorage`, `GameImageStorage`, `VideoGameImageStorage`, `HealthFileStorage`).
   Every storage is listed in `Infrastructure/Files/StorageVolumes` (section, folder, named volume). A new
   one goes there, in the Dockerfile `mkdir`/`chown` and in `docker-compose.yaml` (environment, mount, `name:`
   volume; the compose part ships first in its own PR, redeployed before the code, see the root `CLAUDE.md`); `StorageVolumeTests` checks it, and the Dockerfile has no `VOLUME` (an unmounted
@@ -227,6 +227,15 @@
   than 30 days. Search (`GameLibrary.SearchAsync`) runs in memory: a state tab lists base games and the extensions whose state
   differs from their base game's. Endpoints `/api/games/*`, tools in `GamesAssistantTools` (no deletion); read contract
   `Application/Games/Contracts/GamesReadContract` (games at home with players, duration, age and ratings).
+- Video games (ADR 0042, module `VideoGames`): a `VideoGame` belongs to the household (no profile), with fixed lists of platforms and
+  modes (`text[]` codes), PEGI 3/7/12/16/18, free genres (10 at most), a description and notes. Its state is stored: `suggested`
+  (`SuggestedOn`, reason kept once accepted), `wanted` (`VeryWanted`), `toplay`, `playing`, `done`, `dropped` (reason), `notwanted` (reason);
+  `Start` (from toplay, dropped, done; a replayed `done` game restarts at 0 %), `Finish` (progress 100, today added to `FinishedOn`), `Drop`
+  (playing only), `UpdateProgress` (hours, progress, last played day, owned states only). Owned `VideoGameRating`s (table `videogames.ratings`):
+  one rating 0..10 and comment per household profile, not on a suggestion; mean and « aimé de tous » computed on read. Management code
+  `VideoGameLibrary` (`Api/VideoGames`, endpoints `/api/video-games/games` and `/api/video-games/genres`); covers in `VideoGameImageStorage`
+  (`/data/videogames`); read contract `Application/VideoGames/Contracts/VideoGamesReadContract` (suggestion count, games to play).
+  IGDB data and the assistant tools come in later lots.
 - Budget (ADR 0020): a synthesis module, private to an account like Health (rows carry `HouseholdId`, `OwnerUserId`,
   `MemberProfileId`; every query filters on household and account). It reads domain modules only through their published
   contracts (`HealthReadContract.SupplementsMonthlyCostAsync`); the architecture test allows `Application/<Module>/Contracts`
@@ -325,7 +334,7 @@
 ## Migrations
 - In `src/LifeOS.Infrastructure/Persistence/Migrations`, applied at API startup unless
   `SkipDatabaseMigration=true`. Each module owns a PostgreSQL schema (`households`,
-  `food`, `sports`, `tasks`, `health`, `reading`, `screen`, `games`, `planning`, `budget`, `reminders`; OpenIddict uses `auth`); `public` only holds `__EFMigrationsHistory`.
+  `food`, `sports`, `tasks`, `health`, `reading`, `screen`, `games`, `videogames`, `planning`, `budget`, `reminders`; OpenIddict uses `auth`); `public` only holds `__EFMigrationsHistory`.
 - `FoodModuleReset` (roadmap step 1, ADR 0010) replaced the whole previous history:
   it drops every table of `public` with its data. Never edit it; add a new migration:
   `dotnet ef migrations add <Name> --project src/LifeOS.Infrastructure --startup-project src/LifeOS.Api --output-dir Persistence/Migrations`
