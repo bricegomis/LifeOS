@@ -1,8 +1,8 @@
 # ADR 0043 — Usages choisis par compte
 
-Statut : proposé, 2026-12-22. Cadrage fait le même jour ; maquette cliquable
-[« Maquette choix des usages LifeOS »](https://claude.ai/artifact/TbK61h28QtwEJksRsGgo1m) à valider avant tout code.
-À l'acceptation, modifie l'[ADR 0023](0023-navigation-and-day.md) (onglets du téléphone).
+Statut : accepté, 2026-12-22. Cadrage et maquette cliquable
+[« Maquette choix des usages LifeOS »](https://claude.ai/artifact/TbK61h28QtwEJksRsGgo1m) validée le même jour ; livré
+le même jour (migration `AccountUsages`). Modifie l'[ADR 0023](0023-navigation-and-day.md) (onglets du téléphone).
 
 ## Contexte
 
@@ -52,9 +52,7 @@ puis « Plus » avec le reste. Tout activé, la barre est celle d'aujourd'hui.
 Le réglage appartient aux foyers et comptes (`/api/households/...`, ADR 0031), pas aux modules. Aucun module métier ne
 le lit : la navigation, les Rappels, le flux de calendrier et le serveur MCP l'appliquent en bordure (ADR 0009).
 
-## Livraison
-
-1. Enregistrement et API, groupe Paramètres › Usages, navigation.
-2. Écran de première connexion.
-3. Journée, notifications, liens entre modules, calendriers.
-4. Outils de l'assistant.
+Les identifiants des usages sont `planning`, `tasks`, `budget`, `food`, `sport`, `health`, `reading`, `screen`,
+`games`, `video-games` (`Domain/Households/Usages`). Le compte les enregistre (`households.users` :
+`disabled_usages`, `usages_chosen_at`) ; `GET` et `PUT /api/households/usages` les lisent et les changent. L'application
+web garde la dernière réponse sur l'appareil, pour le menu sans réseau, et l'efface à la déconnexion.

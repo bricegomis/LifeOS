@@ -152,6 +152,10 @@ code, identifiers and code comments are English.
   after the video games) and ADR 0042 (video games: household library with platforms, modes, PEGI, play time, progress, a note per
   profile, IGDB data and rating, Claude's suggestions; menu « Loisirs »; new volume `lifeos_video_game_images`; delivered by lots — lot 1
   2026-12-21: library API and screens; lot 2: IGDB; lot 3: Claude's tools, all delivered 2026-12-21).
+- Usages per account (ADR 0043, accepted and delivered 2026-12-22, mockup validated): each account switches the ten usages
+  on or off (first connection screen, then Paramètres › Usages); a switched-off usage is hidden everywhere, including
+  reminders, calendars and Claude's proposal tools, and deletes nothing. A new module is on by default and adds its usage
+  (`Domain/Households/Usages`, `core/usages/usages.ts`).
 - Step 1 bis target: ADR 0011 (conversational assistant through an MCP endpoint in the
   API; Supabase removed, the API signs users in with Google and becomes the OAuth
   server; the assistant acts with the account's rights, writes libraries directly
