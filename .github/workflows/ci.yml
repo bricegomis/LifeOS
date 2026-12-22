@@ -28,7 +28,6 @@ jobs:
       frontend: ${{ steps.filter.outputs.frontend }}
       backend: ${{ steps.filter.outputs.backend }}
       garmin_sync: ${{ steps.filter.outputs.garmin_sync }}
-      backup: ${{ steps.filter.outputs.backup }}
     steps:
       - uses: actions/checkout@v4
       - uses: dorny/paths-filter@v3
@@ -43,9 +42,6 @@ jobs:
               - '.github/workflows/ci.yml'
             garmin_sync:
               - 'src/garmin-sync/**'
-              - '.github/workflows/ci.yml'
-            backup:
-              - 'src/backup/**'
               - '.github/workflows/ci.yml'
 
   frontend:
@@ -119,25 +115,10 @@ jobs:
       - run: python -m unittest discover -s tests
       - run: docker build -t lifeos-garmin-sync:ci .
 
-  backup:
-    name: backup tests
-    needs: changes
-    if: needs.changes.outputs.backup == 'true'
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: src/backup
-    steps:
-      - uses: actions/checkout@v4
-      - run: python3 -m unittest discover -s tests
-      - run: docker build -t lifeos-backup:ci .
-      # Backs a real PostgreSQL up with the built image, restores it and checks the failures that must show.
-      - run: tests/end_to_end.sh lifeos-backup:ci
-
   ci-ok:
     name: CI ok
     if: always()
-    needs: [changes, frontend, backend, garmin-sync, backup]
+    needs: [changes, frontend, backend, garmin-sync]
     runs-on: ubuntu-latest
     steps:
       - name: Fail when a needed job failed or was cancelled

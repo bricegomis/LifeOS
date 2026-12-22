@@ -12,7 +12,6 @@ env:
   API_IMAGE: ghcr.io/bricegomis/lifeos-api
   WEB_IMAGE: ghcr.io/bricegomis/lifeos-web
   GARMIN_SYNC_IMAGE: ghcr.io/bricegomis/lifeos-garmin-sync
-  BACKUP_IMAGE: ghcr.io/bricegomis/lifeos-backup
 
 jobs:
   build-and-push:
@@ -90,15 +89,3 @@ jobs:
             ${{ env.GARMIN_SYNC_IMAGE }}:build-${{ github.run_number }}
           cache-from: type=gha,scope=garmin-sync
           cache-to: type=gha,scope=garmin-sync,mode=max
-
-      # ── Backup service (ADR 0043) ───────────────────────────────────────────
-      - name: Build & push backup
-        uses: docker/build-push-action@v6
-        with:
-          context: ./src/backup
-          push: true
-          tags: |
-            ${{ env.BACKUP_IMAGE }}:${{ env.IMAGE_TAG }}
-            ${{ env.BACKUP_IMAGE }}:build-${{ github.run_number }}
-          cache-from: type=gha,scope=backup
-          cache-to: type=gha,scope=backup,mode=max

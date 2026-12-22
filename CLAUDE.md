@@ -146,10 +146,6 @@ code, identifiers and code comments are English.
   profile's under each date, days away from the office tinted; Claude reads, sets and clears them (`get_workdays`, `set_workday`,
   `clear_workday`) and sees `workday` on planned meals and sessions; the app infers nothing and removes nothing, Claude proposes
   removing a « Vélo taf » on a remote day; no recurrence, nothing in Outlook, the .ics feed or the home page).
-- Backups (accepted 2026-12-22, delivered in two PRs, the compose service last): ADR 0043 (external `lifeos-backup` service: every
-  night one encrypted restic snapshot, off the server, of a `pg_dump` and all the named volumes mounted read-only; every week the last
-  snapshot is restored into a throwaway PostgreSQL; a late or failed copy makes the container unhealthy; `HEALTH_FILES_KEY` is never
-  in it; idle until configured).
 - Library norm and video games (accepted 2026-12-21, mockup validated, code delivered by lots): ADR 0041 (every household library — books, films and series,
   board games, video games — follows one norm: state families, Claude's suggestions as an item in « Suggéré », ratings per profile,
   public source rules, library page and sheet, image volume, MCP tool names, tests; the existing modules are aligned one PR at a time
@@ -184,8 +180,6 @@ code, identifiers and code comments are English.
   Infrastructure / Api, plus `tests/`. See its `CLAUDE.md`.
 - `src/garmin-sync` — Python service copying Garmin Connect into LifeOS through the import
   endpoints (ADR 0019); its own image `lifeos-garmin-sync`. Tests: `python -m unittest discover -s tests`.
-- `src/backup` — Python service backing PostgreSQL and the volumes up with restic (ADR 0043); its own image `lifeos-backup`. Tests:
-  `python3 -m unittest discover -s tests`, then `tests/end_to_end.sh IMAGE` (Docker).
 - `docs/` — product docs (French) and `docs/architecture/decisions/` ADRs.
 - `docker-compose.yaml` — production compose (VPS, images from GHCR). On the VPS the stack is a
   **Portainer Git stack** deploying this file from the repository (not editable in Portainer), and
@@ -258,7 +252,7 @@ code, identifiers and code comments are English.
 - Commit messages: Conventional Commits with a scope, in English,
   e.g. `feat(foods): add optional food images`, `fix(reviews): ...`.
 - Work on a branch and open a PR to `main`; never push to `main` directly. Every merge
-  to `main` publishes Docker images (`ghcr.io/bricegomis/lifeos-{api,web,garmin-sync,backup}:latest`)
+  to `main` publishes Docker images (`ghcr.io/bricegomis/lifeos-{api,web,garmin-sync}:latest`)
   that watchtower picks up (each build keeps its `build-<number>` tag too: `docs/exploitation.md`), and deploys GitHub Pages: it is a deploy. While the project is
   in test (user decision, 2026-11-28; losing data is acceptable), merge your own PR as soon as
   its CI is green, without asking and without waiting for a backup, migrations included. There
@@ -267,7 +261,8 @@ code, identifiers and code comments are English.
 - Roadmap step 1 may drop existing data (user decision, 2026-11-11): a destructive
   migration is allowed there, once the user confirms what is reset.
 - Never run migrations against a shared/production database by hand, reset user data, or
-  touch the VPS (a merged migration is applied by the API at startup). Once the app holds
+  touch the VPS (a merged migration is applied by the API at startup). The user already backs the whole VPS up, service by
+  service (2026-12-22): LifeOS has no backup of its own, don't add one. Once the app holds
   critical data, the user backs up PostgreSQL **and** the `lifeos_receipts`,
   `lifeos_food_images`, `lifeos_sport_images`, `lifeos_task_images`, `lifeos_book_images`, `lifeos_screen_images`, `lifeos_game_images`, `lifeos_video_game_images`, `lifeos_health_files`, `lifeos_dataprotection_keys` and `lifeos_garmin_tokens` volumes, plus the
   `HEALTH_FILES_KEY` encryption key kept apart, then refreshes the containers themselves. A change that needs the compose
