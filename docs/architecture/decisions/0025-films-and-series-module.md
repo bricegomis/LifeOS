@@ -6,6 +6,8 @@ Applique l'[ADR 0009](0009-modular-monolith-and-planning-core.md) (module à par
 l'[ADR 0011](0011-conversational-assistant-mcp.md) (outils de l'assistant, l'API n'appelle aucun
 service externe) et l'[ADR 0016](0016-angular-material-ui-kit.md) (UI kit). Reprend la forme de la
 Lecture ([ADR 0022](0022-reading-module.md)) : états calculés par les visionnages, note sur 10, menu « Loisirs ».
+Aligné le 2026-12-22 sur la norme des bibliothèques ([ADR 0041](0041-library-norm.md)) : même carte de suggestion, mêmes noms
+d'outils pour Claude.
 Révisé le 2026-12-05 (« vu par profil », maquette « Films et séries — vu par profil » validée, livré le même jour) :
 un catalogue pour le foyer, des visionnages de films par profil avec la note et l'avis de chacun, l'onglet « À voir
 enfants » et des suggestions pour un profil.

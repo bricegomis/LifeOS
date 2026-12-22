@@ -25,7 +25,7 @@ public sealed class ScreenAssistantTools
     public const string ProductionHelp = "Statut de production d'une série : running (en production, d'autres saisons peuvent venir ; par " +
         "défaut), ended (terminée, avec une vraie fin) ou cancelled (annulée : arrêtée par la production sans vraie fin). Ne pas confondre " +
         "avec abandoned, qui parle de l'utilisateur.";
-    public const string GenresHelp = "Genres libres du foyer (SF, Thriller, Comédie…), 10 au plus ; réutilisez l'orthographe de list_screen_genres.";
+    public const string GenresHelp = "Genres libres du foyer (SF, Thriller, Comédie…), 10 au plus ; réutilisez l'orthographe de list_screen_title_genres.";
     public const string DuplicateHelp = "Avant de créer ou de suggérer un titre, cherchez-le avec search_screen_titles (state = any) : s'il " +
         "existe déjà, ne le recréez pas ; en cas de doute sur un doublon, demandez à l'utilisateur.";
     public const string RatingHelp = "Note entière de 0 à 10 (0 est une note) ; vide = non noté.";
@@ -96,9 +96,9 @@ public sealed class ScreenAssistantTools
         };
     }
 
-    [McpServerTool(Name = "list_screen_genres", ReadOnly = true, Title = "Genres des films et séries")]
+    [McpServerTool(Name = "list_screen_title_genres", ReadOnly = true, Title = "Genres des films et séries")]
     [Description("Les genres déjà utilisés par les films et séries du foyer.")]
-    public static async Task<List<string>> ListScreenGenres(IHttpContextAccessor accessor, ScreenLibrary library, CancellationToken ct = default)
+    public static async Task<List<string>> ListScreenTitleGenres(IHttpContextAccessor accessor, ScreenLibrary library, CancellationToken ct = default)
     {
         var household = await AssistantRequest.HouseholdAsync(accessor);
         return await library.GenresAsync(household.HouseholdId, ct);
@@ -191,9 +191,9 @@ public sealed class ScreenAssistantTools
         return full ? suggested : ScreenTitleBriefDto.From(suggested, changed);
     }
 
-    [McpServerTool(Name = "accept_screen_suggestion", Title = "Accepter une suggestion")]
+    [McpServerTool(Name = "accept_screen_title_suggestion", Title = "Accepter une suggestion")]
     [Description("Accepte une suggestion en attente quand l'utilisateur le demande : le titre passe à voir (la raison reste sur la fiche).")]
-    public static Task<object> AcceptScreenSuggestion(IHttpContextAccessor accessor, ScreenLibrary library, Guid titleId,
+    public static Task<object> AcceptScreenTitleSuggestion(IHttpContextAccessor accessor, ScreenLibrary library, Guid titleId,
         [Description(DetailHelp)] string? detail = null,
         CancellationToken ct = default) =>
         WriteAsync(accessor, library, titleId, detail, (h, _) => library.AcceptSuggestionAsync(h, titleId, ct), ct);
@@ -361,19 +361,19 @@ public sealed class ScreenAssistantTools
             ? library.MarkNotWantedAsync(h, titleId, AssistantRequest.Validated(new ScreenReasonRequest(reason)).Reason, ct)
             : library.ClearNotWantedAsync(h, titleId, ct), ct);
 
-    [McpServerTool(Name = "set_screen_poster_from_url", Title = "Affiche d'un film ou d'une série")]
+    [McpServerTool(Name = "set_screen_title_image_from_url", Title = "Affiche d'un film ou d'une série")]
     [Description("Télécharge l'affiche d'un titre et remplace l'ancienne. " + PosterHelp)]
-    public static Task<object> SetScreenPosterFromUrl(IHttpContextAccessor accessor, ScreenLibrary library, Guid titleId, string url,
+    public static Task<object> SetScreenTitleImageFromUrl(IHttpContextAccessor accessor, ScreenLibrary library, Guid titleId, string url,
         [Description(DetailHelp)] string? detail = null,
         CancellationToken ct = default) =>
         WriteAsync(accessor, library, titleId, detail, (h, _) => library.ReplaceImageFromUrlAsync(h, titleId, url, ct), ct);
 
-    [McpServerTool(Name = "refresh_screen_ratings", Title = "Notes du public d'un film ou d'une série")]
+    [McpServerTool(Name = "refresh_screen_title_ratings", Title = "Notes du public d'un film ou d'une série")]
     [Description("Les notes du public (TMDB et IMDb sur 10, Rotten Tomatoes et Metacritic sur 100) sont récupérées par LifeOS à l'ajout " +
         "d'un titre, puis rafraîchies tous les mois ; elles sont dans publicRatings. Cet outil les redemande tout de suite. Si le titre a " +
         "été rapproché d'un autre film ou d'une autre série (tmdbId de publicRatings qui ne correspond pas), donnez le bon identifiant " +
         "TMDB (le nombre dans l'adresse themoviedb.org/movie/<id> ou /tv/<id>).")]
-    public static Task<object> RefreshScreenRatings(IHttpContextAccessor accessor, ScreenLibrary library, Guid titleId,
+    public static Task<object> RefreshScreenTitleRatings(IHttpContextAccessor accessor, ScreenLibrary library, Guid titleId,
         [Description("Le bon identifiant TMDB ; vide = rechercher à nouveau avec le titre, l'année et le type.")] int? tmdbId = null,
         [Description(DetailHelp)] string? detail = null,
         CancellationToken ct = default) =>
@@ -381,12 +381,12 @@ public sealed class ScreenAssistantTools
             library.RefreshRatingsAsync(h, titleId, AssistantRequest.Validated(new ScreenRatingsRefreshRequest(tmdbId)).TmdbId, ct), ct);
 
     [McpServerTool(Name = "refresh_screen_titles_batch", Title = "Notes du public de plusieurs titres")]
-    [Description("Comme refresh_screen_ratings, pour 50 titres au plus en un appel : redemande les notes du public et le résumé français " +
+    [Description("Comme refresh_screen_title_ratings, pour 50 titres au plus en un appel : redemande les notes du public et le résumé français " +
         "de TMDB, et renvoie une ligne par titre (id, title, status ok / skipped / error / notfound, message, summaryUpdated, tmdbIdUsed). " +
         "Un titre vérifié il y a moins de 24 h est sauté sauf avec force = true. Sans titleIds, LifeOS prend lui-même jusqu'à 50 titres " +
         "du foyer à rafraîchir, les moins récemment vérifiés d'abord : rappelez l'outil tant qu'il renvoie des lignes. Avec " +
         "onlyMissingSummary = true, seuls les titres sans résumé sont traités (pour les autres, search_screen_titles avec missingSummary). " +
-        "Un titre que TMDB rapproche mal se corrige un par un avec refresh_screen_ratings et le bon tmdbId.")]
+        "Un titre que TMDB rapproche mal se corrige un par un avec refresh_screen_title_ratings et le bon tmdbId.")]
     public static async Task<List<ScreenRefreshResultDto>> RefreshScreenTitlesBatch(IHttpContextAccessor accessor, ScreenLibrary library,
         [Description("Les titres à rafraîchir (50 au plus) ; vide = LifeOS choisit.")] List<Guid>? titleIds = null,
         [Description("true : redemande aussi les titres vérifiés il y a moins de 24 h.")] bool force = false,
@@ -397,9 +397,9 @@ public sealed class ScreenAssistantTools
         return await library.RefreshRatingsBatchAsync(household.HouseholdId, titleIds, force, onlyMissingSummary, ct);
     }
 
-    [McpServerTool(Name = "remove_screen_poster", Destructive = true, Title = "Retirer une affiche")]
+    [McpServerTool(Name = "remove_screen_title_image", Destructive = true, Title = "Retirer une affiche")]
     [Description("Retire l'affiche d'un titre.")]
-    public static Task<object> RemoveScreenPoster(IHttpContextAccessor accessor, ScreenLibrary library, Guid titleId,
+    public static Task<object> RemoveScreenTitleImage(IHttpContextAccessor accessor, ScreenLibrary library, Guid titleId,
         [Description(DetailHelp)] string? detail = null,
         CancellationToken ct = default) =>
         WriteAsync(accessor, library, titleId, detail, (h, _) => library.RemoveImageAsync(h, titleId, ct), ct);

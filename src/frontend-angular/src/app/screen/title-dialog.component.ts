@@ -11,9 +11,10 @@ import { firstValueFrom } from 'rxjs'
 import { apiErrorMessage } from '@/app/core/api/lifeos-api.service'
 import { formSnapshot, hasChanges } from '@/app/shared/dialog/dialog-guard'
 import { EditorFrameComponent } from '@/app/shared/ui/editor-frame.component'
+import { parseLabels } from '@/app/shared/ui/library-rules'
 import { ScreenApiService } from './screen-api.service'
 import type { Production, ScreenKind, ScreenTitleCreateRequest, ScreenTitleDto } from './screen.models'
-import { KINDS, parseGenres, parseWhole, PRODUCTIONS } from './screen-rules'
+import { KINDS, parseWhole, PRODUCTIONS } from './screen-rules'
 import { TitlePosterComponent } from './title-poster.component'
 
 /** `title` is null for a new one. */
@@ -210,7 +211,7 @@ export class TitleDialogComponent {
     const duration = film ? parseWhole(d.duration) : null
     if (film && d.duration.trim() && duration === null) { this.error.set('La durée est un nombre de minutes, par exemple 124.'); return }
     const request = {
-      title: name, year, durationMinutes: duration, production: film ? null : d.production, genres: parseGenres(d.genres),
+      title: name, year, durationMinutes: duration, production: film ? null : d.production, genres: parseLabels(d.genres),
       notes: d.notes.trim() || null,
       // Sent only when changed, so TMDB's summary stays TMDB's.
       summary: d.summary.trim() === (this.title?.summary ?? '') ? null : d.summary.trim(),
