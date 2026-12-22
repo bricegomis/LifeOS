@@ -1,3 +1,4 @@
+import { isPageOn } from '../core/usages/usages.ts'
 import { settingsGroupOf } from '../household/settings-groups.ts'
 
 export interface NavigationItem {
@@ -121,23 +122,48 @@ export const NAVIGATION_BLOCKS: NavigationBlock[] = [
   },
 ]
 
+/** The menu of an account: the blocks and pages of the usages that are on (ADR 0044). */
+export function navigationBlocks(off: ReadonlySet<string>): NavigationBlock[] {
+  return NAVIGATION_BLOCKS
+    // A domain goes as a whole (Garmin, reachable from Sommeil, does not keep the Sport block).
+    .filter(block => !off.has(block.id))
+    .map(block => ({ ...block, items: block.items.filter(item => isPageOn(item.path, off)) }))
+    .filter(block => block.items.length > 0)
+}
+
 /** A tab of the phone's bottom bar (ADR 0023); « Plus » opens a sheet instead of a page. */
 export interface PhoneTab { id: string, label: string, icon: string, path: string | null, blocks: string[] }
 
-export const PHONE_TABS: PhoneTab[] = [
-  // « Maintenant » (ADR 0024): the present moment; Aujourd'hui is one tap away from it.
-  { id: 'now', label: 'Maintenant', icon: 'bolt', path: '/now', blocks: ['home'] },
-  // « Semainier » (ADR 0035): the week's meals; Alimentation moves into « Plus ».
+/** The domains that may have a tab, in order: the first three switched on get one. */
+const TAB_CANDIDATES: PhoneTab[] = [
+  // « Semainier » (ADR 0035): the week's meals.
   { id: 'planning', label: 'Semainier', icon: 'calendar_month', path: '/planning', blocks: ['planning'] },
   { id: 'tasks', label: 'Tâches', icon: 'task_alt', path: '/tasks', blocks: ['tasks'] },
   { id: 'sport', label: 'Sport', icon: 'fitness_center', path: '/sports', blocks: ['sport'] },
-  { id: 'more', label: 'Plus', icon: 'more_horiz', path: null, blocks: ['food', 'health', 'budget', 'leisure', 'settings'] },
+  { id: 'food', label: 'Alimentation', icon: 'restaurant', path: '/recipes', blocks: ['food'] },
+  { id: 'health', label: 'Santé', icon: 'favorite', path: '/health', blocks: ['health'] },
+  { id: 'budget', label: 'Budget', icon: 'account_balance_wallet', path: '/budget', blocks: ['budget'] },
 ]
 
+/** « Maintenant », three domains, « Plus » with the rest (ADR 0023, ADR 0044). */
+export function phoneTabs(off: ReadonlySet<string> = new Set()): PhoneTab[] {
+  const domains = TAB_CANDIDATES.filter(tab => !off.has(tab.id)).slice(0, 3)
+  const taken = new Set(domains.flatMap(tab => tab.blocks))
+  return [
+    // « Maintenant » (ADR 0024): the present moment; Aujourd'hui is one tap away from it.
+    { id: 'now', label: 'Maintenant', icon: 'bolt', path: '/now', blocks: ['home'] },
+    ...domains,
+    {
+      id: 'more', label: 'Plus', icon: 'more_horiz', path: null,
+      blocks: [...TAB_CANDIDATES.map(tab => tab.id), 'leisure', 'settings'].filter(id => !taken.has(id)),
+    },
+  ]
+}
+
 /** Tab of a URL: the one holding its domain; Paramètres, Notifications and the domains of « Plus » light up « Plus ». */
-export function phoneTabOf(url: string): string {
+export function phoneTabOf(url: string, tabs: PhoneTab[] = phoneTabs()): string {
   const block = pathOf(url).startsWith('/settings') || pathOf(url) === '/notifications' ? 'settings' : currentEntry(url)?.block.id
-  return PHONE_TABS.find(tab => block && tab.blocks.includes(block))?.id ?? 'now'
+  return tabs.find(tab => block && tab.blocks.includes(block))?.id ?? 'now'
 }
 
 /** Pages shown first as chips on the phone; the others go behind « Plus… ». */

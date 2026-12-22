@@ -8,7 +8,7 @@ import { outlookConnection, type OutlookConnectionDto } from './outlook-sync-rul
 import type { ReminderSettings } from './reminder-rules'
 import type { SettingsFacts } from './settings-groups'
 
-type LoadedFacts = Omit<SettingsFacts, 'tipsEnabled' | 'email'>
+type LoadedFacts = Omit<SettingsFacts, 'tipsEnabled' | 'email' | 'disabledUsages'>
 
 /**
  * What the summary of Paramètres shows of each group, read through the groups' own endpoints. Provided by the settings page, so

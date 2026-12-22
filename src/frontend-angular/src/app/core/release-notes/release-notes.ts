@@ -13,6 +13,9 @@ export interface Release {
 
 /** Newest first. */
 export const RELEASES: Release[] = [
+  { id: 5, date: '2026-12-22', items: [
+    'Choisis ce que tu utilises dans Paramètres › Usages : ce que tu coupes disparaît des menus, de la journée et des rappels, sans rien effacer.',
+  ] },
   { id: 4, date: '2026-12-22', items: [
     'Tu restes connecté quand LifeOS redémarre, et tes coches faites hors ligne ne se perdent plus.',
     'Les pages du jour et le Semainier se mettent à jour quand le jour change ou quand tu reviens sur l’app.',

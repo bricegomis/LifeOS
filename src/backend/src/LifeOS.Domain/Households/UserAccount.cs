@@ -17,6 +17,11 @@ public sealed class UserAccount : Entity
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset LastSignInAt { get; private set; }
 
+    /// <summary>Domains switched off by the account (ADR 0044), codes of <see cref="Usages"/>.</summary>
+    public List<string> DisabledUsages { get; private set; } = [];
+    /// <summary>When the account chose its usages; null until then: the app asks at the next opening.</summary>
+    public DateTimeOffset? UsagesChosenAt { get; private set; }
+
     private UserAccount(Guid id, string googleSubject, string email, string? displayName, DateTimeOffset createdAt, DateTimeOffset lastSignInAt)
         : base(id)
     {
@@ -44,6 +49,18 @@ public sealed class UserAccount : Entity
         Email = NormalizeEmail(email);
         DisplayName = NormalizeName(displayName);
         LastSignInAt = now;
+    }
+
+    /// <summary>Replaces the switched-off domains; at least one must stay on.</summary>
+    public void ChooseUsages(IEnumerable<string> disabled, DateTimeOffset now)
+    {
+        var wanted = disabled.Distinct(StringComparer.Ordinal).ToList();
+        if (wanted.Any(usage => !Usages.All.Contains(usage)))
+            throw new ArgumentException("Usage inconnu : " + string.Join(", ", Usages.All) + ".", nameof(disabled));
+        if (Usages.Effective(wanted).Count >= Usages.All.Count)
+            throw new ArgumentException("Garde au moins un usage.", nameof(disabled));
+        DisabledUsages = Usages.All.Where(wanted.Contains).ToList();
+        UsagesChosenAt = now;
     }
 
     public static string NormalizeEmail(string email)

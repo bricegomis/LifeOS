@@ -6,6 +6,7 @@ import { MatDialog } from '@angular/material/dialog'
 import { MatIconModule } from '@angular/material/icon'
 import { MatSnackBar } from '@angular/material/snack-bar'
 import { Router, RouterLink } from '@angular/router'
+import { UsagesService } from '@/app/core/usages/usages.service'
 import { firstValueFrom, map } from 'rxjs'
 import { apiErrorMessage } from '@/app/core/api/lifeos-api.service'
 import { HANDSET_QUERY } from '@/app/shared/ui/breakpoints'
@@ -78,6 +79,10 @@ const parisDay = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' })
 export class WeekPageComponent implements OnInit, OnDestroy {
   private readonly api = inject(PlanningApiService)
   private readonly dialog = inject(MatDialog)
+  private readonly usages = inject(UsagesService)
+  /** The planner holds meals and sessions: each part goes with its usage (ADR 0044). */
+  readonly food = computed(() => !this.usages.off().has('food'))
+  readonly sport = computed(() => !this.usages.off().has('sport'))
   private readonly snack = inject(MatSnackBar)
   private readonly router = inject(Router)
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef)
@@ -126,9 +131,9 @@ export class WeekPageComponent implements OnInit, OnDestroy {
     const step = this.phone() ? 15 : 60
     return Array.from({ length: (DAY_END - DAY_START) / step + 1 }, (_, i) => DAY_START + i * step)
   })
-  readonly shown = computed(() => shownMeals(this.meals()))
-  readonly shownSessions = computed(() => this.sessions().filter(isShown))
-  readonly pending = computed(() => this.meals().filter(m => m.state === 'pending'))
+  readonly shown = computed(() => this.food() ? shownMeals(this.meals()) : [])
+  readonly shownSessions = computed(() => this.sport() ? this.sessions().filter(isShown) : [])
+  readonly pending = computed(() => this.food() ? this.meals().filter(m => m.state === 'pending') : [])
   readonly isCurrent = computed(() => this.days().some(d => d.date === this.today()))
 
   /** Every block of a day, meals and sessions, with its lane. */
@@ -145,7 +150,7 @@ export class WeekPageComponent implements OnInit, OnDestroy {
       add({ kind: 'session', id: session.id, date: session.date, start: slot.start, duration: slot.duration, session })
     }
     // Done sessions that validate no planned one: read-only, at their real time.
-    for (const extra of this.sportWeek()?.extraSessions ?? []) {
+    for (const extra of this.sport() ? this.sportWeek()?.extraSessions ?? [] : []) {
       const slot = extraSlot(extra)
       add({ kind: 'extra', id: extra.id, date: extra.date, start: slot.start, duration: slot.duration, extra })
     }
@@ -158,7 +163,9 @@ export class WeekPageComponent implements OnInit, OnDestroy {
 
   // Proposals: meals and sessions together
 
-  readonly banner = computed(() => this.proposals().filter(p => p.meals.some(m => m.state === 'pending') || p.sessions.some(s => s.state === 'pending')))
+  readonly banner = computed(() => this.proposals()
+    .map(p => ({ ...p, meals: this.food() ? p.meals : [], sessions: this.sport() ? p.sessions : [] }))
+    .filter(p => p.meals.some(m => m.state === 'pending') || p.sessions.some(s => s.state === 'pending')))
   readonly bannerMeals = computed(() => this.banner().reduce((sum, p) => sum + p.meals.filter(m => m.state === 'pending').length, 0))
   readonly bannerSessions = computed(() => this.banner().reduce((sum, p) => sum + p.sessions.filter(s => s.state === 'pending').length, 0))
   readonly bannerTitle = computed(() => {
@@ -268,7 +275,7 @@ export class WeekPageComponent implements OnInit, OnDestroy {
   // Calendar
 
   blocksOf(day: string): Block[] { return this.blocks().get(day) ?? [] }
-  freeOf(day: string) { return freeMoments(day, this.shown()) }
+  freeOf(day: string) { return this.food() ? freeMoments(day, this.shown()) : [] }
   top(minutes: number): number { return topOf(minutes, this.hour()) }
   clock = clock
   summary(meal: PlannedMealDto) { return mealSummary(meal, this.profiles()) }
@@ -292,7 +299,7 @@ export class WeekPageComponent implements OnInit, OnDestroy {
   }
   sessionsOf(day: string): PlannedSessionDto[] { return this.shownSessions().filter(s => s.date === day) }
   noteOf(day: string): string { return dayNote(this.sessionsOf(day)) }
-  soreOf(day: string): string { return discomfortText((this.sportWeek()?.discomfort ?? []).filter(d => d.date === day)) }
+  soreOf(day: string): string { return !this.sport() ? '' : discomfortText((this.sportWeek()?.discomfort ?? []).filter(d => d.date === day)) }
   workdayOf(day: string): WorkdayDto | undefined { return this.workdays().get(day) }
   isAway(day: string): boolean { return isAwayDay(this.workdayOf(day)) }
   workdayIcon(workday: WorkdayDto): string { return workdayChoice(workday.status).icon }
@@ -432,7 +439,7 @@ export class WeekPageComponent implements OnInit, OnDestroy {
   }
 
   hoverSlot(date: string, event: PointerEvent): void {
-    if (this.pulling || this.drag() || event.pointerType === 'touch') return
+    if (!this.sport() || this.pulling || this.drag() || event.pointerType === 'touch') return
     const at = this.slotAt(event), g = this.ghostSlot()
     if (!g || g.date !== date || g.from !== at) this.ghostSlot.set({ date, from: at, to: at + STEP })
   }
@@ -440,7 +447,7 @@ export class WeekPageComponent implements OnInit, OnDestroy {
   leaveSlot(): void { if (!this.pulling) this.ghostSlot.set(null) }
 
   pullSlot(date: string, event: PointerEvent): void {
-    if (event.button !== 0 || event.pointerType === 'touch') return
+    if (!this.sport() || event.button !== 0 || event.pointerType === 'touch') return
     event.preventDefault()
     const layer = event.currentTarget as HTMLElement
     const origin = this.slotAt(event)
