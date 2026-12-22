@@ -61,6 +61,7 @@ public sealed class LifeOSDbContext(DbContextOptions<LifeOSDbContext> options) :
     public DbSet<ChallengeEntry> ChallengeEntries => Set<ChallengeEntry>();
     public DbSet<Exercise> Exercises => Set<Exercise>();
     public DbSet<Routine> Routines => Set<Routine>();
+    public DbSet<ExerciseFavorite> ExerciseFavorites => Set<ExerciseFavorite>();
     public DbSet<ExerciseProposal> ExerciseProposals => Set<ExerciseProposal>();
     public DbSet<ExerciseCompletion> ExerciseCompletions => Set<ExerciseCompletion>();
     public DbSet<RoutineSession> RoutineSessions => Set<RoutineSession>();

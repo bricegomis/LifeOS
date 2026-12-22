@@ -33,6 +33,28 @@ public sealed class ExerciseCatalogTests(PostgresContainerFixture postgres)
     private static readonly Guid Band = CatalogExercise.ExerciseIdOf("External_Rotation_with_Band");
 
     [Fact]
+    public async Task A_favorite_exercise_is_kept_per_household_shared_ones_included()
+    {
+        await using var factory = new LifeOSApiFactory(postgres.ConnectionString);
+        using var client = factory.CreateClient().AsUser(Guid.NewGuid());
+        using var other = factory.CreateClient().AsUser(Guid.NewGuid());
+        var created = await client.PostAsJsonAsync("/api/sport/exercises", new ExerciseRequest("Chaise", null, "hold"));
+        var own = (await created.Content.ReadFromJsonAsync<ExerciseDto>())!;
+
+        foreach (var id in new[] { Band, own.Id, own.Id })
+            Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsync($"/api/sport/exercises/{id}/favorite", null)).StatusCode);
+        var all = (await client.GetFromJsonAsync<List<ExerciseDto>>("/api/sport/exercises?all=true"))!;
+        Assert.Equal(new[] { Band, own.Id }.Order(), all.Where(e => e.Favorite).Select(e => e.Id).Order());
+        Assert.True((await client.GetFromJsonAsync<ExerciseDto>($"/api/sport/exercises/{Band}"))!.Favorite);
+
+        Assert.False((await other.GetFromJsonAsync<ExerciseDto>($"/api/sport/exercises/{Band}"))!.Favorite);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.PutAsync($"/api/sport/exercises/{own.Id}/favorite", null)).StatusCode);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync($"/api/sport/exercises/{Band}/favorite")).StatusCode);
+        Assert.False((await client.GetFromJsonAsync<ExerciseDto>($"/api/sport/exercises/{Band}"))!.Favorite);
+    }
+
+    [Fact]
     public async Task A_shared_exercise_is_seen_by_every_household_used_directly_and_never_changed()
     {
         await using var factory = new LifeOSApiFactory(postgres.ConnectionString);

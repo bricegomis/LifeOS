@@ -340,6 +340,8 @@ export interface ExerciseDto extends ExerciseRequest {
   catalogId: string | null
   /** Common to every household, read-only: used as is by routines and logs. */
   shared: boolean
+  /** Kept at hand by the household: listed under « Favoris ». */
+  favorite?: boolean
 }
 
 /** One exercise of a proposal (ADR 0028): the household's own or a shared one. */

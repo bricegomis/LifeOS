@@ -13,6 +13,9 @@ export interface Release {
 
 /** Newest first. */
 export const RELEASES: Release[] = [
+  { id: 9, date: '2026-12-22', items: [
+    'Sport : mets un exercice en favori avec l’étoile, et retrouve-le dans l’onglet « Favoris » des exercices.',
+  ] },
   { id: 8, date: '2026-12-22', items: [
     'Livres et BD : Claude peut te suggérer des lectures, avec sa raison. Tu les acceptes ou les écartes dans l’onglet « Suggérés ».',
     'Les livres suggérés s’affichent aussi dans « À traiter ».',

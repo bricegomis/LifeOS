@@ -28,12 +28,14 @@ import type { ExerciseProposalDto, ExerciseCompletionDto, ExerciseContraction, E
 
 const PAGE = 60
 
+type ExercisesTab = 'exercises' | 'favorites' | 'proposals' | 'glossary'
+
 /**
  * Exercises by muscle (ADR 0028): one list, the household's own exercises and the 876 shared ones, used as they are by
  * routines. Front and back silhouettes coloured by this week's sets, a muscle or a whole zone picked to list the exercises
  * where it is primary, then secondary; filters by place, type, contraction, equipment and level, and « Les miens » (the
  * household's own and the shared ones it uses). A row opens the exercise's page; « Faire » notes it done alone.
- * « Propositions » lists Claude's proposals, to accept or refuse.
+ * « Favoris » lists the exercises starred by the household; « Propositions » lists Claude's proposals, to accept or refuse.
  */
 @Component({
   selector: 'app-exercises-page',
@@ -48,6 +50,8 @@ const PAGE = 60
       <div class="tabs" role="group" aria-label="Vue">
         <button type="button" class="tab" [class.is-on]="tab() === 'exercises'" [attr.aria-pressed]="tab() === 'exercises'" (click)="setTab('exercises')">
           Exercices <span class="count">{{ exercises().length }}</span></button>
+        <button type="button" class="tab" [class.is-on]="tab() === 'favorites'" [attr.aria-pressed]="tab() === 'favorites'" (click)="setTab('favorites')">
+          Favoris <span class="count">{{ favoriteCount() }}</span></button>
         <button type="button" class="tab" [class.is-on]="tab() === 'proposals'" [attr.aria-pressed]="tab() === 'proposals'" (click)="setTab('proposals')">
           Propositions @if (proposals().length) { <span class="badge-count">{{ proposals().length }}</span> }</button>
         <button type="button" class="tab" [class.is-on]="tab() === 'glossary'" [attr.aria-pressed]="tab() === 'glossary'" (click)="setTab('glossary')">Glossaire CrossFit</button>
@@ -56,6 +60,17 @@ const PAGE = 60
         <app-crossfit-glossary (searchMovement)="searchMovement($event)" />
       } @else if (tab() === 'proposals') {
         <app-exercise-proposals [proposals]="proposals()" (answered)="dropProposal($event)" />
+      } @else if (tab() === 'favorites') {
+        <section aria-label="Favoris">
+          @if (error()) { <p class="lo-error" role="alert">{{ error() }}</p> }
+          @if (!loaded()) {
+            <app-skeleton [rows]="5" />
+          } @else if (favorites().length) {
+            <ng-container *ngTemplateOutlet="list; context: { $implicit: favorites() }" />
+          } @else {
+            <p class="lo-empty">{{ query() ? 'Aucun résultat.' : 'Aucun favori : touche l’étoile d’un exercice pour le retrouver ici.' }}</p>
+          }
+        </section>
       } @else {
       <div class="layout">
         <section class="lo-panel map" aria-labelledby="muscles-title">
@@ -183,6 +198,10 @@ const PAGE = 60
                   }
                 </span>
               </a>
+              <button mat-icon-button type="button" [class.favorite]="exercise.favorite" [attr.aria-pressed]="!!exercise.favorite"
+                (click)="toggleFavorite(exercise)" [attr.aria-label]="'Favori : ' + exercise.name"
+                [title]="exercise.favorite ? 'Retirer des favoris' : 'Mettre en favori'">
+                <mat-icon [svgIcon]="exercise.favorite ? 'star_fill' : 'star'" /></button>
               @if (!exercise.isArchived) {
                 <span class="lo-row-action">
                   <button mat-stroked-button type="button" (click)="log(exercise)" [attr.aria-label]="'Faire l’exercice ' + exercise.name + ' hors routine'">
@@ -205,6 +224,7 @@ const PAGE = 60
     .tab.is-on { color: var(--mat-sys-primary); border-bottom-color: var(--mat-sys-primary); }
     .tab .count { font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
     .more { margin-top: 8px; }
+    .favorite { color: var(--mat-sys-primary); }
     .badge-count { display: inline-block; min-width: 18px; padding: 0 6px; border-radius: 9px; background: var(--mat-sys-error); color: var(--mat-sys-on-error);
       font: var(--mat-sys-label-small); line-height: 18px; text-align: center; }
     .layout { display: grid; grid-template-columns: minmax(260px, 320px) minmax(0, 1fr); gap: 16px; align-items: start; }
@@ -252,7 +272,7 @@ export class ExercisesPageComponent implements OnInit {
   readonly equipment = labels(EQUIPMENT)
   readonly legend = [{ value: 0, label: '0' }, { value: 1, label: '1-2' }, { value: 2, label: '3-5' }, { value: 3, label: '6-9' }, { value: 4, label: '10+' }]
   readonly page = PAGE
-  readonly tab = signal<'exercises' | 'proposals' | 'glossary'>('exercises')
+  readonly tab = signal<ExercisesTab>('exercises')
   readonly mineOnly = signal(false)
   /** The household's own exercises and the shared ones it uses. */
   readonly mine = signal<ReadonlySet<string>>(new Set())
@@ -279,12 +299,21 @@ export class ExercisesPageComponent implements OnInit {
       .sort((a, b) => Number(mine.has(b.id)) - Number(mine.has(a.id)) || a.name.localeCompare(b.name, 'fr'))
   })
   readonly groups = computed(() => byMuscles(this.shown(), this.selected()))
+  readonly favoriteCount = computed(() => this.exercises().filter(e => e.favorite && !e.isArchived).length)
+  /** Every favourite, searched by name; the muscle and filter choices of the first tab do not apply. */
+  readonly favorites = computed(() => {
+    const filters = { ...emptyFilters(), query: this.query() }
+    return this.exercises()
+      .filter(e => e.favorite && (this.showArchived() || !e.isArchived) && matchesFilters(e, filters))
+      .sort((a, b) => a.name.localeCompare(b.name, 'fr'))
+  })
 
   async ngOnInit(): Promise<void> {
     const muscles = (this.route.snapshot.queryParamMap.get('muscles') ?? '').split(',').filter(m => m in MUSCLES)
     if (muscles.length) this.selected.set(new Set(muscles))
     if (this.route.snapshot.queryParamMap.get('tab') === 'proposals') this.setTab('proposals')
     if (this.route.snapshot.queryParamMap.get('tab') === 'glossary') this.setTab('glossary')
+    if (this.route.snapshot.queryParamMap.get('tab') === 'favorites') this.setTab('favorites')
     const q = this.route.snapshot.queryParamMap.get('q')
     if (q) this.query.set(q)
     if (this.route.snapshot.queryParamMap.get('mine') === '1') this.mineOnly.set(true)
@@ -299,7 +328,7 @@ export class ExercisesPageComponent implements OnInit {
     this.setTab('exercises')
   }
 
-  setTab(tab: 'exercises' | 'proposals' | 'glossary'): void {
+  setTab(tab: ExercisesTab): void {
     this.tab.set(tab)
     this.limit.set(PAGE)
   }
@@ -318,6 +347,19 @@ export class ExercisesPageComponent implements OnInit {
   summary(exercise: Pick<ExerciseDto, 'kind' | 'contraction' | 'equipment'>): string {
     return [exercise.kind ? KINDS[exercise.kind] : null, exercise.contraction ? CONTRACTIONS[exercise.contraction] : null,
       exercise.equipment.map(code => EQUIPMENT[code] ?? code).join(', ') || null].filter(Boolean).join(' · ') || 'Fiche à compléter'
+  }
+
+  /** The star shows at once; it goes back if the API refuses. */
+  async toggleFavorite(exercise: ExerciseDto): Promise<void> {
+    const favorite = !exercise.favorite
+    const set = (value: boolean) => this.exercises.set(this.exercises().map(e => e.id === exercise.id ? { ...e, favorite: value } : e))
+    set(favorite)
+    try {
+      await firstValueFrom(this.api.setExerciseFavorite(exercise.id, favorite))
+    } catch (error) {
+      set(!favorite)
+      this.snack.open(apiErrorMessage(error), undefined, { duration: 4000 })
+    }
   }
 
   async open(): Promise<void> {
