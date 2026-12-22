@@ -1,3 +1,4 @@
+import { isPageOn } from '../core/usages/usages.ts'
 import { NAVIGATION_BLOCKS } from './navigation.ts'
 
 /**
@@ -30,12 +31,13 @@ const PAGES: PaletteEntry[] = [
 ]
 
 /** Entries for a query: pages, then items (8 at most), then « Nouveau todo ». Without a query, the pages only. */
-export function paletteEntries(query: string, sources: PaletteSource[]): PaletteEntry[] {
+export function paletteEntries(query: string, sources: PaletteSource[], off: ReadonlySet<string> = new Set()): PaletteEntry[] {
+  const open = PAGES.filter(page => isPageOn(page.link, off))
   const wanted = normalize(query)
   const matches = (text: string) => normalize(text).includes(wanted)
-  if (!wanted) return PAGES.slice(0, 12)
-  const pages = PAGES.filter(page => matches(page.label) || matches(page.sub)).slice(0, 6)
-  const items = sources.flatMap(source => source.items.filter(item => matches(item.label)).map((item): PaletteEntry => ({
+  if (!wanted) return open.slice(0, 12)
+  const pages = open.filter(page => matches(page.label) || matches(page.sub)).slice(0, 6)
+  const items = sources.filter(source => isPageOn(source.link(''), off)).flatMap(source => source.items.filter(item => matches(item.label)).map((item): PaletteEntry => ({
     key: `${source.kind}-${item.id}`, group: 'Éléments', label: item.label, sub: source.label, icon: source.icon, link: source.link(item.id),
   })))
     // Titles starting with the query first.
@@ -46,5 +48,5 @@ export function paletteEntries(query: string, sources: PaletteSource[]): Palette
     key: 'action-todo', group: 'Actions', label: `Nouveau todo « ${title} »`, sub: 'Tâches', icon: 'add',
     link: `/tasks?new=${encodeURIComponent(title)}`,
   }
-  return [...pages, ...items, create]
+  return off.has('tasks') ? [...pages, ...items] : [...pages, ...items, create]
 }

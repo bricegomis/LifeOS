@@ -9,6 +9,12 @@ public sealed class SignInWithGoogleTests
 {
     private sealed class FakeAccounts : IUserAccountRepository
     {
+        public Task<IReadOnlyList<string>> DisabledUsagesOfOwnerAsync(Guid householdId, CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<string>>([]);
+
+        public Task<UserAccount?> FindForUpdateAsync(Guid userId, CancellationToken cancellationToken = default) =>
+            FindByIdAsync(userId, cancellationToken);
+
         public readonly List<UserAccount> Accounts = [];
         public int Saves;
 

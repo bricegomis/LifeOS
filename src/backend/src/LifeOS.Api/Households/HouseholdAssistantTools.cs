@@ -8,7 +8,10 @@ namespace LifeOS.Api.Households;
 public sealed record AssistantHousehold(
     string Name,
     [property: Description("Profils du foyer : chaque avis et chaque portion se rattache à un profil.")]
-    IReadOnlyList<AssistantProfile> Profiles);
+    IReadOnlyList<AssistantProfile> Profiles,
+    [property: Description("Usages désactivés par l'utilisateur (planning, tasks, budget, food, sport, health, reading, screen, games, " +
+        "video-games) : n'y propose ni n'y suggère rien, et n'en parle pas sans qu'on te le demande.")]
+    IReadOnlyList<string> DisabledUsages);
 
 public sealed record AssistantProfile(
     Guid Id,
@@ -26,13 +29,15 @@ public sealed class HouseholdAssistantTools
     public static async Task<AssistantHousehold> GetHousehold(
         IHttpContextAccessor accessor,
         GetCurrentHouseholdQuery query,
+        AccountUsages usages,
         CancellationToken cancellationToken)
     {
         var household = await AssistantRequest.HouseholdAsync(accessor);
         var current = await query.ExecuteAsync(household.HouseholdId, cancellationToken);
         return new AssistantHousehold(
             current.Name,
-            current.MemberProfiles.Select(profile => new AssistantProfile(profile.Id, profile.DisplayName, profile.PortionCoefficient)).ToList());
+            current.MemberProfiles.Select(profile => new AssistantProfile(profile.Id, profile.DisplayName, profile.PortionCoefficient)).ToList(),
+            (await usages.OffAsync(household.UserId, cancellationToken)).Order().ToList());
     }
 }
 

@@ -9,6 +9,12 @@ public interface IUserAccountRepository
 
     Task<UserAccount?> FindByIdAsync(Guid userId, CancellationToken cancellationToken = default);
 
+    /// <summary>The domains switched off by the household's owner, for what the whole household shares (ADR 0044).</summary>
+    Task<IReadOnlyList<string>> DisabledUsagesOfOwnerAsync(Guid householdId, CancellationToken cancellationToken = default);
+
+    /// <summary>The account to change, tracked.</summary>
+    Task<UserAccount?> FindForUpdateAsync(Guid userId, CancellationToken cancellationToken = default);
+
     /// <summary>Adds the account when new, then saves pending changes.</summary>
     Task SaveAsync(UserAccount account, bool isNew, CancellationToken cancellationToken = default);
 }

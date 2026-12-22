@@ -6,6 +6,7 @@ import { MatButtonModule } from '@angular/material/button'
 import { MatIconModule } from '@angular/material/icon'
 import { filter, map } from 'rxjs'
 import { AuthService } from '@/app/core/auth/auth.service'
+import { UsagesService } from '@/app/core/usages/usages.service'
 import { SignOutService } from '@/app/core/auth/sign-out.service'
 import { AssistantTipsStore } from '@/app/shared/assistant-tips/assistant-tips.store'
 import { HANDSET_QUERY } from '@/app/shared/ui/breakpoints'
@@ -13,7 +14,7 @@ import { groupOfFragment, SETTINGS_GROUPS, settingsGroupOf, settingsLines } from
 import { SettingsSummaryService } from './settings-summary.service'
 
 /**
- * Paramètres (2026-12-15, mockup validated): a summary of five groups — Foyer, Notifications, Calendrier, Assistant, Compte et
+ * Paramètres (2026-12-15, mockup validated): a summary of six groups — Foyer, Usages, Notifications, Calendrier, Assistant, Compte et
  * appareil — each with its state in one line, red when it needs the user. Each group is its own page `/settings/{group}`: on the
  * computer beside the summary (Foyer when none is chosen), on the phone instead of it, with the top bar's back arrow.
  */
@@ -78,6 +79,7 @@ export class SettingsPageComponent {
   private readonly summary = inject(SettingsSummaryService)
   private readonly tips = inject(AssistantTipsStore)
   private readonly auth = inject(AuthService)
+  private readonly usages = inject(UsagesService)
   private readonly signOutService = inject(SignOutService)
   readonly handset = toSignal(inject(BreakpointObserver).observe(HANDSET_QUERY).pipe(map(state => state.matches)),
     { initialValue: globalThis.matchMedia?.(HANDSET_QUERY).matches ?? false })
@@ -85,7 +87,7 @@ export class SettingsPageComponent {
     { initialValue: this.router.url })
   readonly group = computed(() => settingsGroupOf(this.url()))
   readonly groups = computed(() => {
-    const lines = settingsLines({ ...this.summary.facts(), tipsEnabled: this.tips.prefs().enabled, email: this.auth.user()?.email ?? null })
+    const lines = settingsLines({ ...this.summary.facts(), tipsEnabled: this.tips.prefs().enabled, disabledUsages: this.usages.disabled(), email: this.auth.user()?.email ?? null })
     return SETTINGS_GROUPS.map(group => ({ ...group, ...lines[group.path] }))
   })
   readonly signingOut = signal(false)

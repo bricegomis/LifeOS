@@ -1,10 +1,12 @@
 import { inject } from '@angular/core'
-import { CanActivateFn, Router, Routes } from '@angular/router'
+import { CanActivateChildFn, CanActivateFn, Router, Routes } from '@angular/router'
 import { AuthService } from '@/app/core/auth/auth.service'
 import { LastRouteService } from '@/app/core/navigation/last-route.service'
 import { LoginPageComponent } from '@/app/login/login-page.component'
 import { AppLayoutComponent } from '@/app/shell/app-layout.component'
 import { HANDSET_QUERY } from '@/app/shared/ui/breakpoints'
+import { isPageOn } from '@/app/core/usages/usages'
+import { UsagesService } from '@/app/core/usages/usages.service'
 
 const requireAuthentication: CanActivateFn = async (_route, state) => {
   const auth = inject(AuthService)
@@ -21,12 +23,29 @@ const requireAuthentication: CanActivateFn = async (_route, state) => {
   return returnPath && returnPath !== '/' && returnPath !== state.url ? router.parseUrl(returnPath) : true
 }
 
+/** The first opening asks for the usages, and a page of a switched-off one says so (ADR 0044). */
+const requireUsage: CanActivateChildFn = async (_route, state) => {
+  const router = inject(Router)
+  // inject() only works before the first await.
+  const usages = inject(UsagesService)
+
+  await usages.ensureLoaded()
+  if (usages.mustChoose()) return router.createUrlTree(['/welcome'])
+  return isPageOn(state.url, usages.off()) ? true : router.createUrlTree(['/disabled'], { queryParams: { to: state.url } })
+}
+
 export const routes: Routes = [
   { path: 'login', component: LoginPageComponent },
+  {
+    path: 'welcome',
+    canActivate: [requireAuthentication],
+    loadComponent: () => import('@/app/welcome/welcome-page.component').then(module => module.WelcomePageComponent),
+  },
   {
     path: '',
     component: AppLayoutComponent,
     canActivate: [requireAuthentication],
+    canActivateChild: [requireUsage],
     children: [
       // The phone opens on « Maintenant » (ADR 0024), the computer on the whole day.
       { path: '', pathMatch: 'full', redirectTo: () => globalThis.matchMedia?.(HANDSET_QUERY).matches ? 'now' : 'today' },
@@ -56,11 +75,13 @@ export const routes: Routes = [
       { path: 'routine/:id', outlet: 'panel', loadComponent: () => import('@/app/tasks/routine-page.component').then(module => module.RoutinePageComponent) },
       { path: 'supplement/:id', outlet: 'panel', loadComponent: () => import('@/app/health/supplement-page.component').then(module => module.SupplementPageComponent) },
       { path: 'notifications', loadComponent: () => import('@/app/household/notifications-page.component').then(module => module.NotificationsPageComponent) },
-      // Paramètres: a summary of five groups, each its own page (2026-12-15).
+      { path: 'disabled', loadComponent: () => import('@/app/shell/usage-off-page.component').then(module => module.UsageOffPageComponent) },
+      // Paramètres: a summary of six groups, each its own page (2026-12-15).
       {
         path: 'settings',
         loadComponent: () => import('@/app/household/settings-page.component').then(module => module.SettingsPageComponent),
         children: [
+          { path: 'usages', loadComponent: () => import('@/app/household/settings-usages.component').then(module => module.SettingsUsagesComponent) },
           { path: 'household', loadComponent: () => import('@/app/household/settings-household.component').then(module => module.SettingsHouseholdComponent) },
           { path: 'notifications', loadComponent: () => import('@/app/household/reminders-settings.component').then(module => module.RemindersSettingsComponent) },
           { path: 'calendar', loadComponent: () => import('@/app/household/settings-calendar.component').then(module => module.SettingsCalendarComponent) },

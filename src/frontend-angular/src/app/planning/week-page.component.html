@@ -8,20 +8,20 @@
     </div>
     @if (phone()) {
       <div class="tools">
-        <a mat-icon-button routerLink="/sports/goals" aria-label="Objectifs et consignes du sport"><mat-icon svgIcon="flag" /></a>
-        <button mat-icon-button type="button" (click)="openRules()" aria-label="Règles des repas"><mat-icon svgIcon="rule" /></button>
-        <button mat-icon-button type="button" (click)="newSession()" aria-label="Ajouter une séance"><mat-icon svgIcon="add" /></button>
+        @if (sport()) { <a mat-icon-button routerLink="/sports/goals" aria-label="Objectifs et consignes du sport"><mat-icon svgIcon="flag" /></a> }
+        @if (food()) { <button mat-icon-button type="button" (click)="openRules()" aria-label="Règles des repas"><mat-icon svgIcon="rule" /></button> }
+        @if (sport()) { <button mat-icon-button type="button" (click)="newSession()" aria-label="Ajouter une séance"><mat-icon svgIcon="add" /></button> }
       </div>
     } @else {
       <div class="tools">
-        @if (garminText()) {
+        @if (sport() && garminText()) {
           <span class="garmin"><mat-icon svgIcon="watch" />{{ garminText() }}
             <button mat-button type="button" [disabled]="garmin()?.syncRequested" (click)="syncGarmin()">{{ garmin()?.syncRequested ? 'Synchro demandée' : 'Synchroniser' }}</button>
           </span>
         }
-        <a mat-stroked-button routerLink="/sports/goals"><mat-icon svgIcon="flag" />Objectifs et consignes</a>
-        <button mat-stroked-button type="button" (click)="openRules()"><mat-icon svgIcon="rule" />Règles</button>
-        <button mat-flat-button type="button" (click)="newSession()"><mat-icon svgIcon="add" />Séance</button>
+        @if (sport()) { <a mat-stroked-button routerLink="/sports/goals"><mat-icon svgIcon="flag" />Objectifs et consignes</a> }
+        @if (food()) { <button mat-stroked-button type="button" (click)="openRules()"><mat-icon svgIcon="rule" />Règles</button> }
+        @if (sport()) { <button mat-flat-button type="button" (click)="newSession()"><mat-icon svgIcon="add" />Séance</button> }
       </div>
     }
   </header>
@@ -60,7 +60,7 @@
     </section>
   }
 
-  @if (!loading()) { <app-week-sport-strip [goals]="goals()" [toValidate]="toValidate()" [phone]="phone()" /> }
+  @if (!loading() && sport()) { <app-week-sport-strip [goals]="goals()" [toValidate]="toValidate()" [phone]="phone()" /> }
 
   @if (phone() && !loading()) {
     <div class="phone-workday">
