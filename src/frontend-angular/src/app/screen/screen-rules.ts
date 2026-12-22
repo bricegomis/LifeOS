@@ -1,10 +1,7 @@
+import { compareRatings, dateLabel, hasLabel, LOVED, matchesText, usedLabels, type StateInfo } from '../shared/ui/library-rules.ts'
 import type {
   Production, ScreenEpisodeDto, ScreenKind, ScreenProfileStateDto, ScreenPublicRatingsDto, ScreenState, ScreenTitleDto, ScreenViewingDto,
 } from './screen.models.ts'
-
-const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.']
-
-export interface StateInfo { label: string, icon: string, tag: string }
 
 /** Label, icon and `lo-tag` modifier of each state (ADR 0025). */
 export const STATES: Record<ScreenState, StateInfo> = {
@@ -60,25 +57,14 @@ export const SORTS: { key: ScreenSort, label: string }[] = [
   { key: 'title', label: 'Titre' }, { key: 'rating', label: 'Ma note' }, { key: 'recent', label: 'Dernier vu' },
 ]
 
-/** « Aimé »: a last rating of 7 or more, as « Aimé de tous » counts it for the games (ADR 0041). */
-const LOVED = 7
-
-/** Lower case, without accents nor punctuation. */
-export function normalize(text: string): string {
-  return text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('fr').replace(/[^\p{L}\p{N}]+/gu, ' ')
-}
-
 export interface LibraryFilter { tab: ScreenTab, query: string, kind: ScreenKind | null, cancelled: boolean, genre: string | null, loved: boolean }
 
 function matches(title: ScreenTitleDto, filter: Omit<LibraryFilter, 'tab'>): boolean {
   if (filter.loved && (title.lastRating === null || title.lastRating < LOVED)) return false
   if (filter.kind && title.kind !== filter.kind) return false
   if (filter.cancelled && title.production !== 'cancelled') return false
-  if (filter.genre && !title.genres.some(g => g.toLocaleLowerCase('fr') === filter.genre!.toLocaleLowerCase('fr'))) return false
-  const words = normalize(filter.query).split(' ').filter(Boolean)
-  if (!words.length) return true
-  const text = normalize([title.title, ...title.genres].join(' '))
-  return words.every(w => text.includes(w))
+  if (filter.genre && !hasLabel(title.genres, filter.genre)) return false
+  return matchesText(filter.query, [title.title, ...title.genres])
 }
 
 export function inTab(title: ScreenTitleDto, tab: ScreenTab): boolean {
@@ -142,7 +128,7 @@ export function missingProfiles(title: ScreenTitleDto, tab: ScreenTab): ScreenPr
 
 /** Suggested first, then in progress, up to date, to watch, watched, abandoned, not for me; by title within a state. By rating or last viewing, unknown last. */
 export function sortTitles(titles: ScreenTitleDto[], sort: ScreenSort = 'title'): ScreenTitleDto[] {
-  return [...titles].sort((a, b) => (sort === 'rating' ? (b.lastRating ?? -1) - (a.lastRating ?? -1) : 0)
+  return [...titles].sort((a, b) => (sort === 'rating' ? compareRatings(a.lastRating, b.lastRating) : 0)
     || (sort === 'recent' ? (b.lastFinishedOn ?? '').localeCompare(a.lastFinishedOn ?? '') : 0)
     || STATE_ORDER[a.state] - STATE_ORDER[b.state] || a.title.localeCompare(b.title, 'fr'))
 }
@@ -170,9 +156,7 @@ export function continuing(titles: ScreenTitleDto[]): ScreenTitleDto[] {
 
 /** Every genre used, in alphabetical order, case ignored. */
 export function genresOf(titles: ScreenTitleDto[]): string[] {
-  const seen = new Map<string, string>()
-  for (const g of titles.flatMap(t => t.genres)) if (!seen.has(g.toLocaleLowerCase('fr'))) seen.set(g.toLocaleLowerCase('fr'), g)
-  return [...seen.values()].sort((a, b) => a.localeCompare(b, 'fr'))
+  return usedLabels(titles.flatMap(t => t.genres))
 }
 
 /** "S2 É5". */
@@ -194,16 +178,10 @@ export function durationLabel(minutes: number | null): string {
   return `${h} h ${String(m).padStart(2, '0')}`
 }
 
-/** "28 nov. 2026". */
-export function dateLabel(iso: string): string {
-  const [y, m, d] = iso.split('-').map(Number)
-  return `${d} ${MONTHS[(m ?? 1) - 1]} ${y}`
-}
-
 /** "28 nov." this year, "28 nov. 2024" otherwise. */
 export function shortDate(iso: string, today: string): string {
-  const [y, m, d] = iso.split('-').map(Number)
-  return `${d} ${MONTHS[(m ?? 1) - 1]}${String(y) === today.slice(0, 4) ? '' : ` ${y}`}`
+  const label = dateLabel(iso)
+  return iso.slice(0, 4) === today.slice(0, 4) ? label.slice(0, -5) : label
 }
 
 /** "3 saisons, 26 épisodes". */
@@ -328,23 +306,11 @@ export function withTick(title: ScreenTitleDto, episodeId: string, seen: boolean
   return { ...title, seasons, episodesSeen: seasons.reduce((n, s) => n + s.seen, 0) }
 }
 
-/** Genres typed as "SF, Thriller ; Comédie": trimmed, without duplicates (case ignored), 10 at most. */
-export function parseGenres(text: string): string[] {
-  const seen = new Map<string, string>()
-  for (const part of text.split(/[,;]/).map(p => p.trim()).filter(Boolean)) if (!seen.has(part.toLocaleLowerCase('fr'))) seen.set(part.toLocaleLowerCase('fr'), part)
-  return [...seen.values()].slice(0, 10)
-}
-
 /** A whole number typed in a field; empty or invalid = none. */
 export function parseWhole(text: string | number | null): number | null {
   if (text === null || text === '') return null
   const value = typeof text === 'number' ? text : Number(String(text).trim())
   return Number.isInteger(value) && value > 0 ? value : null
-}
-
-/** First letter of the title, for a title without a poster. */
-export function initial(title: string): string {
-  return (title.trim().match(/\p{L}|\p{N}/u)?.[0] ?? '?').toLocaleUpperCase('fr')
 }
 
 /**

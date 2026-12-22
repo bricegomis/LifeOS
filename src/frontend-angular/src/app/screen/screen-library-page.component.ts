@@ -13,6 +13,7 @@ import { LibraryFiltersComponent } from '@/app/shared/ui/library-filters.compone
 import { LibraryTabsComponent } from '@/app/shared/ui/library-tabs.component'
 import { ListPageComponent } from '@/app/shared/ui/list-page.component'
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
+import { SuggestionCardComponent } from '@/app/shared/ui/suggestion-card.component'
 import { ScreenApiService } from './screen-api.service'
 import type { ScreenKind, ScreenState, ScreenTitleDto } from './screen.models'
 import {
@@ -37,7 +38,7 @@ const VIEW_KEY = 'lifeos.screen.view'
 @Component({
   selector: 'app-screen-library-page',
   standalone: true,
-  imports: [LibraryFiltersComponent, LibraryTabsComponent, ListPageComponent, NgTemplateOutlet, MatButtonModule, MatIconModule, RouterLink, SkeletonComponent, TitlePosterComponent],
+  imports: [LibraryFiltersComponent, LibraryTabsComponent, ListPageComponent, NgTemplateOutlet, MatButtonModule, MatIconModule, RouterLink, SkeletonComponent, SuggestionCardComponent, TitlePosterComponent],
   template: `
     <app-list-page heading="Films et séries" intro="Ce que tu as vu, ce que tu regardes, ce qui t’attend." addLabel="Ajouter un titre"
       [(query)]="query" (add)="add()">
@@ -104,25 +105,11 @@ const VIEW_KEY = 'lifeos.screen.view'
           }
           <div class="suggestions">
             @for (t of shown(); track t.id) {
-              <article class="sugg">
-                <a class="sugg-poster" [routerLink]="['/screen/title', t.id]" [attr.aria-label]="'Ouvrir ' + t.title">
-                  <app-title-poster [titleId]="t.id" [hasImage]="t.hasImage" [title]="t.title" [version]="t.updatedAt" />
-                </a>
-                <div class="sugg-body">
-                  <div class="sugg-head">
-                    <a class="sugg-name" [routerLink]="['/screen/title', t.id]">{{ t.title }}</a>
-                    <span class="lo-muted sugg-meta">{{ listSub(t) }}</span>
-                    @if (forLabel(t); as f) { <span class="lo-tag is-done sugg-for"><mat-icon svgIcon="groups" />{{ f }}</span> }
-                  </div>
-                  @if (t.suggestionReason) {
-                    <p class="sugg-reason"><mat-icon svgIcon="smart_toy" /><span>{{ t.suggestionReason }}</span></p>
-                  }
-                </div>
-                <div class="sugg-actions">
-                  <button mat-flat-button type="button" [disabled]="busy() === t.id" (click)="accept(t)"><mat-icon svgIcon="bookmark_add" />Accepter</button>
-                  <button mat-stroked-button type="button" [disabled]="busy() === t.id" (click)="refuse(t)"><mat-icon svgIcon="do_not_disturb_on" />Pas pour moi</button>
-                </div>
-              </article>
+              <app-suggestion-card [link]="['/screen/title', t.id]" [name]="t.title" [meta]="listSub(t)" [reason]="t.suggestionReason"
+                refuseLabel="Pas pour moi" [busy]="busy() === t.id" (accept)="accept(t)" (refuse)="refuse(t)">
+                <app-title-poster [titleId]="t.id" [hasImage]="t.hasImage" [title]="t.title" [version]="t.updatedAt" />
+                @if (forLabel(t); as f) { <span card-tag class="lo-tag is-done sugg-for"><mat-icon svgIcon="groups" />{{ f }}</span> }
+              </app-suggestion-card>
             }
           </div>
         } @else if (!shown().length) {
@@ -221,35 +208,15 @@ const VIEW_KEY = 'lifeos.screen.view'
     .row .lo-row-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .row-side { display: flex; flex: 0 0 auto; flex-direction: column; align-items: flex-end; gap: 4px; margin-left: auto; }
     .sugg-intro { margin: 0; }
-    .suggestions { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 12px; }
-    .sugg {
-      display: grid; grid-template-columns: 88px minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 8px 14px; padding: 14px; border-radius: 16px;
-      background: var(--mat-sys-surface-container);
-    }
-    .sugg-poster { grid-row: 1 / span 2; align-self: start; border-radius: 8px; }
-    .sugg-poster:focus-visible { outline: 3px solid var(--mat-sys-primary); outline-offset: 2px; }
-    .sugg-body { display: flex; min-width: 0; flex-direction: column; gap: 8px; }
-    .sugg-head { display: flex; flex-direction: column; }
-    .sugg-name { color: var(--mat-sys-on-surface); font: var(--mat-sys-title-medium); text-decoration: none; }
-    .sugg-name:hover { text-decoration: underline; }
-    .sugg-meta { font: var(--mat-sys-body-small); }
+    .suggestions { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(420px, 100%), 1fr)); gap: 12px; }
     .sugg-for { align-self: flex-start; margin-top: 4px; }
     .sugg-for mat-icon { width: 16px; height: 16px; }
     .kids-hint { display: flex; gap: 6px; margin: 0; }
     .kids-hint mat-icon { flex: 0 0 auto; width: 18px; height: 18px; }
     .tile-seen { overflow: hidden; color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-body-small); text-overflow: ellipsis; white-space: nowrap; }
-    .sugg-reason { display: flex; gap: 8px; margin: 0; font: var(--mat-sys-body-medium); }
-    .sugg-reason mat-icon { flex: 0 0 auto; width: 20px; height: 20px; color: var(--mat-sys-primary); }
-    .sugg-actions { display: flex; flex-wrap: wrap; align-self: end; gap: 8px; }
-    .sugg-actions button { white-space: nowrap; }
     @media (max-width: 600px) {
       .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 10px; }
       .next-card { flex-basis: min(320px, 100%); }
-      .suggestions { grid-template-columns: minmax(0, 1fr); }
-      .sugg { grid-template-columns: 72px minmax(0, 1fr); grid-template-rows: auto auto; }
-      .sugg-poster { grid-row: 1; }
-      .sugg-actions { grid-column: 1 / -1; flex-wrap: nowrap; }
-      .sugg-actions button { flex: 1 1 0; min-width: 0; }
     }
   `],
 })

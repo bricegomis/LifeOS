@@ -46,7 +46,7 @@ quelle source, pour quoi faire et ce qui se passe quand elle ne répond pas.
 - **Changer le titre ou l'année** d'une fiche oublie la correspondance : le titre est cherché à nouveau.
 - **Correction** : si TMDB a trouvé un autre film ou une autre série, l'utilisateur colle l'adresse de la bonne page
   TMDB (ou son numéro) dans la fenêtre « Notes du public » de la fiche ; l'assistant peut faire de même
-  (`refresh_screen_ratings`). La même fenêtre redemande les notes tout de suite. L'assistant peut aussi redemander 50 titres
+  (`refresh_screen_title_ratings`). La même fenêtre redemande les notes tout de suite. L'assistant peut aussi redemander 50 titres
   en un appel (`refresh_screen_titles_batch`, une ligne de résultat par titre ; sautés s'ils ont été vérifiés depuis moins de
   24 h, sauf `force`, ou s'ils ont déjà un résumé avec `onlyMissingSummary`).
 - **Relance** : toutes les heures, l'API redemande les titres jamais trouvés à cause d'une panne et rafraîchit ceux vus il

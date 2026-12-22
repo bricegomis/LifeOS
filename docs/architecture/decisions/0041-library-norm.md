@@ -103,8 +103,7 @@ changés. **Les suppressions restent à l'interface.** Chaque bibliothèque a so
   `x-api.service.ts`, `x-library-page`, `x-page`, popups en `*-dialog.component.ts`, `x.routes.ts` chargé à la demande.
 - **Tests d'intégration** : isolation par foyer, états et passages, notes par profil, suggestion, image, source publique simulée.
 - **Conformité** : `LibraryNormTests` (tests d'architecture) vérifie que chaque bibliothèque déclare son volume, son contrat de
-  lecture, ses outils MCP aux noms ci-dessus (sans suppression) et une suggestion portée par l'élément ; ce qui reste à aligner
-  y est écrit noir sur blanc (`Pending`). `RouteConventionTests` vérifie la route, `ui-kit.spec.ts` l'écran.
+  lecture, ses outils MCP aux noms ci-dessus (sans suppression) et une suggestion portée par l'élément, sans exception. `RouteConventionTests` vérifie la route, `ui-kit.spec.ts` l'écran.
 - **Socle commun** : recherche `Domain/Common/SearchText`, profils du foyer `Api/Households/HouseholdProfilesReader`, image prise sur
   une source publique `ImageFileEndpoints.TryStoreFromSourceAsync`, stockage `ImageFileStorage`.
 
@@ -114,7 +113,7 @@ changés. **Les suppressions restent à l'interface.** Chaque bibliothèque a so
 - La suggestion est portée par `SuggestedOn`, `SuggestedFor` (films seulement) et la raison, à des endroits différents.
 - Le tableau comparant les notes n'existe que pour les jeux de société.
 - Les routes ne suivent pas une seule forme (`/api/games/board-games` à côté de `/api/games/categories`).
-- Les fichiers de domaine et de pages sont de tailles très différentes (`ScreenTitle` 884 lignes, `BoardGame` 418, `Book` 352).
+- Les fichiers de domaine et de pages sont de tailles très différentes (`ScreenTitle` 884 lignes, découpé depuis par sujet ; `BoardGame` 418, `Book` 352).
 - Les notes sont par lecture (livres), par visionnage (films) ou courantes par profil (jeux de société).
 Ces écarts sont **historiques et justifiés par leur domaine** tant qu'ils ne gênent pas : l'alignement ne les supprime pas
 tous, il met d'abord en commun ce qui est identique.
@@ -123,8 +122,8 @@ tous, il met d'abord en commun ce qui est identique.
 
 - Le socle commun est extrait de ce qui sert **au moins deux fois**, jamais avant.
 - **Alignement un module à la fois, en PR séparées**, sans changer le comportement visible sans l'accord de l'utilisateur :
-  1. jeux de société (aligné le 2026-12-22), 2. livres (alignés le 2026-12-22, avec les suggestions de Claude), 3. films et séries. Chaque PR garde ses tests au vert et met
-  à jour son ADR et `docs/PROJECT.md`.
+  1. jeux de société (aligné le 2026-12-22), 2. livres (alignés le 2026-12-22, avec les suggestions de Claude), 3. films et séries
+  (alignés le 2026-12-22). Chaque PR garde ses tests au vert et met à jour son ADR et `docs/PROJECT.md`.
 - Un nouveau module bibliothèque ajoute son préfixe à `RouteConventionTests`, son volume à `StorageVolumes.cs` et suit la
   checklist ci-dessus ; une exception passe par un ADR.
 - `CLAUDE.md` et `AGENTS.md` renvoient à cet ADR.

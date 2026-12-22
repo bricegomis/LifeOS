@@ -23,7 +23,7 @@ public sealed partial class UserTextTests
             .SelectMany(path => File.ReadLines(path).Select((line, index) => (Path: path, Line: index + 1, Text: Appointment().Replace(line, ""))))
             .Where(l => !l.Text.TrimStart().StartsWith("//", StringComparison.Ordinal) && Vous().IsMatch(l.Text)
                 // Answers of refresh_screen_titles_batch, read by Claude.
-                && !l.Text.Contains("refresh_screen_ratings", StringComparison.Ordinal))
+                && !l.Text.Contains("refresh_screen_title_ratings", StringComparison.Ordinal))
             .Select(l => $"{Path.GetRelativePath(src, l.Path)}:{l.Line}: {l.Text.Trim()}")
             .ToList();
         Assert.Empty(offenders);

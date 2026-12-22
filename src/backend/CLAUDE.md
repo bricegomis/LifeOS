@@ -212,7 +212,7 @@
   main profile. A film's quick « Vu » is `MarkSeen` (`POST /seen`, profiles who never saw it) and `UnmarkSeen` (`POST /unseen`,
   each leaves their last watched viewing, an empty viewing goes). Search state `kids` = films « à voir » for another profile. Ticking starts a viewing;
   a watched title is watched again with `StartViewing` (ticks from zero), an abandoned one is resumed with `Resume` (ticks kept);
-  a film has no viewing in progress. Management code: `ScreenLibrary` (`Api/Screen`, endpoints `/api/screen/titles/*`, tools in
+  a film has no viewing in progress. `ScreenTitle` is split by subject (`.Episodes`, `.Viewings`, `.PublicRatings`). Management code: `ScreenLibrary` (`Api/Screen`, endpoints `/api/screen/titles/*`, tools in
   `ScreenAssistantTools`); read contract `Application/Screen/Contracts/ScreenReadContract` (series in progress with their next
   episode and its profile, films to watch with the profiles who have not seen them, viewings ended (one line per profile) and
   episodes seen per day and profile). Public ratings (ADR 0027): `ScreenTitle`
@@ -222,7 +222,7 @@
   OMDb by IMDb id; a failing site never stops the other; keys `PublicRatings:TmdbApiKey`/`OmdbApiKey`, none = disabled).
   `ScreenLibrary` looks up at creation and on a title/year change (never failing the action), stores TMDB's poster when
   there is none, keeps TMDB's French synopsis as `Summary` (`ApplyTmdbSummary`, `SummaryFromTmdb`; a summary written with
-  `SetSummary` is never replaced, a lost match clears TMDB's; `ScreenTitleRequest.Summary` null = unchanged), and `POST /api/screen/titles/{id}/ratings` (tool `refresh_screen_ratings`) asks again with an optional
+  `SetSummary` is never replaced, a lost match clears TMDB's; `ScreenTitleRequest.Summary` null = unchanged), and `POST /api/screen/titles/{id}/ratings` (tool `refresh_screen_title_ratings`) asks again with an optional
   TMDB id, `RefreshRatingsBatchAsync` (tool `refresh_screen_titles_batch`) up to 50 titles with one result line each; `PublicRatingsRefresher` (hosted, hourly) retries titles not checked and refreshes those older than 30 days.
 - Board games (ADR 0029, module `Games`): a `BoardGame` belongs to the household (no profile), with players, duration (min
   and max minutes), minimum age, year, authors, publisher, free categories (`text[]`), a description (what the game is, apart from the notes), notes and an optional `BaseGameId`

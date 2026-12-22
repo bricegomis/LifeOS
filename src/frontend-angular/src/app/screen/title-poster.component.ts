@@ -1,7 +1,7 @@
 import { Component, computed, input } from '@angular/core'
 import { authenticatedImageUrl } from '@/app/shared/ui/authenticated-image'
 import { ImageZoomDirective } from '@/app/shared/ui/image-zoom'
-import { initial } from './screen-rules'
+import { initial } from '@/app/shared/ui/library-rules'
 
 /**
  * A film or series poster served by the API (authenticated, so loaded as a blob), at the 2:3 ratio of a poster;

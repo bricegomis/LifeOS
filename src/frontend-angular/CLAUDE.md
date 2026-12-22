@@ -42,7 +42,7 @@
   another profile has not seen, where « Vu » ticks the children), « Vu par … » under each film, search, type, cancelled and genre
   chips, grid or list; one page per title `screen/title/:id` with « Qui l'a vu » for a film, foldable seasons and episodes to
   tick, and the viewing window choosing the profiles with a rating and review each; posters through `screen/title-poster.component.ts`; rules in
-  `screen/screen-rules.ts`; public ratings badges and the « Notes du public » window `screen/ratings-dialog.component.ts`, ADR 0027),
+  `screen/screen-rules.ts`; the seasons to tick `screen/title-seasons.component.ts`; public ratings badges `screen/public-ratings.component.ts` and their window `screen/ratings-dialog.component.ts`, ADR 0027),
   `games` (board games, ADR 0029, menu « Loisirs »: library `/games` with state tabs (« Suggérés » with accept and « Pas envie »),
   search, players, duration, age, category and « Aimé de tous » chips, sort by name, mean, a profile or BGG, grid of boxes or a
   table comparing the ratings; one page per game `games/game/:id` with ten stars per profile (`shared/ui/profile-ratings`), the
