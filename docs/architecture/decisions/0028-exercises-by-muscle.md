@@ -89,8 +89,9 @@ un exercice sans muscle principal apparaît seulement dans « Tous les exercices
 
 ### Page Exercices
 
-- Deux onglets : **Exercices** (une seule liste : les exercices du foyer et les exercices communs,
-  ceux du foyer et ceux qu'il utilise d'abord, filtre « Les miens ») et **Propositions** (de Claude).
+- Onglets : **Favoris** (les exercices, du foyer ou communs, que le foyer a marqués d'une étoile sur la
+  liste ou la fiche ; table à part, un exercice commun ne changeant pas), **Exercices** (une seule liste : les exercices du foyer et les exercices communs,
+  ceux du foyer et ceux qu'il utilise d'abord, filtre « Les miens ») **Propositions** (de Claude) et **Glossaire CrossFit**.
 - **Silhouette face et dos** : toucher un muscle le choisit, toucher la puce d'une zone choisit tous
   ses muscles ; plusieurs choix se cumulent. La liste montre d'abord « Travaillent surtout » (un
   muscle choisi est principal), puis « Travaillent aussi » (secondaire).

@@ -105,6 +105,12 @@ public static class ExercisesEndpoints
         g.MapDelete("/{id:guid}", async (Guid id, HouseholdContext household, ExerciseLibrary exercises, CancellationToken ct) =>
             await exercises.ArchiveAsync(household.HouseholdId, id, ct) ? Results.NoContent() : Results.NotFound())
             .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status404NotFound);
+        g.MapPut("/{id:guid}/favorite", async (Guid id, HouseholdContext household, ExerciseLibrary exercises, CancellationToken ct) =>
+            await exercises.SetFavoriteAsync(household.HouseholdId, id, true, ct) ? Results.NoContent() : Results.NotFound())
+            .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status404NotFound);
+        g.MapDelete("/{id:guid}/favorite", async (Guid id, HouseholdContext household, ExerciseLibrary exercises, CancellationToken ct) =>
+            await exercises.SetFavoriteAsync(household.HouseholdId, id, false, ct) ? Results.NoContent() : Results.NotFound())
+            .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status404NotFound);
         g.MapGet("/week", async (Guid? profileId, HouseholdContext household, ExerciseLibrary exercises, CancellationToken ct) =>
             Results.Ok(await exercises.WeekSetsAsync(household.HouseholdId, profileId, ct)))
             .Produces<List<ExerciseWeekSetsDto>>();
@@ -175,13 +181,14 @@ public sealed class ExerciseLibrary(LifeOSDbContext db, SportImageStorage images
             .Where(e => e.HouseholdId == householdId || (e.HouseholdId == null && (all || used.Contains(e.Id))))
             .Where(e => includeArchived || !e.IsArchived || used.Contains(e.Id))
             .OrderBy(e => e.Name).ToListAsync(ct);
-        return exercises.Select(e => ExerciseDto.From(e, done.Contains(e.Id))).ToList();
+        var favorites = await db.ExerciseFavorites.Where(f => f.HouseholdId == householdId).Select(f => f.ExerciseId).ToListAsync(ct);
+        return exercises.Select(e => ExerciseDto.From(e, done.Contains(e.Id), favorites.Contains(e.Id))).ToList();
     }
 
     public async Task<ExerciseDto?> GetAsync(Guid householdId, Guid id, CancellationToken ct)
     {
         var exercise = await FindAsync(householdId, id, ct);
-        return exercise is null ? null : ExerciseDto.From(exercise, await IsDoneAsync(householdId, exercise, ct));
+        return exercise is null ? null : await ToDtoAsync(householdId, exercise, ct);
     }
 
     public async Task<ExerciseDto> CreateAsync(Guid householdId, ExerciseRequest r, CancellationToken ct)
@@ -203,7 +210,19 @@ public sealed class ExerciseLibrary(LifeOSDbContext db, SportImageStorage images
         await CheckVariantsAsync(householdId, r.Description, ct);
         exercise.Describe(r.Description);
         await db.SaveChangesAsync(ct);
-        return ExerciseDto.From(exercise, done);
+        return ExerciseDto.From(exercise, done, await IsFavoriteAsync(householdId, id, ct));
+    }
+
+    /// <summary>Keeps an exercise at hand or not; a shared one too, since nothing of its card changes.</summary>
+    public async Task<bool> SetFavoriteAsync(Guid householdId, Guid id, bool favorite, CancellationToken ct)
+    {
+        if (await FindAsync(householdId, id, ct) is null) return false;
+        var row = await db.ExerciseFavorites.SingleOrDefaultAsync(f => f.HouseholdId == householdId && f.ExerciseId == id, ct);
+        if (favorite == (row is not null)) return true;
+        if (row is null) db.ExerciseFavorites.Add(ExerciseFavorite.Create(householdId, id));
+        else db.ExerciseFavorites.Remove(row);
+        await db.SaveChangesAsync(ct);
+        return true;
     }
 
     /// <summary>Archives an exercise no routine uses today; its history stays.</summary>
@@ -236,7 +255,7 @@ public sealed class ExerciseLibrary(LifeOSDbContext db, SportImageStorage images
         if (exercise.Photos.Count >= Exercise.MaxPhotos) throw new ArgumentException($"{Exercise.MaxPhotos} photos au plus par exercice.");
         await images.ReplaceImageAsync(content, length, contentType, null,
             stored => exercise.AddPhoto(stored.FileName, stored.ContentType, caption), () => db.SaveChangesAsync(ct), logger, ct);
-        return ExerciseDto.From(exercise, await IsDoneAsync(householdId, exercise, ct));
+        return await ToDtoAsync(householdId, exercise, ct);
     }
 
     /// <summary>Downloads an image found by the assistant, then adds it like an upload.</summary>
@@ -256,7 +275,7 @@ public sealed class ExerciseLibrary(LifeOSDbContext db, SportImageStorage images
         if (oldPath is null) return null;
         await db.SaveChangesAsync(ct);
         images.DeleteQuietly(oldPath, e => logger.LogError(e, "Unable to remove a deleted exercise photo"));
-        return ExerciseDto.From(exercise, await IsDoneAsync(householdId, exercise, ct));
+        return await ToDtoAsync(householdId, exercise, ct);
     }
 
     public async Task<ExerciseDto?> CaptionPhotoAsync(Guid householdId, Guid id, Guid photoId, string? caption, CancellationToken ct)
@@ -264,7 +283,7 @@ public sealed class ExerciseLibrary(LifeOSDbContext db, SportImageStorage images
         var exercise = await FindEditableAsync(householdId, id, ct);
         if (exercise is null || !exercise.CaptionPhoto(photoId, caption)) return null;
         await db.SaveChangesAsync(ct);
-        return ExerciseDto.From(exercise, await IsDoneAsync(householdId, exercise, ct));
+        return await ToDtoAsync(householdId, exercise, ct);
     }
 
     public async Task<ExerciseDto?> ReorderPhotosAsync(Guid householdId, Guid id, IReadOnlyList<Guid> photoIds, CancellationToken ct)
@@ -273,7 +292,7 @@ public sealed class ExerciseLibrary(LifeOSDbContext db, SportImageStorage images
         if (exercise is null) return null;
         exercise.ReorderPhotos(photoIds);
         await db.SaveChangesAsync(ct);
-        return ExerciseDto.From(exercise, await IsDoneAsync(householdId, exercise, ct));
+        return await ToDtoAsync(householdId, exercise, ct);
     }
 
     /// <summary>Sets done by a profile (the main one by default) over the last 7 days, today included, per exercise.</summary>
@@ -349,6 +368,12 @@ public sealed class ExerciseLibrary(LifeOSDbContext db, SportImageStorage images
         exercise?.CheckEditable();
         return exercise;
     }
+
+    private async Task<ExerciseDto> ToDtoAsync(Guid householdId, Exercise exercise, CancellationToken ct) =>
+        ExerciseDto.From(exercise, await IsDoneAsync(householdId, exercise, ct), await IsFavoriteAsync(householdId, exercise.Id, ct));
+
+    private Task<bool> IsFavoriteAsync(Guid householdId, Guid exerciseId, CancellationToken ct) =>
+        db.ExerciseFavorites.AnyAsync(f => f.HouseholdId == householdId && f.ExerciseId == exerciseId, ct);
 
     private Task<bool> IsDoneAsync(Guid householdId, Exercise exercise, CancellationToken ct) =>
         db.ExerciseCompletions.AnyAsync(c => c.ExerciseId == exercise.Id && c.HouseholdId == householdId, ct);

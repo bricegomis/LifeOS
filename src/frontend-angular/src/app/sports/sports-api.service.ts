@@ -151,6 +151,10 @@ export class SportsApiService {
   reorderExercisePhotos(exerciseId: string, photoIds: string[]): Observable<ExerciseDto> {
     return this.api.put<ExerciseDto>(`/sport/exercises/${id(exerciseId)}/photos/order`, { photoIds })
   }
+  setExerciseFavorite(exerciseId: string, favorite: boolean): Observable<unknown> {
+    const path = `/sport/exercises/${id(exerciseId)}/favorite`
+    return favorite ? this.api.put<unknown>(path, {}) : this.api.delete(path)
+  }
   /** Claude's proposals waiting for an answer (ADR 0028). */
   exerciseProposals(): Observable<ExerciseProposalDto[]> { return this.api.get<ExerciseProposalDto[]>('/sport/proposals') }
   /** Creates the routine or adds the exercises to it; returns the routine. */

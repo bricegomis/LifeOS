@@ -3348,6 +3348,21 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("LifeOS.Domain.Sports.ExerciseFavorite", b =>
+                {
+                    b.Property<Guid>("HouseholdId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ExerciseId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("HouseholdId", "ExerciseId");
+
+                    b.HasIndex("ExerciseId");
+
+                    b.ToTable("exercise_favorites", "sports");
+                });
+
             modelBuilder.Entity("LifeOS.Domain.Sports.ExerciseProposal", b =>
                 {
                     b.Property<Guid>("Id")
@@ -6222,6 +6237,21 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                         .HasForeignKey("SessionId", "HouseholdId")
                         .HasPrincipalKey("Id", "HouseholdId")
                         .OnDelete(DeleteBehavior.Cascade);
+                });
+
+            modelBuilder.Entity("LifeOS.Domain.Sports.ExerciseFavorite", b =>
+                {
+                    b.HasOne("LifeOS.Domain.Sports.Exercise", null)
+                        .WithMany()
+                        .HasForeignKey("ExerciseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("LifeOS.Domain.Households.Household", null)
+                        .WithMany()
+                        .HasForeignKey("HouseholdId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("LifeOS.Domain.Sports.ExerciseProposal", b =>

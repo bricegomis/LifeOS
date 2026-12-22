@@ -44,6 +44,9 @@ import type { ExerciseCompletionDto, ExerciseDto, RoutineDto } from './sports.mo
             <span class="lo-muted">{{ summary() }}</span>
             @if (e.aliases?.length) { <span class="aliases">@for (a of e.aliases; track a) { <span class="lo-tag">{{ a }}</span> }</span> }
           </div>
+          <button mat-icon-button type="button" [class.favorite]="e.favorite" [attr.aria-pressed]="!!e.favorite" (click)="toggleFavorite()"
+            aria-label="Favori" [title]="e.favorite ? 'Retirer des favoris' : 'Mettre en favori'">
+            <mat-icon [svgIcon]="e.favorite ? 'star_fill' : 'star'" /></button>
           @if (!e.isArchived && !e.shared) {
             <button mat-flat-button type="button" class="lo-desktop-only" (click)="edit()"><mat-icon svgIcon="edit" />Modifier</button>
             <button mat-icon-button type="button" class="lo-phone-only" (click)="edit()" aria-label="Modifier l’exercice" title="Modifier l’exercice"><mat-icon svgIcon="edit" /></button>
@@ -187,6 +190,7 @@ import type { ExerciseCompletionDto, ExerciseDto, RoutineDto } from './sports.mo
   styles: [`
     .head { display: flex; align-items: center; gap: 8px; }
     .head .lo-page-title { flex: 1; }
+    .head .favorite { color: var(--mat-sys-primary); }
     .columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 360px); gap: 16px; align-items: start; }
     .main, .side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
     .gallery { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
@@ -302,6 +306,18 @@ export class SportExercisePageComponent implements OnInit {
     const done = await firstValueFrom(openEditor<ExerciseLogDialogComponent, ExerciseDto, ExerciseCompletionDto>(
       this.dialog, ExerciseLogDialogComponent, e).afterClosed())
     if (done) this.snack.open(`« ${e.name} » noté ; il compte dans sa progression`, undefined, { duration: 4000 })
+  }
+
+  async toggleFavorite(): Promise<void> {
+    const e = this.exercise()
+    if (!e) return
+    this.exercise.set({ ...e, favorite: !e.favorite })
+    try {
+      await firstValueFrom(this.api.setExerciseFavorite(e.id, !e.favorite))
+    } catch (error) {
+      this.exercise.set(e)
+      this.snack.open(apiErrorMessage(error), undefined, { duration: 4000 })
+    }
   }
 
   async addToRoutine(): Promise<void> {

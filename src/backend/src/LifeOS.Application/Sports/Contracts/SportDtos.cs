@@ -154,15 +154,15 @@ public sealed record ExerciseDto(Guid Id, string Name, string? Instructions, str
     IReadOnlyList<string> Equipment, IReadOnlyList<string> PrimaryMuscles, IReadOnlyList<string> SecondaryMuscles,
     string? Indications, string? Precautions, string? HomeAlternative, string? VideoUrl, Guid? EasierExerciseId, Guid? HarderExerciseId,
     IReadOnlyList<ExercisePhotoDto> Photos, string? CatalogId = null, bool Shared = false,
-    IReadOnlyList<string>? Aliases = null, string? RxStandard = null, string? Scaling = null)
+    IReadOnlyList<string>? Aliases = null, string? RxStandard = null, string? Scaling = null, bool Favorite = false)
 {
     /// <param name="measureLocked">The household did it already; a shared exercise's measure never changes.</param>
-    public static ExerciseDto From(Exercise e, bool measureLocked) =>
+    public static ExerciseDto From(Exercise e, bool measureLocked, bool favorite = false) =>
         new(e.Id, e.Name, e.Instructions, e.Measure, e.DefaultLoadKg, e.HasImage, e.IsArchived, measureLocked || e.IsShared, e.PerSide,
             e.Kind, e.Contraction, e.Level, e.AtHome, e.AtGym, e.Equipment, e.PrimaryMuscles, e.SecondaryMuscles,
             e.Indications, e.Precautions, e.HomeAlternative, e.VideoUrl, e.EasierExerciseId, e.HarderExerciseId,
             e.OrderedPhotos.Select(p => new ExercisePhotoDto(p.Id, p.Caption)).ToList(), e.CatalogId, e.IsShared,
-            e.Aliases, e.RxStandard, e.Scaling);
+            e.Aliases, e.RxStandard, e.Scaling, favorite);
 }
 
 public sealed record ExercisePhotoDto(Guid Id, string? Caption);
