@@ -150,7 +150,8 @@ un exercice sans muscle principal apparaît seulement dans « Tous les exercices
 
 Les outils MCP suivent : créer et modifier un exercice avec tous ses champs, ajouter et retirer des
 photos par URL (exercices du foyer), chercher parmi tous les exercices par nom, muscle, lieu, type et
-matériel (`search_exercises`) et lire une fiche (`get_exercise`), lire les séries de la semaine par muscle,
+matériel ou favoris seuls (`search_exercises`) et lire une fiche (`get_exercise`), mettre un exercice en favori
+ou l'en retirer (`set_exercise_favorite`), lire les séries de la semaine par muscle,
 créer une proposition.
 
 ## Livraison

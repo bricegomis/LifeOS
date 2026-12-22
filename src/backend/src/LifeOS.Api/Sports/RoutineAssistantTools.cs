@@ -145,6 +145,18 @@ public sealed class RoutineAssistantTools
         return "Exercice archivé.";
     }
 
+    [McpServerTool(Name = "set_exercise_favorite", Idempotent = true, Title = "Mettre un exercice en favori")]
+    [Description("Met un exercice du foyer ou commun dans les favoris du foyer (onglet « Favoris » de la page Exercices), " +
+        "ou l'en retire avec favorite = false. La fiche de l'exercice ne change pas.")]
+    public static async Task<string> SetExerciseFavorite(IHttpContextAccessor accessor, ExerciseLibrary exercises,
+        Guid exerciseId, [Description("true (par défaut) pour l'ajouter, false pour le retirer.")] bool favorite = true,
+        CancellationToken ct = default)
+    {
+        var household = await AssistantRequest.HouseholdAsync(accessor);
+        if (!await exercises.SetFavoriteAsync(household.HouseholdId, exerciseId, favorite, ct)) throw AssistantRequest.NotFound("Exercice");
+        return favorite ? "Exercice mis en favori." : "Exercice retiré des favoris.";
+    }
+
     [McpServerTool(Name = "add_exercise_photo_from_url", Title = "Ajouter une photo à un exercice")]
     [Description("Télécharge une image (JPEG, PNG ou WebP, 10 Mo maximum, URL https publique) et l'ajoute à la fin des photos de " +
         "l'exercice (6 au plus ; la première sert de vignette). Préférez une photo claire de la position, libre de droits si possible. " +
@@ -177,6 +189,7 @@ public sealed class RoutineAssistantTools
         bool includeSecondary = false,
         [Description("home ou gym.")] string? where = null, string? kind = null, string? equipment = null,
         [Description("true : seulement les exercices propres au foyer.")] bool ownOnly = false,
+        [Description("true : seulement les favoris du foyer.")] bool favoritesOnly = false,
         [Description("Nombre maximal de résultats (1 à 100).")] int limit = 30, CancellationToken ct = default)
     {
         var household = await AssistantRequest.HouseholdAsync(accessor);
@@ -185,13 +198,13 @@ public sealed class RoutineAssistantTools
         var words = Plain(query ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
         var wanted = (muscles ?? []).ToHashSet();
         return (await exercises.ListAsync(household.HouseholdId, includeArchived: false, all: true, ct))
-            .Where(e => !e.IsArchived && (!ownOnly || !e.Shared))
+            .Where(e => !e.IsArchived && (!ownOnly || !e.Shared) && (!favoritesOnly || e.Favorite))
             .Where(e => words.All(w => Plain(e.Name).Contains(w) || (e.Aliases ?? []).Any(a => Plain(a).Contains(w))))
             .Where(e => wanted.Count == 0 || e.PrimaryMuscles.Any(wanted.Contains) || (includeSecondary && e.SecondaryMuscles.Any(wanted.Contains)))
             .Where(e => where is null || (where == "home" ? e.AtHome : e.AtGym))
             .Where(e => kind is null || e.Kind == kind)
             .Where(e => equipment is null || e.Equipment.Contains(equipment))
-            .OrderBy(e => e.Shared)
+            .OrderByDescending(e => e.Favorite).ThenBy(e => e.Shared)
             .Take(Math.Clamp(limit, 1, 100)).Select(ExerciseSummaryDto.From).ToList();
     }
 

@@ -170,10 +170,10 @@ public sealed record ExercisePhotoDto(Guid Id, string? Caption);
 /// <summary>An exercise in a search, without its instructions and notes.</summary>
 public sealed record ExerciseSummaryDto(Guid Id, string Name, bool Shared, string Measure, string? Kind, string? Contraction, string? Level,
     bool AtHome, bool AtGym, IReadOnlyList<string> Equipment, IReadOnlyList<string> PrimaryMuscles, IReadOnlyList<string> SecondaryMuscles,
-    bool HasImage, IReadOnlyList<string>? Aliases = null)
+    bool HasImage, IReadOnlyList<string>? Aliases = null, bool Favorite = false)
 {
     public static ExerciseSummaryDto From(ExerciseDto e) => new(e.Id, e.Name, e.Shared, e.Measure, e.Kind, e.Contraction, e.Level, e.AtHome,
-        e.AtGym, e.Equipment, e.PrimaryMuscles, e.SecondaryMuscles, e.HasImage, e.Aliases is { Count: > 0 } ? e.Aliases : null);
+        e.AtGym, e.Equipment, e.PrimaryMuscles, e.SecondaryMuscles, e.HasImage, e.Aliases is { Count: > 0 } ? e.Aliases : null, e.Favorite);
 }
 
 /// <summary>Sets done by a profile over the last 7 days, per exercise (routines and exercises done alone).</summary>
