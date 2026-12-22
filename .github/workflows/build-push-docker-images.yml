@@ -1,6 +1,7 @@
 name: Build & Push Docker Images
 
-# main publishes the production images (:latest), which watchtower picks up on the VPS.
+# main publishes the production images (:latest), which watchtower picks up on the VPS. Each build also keeps
+# its own tag, `build-<number>` (the number shown in Paramètres › Compte et appareil), to go back to it: docs/exploitation.md.
 on:
   push:
     branches: [main]
@@ -41,7 +42,9 @@ jobs:
         with:
           context: ./src/backend
           push: true
-          tags: ${{ env.API_IMAGE }}:${{ env.IMAGE_TAG }}
+          tags: |
+            ${{ env.API_IMAGE }}:${{ env.IMAGE_TAG }}
+            ${{ env.API_IMAGE }}:build-${{ github.run_number }}
           build-args: |
             LIFEOS_BUILD_ID=${{ github.sha }}
             LIFEOS_BUILD_NUMBER=${{ github.run_number }}
@@ -61,7 +64,9 @@ jobs:
         with:
           context: ./src/frontend-angular
           push: true
-          tags: ${{ env.WEB_IMAGE }}:${{ env.IMAGE_TAG }}
+          tags: |
+            ${{ env.WEB_IMAGE }}:${{ env.IMAGE_TAG }}
+            ${{ env.WEB_IMAGE }}:build-${{ github.run_number }}
           build-args: |
             LIFEOS_BUILD_ID=${{ github.sha }}
             LIFEOS_BUILD_NUMBER=${{ github.run_number }}
@@ -79,6 +84,8 @@ jobs:
         with:
           context: ./src/garmin-sync
           push: true
-          tags: ${{ env.GARMIN_SYNC_IMAGE }}:${{ env.IMAGE_TAG }}
+          tags: |
+            ${{ env.GARMIN_SYNC_IMAGE }}:${{ env.IMAGE_TAG }}
+            ${{ env.GARMIN_SYNC_IMAGE }}:build-${{ github.run_number }}
           cache-from: type=gha,scope=garmin-sync
           cache-to: type=gha,scope=garmin-sync,mode=max

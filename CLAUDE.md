@@ -249,7 +249,7 @@ code, identifiers and code comments are English.
   e.g. `feat(foods): add optional food images`, `fix(reviews): ...`.
 - Work on a branch and open a PR to `main`; never push to `main` directly. Every merge
   to `main` publishes Docker images (`ghcr.io/bricegomis/lifeos-{api,web,garmin-sync}:latest`)
-  that watchtower picks up, and deploys GitHub Pages: it is a deploy. While the project is
+  that watchtower picks up (each build keeps its `build-<number>` tag too: `docs/exploitation.md`), and deploys GitHub Pages: it is a deploy. While the project is
   in test (user decision, 2026-11-28; losing data is acceptable), merge your own PR as soon as
   its CI is green, without asking and without waiting for a backup, migrations included. There
   is no integration environment for now (single user, little data); it will come back once the

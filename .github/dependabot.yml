@@ -1,0 +1,20 @@
+# Weekly updates, one grouped PR per part of the repository. Major versions are upgraded by hand
+# (Angular needs `ng update`, .NET and PostgreSQL a decision).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /src/frontend-angular
+    schedule: { interval: weekly }
+    groups: { web: { patterns: ["*"] } }
+    ignore: &no-major
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+  - package-ecosystem: nuget
+    directory: /src/backend
+    schedule: { interval: weekly }
+    groups: { api: { patterns: ["*"] } }
+    ignore: *no-major
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    groups: { actions: { patterns: ["*"] } }

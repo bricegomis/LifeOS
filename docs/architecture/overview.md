@@ -62,11 +62,13 @@ Les ADR 0004 et 0005, entièrement remplacées, ont été supprimées.
   retour de l'application), `Cors:AllowedOrigins`, et `ConnectionStrings:Postgres` ou
   `DATABASE_URL`.
 - Angular : `LIFEOS_API_URL` seul, écrit dans un `config.js` public.
-- `/api/version` est public et indique le build de l'API.
+- `/api/version` est public et indique le build de l'API ; `/healthz`, public aussi, dit seulement si l'API répond et
+  joint PostgreSQL. Docker l'interroge toutes les 30 s et affiche l'état du conteneur.
 - Routes Angular en hash ; base `/LifeOS/` pour GitHub Pages et `/` pour nginx.
 - Les migrations s'appliquent au démarrage de l'API, sauf `SkipDatabaseMigration=true`.
   Sauvegarde PostgreSQL avant toute livraison avec migration ; retour arrière par
   restauration.
 - Une fusion dans `main` publie les images Docker de l'API, d'Angular et de garmin-sync, que le
-  serveur récupère seul. Un build ou une fusion ne prouve pas que la production
+  serveur récupère seul ; chaque build garde aussi son tag `build-<numéro>` pour y revenir
+  ([exploitation](../exploitation.md)). Un build ou une fusion ne prouve pas que la production
   fonctionne.
