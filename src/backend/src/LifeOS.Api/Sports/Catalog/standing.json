@@ -1,0 +1,148 @@
+{
+  "distances": [
+    {
+      "code": "5k",
+      "percent": 44,
+      "men": 58,
+      "women": 33
+    },
+    {
+      "code": "10k",
+      "percent": 29,
+      "men": 42,
+      "women": 17
+    },
+    {
+      "code": "half",
+      "percent": 11,
+      "men": 18,
+      "women": 4
+    },
+    {
+      "code": "marathon",
+      "percent": 4,
+      "men": 7,
+      "women": 1
+    }
+  ],
+  "weeklyRunnersPercent": 15,
+  "distancesSource": {
+    "title": "Odoxa pour Winamax et RTL, avril 2026",
+    "url": "https://www.odoxa.fr/wp-content/uploads/2026/04/Barometre-Sport-Odoxa_Winamax_RTL-Les-Francais-et-la-course-a-pied.pdf",
+    "note": "Sondage par internet de 1 005 Français de 18 ans et plus, méthode des quotas, réponses déclarées, à 3 points près environ."
+  },
+  "longRunSource": {
+    "title": "BJSM, 2025",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12421110/",
+    "note": "Chez 5 205 coureurs suivis, une sortie plus longue de plus de 10 % que la plus longue des 30 jours précédents allait avec 1,5 à 2,3 fois plus de blessures. Un repère, pas une garantie."
+  },
+  "weeklyMinutesSource": {
+    "title": "OMS, activité physique",
+    "url": "https://www.who.int/news-room/fact-sheets/detail/physical-activity",
+    "note": "Adultes : 150 à 300 minutes par semaine d'activité modérée."
+  },
+  "activity": {
+    "menPercent": 73,
+    "womenPercent": 59,
+    "year": 2021
+  },
+  "activitySource": {
+    "title": "Santé publique France",
+    "url": "https://www.santepubliquefrance.fr/nutrition-et-activite-physique/activite-physique-sedentarite-et-alimentation-resultats-des-barometres-de-sante-publique-france",
+    "note": "Part des adultes déclarant atteindre les recommandations, toute activité physique comprise, pas seulement le sport."
+  },
+  "vo2Max": {
+    "percentiles": [0.2, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 99.8],
+    "bands": [
+      {
+        "sex": "homme",
+        "ageFrom": 20,
+        "ageTo": 30,
+        "values": [11.6, 24.8, 28.8, 32.0, 34.8, 37.3, 39.2, 41.0, 42.8, 44.2, 45.4, 46.9, 48.2, 49.4, 50.9, 52.6, 54.2, 56.0, 57.8, 62.1, 74.7]
+      },
+      {
+        "sex": "homme",
+        "ageFrom": 30,
+        "ageTo": 40,
+        "values": [7.9, 20.6, 25.0, 27.2, 29.4, 31.3, 32.8, 34.3, 35.9, 37.4, 38.6, 40.1, 41.9, 43.5, 45.1, 46.5, 48.7, 51.2, 54.3, 57.9, 68.4]
+      },
+      {
+        "sex": "homme",
+        "ageFrom": 40,
+        "ageTo": 50,
+        "values": [11.2, 19.7, 22.9, 25.4, 26.9, 28.4, 29.7, 31.1, 32.1, 33.4, 34.8, 36.0, 37.2, 38.5, 40.0, 41.8, 44.0, 46.1, 49.5, 53.2, 64.0]
+      },
+      {
+        "sex": "homme",
+        "ageFrom": 50,
+        "ageTo": 60,
+        "values": [8.6, 16.5, 19.2, 21.4, 22.7, 23.9, 25.3, 26.2, 27.2, 28.2, 29.4, 30.7, 31.8, 32.9, 34.1, 35.5, 37.5, 40.1, 42.7, 46.8, 61.5]
+      },
+      {
+        "sex": "homme",
+        "ageFrom": 60,
+        "ageTo": 70,
+        "values": [7.2, 13.8, 16.1, 17.5, 18.6, 19.7, 20.8, 21.8, 22.8, 23.6, 24.4, 25.3, 26.5, 27.6, 28.7, 29.9, 31.6, 33.6, 36.4, 40.2, 52.0]
+      },
+      {
+        "sex": "homme",
+        "ageFrom": 70,
+        "ageTo": 80,
+        "values": [6.5, 11.6, 13.6, 15.0, 16.0, 16.8, 17.6, 18.5, 19.3, 19.9, 20.6, 21.5, 22.3, 22.9, 23.9, 25.0, 26.3, 27.6, 29.6, 35.2, 44.0]
+      },
+      {
+        "sex": "homme",
+        "ageFrom": 80,
+        "ageTo": 90,
+        "values": [10.2, 12.2, 13.2, 13.9, 15.3, 15.9, 16.1, 16.3, 16.7, 17.0, 17.7, 18.3, 18.8, 19.5, 20.4, 20.9, 21.8, 22.3, 23.6, 25.6, 29.7]
+      },
+      {
+        "sex": "femme",
+        "ageFrom": 20,
+        "ageTo": 30,
+        "values": [12.4, 19.3, 22.2, 24.5, 26.6, 28.6, 29.9, 31.3, 32.7, 34.2, 35.6, 36.8, 38.0, 39.6, 41.2, 42.2, 44.1, 45.4, 47.3, 50.1, 61.7]
+      },
+      {
+        "sex": "femme",
+        "ageFrom": 30,
+        "ageTo": 40,
+        "values": [11.4, 16.6, 19.2, 20.7, 22.1, 23.1, 24.3, 25.4, 26.4, 27.3, 28.3, 29.4, 30.7, 31.9, 33.3, 34.5, 36.2, 38.4, 41.1, 45.5, 56.1]
+      },
+      {
+        "sex": "femme",
+        "ageFrom": 40,
+        "ageTo": 50,
+        "values": [10.7, 15.3, 17.4, 19.0, 20.0, 21.3, 22.2, 23.2, 24.2, 24.9, 25.9, 26.6, 27.7, 28.6, 29.8, 30.9, 32.8, 34.7, 37.5, 40.7, 54.6]
+      },
+      {
+        "sex": "femme",
+        "ageFrom": 50,
+        "ageTo": 60,
+        "values": [7.9, 14.5, 16.6, 17.6, 18.7, 19.5, 20.3, 21.0, 21.7, 22.3, 23.1, 23.7, 24.7, 25.5, 26.4, 27.3, 28.4, 30.0, 31.8, 35.3, 47.1]
+      },
+      {
+        "sex": "femme",
+        "ageFrom": 60,
+        "ageTo": 70,
+        "values": [8.2, 12.0, 13.5, 14.7, 15.5, 16.4, 17.0, 17.7, 18.3, 18.8, 19.4, 20.1, 20.8, 21.6, 22.2, 23.1, 24.1, 25.5, 27.3, 29.7, 40.1]
+      },
+      {
+        "sex": "femme",
+        "ageFrom": 70,
+        "ageTo": 80,
+        "values": [7.4, 11.3, 12.3, 13.7, 14.1, 14.8, 15.3, 15.7, 16.1, 16.7, 17.1, 17.7, 18.2, 18.8, 19.2, 20.0, 20.6, 21.4, 22.8, 24.2, 32.0]
+      },
+      {
+        "sex": "femme",
+        "ageFrom": 80,
+        "ageTo": 90,
+        "values": [9.0, 10.7, 11.4, 11.9, 12.4, 12.8, 13.4, 13.8, 14.3, 14.6, 15.1, 15.3, 15.5, 15.8, 16.6, 17.2, 18.0, 18.5, 19.9, 20.7, 45.1]
+      }
+    ]
+  },
+  "vo2MaxSource": {
+    "title": "Registre FRIEND, 2022",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/34809986/",
+    "note": "Tests d'effort sur tapis aux États-Unis, 20 à 89 ans."
+  }
+}

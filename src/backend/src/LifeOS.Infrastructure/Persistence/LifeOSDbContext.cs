@@ -64,6 +64,7 @@ public sealed class LifeOSDbContext(DbContextOptions<LifeOSDbContext> options) :
     public DbSet<ExerciseCompletion> ExerciseCompletions => Set<ExerciseCompletion>();
     public DbSet<RoutineSession> RoutineSessions => Set<RoutineSession>();
     public DbSet<Vo2MaxMeasure> Vo2MaxMeasures => Set<Vo2MaxMeasure>();
+    public DbSet<RunningStopReason> RunningStopReasons => Set<RunningStopReason>();
 
     // Tasks module (ADR 0017)
     public DbSet<Todo> Todos => Set<Todo>();

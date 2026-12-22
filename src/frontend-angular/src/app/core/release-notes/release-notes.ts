@@ -13,6 +13,10 @@ export interface Release {
 
 /** Newest first. */
 export const RELEASES: Release[] = [
+  { id: 4, date: '2026-12-22', items: [
+    'Sport : la page « Où j’en suis », avec ton temps de course sans arrêt, tes distances comparées aux Français et ta prochaine sortie longue.',
+    'Sport : tes heures par semaine, toutes disciplines, et tes arrêts de course, dont tu peux noter la raison.',
+  ] },
   { id: 3, date: '2026-12-22', items: [
     'Après une mise à jour, cette fenêtre te dit ce qui a changé. Tu la retrouves dans Paramètres › Compte et appareil.',
   ] },

@@ -13,7 +13,7 @@ describe('navigation', () => {
     assert.deepEqual(NAVIGATION_BLOCKS[1]!.items.map(item => item.path), ['/planning'])
     assert.deepEqual(NAVIGATION_BLOCKS[2]!.items.map(item => item.path), ['/recipes', '/foods', '/needs', '/products', '/stores', '/tickets'])
     assert.deepEqual(NAVIGATION_BLOCKS[3]!.items.map(item => item.label),
-      ['Aujourd’hui', 'Séances', 'Progression', 'VO2max', 'Routines', 'Exercices', 'Défis', 'Objectifs', 'Séances types', 'Garmin'])
+      ['Aujourd’hui', 'Où j’en suis', 'Séances', 'Progression', 'VO2max', 'Routines', 'Exercices', 'Défis', 'Objectifs', 'Séances types', 'Garmin'])
     assert.equal(NAVIGATION_BLOCKS[3]!.items[0]!.exact, true)
     assert.deepEqual(NAVIGATION_BLOCKS[4]!.items.map(item => item.path), ['/tasks', '/tasks/all', '/tasks/routines', '/tasks/projects'])
   })
@@ -102,8 +102,8 @@ describe('navigation', () => {
 
   it('shows five page chips, the current page always among them, the rest behind « Plus… »', () => {
     const labels = (url: string) => { const c = phoneChips(url)!; return [c.visible.map(i => i.short ?? i.label), c.more.map(i => i.label)] }
-    assert.deepEqual(labels('/sports'), [['Aujourd’hui', 'Séances', 'Routines', 'Défis', 'Progression'], ['VO2max', 'Exercices', 'Objectifs', 'Séances types', 'Garmin']])
-    assert.deepEqual(labels('/sports/garmin')[0], ['Aujourd’hui', 'Séances', 'Routines', 'Défis', 'Garmin'])
+    assert.deepEqual(labels('/sports'), [['Aujourd’hui', 'Où j’en suis', 'Séances', 'Routines', 'Défis'], ['Progression', 'VO2max', 'Exercices', 'Objectifs', 'Séances types', 'Garmin']])
+    assert.deepEqual(labels('/sports/garmin')[0], ['Aujourd’hui', 'Où j’en suis', 'Séances', 'Routines', 'Garmin'])
     assert.deepEqual(labels('/health/sleep')[0], ['Aujourd’hui', 'Compléments', 'Symptômes', 'Analyses', 'Sommeil'])
     assert.deepEqual(labels('/tasks'), [['Aujourd’hui', 'Toutes', 'Routines', 'Projets'], []])
     assert.deepEqual(labels('/recipes'), [['Recettes', 'Aliments', 'Besoins', 'Produits', 'Magasins', 'Tickets'], []])

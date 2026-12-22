@@ -5,7 +5,7 @@ import { LIBRARY_IMAGE, reduceImage } from '@/app/shared/image-reduction'
 import type {
   ChallengeReportDto, DailyChallengeDto, DailyChallengeRequest, ExerciseCompletionDto, ExerciseDto, ExerciseLogRequest, ExerciseProgressDto, ExerciseRequest, ExerciseWeekSetsDto, ExerciseProposalDto,
   CreatedImportTokenDto, GarminStatusDto, ImportTokenDto, RoutineReportDto, RoutineRequest, SessionAftermathRequest, SessionLoadRequest, SessionWodRequest, SportCatalog,
-  SportGuidelinesDto, SportSessionDto, Vo2MaxDto, SportSessionRequest,
+  RunningStopDto, RunningStopReason, SportGuidelinesDto, SportSessionDto, SportStandingDto, Vo2MaxDto, SportSessionRequest,
   SportTemplateDto, SportTemplateRequest, WeekReportDto, WeeklyGoalDto, WeeklyGoalRequest,
 } from './sports.models'
 
@@ -72,6 +72,13 @@ export class SportsApiService {
   }
   clearSessionAftermath(sessionId: string): Observable<SportSessionDto> {
     return this.api.delete<SportSessionDto>(`/sport/sessions/${id(sessionId)}/aftermath`)
+  }
+
+  standing(): Observable<SportStandingDto> { return this.api.get<SportStandingDto>('/sport/standing') }
+  /** Notes why a stop happened, or clears it; `lastRunOn` names the stop (ADR 0043). */
+  setStopReason(lastRunOn: string, reason: RunningStopReason | null): Observable<RunningStopDto> {
+    const path = `/sport/standing/stops/${id(lastRunOn)}`
+    return reason ? this.api.put<RunningStopDto>(path, { reason }) : this.api.delete<RunningStopDto>(path)
   }
 
   guidelines(): Observable<SportGuidelinesDto> { return this.api.get<SportGuidelinesDto>('/sport/guidelines') }

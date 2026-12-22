@@ -3415,6 +3415,38 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                     b.ToTable("routine_sessions", "sports");
                 });
 
+            modelBuilder.Entity("LifeOS.Domain.Sports.RunningStopReason", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("HouseholdId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("LastRunOn")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("MemberProfileId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MemberProfileId", "HouseholdId");
+
+                    b.HasIndex("HouseholdId", "MemberProfileId", "LastRunOn")
+                        .IsUnique();
+
+                    b.ToTable("running_stop_reasons", "sports", t =>
+                        {
+                            t.HasCheckConstraint("ck_sport_running_stop_reasons_reason", "\"Reason\" IN ('injury', 'illness', 'holiday', 'other')");
+                        });
+                });
+
             modelBuilder.Entity("LifeOS.Domain.Sports.SportGuidelines", b =>
                 {
                     b.Property<Guid>("Id")
@@ -6266,6 +6298,22 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                     b.HasOne("LifeOS.Domain.Sports.Routine", null)
                         .WithMany()
                         .HasForeignKey("RoutineId", "HouseholdId")
+                        .HasPrincipalKey("Id", "HouseholdId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LifeOS.Domain.Sports.RunningStopReason", b =>
+                {
+                    b.HasOne("LifeOS.Domain.Households.Household", null)
+                        .WithMany()
+                        .HasForeignKey("HouseholdId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("LifeOS.Domain.Households.MemberProfile", null)
+                        .WithMany()
+                        .HasForeignKey("MemberProfileId", "HouseholdId")
                         .HasPrincipalKey("Id", "HouseholdId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();

@@ -58,6 +58,7 @@ export const NAVIGATION_BLOCKS: NavigationBlock[] = [
     icon: 'fitness_center',
     items: [
       { path: '/sports', label: 'Aujourd’hui', exact: true, title: 'Sport' },
+      { path: '/sports/standing', label: 'Où j’en suis' },
       { path: '/sports/sessions', label: 'Séances' },
       { path: '/sports/progress', label: 'Progression' },
       { path: '/sports/vo2max', label: 'VO2max' },
@@ -142,7 +143,7 @@ export function phoneTabOf(url: string): string {
 
 /** Pages shown first as chips on the phone; the others go behind « Plus… ». */
 const CHIP_FIRST: Record<string, string[]> = {
-  sport: ['/sports', '/sports/sessions', '/sports/routines', '/sports/challenges', '/sports/progress'],
+  sport: ['/sports', '/sports/standing', '/sports/sessions', '/sports/routines', '/sports/challenges'],
   health: ['/health', '/health/supplements', '/health/symptoms', '/health/analyses', '/health/sleep'],
 }
 export const VISIBLE_CHIPS = 5

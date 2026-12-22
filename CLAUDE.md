@@ -152,6 +152,11 @@ code, identifiers and code comments are English.
   after the video games) and ADR 0042 (video games: household library with platforms, modes, PEGI, play time, progress, a note per
   profile, IGDB data and rating, Claude's suggestions; menu « Loisirs »; new volume `lifeos_video_game_images`; delivered by lots — lot 1
   2026-12-21: library API and screens; lot 2: IGDB; lot 3: Claude's tools, all delivered 2026-12-21).
+- « Où j'en suis » (accepted 2026-12-22, mockup validated, lot 1 delivered 2026-12-22): ADR 0043 (sport steps rewarding regularity without injury,
+  no points nor badges: time run without a stop (a stop = 14 days without running), distances against French figures, next long run at most
+  10 % over the longest of 30 days, stops with an optional reason (the only stored data), VO2max by sex and age, hours per week and
+  sport; sourced figures shipped in `Api/Sports/Catalog/standing.json`; lot 2: weekly levels on daily challenges, proposed one by one,
+  and a pause that breaks nothing).
 - Step 1 bis target: ADR 0011 (conversational assistant through an MCP endpoint in the
   API; Supabase removed, the API signs users in with Google and becomes the OAuth
   server; the assistant acts with the account's rights, writes libraries directly

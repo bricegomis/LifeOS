@@ -90,6 +90,10 @@
   (`/api/sport/guidelines`, `SportGuidelinesLibrary`). Tools: `set_sport_session_notes`, `set_sport_session_loads`,
   `set_sport_session_aftermath`, `clear_sport_session_aftermath`, `get_sport_session_photo`, `get_sport_guidelines`,
   `set_sport_guidelines`; `create_weekly_goal`/`change_weekly_goal` take the growth.
+- « Où j'en suis » (ADR 0043): `RunningStanding` and `ActivityStanding` (Domain) compute everything on read from the sessions;
+  `SportStandingLibrary` serves `/api/sport/standing` and the tools of `SportStandingAssistantTools`. Only the reason of a stop is stored
+  (`RunningStopReason`, `sports.running_stop_reasons`, keyed by profile and last run day). The published figures and their sources
+  are in `Api/Sports/Catalog/standing.json` (`StandingReferenceData`), changed by PR; no figure without a solid source.
 - WOD (ADR 0040, lot 2): a `SportSession` owns at most one `SessionWod` (`sport_session_wods`: name, format `fortime`, `amrap`, `emom`,
   `tabata`, `force` or `other`, time cap, a score whose fields depend on the format, note) and up to 20 ordered `WodMovement`s
   (`sport_session_wod_movements`: an `ExerciseId` the household sees, own or shared, reps as the board writes them, load, `Scaled`).
