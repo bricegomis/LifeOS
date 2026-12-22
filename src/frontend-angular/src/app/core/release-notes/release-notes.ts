@@ -13,6 +13,12 @@ export interface Release {
 
 /** Newest first. */
 export const RELEASES: Release[] = [
+  { id: 4, date: '2026-12-22', items: [
+    'Tu restes connecté quand LifeOS redémarre, et tes coches faites hors ligne ne se perdent plus.',
+    'Les pages du jour et le Semainier se mettent à jour quand le jour change ou quand tu reviens sur l’app.',
+    'Les jeux vidéo suggérés par Claude apparaissent dans « À traiter ».',
+    'Se déconnecter depuis Paramètres efface aussi les données gardées sur l’appareil.',
+  ] },
   { id: 3, date: '2026-12-22', items: [
     'Après une mise à jour, cette fenêtre te dit ce qui a changé. Tu la retrouves dans Paramètres › Compte et appareil.',
   ] },

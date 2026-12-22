@@ -18,11 +18,11 @@ import { RoutineSignals } from './routine-signals'
 import { SportsApiService } from './sports-api.service'
 import type { ExerciseDto } from './sports.models'
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
+import { parisToday } from '@/app/core/paris-day'
 
 type Phase = 'idle' | 'lead' | 'hold'
 
 /** The Paris day, "2026-11-27". */
-function parisToday(): string { return new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' }).format(new Date()) }
 
 /**
  * A held exercise done alone, outside any routine, on the chrono (ADR 0014, « Exercice fait seul »): the

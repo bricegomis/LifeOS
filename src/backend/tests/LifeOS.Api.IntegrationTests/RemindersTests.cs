@@ -5,6 +5,7 @@ using LifeOS.Api.Games;
 using LifeOS.Api.Planning;
 using LifeOS.Api.Reminders;
 using LifeOS.Api.Tasks;
+using LifeOS.Api.VideoGames;
 using LifeOS.Application.Tasks.Contracts;
 using LifeOS.Domain.Reminders;
 using LifeOS.Infrastructure.Persistence;
@@ -214,7 +215,13 @@ public sealed class RemindersTests(PostgresContainerFixture postgres)
         await Read<BoardGameDto>(await mine.PostAsJsonAsync("/api/games/board-games",
             new BoardGameCreateRequest("Azul", "suggested", SuggestionReason: "Court et joli")));
         var pending = Assert.Single((await Read<NotificationsDto>(await mine.GetAsync("/api/reminders/notifications"))).Pending);
-        Assert.Equal(("games", "proposals", "1 jeu suggéré", "#/games?tab=suggested"), (pending.Key, pending.Group, pending.Title, pending.Url));
+        Assert.Equal(("games", "proposals", "1 jeu de société suggéré", "#/games?tab=suggested"), (pending.Key, pending.Group, pending.Title, pending.Url));
+        // Video games wait on their own line, and leave the bell once seen without touching the board games (ADR 0042).
+        await Read<VideoGameDto>(await mine.PostAsJsonAsync("/api/video-games/games", new VideoGameCreateRequest("Hades", "suggested", SuggestionReason: "Parties courtes")));
+        var both = (await Read<NotificationsDto>(await mine.GetAsync("/api/reminders/notifications"))).Pending;
+        Assert.Equal(["1 jeu de société suggéré", "1 jeu vidéo suggéré"], both.Select(p => p.Title));
+        Assert.Equal(HttpStatusCode.NoContent, (await mine.PostAsync("/api/reminders/pending-items/video-games/read", null)).StatusCode);
+        Assert.Equal("games", Assert.Single((await Read<NotificationsDto>(await mine.GetAsync("/api/reminders/notifications"))).Pending).Key);
         Assert.Empty((await Read<NotificationsDto>(await stranger.GetAsync("/api/reminders/notifications"))).Pending);
 
         var settings = await Read<ReminderSettingsDto>(await mine.PutAsJsonAsync("/api/reminders/settings",

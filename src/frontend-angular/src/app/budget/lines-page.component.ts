@@ -15,6 +15,7 @@ import { IncomeShareComponent } from './income-share.component'
 import { incomeShare, plannedSummary, posteSlots, shareBar, shareParts, shareScale, slotBackground } from './income-share'
 import { LineDialogComponent, type LineDialogData, type LineDialogResult } from './line-dialog.component'
 import { ShareMeterComponent } from './share-meter.component'
+import { parisToday } from '@/app/core/paris-day'
 
 /**
  * The planned lines (ADR 0020): the planned month on the planned income (one bar, each poste's share), then the postes,
@@ -167,7 +168,7 @@ export class BudgetLinesPageComponent implements OnInit {
 
   async add(): Promise<void> {
     const l = this.list()
-    const data: LineDialogData = { line: null, categories: l?.categories ?? [], currentMonth: l?.month ?? new Date().toISOString().slice(0, 7),
+    const data: LineDialogData = { line: null, categories: l?.categories ?? [], currentMonth: l?.month ?? parisToday().slice(0, 7),
       supplementsMonthlyCost: l?.supplementsMonthlyCost ?? 0 }
     const result = await firstValueFrom(openEditor<LineDialogComponent, LineDialogData, LineDialogResult>(this.dialog, LineDialogComponent, data).afterClosed())
     if (!result) return

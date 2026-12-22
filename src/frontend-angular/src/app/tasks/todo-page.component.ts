@@ -19,6 +19,7 @@ import type { ChecklistItemDto, TodoDto } from './tasks.models'
 import { TodoActionsService } from './todo-actions.service'
 import { TodoDialogComponent, type TodoDialogData, type TodoDialogResult } from './todo-dialog.component'
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
+import { parisToday } from '@/app/core/paris-day'
 
 /** One todo (ADR 0017): its details, Fait / Reporter / Rouvrir, and its checklist; edits in a window. */
 @Component({
@@ -133,7 +134,7 @@ export class TodoPageComponent implements OnInit {
   private readonly snack = inject(MatSnackBar)
   private readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id') ?? ''
   readonly todo = signal<TodoDto | null>(null)
-  readonly today = signal(new Date().toISOString().slice(0, 10))
+  readonly today = signal(parisToday())
   readonly error = signal('')
   readonly busy = signal(false)
   readonly doneCount = computed(() => this.todo()?.checklist.filter(i => i.done).length ?? 0)

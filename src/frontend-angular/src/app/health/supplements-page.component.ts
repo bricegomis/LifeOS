@@ -11,6 +11,7 @@ import { SupplementCardComponent } from './supplement-card.component'
 import { SupplementDialogComponent, type SupplementDialogData, type SupplementDialogResult } from './supplement-dialog.component'
 import { euro } from './supplement-rules'
 import { PanelEvents } from '@/app/shared/ui/panel-events'
+import { parisToday } from '@/app/core/paris-day'
 
 /** The supplements (ADR 0018) with their monthly cost; the stopped ones on demand. */
 @Component({
@@ -59,7 +60,7 @@ export class SupplementsPageComponent implements OnInit {
   async ngOnInit(): Promise<void> { await this.load() }
 
   async add(): Promise<void> {
-    const data: SupplementDialogData = { supplement: null, today: this.list()?.today ?? new Date().toISOString().slice(0, 10) }
+    const data: SupplementDialogData = { supplement: null, today: this.list()?.today ?? parisToday() }
     const result = await firstValueFrom(openEditor<SupplementDialogComponent, SupplementDialogData, SupplementDialogResult>(this.dialog, SupplementDialogComponent, data).afterClosed())
     if (!result) return
     this.snack.open(result.message, undefined, { duration: 4000 })

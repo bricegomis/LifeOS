@@ -64,6 +64,7 @@ npm run type-check
 npm test
 npm run lint
 npm run build
+npm run e2e   # browser tests on that build (Playwright: session, offline ticks, day change)
 ```
 
 OAuth helpers (PKCE, callback parsing, token handling) are tested with Node's built-in

@@ -14,7 +14,7 @@ import { matchesQuery } from '@/app/shared/ui/list-page.component'
 import { FoodApiService } from '../food-api.service'
 import type { FoodDto } from '../food.models'
 import { FoodImageComponent } from '../shared/food-image.component'
-import { today } from '../shared/format'
+import { parisToday } from '@/app/core/paris-day'
 import { runAndClose } from './dialog-run'
 import { NeedsApiService } from './needs-api.service'
 import type { NeedEntryDto, NeedRuleDto, TrialVerdict } from './needs.models'
@@ -106,7 +106,7 @@ export class NeedTrialDialogComponent implements OnInit {
   readonly data = inject<NeedTrialDialogData>(MAT_DIALOG_DATA)
   readonly entry = this.data.entry
   readonly verdicts = VERDICTS
-  readonly todayValue = today()
+  readonly todayValue = parisToday()
   readonly busy = signal(false)
   readonly error = signal('')
   readonly loadError = signal('')

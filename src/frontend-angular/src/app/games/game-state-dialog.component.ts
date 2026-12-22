@@ -9,7 +9,8 @@ import { formSnapshot, hasChanges } from '@/app/shared/dialog/dialog-guard'
 import { EditorFrameComponent } from '@/app/shared/ui/editor-frame.component'
 import { GamesApiService } from './games-api.service'
 import type { BoardGameDto } from './games.models'
-import { localToday } from './games-rules'
+import { } from './games-rules'
+import { parisToday } from '@/app/core/paris-day'
 
 /** gone: « Plus à la maison » with a day and a reason; notwanted: « Pas envie » with a reason. */
 export interface GameStateDialogData { game: BoardGameDto, mode: 'gone' | 'notwanted' }
@@ -48,7 +49,7 @@ export class GameStateDialogComponent {
   private readonly ref = inject<MatDialogRef<GameStateDialogComponent, GameStateDialogResult>>(MatDialogRef)
   readonly data = inject<GameStateDialogData>(MAT_DIALOG_DATA)
   readonly gone = this.data.mode === 'gone'
-  readonly today = localToday()
+  readonly today = parisToday()
   readonly busy = signal(false)
   readonly error = signal('')
   readonly draft = { day: '', reason: '' }

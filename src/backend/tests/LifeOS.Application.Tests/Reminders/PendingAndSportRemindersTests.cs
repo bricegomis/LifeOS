@@ -14,11 +14,19 @@ public sealed class PendingAndSportRemindersTests
         Assert.Equal(["recipes", "exercises", "games", "garmin", "bank"], items.Select(i => i.Key));
         Assert.Equal("2 recettes suggérées", items[0].Title);
         Assert.Equal("1 proposition d'exercices", items[1].Title);
-        Assert.Equal("#/games?tab=suggested", items[2].Url);
+        Assert.Equal(("3 jeux de société suggérés", "#/games?tab=suggested"), (items[2].Title, items[2].Url));
         Assert.Equal("Dernière synchronisation il y a 2 jours", items[3].Detail);
         Assert.Equal("Courant", items[4].Detail);
         Assert.Equal("4 choses à traiter", PendingItems.MorningLine(items, new HashSet<string> { "proposals", "bank" }));
         Assert.Null(PendingItems.MorningLine(items, new HashSet<string>()));
+    }
+
+    [Fact]
+    public void Video_games_suggested_wait_apart_from_the_board_games()
+    {
+        var items = PendingItems.From(new PendingFacts(0, 0, 0, 1, null, [], VideoGames: 2), Now);
+        Assert.Equal(["1 jeu de société suggéré", "2 jeux vidéo suggérés"], items.Select(i => i.Title));
+        Assert.Equal(("video-games", "proposals", "#/video-games?tab=suggested"), (items[1].Key, items[1].Group, items[1].Url));
     }
 
     [Fact]

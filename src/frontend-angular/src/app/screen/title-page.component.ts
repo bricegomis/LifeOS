@@ -14,13 +14,14 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
 import { ScreenApiService } from './screen-api.service'
 import type { ScreenEpisodeDto, ScreenProfileStateDto, ScreenSeasonDto, ScreenTitleDto, ScreenViewingDto } from './screen.models'
 import {
-  canTick, dateLabel, episodeCode, infoLine, KINDS, lastSeenViewing, localToday, PRODUCTIONS, profileNames, publicRatingBadges, publicRatingsStatus, seasonRatingsLabel,
+  canTick, dateLabel, episodeCode, infoLine, KINDS, lastSeenViewing, PRODUCTIONS, profileNames, publicRatingBadges, publicRatingsStatus, seasonRatingsLabel,
   seasonsLabel, shortDate, stateDetail, STATES, upToCount, viewingDates, viewingTitle, withTick,
 } from './screen-rules'
 import { RatingsDialogComponent, type RatingsDialogData, type RatingsDialogResult } from './ratings-dialog.component'
 import { TitleDialogComponent, type TitleDialogData, type TitleDialogResult } from './title-dialog.component'
 import { TitlePosterComponent } from './title-poster.component'
 import { ViewingDialogComponent, type ViewingDialogData, type ViewingDialogMode, type ViewingDialogResult } from './viewing-dialog.component'
+import { parisToday } from '@/app/core/paris-day'
 
 interface Action { label: string, icon: string, main: boolean, run: () => void }
 
@@ -353,7 +354,7 @@ export class TitlePageComponent implements OnInit {
   private readonly location = inject(Location)
   private readonly destroyRef = inject(DestroyRef)
   private id = ''
-  private readonly today = localToday()
+  private readonly today = parisToday()
   readonly title = signal<ScreenTitleDto | null>(null)
   readonly error = signal('')
   readonly busy = signal(false)
@@ -583,7 +584,7 @@ export class TitlePageComponent implements OnInit {
     const title = this.title()
     if (!title) return
     const result = await firstValueFrom(openEditor<ViewingDialogComponent, ViewingDialogData, ViewingDialogResult>(this.dialog, ViewingDialogComponent,
-      { mode, title, viewing, afterLastEpisode, season, profileIds, today: localToday() }).afterClosed())
+      { mode, title, viewing, afterLastEpisode, season, profileIds, today: parisToday() }).afterClosed())
     if (!result) return
     this.title.set(result.title)
     if (mode === 'season') {

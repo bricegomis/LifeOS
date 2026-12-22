@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { formatDate, formatEuro, formatQuantity, matches, packageLabel, today } from './format.ts'
+import { formatDate, formatEuro, formatQuantity, matches, packageLabel } from './format.ts'
 
 describe('food formats', () => {
   it('writes French amounts, quantities and dates', () => {
@@ -23,9 +23,5 @@ describe('food formats', () => {
     assert.ok(matches('Lentilles corail', 'LENTILLE'))
     assert.ok(matches('Crème fraîche', 'creme'))
     assert.ok(!matches('Riz', 'pâtes'))
-  })
-
-  it('dates today in the local time zone', () => {
-    assert.match(today(), /^\d{4}-\d{2}-\d{2}$/)
   })
 })

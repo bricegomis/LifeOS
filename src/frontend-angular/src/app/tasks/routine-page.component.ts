@@ -16,6 +16,7 @@ import { TasksApiService } from './tasks-api.service'
 import type { RoutinePassDto, TaskRoutineDetailDto } from './tasks.models'
 import { TodoActionsService } from './todo-actions.service'
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
+import { parisToday } from '@/app/core/paris-day'
 
 /** One household routine (ADR 0017): next due day, streak, Fait / Sauter / Pause, details and history. */
 @Component({
@@ -141,7 +142,7 @@ export class RoutinePageComponent implements OnInit {
   private readonly snack = inject(MatSnackBar)
   private readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id') ?? ''
   readonly detail = signal<TaskRoutineDetailDto | null>(null)
-  readonly today = signal(new Date().toISOString().slice(0, 10))
+  readonly today = signal(parisToday())
   readonly error = signal('')
   readonly busy = signal(false)
   readonly duration = durationLabel

@@ -16,6 +16,7 @@ import { DOCUMENT_TYPES, documentTypeLabel } from './document-rules'
 import { HealthApiService } from './health-api.service'
 import type { HealthDocumentDto, HealthDocumentType } from './health.models'
 import { dateLabel } from './marker-rules'
+import { parisToday } from '@/app/core/paris-day'
 
 /** Health documents (ADR 0018): prescriptions, reports, results and assessments, newest first. */
 @Component({
@@ -85,7 +86,7 @@ export class DocumentsPageComponent implements OnInit {
   async filter(type: HealthDocumentType | null): Promise<void> { this.type.set(type); await this.load() }
 
   async add(): Promise<void> {
-    const data: DocumentDialogData = { document: null, today: new Date().toISOString().slice(0, 10), type: this.type() ?? undefined }
+    const data: DocumentDialogData = { document: null, today: parisToday(), type: this.type() ?? undefined }
     const message = await firstValueFrom(openEditor<DocumentDialogComponent, DocumentDialogData, string>(this.dialog, DocumentDialogComponent, data).afterClosed())
     if (!message) return
     if (message.startsWith('created:')) { this.snack.open('Document ajouté', undefined, { duration: 3000 }); await this.router.navigate(['/health/document', message.slice(8)]); return }

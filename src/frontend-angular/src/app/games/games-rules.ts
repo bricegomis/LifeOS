@@ -227,12 +227,6 @@ export function initial(name: string): string {
   return (name.trim().match(/\p{L}|\p{N}/u)?.[0] ?? '?').toLocaleUpperCase('fr')
 }
 
-/** Today as yyyy-MM-dd in the browser's time zone (the API checks the Paris day). */
-export function localToday(now = new Date()): string {
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
-}
-
 /** The game with one profile's rating replaced, mean and « aimé de tous » recomputed (the optimistic star). */
 export function withRating(game: BoardGameDto, profileId: string, rating: number | null): BoardGameDto {
   const ratings = game.ratings.map(r => r.memberProfileId === profileId ? { ...r, rating } : r)
