@@ -2,7 +2,7 @@
 
 - Angular 22 standalone components, signals (`input()`, `output()`, `signal`,
   `inject()`), new control flow (`@if`, `@for`). Templates are mostly inline.
-- Structure: `src/app/core` (api client, auth, native/Capacitor bridge, `offline/`: ADR 0024, the home page's reads kept on the
+- Structure: `src/app/core` (the « Nouveautés » list `release-notes/release-notes.ts`, its window in `shared/release-notes`; api client, auth, native/Capacitor bridge, `offline/`: ADR 0024, the home page's reads kept on the
   device and returned without network by `LifeosApiService.get`, the queue of home ticks made offline, replayed when the
   network comes back; the Angular service worker `ngsw-config.json`, off in the Capacitor app, `config.js` read network first), `shared`
   (dialog, household reviews, build version, picture reduction before upload, and

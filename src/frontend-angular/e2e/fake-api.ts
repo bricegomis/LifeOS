@@ -53,7 +53,11 @@ export class FakeApi {
 export async function signIn(page: Page, now: Date, minutes: number): Promise<void> {
   const session = { accessToken: 'a', refreshToken: 'r', expiresAt: now.getTime() + minutes * 60_000, user: { id: 'u', email: 'test@example.com', name: 'Test' } }
   await page.goto('/config.js')
-  await page.evaluate(([key, value]) => localStorage.setItem(key!, value!), [SESSION_KEY, JSON.stringify(session)])
+  await page.evaluate(([key, value]) => {
+    localStorage.setItem(key!, value!)
+    // The « Nouveautés » window was already closed on this device.
+    localStorage.setItem('lifeos.release-notes.seen', '1000000')
+  }, [SESSION_KEY, JSON.stringify(session)])
 }
 
 export const stored = (page: Page, key: string): Promise<string | null> => page.evaluate(name => localStorage.getItem(name), key)
