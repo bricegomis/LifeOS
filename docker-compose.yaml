@@ -119,6 +119,38 @@ services:
       - garmin_tokens:/data
     depends_on:
       - api
+  # Encrypted nightly copy of the database and of every volume, off the server, restored once a week as a test
+  # (ADR 0043). Idle until BACKUP_REPOSITORY and BACKUP_PASSWORD are set. Keep BACKUP_PASSWORD outside the server too.
+  backup:
+    image: ghcr.io/bricegomis/lifeos-backup:${LIFEOS_TAG:-latest}
+    container_name: lifeos-backup
+    restart: unless-stopped
+    networks:
+      - proxy
+      - backend_db
+    environment:
+      # restic repository, e.g. s3:https://s3.example.com/my-bucket
+      BACKUP_REPOSITORY: ${BACKUP_REPOSITORY:-}
+      BACKUP_PASSWORD: ${BACKUP_PASSWORD:-}
+      BACKUP_HOUR: ${BACKUP_HOUR:-3}
+      AWS_ACCESS_KEY_ID: ${BACKUP_S3_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${BACKUP_S3_SECRET:-}
+      POSTGRES_CONNECTION_STRING: ${POSTGRES_CONNECTION_STRING}
+    labels:
+      - com.centurylinklabs.watchtower.enable=true
+    volumes:
+      - receipts_data:/files/receipts_data:ro
+      - food_images:/files/food_images:ro
+      - sport_images:/files/sport_images:ro
+      - task_images:/files/task_images:ro
+      - book_images:/files/book_images:ro
+      - screen_images:/files/screen_images:ro
+      - game_images:/files/game_images:ro
+      - video_game_images:/files/video_game_images:ro
+      - health_files:/files/health_files:ro
+      - dataprotection_keys:/files/dataprotection_keys:ro
+      - garmin_tokens:/files/garmin_tokens:ro
+      - backup_state:/state
 networks:
   proxy:
     external: true
@@ -147,3 +179,6 @@ volumes:
     name: lifeos_dataprotection_keys
   garmin_tokens:
     name: lifeos_garmin_tokens
+  # Progress of the backups and restic's cache: rebuilt by itself, not backed up.
+  backup_state:
+    name: lifeos_backup_state

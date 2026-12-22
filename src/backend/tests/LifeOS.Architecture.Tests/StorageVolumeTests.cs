@@ -52,6 +52,19 @@ public sealed class StorageVolumeTests
         Assert.Matches(new Regex($@"^  {Regex.Escape(key)}:\s*\n\s+name:\s*{Regex.Escape(volume.VolumeName)}\s*$", RegexOptions.Multiline), Compose);
     }
 
+    [Fact]
+    public void The_backup_service_mounts_every_named_volume_read_only()
+    {
+        // ADR 0043: a volume left out of the backup would be lost with the server.
+        var volumes = Regex.Matches(Compose, @"^  ([\w-]+):\s*\n\s+name:\s*lifeos_", RegexOptions.Multiline)
+            .Select(match => match.Groups[1].Value).Where(key => key != "backup_state").Order().ToList();
+        var backedUp = Regex.Matches(Compose, @"^\s+-\s+([\w-]+):/files/\1:ro\s*$", RegexOptions.Multiline)
+            .Select(match => match.Groups[1].Value).Order().ToList();
+
+        Assert.NotEmpty(volumes);
+        Assert.Equal(volumes, backedUp);
+    }
+
     [Theory]
     [MemberData(nameof(Sections))]
     public void Dockerfile_creates_the_folder_for_the_app_user(string section)

@@ -231,7 +231,7 @@ code, identifiers and code comments are English.
 - Stored files always go to a named volume. A new file storage (images, documents, any upload)
   is added at once to `Infrastructure/Files/StorageVolumes.cs`, to the Dockerfile `mkdir`/`chown`,
   and to `docker-compose.yaml` (`<Section>__StoragePath`, the mount on the api service and a
-  `name: lifeos_<...>` volume), and to the backup list below. Never a `VOLUME` in the Dockerfile:
+  `name: lifeos_<...>` volume, also mounted read-only under `/files` in the backup service), and to the backup list below. Never a `VOLUME` in the Dockerfile:
   it hides a missing mount behind an anonymous volume, lost on recreate. The architecture tests
   check the three agree, and in a container the API refuses to start while a storage folder is
   not mounted (`Storage__AllowUnmountedPaths=true` bypasses it, for a one-off only).
