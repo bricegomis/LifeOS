@@ -14,6 +14,10 @@
   tables; actions with real rules, or called by another module, are use cases in
   Application, testable without HTTP or a database. A module never touches another
   module's tables or entities; the household core is the only shared reference.
+- Usages (ADR 0044): an account stores the usages it switched **off** (`UserAccount.DisabledUsages`, `Domain/Households/Usages`;
+  `AccountUsages`, `/api/households/usages`). Modules never read it: Reminders, the calendar feed (the household owner's),
+  Budget and MCP (`Api/Assistant/AssistantUsages`) apply it at the edge. A new module adds its id, and its reminders,
+  pending items and proposal tools to those places.
 - Endpoints take a `HouseholdContext` parameter (`Api/Households`): it resolves the
   caller's household once (auto-provisioned on first sight). Filter every query and
   command on `household.HouseholdId` and reject cross-household IDs. Do not wrap
@@ -90,7 +94,7 @@
   (`/api/sport/guidelines`, `SportGuidelinesLibrary`). Tools: `set_sport_session_notes`, `set_sport_session_loads`,
   `set_sport_session_aftermath`, `clear_sport_session_aftermath`, `get_sport_session_photo`, `get_sport_guidelines`,
   `set_sport_guidelines`; `create_weekly_goal`/`change_weekly_goal` take the growth.
-- « Où j'en suis » (ADR 0044): `RunningStanding` and `ActivityStanding` (Domain) compute everything on read from the sessions;
+- « Où j'en suis » (ADR 0045): `RunningStanding` and `ActivityStanding` (Domain) compute everything on read from the sessions;
   `SportStandingLibrary` serves `/api/sport/standing` and the tools of `SportStandingAssistantTools`. Only the reason of a stop is stored
   (`RunningStopReason`, `sports.running_stop_reasons`, keyed by profile and last run day). The published figures and their sources
   are in `Api/Sports/Catalog/standing.json` (`StandingReferenceData`), changed by PR; no figure without a solid source.

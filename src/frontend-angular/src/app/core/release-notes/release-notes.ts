@@ -14,12 +14,13 @@ export interface Release {
 /** Newest first. */
 export const RELEASES: Release[] = [
   { id: 6, date: '2026-12-22', items: [
+    'Sport : la page « Où j’en suis », avec ton temps de course sans arrêt, tes distances comparées aux Français et ta prochaine sortie longue.',
+    'Sport : tes heures par semaine, toutes disciplines, et tes arrêts de course, dont tu peux noter la raison.',
     'Défis de la semaine, dans « Où j’en suis » : des niveaux à gagner un par un, et l’app te propose le suivant quand ta semaine est réussie.',
     'Mal quelque part ? Mets tes défis en pause : ta série, tes jokers et tes niveaux restent.',
   ] },
   { id: 5, date: '2026-12-22', items: [
-    'Sport : la page « Où j’en suis », avec ton temps de course sans arrêt, tes distances comparées aux Français et ta prochaine sortie longue.',
-    'Sport : tes heures par semaine, toutes disciplines, et tes arrêts de course, dont tu peux noter la raison.',
+    'Choisis ce que tu utilises dans Paramètres › Usages : ce que tu coupes disparaît des menus, de la journée et des rappels, sans rien effacer.',
   ] },
   { id: 4, date: '2026-12-22', items: [
     'Tu restes connecté quand LifeOS redémarre, et tes coches faites hors ligne ne se perdent plus.',

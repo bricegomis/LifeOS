@@ -1,5 +1,8 @@
 import { parisToday } from '@/app/core/paris-day'
 import { Component, computed, inject, OnInit, signal } from '@angular/core'
+import { MatButtonModule } from '@angular/material/button'
+import { MatIconModule } from '@angular/material/icon'
+import { RouterLink } from '@angular/router'
 import { firstValueFrom } from 'rxjs'
 import { apiErrorMessage } from '@/app/core/api/lifeos-api.service'
 import { LineChartComponent } from '@/app/shared/ui/line-chart.component'
@@ -7,15 +10,19 @@ import { HealthApiService } from './health-api.service'
 import type { WellnessDto } from './health.models'
 import { average, hoursMinutes, hrvBand, periodStart, series, sleepColumns, type WellnessPeriod } from './wellness-rules'
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
+import { UsagesService } from '@/app/core/usages/usages.service'
 
 /** Sleep and recovery imported from Garmin (ADR 0019): sleep phases, HRV, resting heart rate, Body Battery and stress. */
 @Component({
   selector: 'app-sleep-page',
   standalone: true,
-  imports: [SkeletonComponent, LineChartComponent],
+  imports: [SkeletonComponent, LineChartComponent, MatButtonModule, MatIconModule, RouterLink],
   template: `
     <div class="lo-page">
-      <header class="lo-page-head"><h1 class="lo-bar-title">Sommeil et récupération</h1></header>
+      <header class="lo-page-head"><h1 class="lo-bar-title">Sommeil et récupération</h1>
+        <!-- Without the Sport usage (ADR 0044), the Garmin connection is reached from here. -->
+        @if (sportOff()) { <a mat-stroked-button routerLink="/sports/garmin"><mat-icon svgIcon="watch" />Garmin</a> }
+      </header>
       @if (error()) { <p class="lo-error" role="alert">{{ error() }}</p> }
       <div class="lo-chips" role="group" aria-label="Période">
         @for (option of periods; track option.id) {
@@ -84,6 +91,8 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
   `],
 })
 export class SleepPageComponent implements OnInit {
+  private readonly usages = inject(UsagesService)
+  readonly sportOff = computed(() => this.usages.off().has('sport'))
   private readonly api = inject(HealthApiService)
   readonly periods: { id: WellnessPeriod, label: string }[] = [{ id: '4w', label: '4 semaines' }, { id: '3m', label: '3 mois' }, { id: '1y', label: '1 an' }]
   readonly period = signal<WellnessPeriod>('4w')

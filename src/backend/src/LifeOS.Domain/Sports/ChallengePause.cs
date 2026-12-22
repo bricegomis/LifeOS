@@ -2,7 +2,7 @@ using LifeOS.Domain.Common;
 
 namespace LifeOS.Domain.Sports;
 
-/// <summary>Days when a profile's daily challenges are not counted, e.g. with a sore back (ADR 0044).</summary>
+/// <summary>Days when a profile's daily challenges are not counted, e.g. with a sore back (ADR 0045).</summary>
 public sealed class ChallengePause : Entity
 {
     public Guid HouseholdId { get; private set; }

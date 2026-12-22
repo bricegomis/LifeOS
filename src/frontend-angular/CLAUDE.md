@@ -8,7 +8,7 @@
   (dialog, household reviews, build version, picture reduction before upload, and
   `shared/ui`: Material building blocks of ADR 0016 — icon registry, list page,
   editor window frame and `openEditor`, breakpoints, loading placeholder `app-skeleton`, the one row of what gets ticked `app-check-row` and the challenge set window `app-set-dialog`, ADR 0023, the full-size picture `image-zoom.ts`: each image component has a `zoomable` input, on for the detail pages), `shell` (computer: Material side menu with one
-  foldable group per domain, only the current page's group open; phone, ADR 0023: bottom tab bar `PHONE_TABS`, « Plus » bottom sheet
+  foldable group per domain, only the current page's group open; phone, ADR 0023: bottom tab bar `phoneTabs()`, « Plus » bottom sheet
   `more-sheet.component.ts`, page chips `phoneChips`, top bar with the page title and a back arrow on detail pages; computer side panel = named outlet
   `panel` routed in `app.routes.ts` (`todo/:id`, `routine/:id`, `supplement/:id`, opened by `app-check-row`'s `panel` input, lists
   reload through `shared/ui/panel-events.ts`); Ctrl K palette `command-palette.component.ts` with rules in `palette.ts`; the assistant tips' floating sparkle `assistant-tip.component.ts`,
@@ -57,7 +57,7 @@
   the rules window, and the day statuses (ADR 0039: the main profile's chip or « + Statut » under each date, an icon on the phone's
   strip, the window `planning/workday-dialog.component.ts`, days away from the office tinted, rules in `planning/workday-rules.ts`);
   rules in `planning/planner-rules.ts` and `planning/session-rules.ts`; the sport icons in `shared/ui/sport-icons.ts`),
-  `household` (settings, a summary `settings-page.component.ts` with one child route per group `/settings/{household,notifications,calendar,assistant,account}`, groups and summary lines in `settings-groups.ts`, read by `settings-summary.service.ts` provided by the page (a group calls `update()` or `refresh()` after a change): profiles, notifications `reminders-settings.component.ts` with `SwPush`, ADR 0024, rules in
+  `household` (settings, a summary `settings-page.component.ts` with one child route per group `/settings/{household,usages,notifications,calendar,assistant,account}`, groups and summary lines in `settings-groups.ts`, read by `settings-summary.service.ts` provided by the page (a group calls `update()` or `refresh()` after a change): profiles, notifications `reminders-settings.component.ts` with `SwPush`, ADR 0024, rules in
   `reminder-rules.ts`, the Outlook.com sync `outlook-sync-settings.component.ts`, ADR 0038, rules in `outlook-sync-rules.ts`, then the calendar feed `calendar-feed-settings.component.ts` (folded), ADR 0037, rules in `calendar-feed-rules.ts`, versions, account; the bell's page `/notifications`, ADR 0034, `notifications-page.component.ts`, whose
   state is `core/notifications/notifications.service.ts` shared with the shell's bell, rules in `core/notifications/notification-rules.ts`), and `today` (the day at a glance, `/today`, the home page, ADR 0021:
   what is left to tick today, then the night and energy; it reads and ticks through the Tasks, Sport, Health and Planning endpoints (today's meals, ADR 0035; the sport sessions, ADR 0036:
@@ -65,7 +65,7 @@
   with the API client, without importing their modules; rules in `today/today-items.ts`; « Maintenant » `/now`, the phone's first tab and start page,
   ADR 0024, tiles from `today/now-rules.ts` (the meal of now and « Ensuite », the session of now or next, among them) over the agenda filtered with `only`; quick capture of a todo or a symptom
   `today/quick-capture*.ts`, ADR 0023, whose « Détails… » opens `/tasks?new=<title>&due=<day>`). Garmin (ADR 0019):
-  `sports/standing` (« Où j'en suis », ADR 0044: texts and drawings in `sports/standing-rules.ts`, « Défis de la semaine » `?vue=defis` in `sports/challenge-levels.ts`),
+  `sports/standing` (« Où j'en suis », ADR 0045: texts and drawings in `sports/standing-rules.ts`, « Défis de la semaine » `?vue=defis` in `sports/challenge-levels.ts`),
   `sports/session/:id` (with its notes, photos, loads and « Suites de la séance », ADR 0036, windows in
   `sports/session-follow-up-dialogs.component.ts`, rules in `sports/session-follow-up.ts`; the goals page is « Objectifs et
   consignes » with growing volume goals and the guidelines for Claude), `sports/vo2max`, `sports/garmin` (connection, MFA code, import token) and `health/sleep`;
@@ -119,6 +119,11 @@
   last, under 12 hours old, when it starts on its start address; `core/navigation/app-update*.ts` takes a new service worker version on opening or coming back (reload at once when quiet,
   else « Recharger »); `core/navigation/stale-build.ts` reloads the app
   when a page of a previous build is missing after a deploy (nginx: `index.html` no-cache, hashed files immutable).
+
+## Usages (ADR 0044)
+- `core/usages` (`usages.ts`, `UsagesService`): a switched-off usage is guarded in `app.routes.ts`, filtered from the
+  menus (`navigationBlocks`, `phoneTabs`, palette, « Plus ») and neither read nor shown by the home pages. A new module
+  adds its usage and filters what it shows outside its own pages.
 
 ## Tests
 - `npm test` runs `node --test "src/**/*.spec.ts"` (Node's runner with native TS

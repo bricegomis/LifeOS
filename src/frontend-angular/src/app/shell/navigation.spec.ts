@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { ASSISTANT_TIPS } from '../shared/assistant-tips/assistant-tips.ts'
 import {
-  assistantTipPage, currentEntry, fallbackBackPath, isDetailPage, NAVIGATION_BLOCKS, openBlocksAfterNavigation, pageTitle, PHONE_TABS, phoneChips, phoneTabOf,
-  panelFullPage, panelOf, readMenuOpen, writeMenuOpen,
+  assistantTipPage, currentEntry, fallbackBackPath, isDetailPage, NAVIGATION_BLOCKS, openBlocksAfterNavigation, pageTitle, phoneTabs, phoneChips, phoneTabOf,
+  navigationBlocks, panelFullPage, panelOf, readMenuOpen, writeMenuOpen,
 } from './navigation.ts'
 
 describe('navigation', () => {
@@ -82,7 +82,7 @@ describe('navigation', () => {
   })
 
   it('puts the phone tab bar on Maintenant, Semainier, Tâches, Sport and Plus', () => {
-    assert.deepEqual(PHONE_TABS.map(tab => tab.label), ['Maintenant', 'Semainier', 'Tâches', 'Sport', 'Plus'])
+    assert.deepEqual(phoneTabs().map(tab => tab.label), ['Maintenant', 'Semainier', 'Tâches', 'Sport', 'Plus'])
     assert.equal(phoneTabOf('/today'), 'now')
     assert.equal(phoneTabOf('/now'), 'now')
     assert.equal(pageTitle('/now'), 'Maintenant')
@@ -97,7 +97,24 @@ describe('navigation', () => {
     assert.equal(phoneTabOf('/settings'), 'more')
     assert.equal(phoneTabOf('/settings/account'), 'more')
     // Every domain has its tab.
-    for (const block of NAVIGATION_BLOCKS) assert.ok(PHONE_TABS.some(tab => tab.blocks.includes(block.id)), block.id)
+    for (const block of NAVIGATION_BLOCKS) assert.ok(phoneTabs().some(tab => tab.blocks.includes(block.id)), block.id)
+  })
+
+  it('gives the phone tabs to the first three domains left on, the others to « Plus » (ADR 0044)', () => {
+    const tabs = phoneTabs(new Set(['planning', 'sport']))
+    assert.deepEqual(tabs.map(tab => tab.label), ['Maintenant', 'Tâches', 'Alimentation', 'Santé', 'Plus'])
+    assert.equal(phoneTabOf('/foods/12', tabs), 'food')
+    assert.equal(phoneTabOf('/budget', tabs), 'more')
+    assert.deepEqual(phoneTabs(new Set(['planning', 'tasks', 'sport', 'food', 'health'])).map(tab => tab.label), ['Maintenant', 'Budget', 'Plus'])
+  })
+
+  it('drops the switched-off domains and pages from the menu', () => {
+    const blocks = navigationBlocks(new Set(['sport', 'reading']))
+    assert.ok(!blocks.some(block => block.id === 'sport'))
+    const paths = blocks.flatMap(block => block.items.map(item => item.path))
+    assert.ok(!paths.includes('/reading'))
+    assert.ok(paths.includes('/screen'))
+    assert.deepEqual(navigationBlocks(new Set()), NAVIGATION_BLOCKS)
   })
 
   it('shows five page chips, the current page always among them, the rest behind « Plus… »', () => {

@@ -25,7 +25,11 @@ public static class AssistantSetup
             .WithRequestFilters(filters => filters.AddCallToolFilter(next => async (context, ct) =>
             {
                 // Same mapping as ApiExceptionHandler: the assistant reads the rule that was broken.
-                try { return await next(context, ct); }
+                try
+                {
+                    await AssistantUsages.CheckAsync(context.Services!, context.Params?.Name, ct);
+                    return await next(context, ct);
+                }
                 catch (ArgumentException exception) { throw new McpException(exception.Message); }
                 catch (DbUpdateException exception) when (exception.InnerException is Npgsql.PostgresException { SqlState: "23505" })
                 { throw new McpException("Cet élément existe déjà."); }

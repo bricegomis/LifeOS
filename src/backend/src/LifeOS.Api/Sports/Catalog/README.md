@@ -9,7 +9,7 @@
 - Données figées : l'API ne va jamais les chercher dehors. `ExerciseCatalogTests` vérifie que chaque entrée respecte
   les listes fixes et que ses photos existent.
 
-# Chiffres de « Où j'en suis » (ADR 0044)
+# Chiffres de « Où j'en suis » (ADR 0045)
 
 `standing.json` : les chiffres publiés auxquels la page se compare, chacun avec sa source. Aucune donnée personnelle. Il se
 modifie par une PR après lecture de la source ; un chiffre sans source solide n'y entre pas. Les VO2max viennent du registre

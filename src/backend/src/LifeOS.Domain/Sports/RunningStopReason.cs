@@ -3,7 +3,7 @@ using LifeOS.Domain.Common;
 namespace LifeOS.Domain.Sports;
 
 /// <summary>
-/// Why a profile stopped running (ADR 0044): a code from a fixed list, no text. The stop itself is computed on read; it is
+/// Why a profile stopped running (ADR 0045): a code from a fixed list, no text. The stop itself is computed on read; it is
 /// known by the day of its last run, so the reason stays when the length of a stop changes.
 /// </summary>
 public sealed class RunningStopReason : Entity

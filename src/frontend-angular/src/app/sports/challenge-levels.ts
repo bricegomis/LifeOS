@@ -1,7 +1,7 @@
 import { integer } from './sport-format.ts'
 import type { ChallengeReportDto, ChallengeUnit } from './sports.models.ts'
 
-/** Weekly levels of the challenges (ADR 0044): texts and amounts of the « Défis de la semaine » tab. */
+/** Weekly levels of the challenges (ADR 0045): texts and amounts of the « Défis de la semaine » tab. */
 
 /** « 35, 45 ; 55 » as sorted distinct totals; null when something else is typed. */
 export function parseLevels(text: string): number[] | null {

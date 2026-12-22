@@ -135,7 +135,7 @@ public sealed class DailyChallengeLibrary(LifeOSDbContext db, SportProfiles prof
         return await ReportAsync(challenge, ct);
     }
 
-    /// <summary>Replaces the weekly levels (ADR 0044); null when the challenge is not in the household.</summary>
+    /// <summary>Replaces the weekly levels (ADR 0045); null when the challenge is not in the household.</summary>
     public async Task<ChallengeReportDto?> SetLevelsAsync(Guid householdId, Guid id, IReadOnlyList<int> levels, CancellationToken ct)
     {
         var challenge = await FindAsync(householdId, id, ct);

@@ -75,7 +75,7 @@ export class SportsApiService {
   }
 
   standing(): Observable<SportStandingDto> { return this.api.get<SportStandingDto>('/sport/standing') }
-  /** Notes why a stop happened, or clears it; `lastRunOn` names the stop (ADR 0044). */
+  /** Notes why a stop happened, or clears it; `lastRunOn` names the stop (ADR 0045). */
   setStopReason(lastRunOn: string, reason: RunningStopReason | null): Observable<RunningStopDto> {
     const path = `/sport/standing/stops/${id(lastRunOn)}`
     return reason ? this.api.put<RunningStopDto>(path, { reason }) : this.api.delete<RunningStopDto>(path)

@@ -13,7 +13,7 @@ using ModelContextProtocol.Protocol;
 
 namespace LifeOS.Api.IntegrationTests;
 
-/// <summary>ADR 0044: « Où j'en suis » is computed from the sessions of one profile; only the reason of a stop is stored.</summary>
+/// <summary>ADR 0045: « Où j'en suis » is computed from the sessions of one profile; only the reason of a stop is stored.</summary>
 [Collection(PostgresCollection.Name)]
 public sealed class SportStandingTests(PostgresContainerFixture postgres)
 {

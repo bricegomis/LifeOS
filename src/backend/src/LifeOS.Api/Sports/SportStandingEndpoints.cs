@@ -31,7 +31,7 @@ public sealed record SportStandingDto(Guid MemberProfileId, DateOnly Today, Runn
 
 public sealed record RunningStopReasonRequest([property: Required, StringLength(20)] string Reason, Guid? MemberProfileId = null);
 
-/// <summary>« Où j'en suis » (ADR 0044): read from the logged sessions; only the reason of a stop is written.</summary>
+/// <summary>« Où j'en suis » (ADR 0045): read from the logged sessions; only the reason of a stop is written.</summary>
 public static class SportStandingEndpoints
 {
     public static IEndpointRouteBuilder MapSportStandingEndpoints(this IEndpointRouteBuilder app)

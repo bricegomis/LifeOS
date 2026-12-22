@@ -15,6 +15,7 @@ import { EditorFrameComponent } from '@/app/shared/ui/editor-frame.component'
 import { BudgetApiService } from './budget-api.service'
 import { addMonths, euro, hasAmount, KINDS, kindOf, lineDraftOf, lineRequest, monthLabel, monthlyOf, PERIODS } from './budget-rules'
 import type { BudgetLineDto } from './budget.models'
+import { UsagesService } from '@/app/core/usages/usages.service'
 
 export interface LineDialogData { line: BudgetLineDto | null, categories: string[], currentMonth: string, supplementsMonthlyCost: number }
 export interface LineDialogResult { line: BudgetLineDto | null, message: string }
@@ -57,9 +58,9 @@ export interface LineDialogResult { line: BudgetLineDto | null, message: string 
           </mat-form-field>
         }
         @if (draft.kind === 'fixed' || draft.kind === 'envelope') {
-          <mat-checkbox name="supplements" [(ngModel)]="draft.fromSupplements">
+          @if (healthOn) { <mat-checkbox name="supplements" [(ngModel)]="draft.fromSupplements">
             Prévu = coût par mois de mes compléments, calculé par la Santé ({{ euro(data.supplementsMonthlyCost) }} aujourd’hui)
-          </mat-checkbox>
+          </mat-checkbox> }
         }
         @if (hasAmount(draft.kind) && !(draft.fromSupplements && draft.kind !== 'income')) {
           <div class="lo-form-row">
@@ -104,6 +105,8 @@ export interface LineDialogResult { line: BudgetLineDto | null, message: string 
   styles: [`.short { max-width: 220px; } .lo-form-row { align-items: center; }`],
 })
 export class LineDialogComponent {
+  /** The supplements' cost comes from Health: not offered without it (ADR 0044). */
+  readonly healthOn = !inject(UsagesService).off().has('health')
   private readonly api = inject(BudgetApiService)
   private readonly ref = inject<MatDialogRef<LineDialogComponent, LineDialogResult>>(MatDialogRef)
   readonly data = inject<LineDialogData>(MAT_DIALOG_DATA)

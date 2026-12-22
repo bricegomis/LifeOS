@@ -3,6 +3,7 @@ using LifeOS.Api.Households;
 using LifeOS.Application.Budget.Contracts;
 using LifeOS.Application.Food.Contracts;
 using LifeOS.Application.Games.Contracts;
+using LifeOS.Application.Households;
 using LifeOS.Application.Health.Contracts;
 using LifeOS.Application.Planning.Contracts;
 using LifeOS.Application.Screen.Contracts;
@@ -10,6 +11,7 @@ using LifeOS.Application.Reminders;
 using LifeOS.Application.Sports.Contracts;
 using LifeOS.Application.Tasks.Contracts;
 using LifeOS.Application.VideoGames.Contracts;
+using LifeOS.Domain.Households;
 using LifeOS.Domain.Reminders;
 using LifeOS.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -57,7 +59,7 @@ public sealed record PushDeviceKeys([property: Required, StringLength(200)] stri
 /// </summary>
 public sealed class ReminderLibrary(LifeOSDbContext db, TaskReadContract tasks, SportReadContract sport, HealthReadContract health,
     FoodReadContract food, ScreenReadContract screen, GamesReadContract games, VideoGamesReadContract videoGames, BudgetReadContract budget, PlanningReadContract planning,
-    ReminderPush push, IOptions<WebPushOptions> options, TimeProvider clock)
+    AccountUsages usages, ReminderPush push, IOptions<WebPushOptions> options, TimeProvider clock)
 {
     private static readonly TimeZoneInfo Paris = TimeZoneInfo.FindSystemTimeZoneById("Europe/Paris");
 
@@ -135,15 +137,16 @@ public sealed class ReminderLibrary(LifeOSDbContext db, TaskReadContract tasks, 
     /// </summary>
     public async Task<ReminderDay> DayAsync(Guid householdId, Guid userId, IReadOnlySet<string> pendingGroupsOn, CancellationToken ct)
     {
+        var off = await usages.OffAsync(userId, ct);
         var today = tasks.Today();
-        var todos = await tasks.OpenTodosAsync(householdId, ct);
-        var dues = (await tasks.RoutineDuesAsync(householdId, today, ct)).Where(d => d.IsOpen).ToList();
+        var todos = off.Contains(Usages.Tasks) ? [] : await tasks.OpenTodosAsync(householdId, ct);
+        var dues = off.Contains(Usages.Tasks) ? [] : (await tasks.RoutineDuesAsync(householdId, today, ct)).Where(d => d.IsOpen).ToList();
         var tasksToday = todos.Count(t => t.DueOn == today) + dues.Count(d => d.DueOn == today);
         var tasksLate = todos.Count(t => t.IsLate) + dues.Count(d => d.IsLate);
 
         var routines = new List<ReminderRoutine>();
         IReadOnlyList<string> goalLines = [];
-        if (await MainProfileAsync(householdId, ct) is { } profileId)
+        if (!off.Contains(Usages.Sport) && await MainProfileAsync(householdId, ct) is { } profileId)
         {
             routines = (await sport.RoutinesAsync(householdId, profileId, 0, ct))
                 .Where(r => r.PlannedToday && !r.CompletedToday).Select(r => new ReminderRoutine(r.Routine.Name, r.Routine.Moment)).ToList();
@@ -153,9 +156,11 @@ public sealed class ReminderLibrary(LifeOSDbContext db, TaskReadContract tasks, 
                 .Select(g => new CountGoal(g.Goal.Label, g.Target, g.Achieved)).ToList(), sportToday);
         }
 
-        var healthToday = await health.TodayAsync(householdId, userId, ct);
+        // Health off: no intake to do, and the day's check-in counts as done so nothing asks for it.
+        var healthToday = off.Contains(Usages.Health) ? null : await health.TodayAsync(householdId, userId, ct);
         var pending = PendingItems.MorningLine(await PendingAsync(householdId, userId, ct), pendingGroupsOn);
-        return new ReminderDay(healthToday.SupplementsLeft, routines, tasksToday, tasksLate, healthToday.CheckinDone, goalLines, pending);
+        return new ReminderDay(healthToday?.SupplementsLeft ?? new Dictionary<string, int>(), routines, tasksToday, tasksLate,
+            healthToday?.CheckinDone ?? true, goalLines, pending);
     }
 
     private Task<Guid?> MainProfileAsync(Guid householdId, CancellationToken ct) =>
@@ -163,11 +168,12 @@ public sealed class ReminderLibrary(LifeOSDbContext db, TaskReadContract tasks, 
             .OrderBy(p => p.CreatedAt).ThenBy(p => p.Id).Select(p => (Guid?)p.Id).FirstOrDefaultAsync(ct);
 
     /// <summary>
-    /// « Série en jeu » (ADR 0034): the main profile's active challenges not reached today (none during a pause, ADR 0044) and sport routines planned today
+    /// « Série en jeu » (ADR 0034): the main profile's active challenges not reached today (none during a pause, ADR 0045) and sport routines planned today
     /// and not done, with a streak of 3 days or more.
     /// </summary>
-    public async Task<ReminderMessage?> StreaksAtStakeAsync(Guid householdId, CancellationToken ct)
+    public async Task<ReminderMessage?> StreaksAtStakeAsync(Guid householdId, Guid userId, CancellationToken ct)
     {
+        if ((await usages.OffAsync(userId, ct)).Contains(Usages.Sport)) return null;
         if (await MainProfileAsync(householdId, ct) is not { } profileId) return null;
         var challenges = (await sport.ChallengesAsync(householdId, profileId, 0, false, ct))
             .Where(c => c.Challenge.IsActive && !c.ReachedToday && c.PausedSince is null)
@@ -196,7 +202,8 @@ public sealed class ReminderLibrary(LifeOSDbContext db, TaskReadContract tasks, 
         var facts = new PendingFacts(Unseen("recipes"), Unseen("exercises"), Unseen("screen"), Unseen("games"), garmin,
             await budget.MissingStatementsAsync(householdId, userId, ct), await planning.ToValidateCountAsync(householdId, ct),
             await planning.OutlookFailingSinceAsync(householdId, ct), Unseen("video-games"));
-        return PendingItems.From(facts, clock.GetUtcNow());
+        var off = await usages.OffAsync(userId, ct);
+        return PendingItems.From(facts.Without(off), clock.GetUtcNow());
     }
 
     private async Task<Dictionary<string, int>> ProposalCountsAsync(Guid householdId, CancellationToken ct) => new()
@@ -231,8 +238,9 @@ public sealed class ReminderLibrary(LifeOSDbContext db, TaskReadContract tasks, 
     /// Todos, household routines and planned sport sessions due today (Paris) at a time with a notification asked, not done:
     /// todos of that day, routines whose open due day is today and today's sessions of the plan still to do (ADR 0036).
     /// </summary>
-    public async Task<IReadOnlyList<TimedTask>> TimedTasksAsync(Guid householdId, CancellationToken ct)
+    public async Task<IReadOnlyList<TimedTask>> TimedTasksAsync(Guid householdId, Guid userId, CancellationToken ct)
     {
+        var off = await usages.OffAsync(userId, ct);
         var today = tasks.Today();
         var todos = (await tasks.OpenTodosAsync(householdId, ct))
             .Where(t => t.DueOn == today && t.DueAt is not null && t.RemindMinutesBefore is not null)
@@ -243,7 +251,9 @@ public sealed class ReminderLibrary(LifeOSDbContext db, TaskReadContract tasks, 
         var sessions = (await planning.SessionsToDoTodayAsync(householdId, ct))
             .Where(s => s.RemindMinutesBefore is not null)
             .Select(s => new TimedTask("session", s.Id, s.Title, s.Start, s.RemindMinutesBefore!.Value, s.DurationMinutes));
-        return todos.Concat(routines).Concat(sessions).ToList();
+        var tasksOn = !off.Contains(Usages.Tasks);
+        var sessionsOn = !off.Contains(Usages.Sport) && !off.Contains(Usages.Planning);
+        return (tasksOn ? todos.Concat(routines) : []).Concat(sessionsOn ? sessions : []).ToList();
     }
 
     private IQueryable<SentNotification> Notifications(Guid householdId, Guid userId) =>

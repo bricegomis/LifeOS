@@ -3,8 +3,10 @@ using System.Text;
 using LifeOS.Api.Authentication;
 using LifeOS.Application.Common;
 using LifeOS.Application.Food.Contracts;
+using LifeOS.Application.Households;
 using LifeOS.Application.Planning;
 using LifeOS.Application.Sports.Contracts;
+using LifeOS.Domain.Households;
 using LifeOS.Domain.Planning;
 using LifeOS.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -23,7 +25,7 @@ public sealed record CalendarFeedDto(Guid Id, string Token, DateTimeOffset Creat
 /// <see cref="SessionPlanLibrary"/> computes on read.
 /// </summary>
 public sealed class CalendarFeedLibrary(LifeOSDbContext db, MealContentContract contents, SessionPlanLibrary sessions,
-    SportReadContract sport, IOptions<AuthOptions> auth, TimeProvider clock)
+    SportReadContract sport, AccountUsages usages, IOptions<AuthOptions> auth, TimeProvider clock)
 {
     public const int PastDays = 28;
     public const int FutureDays = 366;
@@ -81,7 +83,11 @@ public sealed class CalendarFeedLibrary(LifeOSDbContext db, MealContentContract 
         var names = await db.MemberProfiles.AsNoTracking().Where(p => p.HouseholdId == householdId)
             .ToDictionaryAsync(p => p.Id, p => p.DisplayName, ct);
         var app = AppUrl();
-        return [.. await MealEventsAsync(householdId, from, to, names, app, ct), .. await SessionEventsAsync(householdId, from, to, app, ct)];
+        // A usage switched off by the household's owner (ADR 0044) leaves the feed, and so Outlook.
+        var off = await usages.HouseholdOffAsync(householdId, ct);
+        var meals = off.Contains(Usages.Planning) || off.Contains(Usages.Food) ? [] : await MealEventsAsync(householdId, from, to, names, app, ct);
+        var planned = off.Contains(Usages.Planning) || off.Contains(Usages.Sport) ? [] : await SessionEventsAsync(householdId, from, to, app, ct);
+        return [.. meals, .. planned];
     }
 
     private async Task<List<CalendarEvent>> MealEventsAsync(Guid householdId, DateOnly from, DateOnly to,

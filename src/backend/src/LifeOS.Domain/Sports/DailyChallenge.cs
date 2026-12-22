@@ -29,7 +29,7 @@ public sealed class DailyChallenge : Entity
     /// <summary>Last day counted; null while the challenge runs.</summary>
     public DateOnly? StoppedOn { get; private set; }
     public IReadOnlyList<ChallengeRule> Rules => _rules;
-    /// <summary>Weekly totals to climb one by one, smallest first (ADR 0044); empty when the challenge has no levels.</summary>
+    /// <summary>Weekly totals to climb one by one, smallest first (ADR 0045); empty when the challenge has no levels.</summary>
     public List<int> WeeklyLevels { get; private set; } = [];
     /// <summary>The level asked from each Monday on.</summary>
     public IReadOnlyList<ChallengeWeeklyTarget> WeeklyTargets => _weeklyTargets;
@@ -181,7 +181,7 @@ public sealed class ChallengeRule
     }
 }
 
-/// <summary>Weekly total asked from a Monday on (ADR 0044).</summary>
+/// <summary>Weekly total asked from a Monday on (ADR 0045).</summary>
 public sealed class ChallengeWeeklyTarget
 {
     public DateOnly ValidFrom { get; private set; }

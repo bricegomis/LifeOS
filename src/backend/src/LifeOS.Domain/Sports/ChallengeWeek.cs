@@ -4,7 +4,7 @@ namespace LifeOS.Domain.Sports;
 public sealed record ChallengeLevel(int Target, bool Won);
 
 /// <summary>
-/// This week of a challenge with levels (ADR 0044), computed on read. A week is won when its total reaches the level asked that
+/// This week of a challenge with levels (ADR 0045), computed on read. A week is won when its total reaches the level asked that
 /// week; a missed week changes nothing. Once a week is won at the current level, the next one is proposed until the user answers.
 /// </summary>
 public sealed record ChallengeWeek(DateOnly Monday, int Total, int Target, IReadOnlyList<ChallengeLevel> Levels, int WeeksWon,

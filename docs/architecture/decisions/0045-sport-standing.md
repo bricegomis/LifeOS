@@ -1,4 +1,4 @@
-# ADR 0044 — « Où j'en suis » : paliers de sport sans se blesser, défis à la semaine
+# ADR 0045 — « Où j'en suis » : paliers de sport sans se blesser, défis à la semaine
 
 Statut : accepté, 2026-12-22. Cadrage mené avec l'utilisateur et maquette validée le même jour (canevas « LifeOS — Maquettes »,
 planches « Où j'en suis » ordinateur et téléphone). Livré le 2026-12-22 en deux lots : la page Course et Tous les sports, puis les

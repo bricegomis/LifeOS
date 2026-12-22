@@ -11,7 +11,7 @@ public sealed record ActivitySummary(int AverageMinutes, int WeeksReached, int W
 
 public sealed record SportVolume(string Sport, int Minutes, decimal DistanceKm, int Sessions);
 
-/// <summary>« Où j'en suis », every sport together (ADR 0044), computed on read. The current week is never counted: it is not over.</summary>
+/// <summary>« Où j'en suis », every sport together (ADR 0045), computed on read. The current week is never counted: it is not over.</summary>
 public sealed record ActivityStanding(IReadOnlyList<ActivityWeek> Weeks, ActivitySummary All, ActivitySummary WithoutWalking,
     int Year, IReadOnlyList<SportVolume> Sports)
 {

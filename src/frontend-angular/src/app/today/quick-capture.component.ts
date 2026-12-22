@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core'
+import { Component, inject, OnInit, signal } from '@angular/core'
 import { FormsModule } from '@angular/forms'
 import { MatButtonModule } from '@angular/material/button'
 import { MatFormFieldModule } from '@angular/material/form-field'
@@ -6,6 +6,7 @@ import { MatIconModule } from '@angular/material/icon'
 import { MatInputModule } from '@angular/material/input'
 import { firstValueFrom } from 'rxjs'
 import { apiErrorMessage, LifeosApiService } from '@/app/core/api/lifeos-api.service'
+import { UsagesService } from '@/app/core/usages/usages.service'
 import { parisTime, QUICK_WHENS, quickDueOn, quickTodoRequest, type QuickWhen } from './quick-capture'
 
 export interface QuickCaptureData { today: string }
@@ -26,10 +27,12 @@ interface SymptomType { id: string, name: string, isArchived: boolean }
   template: `
     <form class="capture" (ngSubmit)="save()">
       <h2 class="title">Noter</h2>
+      @if (tasksOn && healthOn) {
       <div class="lo-chips" role="group" aria-label="Que noter ?">
         <button type="button" class="lo-chip" [class.is-on]="kind() === 'todo'" [attr.aria-pressed]="kind() === 'todo'" (click)="kind.set('todo')">Todo</button>
         <button type="button" class="lo-chip" [class.is-on]="kind() === 'symptom'" [attr.aria-pressed]="kind() === 'symptom'" (click)="pickSymptom()">Symptôme</button>
       </div>
+      }
       @if (kind() === 'todo') {
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>Todo</mat-label>
@@ -75,8 +78,12 @@ interface SymptomType { id: string, name: string, isArchived: boolean }
     .actions { display: flex; justify-content: flex-end; gap: 8px; }
   `],
 })
-export class QuickCaptureComponent {
+export class QuickCaptureComponent implements OnInit {
   private readonly api = inject(LifeosApiService)
+  private readonly usages = inject(UsagesService)
+  /** A switched-off usage (ADR 0044) cannot be noted. */
+  readonly tasksOn = !this.usages.off().has('tasks')
+  readonly healthOn = !this.usages.off().has('health')
   /** Set by the host: the day of the home page and how to close the sheet or window. */
   data: QuickCaptureData = { today: '' }
   close: (result?: QuickCaptureResult) => void = () => undefined
@@ -91,6 +98,8 @@ export class QuickCaptureComponent {
   readonly intensity = signal(3)
   readonly busy = signal(false)
   readonly error = signal('')
+
+  ngOnInit(): void { if (!this.tasksOn) void this.pickSymptom() }
 
   async pickSymptom(): Promise<void> {
     this.kind.set('symptom')

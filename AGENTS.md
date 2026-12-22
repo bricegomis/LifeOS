@@ -57,7 +57,8 @@
   ADR 0041 (library norm: one behaviour and one code shape for every household library),
   ADR 0042 (video games: household library, ratings per profile, IGDB, Claude's suggestions; accepted, mockup validated, code to deliver),
   ADR 0043 (backups: nightly encrypted copy off the server, weekly restore test),
-  ADR 0044 (sport « Où j'en suis »: time run without a stop, distances, stops, sourced French figures; weekly challenge levels and a pause),
+  ADR 0044 (usages chosen per account: a switched-off usage is hidden everywhere, data kept),
+  ADR 0045 (sport « Où j'en suis »: time run without a stop, distances, stops, sourced French figures; weekly challenge levels and a pause),
   ADR 0009 (target architecture and module boundary rules).
 - Prefer simple implementations; no unnecessary dependencies or speculative features.
 - Preserve household isolation and historical snapshots, IDs, aliases, sources and prices.
