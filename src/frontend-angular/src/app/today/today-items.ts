@@ -44,6 +44,9 @@ export interface TodayChallenge {
   reachedToday: boolean
   streak: number
   todayEntries: { id: string, quantity: number, loggedAt: string }[]
+  /** Paused challenges and weekly levels (ADR 0045); absent from a copy kept on the device before them. */
+  pausedSince?: string | null
+  week?: { total: number, target: number } | null
 }
 
 export type TodaySupplementMoment = 'matin' | 'midi' | 'soir' | 'choix'
@@ -220,12 +223,12 @@ export function challengeSteps(unit: 'reps' | 'minutes', target: number): number
 }
 
 export function challengeItems(reports: TodayChallenge[]): TodayItem[] {
-  return reports.filter(report => report.challenge.isActive).map((report): TodayItem => {
+  return reports.filter(report => report.challenge.isActive && !report.pausedSince).map((report): TodayItem => {
     const { unit } = report.challenge
     const total = unit === 'reps' ? `${report.todayTotal} / ${report.todayTarget} rép.` : `${report.todayTotal} / ${report.todayTarget} min`
     return {
       key: `challenge-${report.challenge.id}`, kind: 'challenge', id: report.challenge.id, title: report.challenge.name,
-      sub: joined([`${total} aujourd’hui`, report.streak > 0 ? `série ${report.streak} j` : '']),
+      sub: joined([`${total} aujourd’hui`, report.week ? `semaine ${report.week.total} / ${report.week.target}` : report.streak > 0 ? `série ${report.streak} j` : '']),
       section: 'journee', done: report.reachedToday, link: '/sports',
       percent: Math.min(100, Math.round(report.todayTotal * 100 / Math.max(1, report.todayTarget))),
       steps: challengeSteps(unit, report.todayTarget), unit,

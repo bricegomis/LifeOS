@@ -47,6 +47,9 @@ internal sealed class EfSportReadData(LifeOSDbContext db) : ISportReadData
             .Where(e => e.HouseholdId == householdId && challengeIds.Contains(e.ChallengeId) && e.Date == day)
             .ToListAsync(ct);
 
+    public async Task<IReadOnlyList<ChallengePause>> ChallengePausesAsync(Guid householdId, Guid profileId, CancellationToken ct) =>
+        await db.ChallengePauses.AsNoTracking().Where(p => p.HouseholdId == householdId && p.MemberProfileId == profileId).ToListAsync(ct);
+
     public async Task<IReadOnlyList<Routine>> RoutinesAsync(Guid householdId, Guid profileId, CancellationToken ct) =>
         await db.Routines.AsNoTracking()
             .Where(r => r.HouseholdId == householdId && r.MemberProfileId == profileId)

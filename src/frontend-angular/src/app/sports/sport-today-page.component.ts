@@ -45,17 +45,22 @@ import { DayService } from '@/app/core/navigation/day.service'
           @if (!challenges().length) {
             <p class="lo-empty">Aucun défi. Ajoute par exemple « 100 pompes par jour » sur la page Défis.</p>
           }
+          @if (proposals()) {
+            <p class="lo-small">{{ proposals() }} <a routerLink="/sports/standing" [queryParams]="{ vue: 'defis' }">Voir le niveau suivant</a></p>
+          }
           @if (challenges().length) {
             <div class="lo-list">
               @for (report of challenges(); track report.challenge.id) {
                 <app-check-row [title]="report.challenge.name" [sub]="challengeRowLine(report)" [link]="'/sports/challenges'" tone="sport"
                   [checkable]="false" [indent]="false" [done]="report.reachedToday" [percent]="challengePercent(report)">
+                  @if (!report.pausedSince) {
                   <span rowAction class="set-actions">
                     <button mat-flat-button type="button" class="tonal" [disabled]="pending() === report.challenge.id" (click)="add(report, quickSet(report))"
                       [attr.aria-label]="'Ajouter ' + quickSet(report) + ' à ' + report.challenge.name">+{{ quickSet(report) }}</button>
                     <button mat-icon-button type="button" [disabled]="pending() === report.challenge.id" (click)="more(report)"
                       [attr.aria-label]="'Autre série pour « ' + report.challenge.name + ' »'" title="Autre valeur"><mat-icon svgIcon="more_horiz" /></button>
                   </span>
+                  }
                 </app-check-row>
               }
             </div>
@@ -122,6 +127,10 @@ export class SportTodayPageComponent implements OnInit {
   readonly sports = signal<SportOption[]>([])
   readonly templates = signal<SportTemplateDto[]>([])
   readonly challenges = signal<ChallengeReportDto[]>([])
+  readonly proposals = computed(() => {
+    const names = this.challenges().filter(report => report.week?.proposedTarget && !report.pausedSince).map(report => report.challenge.name)
+    return names.length ? `${names.join(' et ')} : semaine réussie.` : ''
+  })
   readonly weeks = signal<WeekReportDto[]>([])
   readonly week = computed(() => this.weeks().at(-1) ?? null)
   readonly recent = computed(() => [...this.weeks()].reverse().flatMap(week => week.sessions).slice(0, 3))

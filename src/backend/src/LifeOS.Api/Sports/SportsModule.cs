@@ -13,6 +13,8 @@ public static class SportsModule
         .AddScoped<WeeklyGoalLibrary>()
         .AddScoped<SportGuidelinesLibrary>()
         .AddScoped<DailyChallengeLibrary>()
+        .AddSingleton<StandingReferenceData>()
+        .AddScoped<SportStandingLibrary>()
         .AddScoped<ExerciseLibrary>()
         .AddSingleton<ExerciseCatalogData>()
         .AddScoped<ExerciseProposalLibrary>()
@@ -28,6 +30,7 @@ public static class SportsModule
         .MapExerciseProposalsEndpoints()
         .MapRoutinesEndpoints()
         .MapSportOverviewEndpoints()
+        .MapSportStandingEndpoints()
         .MapGarminImportEndpoints();
 }
 

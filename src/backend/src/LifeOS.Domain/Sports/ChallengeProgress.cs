@@ -10,6 +10,8 @@ public enum ChallengeDayStatus
     Missed,
     /// <summary>Today, not reached yet: it never breaks the streak before midnight.</summary>
     InProgress,
+    /// <summary>Not reached during a pause: neither counted nor covered by a joker (ADR 0045).</summary>
+    Paused,
 }
 
 public sealed record ChallengeDay(DateOnly Date, int Total, int Target, ChallengeDayStatus Status)
@@ -42,7 +44,7 @@ public sealed record ChallengeProgress(
     /// <param name="dayTotals">Sum of the entries per day.</param>
     /// <param name="calendarFrom">First day returned in <see cref="Calendar"/>.</param>
     public static ChallengeProgress Compute(DailyChallenge challenge, IReadOnlyDictionary<DateOnly, int> dayTotals,
-        DateOnly today, DateOnly calendarFrom)
+        DateOnly today, DateOnly calendarFrom, IReadOnlyCollection<ChallengePause>? pauses = null)
     {
         var lastDay = challenge.StoppedOn is { } stopped && stopped < today ? stopped : today;
         var statuses = new Dictionary<DateOnly, ChallengeDayStatus>();
@@ -54,6 +56,7 @@ public sealed record ChallengeProgress(
             var reached = dayTotals.GetValueOrDefault(day) >= rule.DailyTarget;
             ChallengeDayStatus status;
             if (reached) { streak++; status = ChallengeDayStatus.Reached; }
+            else if (pauses?.Any(pause => pause.Covers(day)) == true) status = ChallengeDayStatus.Paused;
             else if (day == today) status = ChallengeDayStatus.InProgress;
             else
             {

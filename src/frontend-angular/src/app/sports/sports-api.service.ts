@@ -5,7 +5,7 @@ import { LIBRARY_IMAGE, reduceImage } from '@/app/shared/image-reduction'
 import type {
   ChallengeReportDto, DailyChallengeDto, DailyChallengeRequest, ExerciseCompletionDto, ExerciseDto, ExerciseLogRequest, ExerciseProgressDto, ExerciseRequest, ExerciseWeekSetsDto, ExerciseProposalDto,
   CreatedImportTokenDto, GarminStatusDto, ImportTokenDto, RoutineReportDto, RoutineRequest, SessionAftermathRequest, SessionLoadRequest, SessionWodRequest, SportCatalog,
-  SportGuidelinesDto, SportSessionDto, Vo2MaxDto, SportSessionRequest,
+  RunningStopDto, RunningStopReason, SportGuidelinesDto, SportSessionDto, SportStandingDto, Vo2MaxDto, SportSessionRequest,
   SportTemplateDto, SportTemplateRequest, WeekReportDto, WeeklyGoalDto, WeeklyGoalRequest,
 } from './sports.models'
 
@@ -74,6 +74,13 @@ export class SportsApiService {
     return this.api.delete<SportSessionDto>(`/sport/sessions/${id(sessionId)}/aftermath`)
   }
 
+  standing(): Observable<SportStandingDto> { return this.api.get<SportStandingDto>('/sport/standing') }
+  /** Notes why a stop happened, or clears it; `lastRunOn` names the stop (ADR 0045). */
+  setStopReason(lastRunOn: string, reason: RunningStopReason | null): Observable<RunningStopDto> {
+    const path = `/sport/standing/stops/${id(lastRunOn)}`
+    return reason ? this.api.put<RunningStopDto>(path, { reason }) : this.api.delete<RunningStopDto>(path)
+  }
+
   guidelines(): Observable<SportGuidelinesDto> { return this.api.get<SportGuidelinesDto>('/sport/guidelines') }
   saveGuidelines(text: string): Observable<SportGuidelinesDto> { return this.api.put<SportGuidelinesDto>('/sport/guidelines', { text }) }
 
@@ -98,6 +105,17 @@ export class SportsApiService {
     return this.api.put<DailyChallengeDto>(`/sport/challenges/${id(challengeId)}`, request)
   }
   stopChallenge(challengeId: string): Observable<void> { return this.api.delete(`/sport/challenges/${id(challengeId)}`) }
+  setChallengeLevels(challengeId: string, levels: number[]): Observable<ChallengeReportDto> {
+    return this.api.put<ChallengeReportDto>(`/sport/challenges/${id(challengeId)}/levels`, { levels })
+  }
+  changeChallengeLevel(challengeId: string, target: number): Observable<ChallengeReportDto> {
+    return this.api.put<ChallengeReportDto>(`/sport/challenges/${id(challengeId)}/level`, { target })
+  }
+  keepChallengeLevel(challengeId: string): Observable<ChallengeReportDto> {
+    return this.api.post<ChallengeReportDto>(`/sport/challenges/${id(challengeId)}/keep-level`, {})
+  }
+  pauseChallenges(): Observable<void> { return this.api.put<void>('/sport/challenge-pause', {}) }
+  resumeChallenges(): Observable<void> { return this.api.delete('/sport/challenge-pause') }
   addEntry(challengeId: string, quantity: number): Observable<ChallengeReportDto> {
     return this.api.post<ChallengeReportDto>(`/sport/challenges/${id(challengeId)}/entries`, { quantity })
   }

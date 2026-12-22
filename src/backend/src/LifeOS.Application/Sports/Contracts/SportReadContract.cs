@@ -17,6 +17,7 @@ public interface ISportReadData
     /// <summary>Sum of the entries per challenge and per day.</summary>
     Task<IReadOnlyDictionary<Guid, Dictionary<DateOnly, int>>> DayTotalsAsync(Guid householdId, IReadOnlyCollection<Guid> challengeIds, CancellationToken ct);
     Task<IReadOnlyList<ChallengeEntry>> EntriesAsync(Guid householdId, IReadOnlyCollection<Guid> challengeIds, DateOnly day, CancellationToken ct);
+    Task<IReadOnlyList<ChallengePause>> ChallengePausesAsync(Guid householdId, Guid profileId, CancellationToken ct);
     Task<IReadOnlyList<Routine>> RoutinesAsync(Guid householdId, Guid profileId, CancellationToken ct);
     /// <summary>The asked exercises the household sees (its own and shared ones) by id, archived ones included.</summary>
     Task<IReadOnlyDictionary<Guid, Exercise>> ExercisesAsync(Guid householdId, IReadOnlyCollection<Guid> ids, CancellationToken ct);
@@ -62,10 +63,16 @@ public sealed class SportReadContract(ISportReadData data, TimeProvider clock)
         var ids = challenges.Select(c => c.Id).ToList();
         var totals = await data.DayTotalsAsync(householdId, ids, ct);
         var entries = await data.EntriesAsync(householdId, ids, today, ct);
+        var pauses = await data.ChallengePausesAsync(householdId, profileId, ct);
+        var pausedSince = pauses.FirstOrDefault(p => p.Covers(today))?.From;
         var calendarFrom = calendarWeeks == 0 ? today : SportWeek.Monday(today).AddDays(-7 * (calendarWeeks - 1));
-        return challenges.Select(challenge => Report(challenge,
-            ChallengeProgress.Compute(challenge, totals.GetValueOrDefault(challenge.Id) ?? [], today, calendarFrom),
-            entries.Where(e => e.ChallengeId == challenge.Id).OrderBy(e => e.LoggedAt).ToList(), today)).ToList();
+        return challenges.Select(challenge =>
+        {
+            var days = totals.GetValueOrDefault(challenge.Id) ?? [];
+            return Report(challenge, ChallengeProgress.Compute(challenge, days, today, calendarFrom, pauses),
+                ChallengeWeek.Compute(challenge, days, today),
+                entries.Where(e => e.ChallengeId == challenge.Id).OrderBy(e => e.LoggedAt).ToList(), today, pausedSince);
+        }).ToList();
     }
 
     /// <summary>Routines with today's passes, streak and a calendar of <paramref name="calendarWeeks"/> weeks.</summary>
@@ -134,12 +141,13 @@ public sealed class SportReadContract(ISportReadData data, TimeProvider clock)
         week.Goals.Select(g => new GoalProgressDto(WeeklyGoalDto.From(g.Goal, names), g.Target, g.Achieved, g.Reached, g.Partial)).ToList(),
         week.Sessions.OrderByDescending(s => s.StartedAt).ThenByDescending(s => s.CreatedAt).Select(s => SportSessionDto.From(s, names)).ToList());
 
-    private static ChallengeReportDto Report(DailyChallenge challenge, ChallengeProgress p, IReadOnlyList<ChallengeEntry> todayEntries,
-        DateOnly today) => new(
+    private static ChallengeReportDto Report(DailyChallenge challenge, ChallengeProgress p, ChallengeWeek? week,
+        IReadOnlyList<ChallengeEntry> todayEntries, DateOnly today, DateOnly? pausedSince) => new(
         DailyChallengeDto.From(challenge, today), today, p.TodayTotal, p.TodayTarget, p.TodayTotal >= p.TodayTarget,
         p.Streak, p.Record, p.JokersPerWeek, p.JokersLeftThisWeek, p.Total, p.TotalThisYear, p.NextMilestone, p.Milestones,
         todayEntries.Select(ChallengeEntryDto.From).ToList(),
-        p.Calendar.Select(d => new ChallengeDayDto(d.Date, d.Total, d.Target, d.Percent, Status(d.Status))).ToList());
+        p.Calendar.Select(d => new ChallengeDayDto(d.Date, d.Total, d.Target, d.Percent, Status(d.Status))).ToList(),
+        challenge.IsActive ? pausedSince : null, week is null ? null : ChallengeWeekDto.From(week));
 
     private static string Status(ChallengeDayStatus status) => status switch
     {
@@ -147,6 +155,7 @@ public sealed class SportReadContract(ISportReadData data, TimeProvider clock)
         ChallengeDayStatus.Joker => "joker",
         ChallengeDayStatus.Missed => "missed",
         ChallengeDayStatus.InProgress => "in_progress",
+        ChallengeDayStatus.Paused => "paused",
         _ => "not_counted",
     };
 

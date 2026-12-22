@@ -3054,6 +3054,37 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("LifeOS.Domain.Sports.ChallengePause", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("From")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("HouseholdId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("MemberProfileId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly?>("Until")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HouseholdId", "MemberProfileId")
+                        .IsUnique()
+                        .HasFilter("\"Until\" IS NULL");
+
+                    b.HasIndex("MemberProfileId", "HouseholdId");
+
+                    b.ToTable("challenge_pauses", "sports", t =>
+                        {
+                            t.HasCheckConstraint("ck_challenge_pause_period", "\"Until\" IS NULL OR \"Until\" >= \"From\"");
+                        });
+                });
+
             modelBuilder.Entity("LifeOS.Domain.Sports.DailyChallenge", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3061,6 +3092,9 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
 
                     b.Property<Guid>("HouseholdId")
                         .HasColumnType("uuid");
+
+                    b.Property<DateOnly?>("LevelKeptOn")
+                        .HasColumnType("date");
 
                     b.Property<Guid>("MemberProfileId")
                         .HasColumnType("uuid");
@@ -3080,6 +3114,10 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(10)
                         .HasColumnType("character varying(10)");
+
+                    b.PrimitiveCollection<List<int>>("WeeklyLevels")
+                        .IsRequired()
+                        .HasColumnType("integer[]");
 
                     b.HasKey("Id");
 
@@ -3422,6 +3460,38 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                     b.HasIndex("RoutineId", "HouseholdId");
 
                     b.ToTable("routine_sessions", "sports");
+                });
+
+            modelBuilder.Entity("LifeOS.Domain.Sports.RunningStopReason", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("HouseholdId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("LastRunOn")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("MemberProfileId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MemberProfileId", "HouseholdId");
+
+                    b.HasIndex("HouseholdId", "MemberProfileId", "LastRunOn")
+                        .IsUnique();
+
+                    b.ToTable("running_stop_reasons", "sports", t =>
+                        {
+                            t.HasCheckConstraint("ck_sport_running_stop_reasons_reason", "\"Reason\" IN ('injury', 'illness', 'holiday', 'other')");
+                        });
                 });
 
             modelBuilder.Entity("LifeOS.Domain.Sports.SportGuidelines", b =>
@@ -5977,6 +6047,22 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("LifeOS.Domain.Sports.ChallengePause", b =>
+                {
+                    b.HasOne("LifeOS.Domain.Households.Household", null)
+                        .WithMany()
+                        .HasForeignKey("HouseholdId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("LifeOS.Domain.Households.MemberProfile", null)
+                        .WithMany()
+                        .HasForeignKey("MemberProfileId", "HouseholdId")
+                        .HasPrincipalKey("Id", "HouseholdId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("LifeOS.Domain.Sports.DailyChallenge", b =>
                 {
                     b.HasOne("LifeOS.Domain.Households.Household", null)
@@ -6019,7 +6105,31 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                                 .HasForeignKey("ChallengeId");
                         });
 
+                    b.OwnsMany("LifeOS.Domain.Sports.ChallengeWeeklyTarget", "WeeklyTargets", b1 =>
+                        {
+                            b1.Property<Guid>("ChallengeId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<DateOnly>("ValidFrom")
+                                .HasColumnType("date");
+
+                            b1.Property<int>("Target")
+                                .HasColumnType("integer");
+
+                            b1.HasKey("ChallengeId", "ValidFrom");
+
+                            b1.ToTable("daily_challenge_weekly_targets", "sports", t =>
+                                {
+                                    t.HasCheckConstraint("ck_challenge_weekly_target", "\"Target\" > 0");
+                                });
+
+                            b1.WithOwner()
+                                .HasForeignKey("ChallengeId");
+                        });
+
                     b.Navigation("Rules");
+
+                    b.Navigation("WeeklyTargets");
                 });
 
             modelBuilder.Entity("LifeOS.Domain.Sports.Exercise", b =>
@@ -6275,6 +6385,22 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                     b.HasOne("LifeOS.Domain.Sports.Routine", null)
                         .WithMany()
                         .HasForeignKey("RoutineId", "HouseholdId")
+                        .HasPrincipalKey("Id", "HouseholdId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LifeOS.Domain.Sports.RunningStopReason", b =>
+                {
+                    b.HasOne("LifeOS.Domain.Households.Household", null)
+                        .WithMany()
+                        .HasForeignKey("HouseholdId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("LifeOS.Domain.Households.MemberProfile", null)
+                        .WithMany()
+                        .HasForeignKey("MemberProfileId", "HouseholdId")
                         .HasPrincipalKey("Id", "HouseholdId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();

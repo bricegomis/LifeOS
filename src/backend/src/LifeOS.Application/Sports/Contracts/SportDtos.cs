@@ -104,12 +104,12 @@ public sealed record WeekReportDto(
 
 public sealed record DailyChallengeDto(
     Guid Id, Guid MemberProfileId, string Name, string Unit, int DailyTarget, int JokersPerWeek,
-    DateOnly StartedOn, DateOnly? StoppedOn, bool IsActive)
+    DateOnly StartedOn, DateOnly? StoppedOn, bool IsActive, IReadOnlyList<int> WeeklyLevels)
 {
     public static DailyChallengeDto From(DailyChallenge c, DateOnly today)
     {
         var rule = c.RuleOn(today);
-        return new(c.Id, c.MemberProfileId, c.Name, c.Unit, rule.DailyTarget, rule.JokersPerWeek, c.StartedOn, c.StoppedOn, c.IsActive);
+        return new(c.Id, c.MemberProfileId, c.Name, c.Unit, rule.DailyTarget, rule.JokersPerWeek, c.StartedOn, c.StoppedOn, c.IsActive, c.WeeklyLevels);
     }
 }
 
@@ -118,14 +118,30 @@ public sealed record ChallengeEntryDto(Guid Id, DateOnly Date, int Quantity, Dat
     public static ChallengeEntryDto From(ChallengeEntry e) => new(e.Id, e.Date, e.Quantity, e.LoggedAt);
 }
 
-/// <param name="Status">not_counted, reached, joker, missed or in_progress.</param>
+/// <param name="Status">not_counted, reached, joker, missed, paused or in_progress.</param>
 public sealed record ChallengeDayDto(DateOnly Date, int Total, int Target, int Percent, string Status);
 
+/// <summary>The weekly level of a challenge (ADR 0045).</summary>
+/// <param name="Level">Rank of this week's target among the levels, from 1; 0 when it is no longer in the list.</param>
+/// <param name="NextWeekTarget">A level already chosen that starts next Monday.</param>
+/// <param name="ProposedTarget">The next level, once a week is won at the current one: the user accepts it or stays.</param>
+public sealed record ChallengeWeekDto(DateOnly Monday, int Total, int Target, bool Reached, int Level,
+    IReadOnlyList<ChallengeLevelDto> Levels, int WeeksWon, int? NextWeekTarget, int? ProposedTarget)
+{
+    public static ChallengeWeekDto From(ChallengeWeek w) => new(w.Monday, w.Total, w.Target, w.Reached, w.Level,
+        w.Levels.Select(l => new ChallengeLevelDto(l.Target, l.Won)).ToList(), w.WeeksWon, w.NextWeekTarget, w.ProposedTarget);
+}
+
+/// <param name="Won">Reached in a week once: it stays won.</param>
+public sealed record ChallengeLevelDto(int Target, bool Won);
+
+/// <param name="PausedSince">First day of the pause in progress; null when the challenges are not paused.</param>
+/// <param name="Week">Null when the challenge has no weekly levels.</param>
 public sealed record ChallengeReportDto(
     DailyChallengeDto Challenge, DateOnly Today, int TodayTotal, int TodayTarget, bool ReachedToday,
     int Streak, int Record, int JokersPerWeek, int JokersLeftThisWeek, int Total, int TotalThisYear,
     int? NextMilestone, IReadOnlyList<int> Milestones, IReadOnlyList<ChallengeEntryDto> TodayEntries,
-    IReadOnlyList<ChallengeDayDto> Calendar);
+    IReadOnlyList<ChallengeDayDto> Calendar, DateOnly? PausedSince, ChallengeWeekDto? Week);
 
 /// <param name="Measure">hold (seconds) or reps.</param>
 /// <param name="DefaultLoadKg">Usual load offered as the target in a routine; null means bodyweight.</param>

@@ -27,7 +27,8 @@ imports under `/api/{module}/import/{source}`; `RouteConventionTests` enforces i
 | Sport templates | /api/sport/templates | Session templates (name, sport from a fixed list, duration, distance for endurance sports, suggested calories); archived, never deleted. |
 | Sport sessions | /api/sport/sessions | Sessions done on a date by a profile (main profile by default): typed calories (null = unknown), distance, heart rates, notes, source. |
 | Weekly goals | /api/sport/goals | Per template, per sport, number of sessions or volume (kcal, km, hours); valid from a Monday, stopped or replaced from the current week. |
-| Daily challenges | /api/sport/challenges, /{id}/entries | Reps or minutes per day with jokers per week; cumulated sets; reports with streak, record, calendar, totals and milestones. |
+| Daily challenges | /api/sport/challenges, /{id}/entries, /{id}/levels, /{id}/level, /{id}/keep-level, /api/sport/challenge-pause | Reps or minutes per day with jokers per week; cumulated sets; reports with streak, record, calendar, totals and milestones. Weekly levels and a pause (ADR 0045). |
+| Où j'en suis | /api/sport/standing, /stops/{lastRunOn} | Running without a stop, distances, stops with an optional reason, hours per sport, VO2max; figures from `Sports/Catalog/standing.json` (ADR 0045). |
 | Sport reports | /api/sport/catalog, /weeks, /vo2max | Sport list and today (Europe/Paris), week reports with goal progress, VO2max. |
 | Garmin import | /api/{sport,health,account}/import/garmin/* | Import token only, called by `src/garmin-sync` (ADR 0019). |
 | Version | /api/version | Public, no-store build provenance. |

@@ -54,6 +54,7 @@ garmin-sync ----- HTTPS / jeton d'import --------->   |   +-- volumes de fichier
 | [0031](decisions/0031-api-route-convention.md) | Convention des routes de l'API : `/api/{module}/{ressource}` |
 | [0032](decisions/0032-assistant-tips.md) | Astuces de l'assistant : pastille « Claude peut remplir cette page » |
 | [0044](decisions/0044-usages-per-account.md) | Usages choisis par compte : un domaine désactivé est masqué partout, rien n’est supprimé |
+| [0045](decisions/0045-sport-standing.md) | Sport « Où j'en suis » : temps couru sans arrêt, chiffres français sourcés, défis à la semaine et pause |
 
 Les ADR 0004 et 0005, entièrement remplacées, ont été supprimées.
 

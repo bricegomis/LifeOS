@@ -28,7 +28,7 @@ const DENSE = 8
 /** More bars than this show no value and one day label out of five: the tapped bar is detailed under the chart. */
 const CROWDED = 12
 
-const STATUS_LABELS: Record<string, string> = { reached: 'atteint', joker: 'joker', missed: 'manqué', in_progress: 'en cours', not_counted: 'hors défi' }
+const STATUS_LABELS: Record<string, string> = { reached: 'atteint', joker: 'joker', missed: 'manqué', in_progress: 'en cours', not_counted: 'hors défi', paused: 'en pause' }
 
 /** Volume per day, week or month over a chosen period, for one discipline or all of them, and, per challenge, its calendar, streak, totals and milestones. */
 @Component({

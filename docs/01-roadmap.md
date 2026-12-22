@@ -204,6 +204,9 @@ sans friction, tient ses défis du jour et lit son bilan hebdomadaire. Le module
 publie son contrat de lecture (séances réalisées, calories par jour et par profil,
 avancement des objectifs et des défis).
 
+**Suite (2026-12-22).** Paliers et motivation sans se blesser ([ADR 0045](architecture/decisions/0045-sport-standing.md)) :
+page « Où j'en suis », puis défis à la semaine avec niveaux et pause, livrés.
+
 ## Étape 3 — Tâches
 
 **But.** Sortir de la tête ce qu'il y a à faire, récurrent ou ponctuel.

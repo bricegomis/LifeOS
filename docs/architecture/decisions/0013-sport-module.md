@@ -4,6 +4,7 @@ Statut : accepté et livré, 2026-11-13. Cadrage de l'étape 2 de la [roadmap](.
 Applique l'[ADR 0009](0009-modular-monolith-and-planning-core.md) (module Sport,
 schéma `sport`) et l'[ADR 0011](0011-conversational-assistant-mcp.md) (outils de
 l'assistant). Maquette validée le 2026-11-13 (canevas des maquettes, rangée « Étape 2 — Sport »).
+Complété par l'[ADR 0045](0045-sport-standing.md) : page « Où j'en suis », défis à la semaine.
 
 ## Contexte
 

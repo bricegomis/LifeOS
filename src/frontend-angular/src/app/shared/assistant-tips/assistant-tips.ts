@@ -41,6 +41,11 @@ export const ASSISTANT_TIPS: Record<string, AssistantTip> = {
     'J’ai couru 8 km ce matin en 45 minutes',
     'Comment s’est passée ma semaine de sport ?',
   ] },
+  '/sports/standing': { label: 'Où j’en suis', examples: [
+    'Où j’en suis en course, et quelle distance pour ma prochaine sortie longue ?',
+    'Mon arrêt de novembre était une blessure, note-le',
+    'J’ai mal au dos, mets mes défis en pause',
+  ] },
   '/sports/sessions': { label: 'Séances', examples: [
     'Ajoute ma séance d’escalade d’hier soir, 1 h 30',
     'Lis la photo du WOD de ce soir et note les charges dans la séance',
