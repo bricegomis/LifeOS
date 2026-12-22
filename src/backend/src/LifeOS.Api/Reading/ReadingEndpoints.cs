@@ -1,9 +1,7 @@
 using LifeOS.Api.Files;
 using LifeOS.Api.Households;
 using LifeOS.Api.Validation;
-using LifeOS.Infrastructure.Persistence;
 using LifeOS.Infrastructure.Reading;
-using Microsoft.EntityFrameworkCore;
 
 namespace LifeOS.Api.Reading;
 
@@ -11,7 +9,6 @@ public static class ReadingModule
 {
     /// <summary>Management code shared by the Reading endpoints and the assistant tools (ADR 0022).</summary>
     public static IServiceCollection AddReadingLibraries(this IServiceCollection services) => services
-        .AddScoped<ReadingProfiles>()
         .AddScoped<BookLibrary>()
         .AddScoped<BookSeriesLibrary>();
 
@@ -130,24 +127,4 @@ public static class ReadingModule
     }
 
     private static IResult Found<T>(T? value) where T : class => value is null ? Results.NotFound() : Results.Ok(value);
-}
-
-/// <summary>
-/// Who reads. Every book belongs to a profile of the household core (ADR 0022); without a profile, the household's
-/// main profile (its first one) is used.
-/// </summary>
-public sealed class ReadingProfiles(LifeOSDbContext db)
-{
-    public async Task<Guid> ResolveAsync(Guid householdId, Guid? profileId, CancellationToken ct)
-    {
-        if (profileId is { } id)
-        {
-            return await db.MemberProfiles.AnyAsync(p => p.Id == id && p.HouseholdId == householdId, ct)
-                ? id
-                : throw new ArgumentException("Profil introuvable dans ton foyer.");
-        }
-        return await db.MemberProfiles.Where(p => p.HouseholdId == householdId)
-            .OrderBy(p => p.CreatedAt).ThenBy(p => p.Id).Select(p => (Guid?)p.Id).FirstOrDefaultAsync(ct)
-            ?? throw new ArgumentException("Aucun profil dans ton foyer.");
-    }
 }

@@ -71,10 +71,12 @@ qui renvoie à la source.
   auteurs ou studios, genres), **puces de filtre** propres au domaine, un **tri**
   (par état puis titre d'abord), repliés derrière « Filtres et tri » sur téléphone, la note en pastille « ★ 8,5 » sur la vignette, et **deux vues** : grille de vignettes et
   liste ; le **tableau comparant les notes de chaque profil** est la liste des bibliothèques du foyer. Le choix de vue est retenu sur
-  l'appareil (`lifeos.<module>.view`). Composants communs : `app-library-tabs`, `app-library-filters`, `lo-tile-rating`.
+  l'appareil (`lifeos.<module>.view`). Composants communs : `app-library-tabs`, `app-library-filters`,
+  `app-suggestion-card`, `lo-tile-rating`.
 - **Fiche** : vignette, état et actions selon l'état, infos, pastille de la source publique, **notes du foyer** (une ligne
   par profil, dix étoiles, re-toucher la même étoile retire la note, 0 et le commentaire en popup), description, notes libres.
-  Modifications en popups, plein écran sur téléphone, un seul bouton de création par page.
+  Modifications en popups, plein écran sur téléphone, un seul bouton de création par page. Composants communs :
+  `app-profile-ratings`, `app-rating-dialog`, `app-source-pill` ; calculs communs dans `shared/ui/library-rules.ts`.
 - Menu : domaine « Loisirs ». Une astuce de l'assistant (ADR 0032) par bibliothèque.
 - Rien sur l'accueil « Aujourd'hui » sauf décision de l'ADR du domaine.
 
@@ -87,8 +89,9 @@ la source publique s'il n'y en a pas. Une seule classe de stockage de 14 lignes 
 ### 7. Assistant (outils MCP)
 
 Noms fixes par bibliothèque `X` : `search_Xs`, `get_X`, `create_X`, `update_X` (champ par champ), `set_X_state` ou le verbe
-du domaine, `rate_X` (par profil), `suggest_X`, `accept_X_suggestion`, `set_X_image_from_url`, `refresh_X_ratings` quand une
-source existe, `list_X_categories` ; les listes sont **légères et paginées**, les réponses compactes avec les seuls champs
+du domaine, `rate_X` (par profil), `suggest_X`, `accept_X_suggestion`, `set_X_image_from_url`, `refresh_X_ratings` ou
+`refresh_X_<source>` quand une source existe (`refresh_board_game_bgg`, `refresh_video_game_igdb`), `list_X_genres` ou
+`list_X_categories` ; les listes sont **légères et paginées**, les réponses compactes avec les seuls champs
 changés. **Les suppressions restent à l'interface.** Chaque bibliothèque a son contrat de lecture publié pour le semainier.
 
 ### 8. Code et tests
@@ -99,8 +102,11 @@ changés. **Les suppressions restent à l'interface.** Chaque bibliothèque a so
 - **Angular** : dossier du module avec `x.models.ts`, `x-rules.ts` + `x-rules.spec.ts` (filtres, onglets, compteurs, étiquettes),
   `x-api.service.ts`, `x-library-page`, `x-page`, popups en `*-dialog.component.ts`, `x.routes.ts` chargé à la demande.
 - **Tests d'intégration** : isolation par foyer, états et passages, notes par profil, suggestion, image, source publique simulée.
-- **Conformité** : un test d'architecture vérifie qu'un module bibliothèque déclare son volume, son contrat de lecture, ses
-  outils MCP aux noms ci-dessus et sa route ; `ui-kit.spec.ts` couvre l'écran.
+- **Conformité** : `LibraryNormTests` (tests d'architecture) vérifie que chaque bibliothèque déclare son volume, son contrat de
+  lecture, ses outils MCP aux noms ci-dessus (sans suppression) et une suggestion portée par l'élément ; ce qui reste à aligner
+  y est écrit noir sur blanc (`Pending`). `RouteConventionTests` vérifie la route, `ui-kit.spec.ts` l'écran.
+- **Socle commun** : recherche `Domain/Common/SearchText`, profils du foyer `Api/Households/HouseholdProfilesReader`, image prise sur
+  une source publique `ImageFileEndpoints.TryStoreFromSourceAsync`, stockage `ImageFileStorage`.
 
 ### Écarts relevés (audit du 2026-12-21)
 
@@ -115,12 +121,9 @@ tous, il met d'abord en commun ce qui est identique.
 
 ## Conséquences
 
-- **Après la maquette des jeux vidéo**, un socle est extrait de la **seule copie qui sert deux fois** : le composant Angular de page
-  de bibliothèque (onglets, recherche, vues, état vide), la ligne de notes par profil et la classe de stockage d'image ;
-  côté API, les aides de requête (filtre, tri, pagination) et les noms d'outils. Pas d'abstraction avant qu'au moins deux
-  bibliothèques s'en servent.
+- Le socle commun est extrait de ce qui sert **au moins deux fois**, jamais avant.
 - **Alignement un module à la fois, en PR séparées**, sans changer le comportement visible sans l'accord de l'utilisateur :
-  1. jeux de société (le plus proche de la norme), 2. livres, 3. films et séries. Chaque PR garde ses tests au vert et met
+  1. jeux de société (aligné le 2026-12-22), 2. livres, 3. films et séries. Chaque PR garde ses tests au vert et met
   à jour son ADR et `docs/PROJECT.md`.
 - Un nouveau module bibliothèque ajoute son préfixe à `RouteConventionTests`, son volume à `StorageVolumes.cs` et suit la
   checklist ci-dessus ; une exception passe par un ADR.

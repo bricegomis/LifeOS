@@ -1,11 +1,11 @@
-using System.Globalization;
-using System.Text;
 using System.ComponentModel.DataAnnotations;
+using System.Globalization;
 using LifeOS.Api.Households;
 using LifeOS.Api.Validation;
 using LifeOS.Application.Common.Files;
 using LifeOS.Application.Health;
 using LifeOS.Application.Health.Contracts;
+using LifeOS.Domain.Common;
 using LifeOS.Domain.Health;
 using LifeOS.Infrastructure.Health;
 using LifeOS.Infrastructure.Persistence;
@@ -106,8 +106,7 @@ public sealed class HealthDocumentLibrary(LifeOSDbContext db, HealthOwners owner
     public async Task<List<HealthDocumentDto>> ListAsync(HouseholdContext household, string? type, string? q, CancellationToken ct)
     {
         var documents = await Mine(household).Where(d => string.IsNullOrEmpty(type) || d.Type == type).ToListAsync(ct);
-        var words = Normalize(q ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        if (words.Length > 0) documents = documents.Where(d => words.All(Normalize($"{d.Title} {d.Who} {d.Notes}").Contains)).ToList();
+        documents = documents.Where(d => SearchText.Matches(q, [d.Title, d.Who, d.Notes])).ToList();
         var links = await LinksAsync(household, ct);
         return documents.OrderByDescending(d => d.Day).ThenByDescending(d => d.CreatedAt)
             .Select(d => HealthDocumentDto.From(d, links.Where(l => l.DocumentId == d.Id).Select(l => l.Id))).ToList();
@@ -232,17 +231,6 @@ public sealed class HealthDocumentLibrary(LifeOSDbContext db, HealthOwners owner
 
     private IQueryable<HealthDocument> Mine(HouseholdContext household) =>
         db.HealthDocuments.Where(d => d.HouseholdId == household.HouseholdId && d.OwnerUserId == household.UserId);
-
-    private static string Normalize(string text)
-    {
-        var builder = new StringBuilder(text.Length);
-        foreach (var c in text.Normalize(NormalizationForm.FormD))
-        {
-            if (CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark) continue;
-            builder.Append(char.IsLetterOrDigit(c) ? char.ToLowerInvariant(c) : ' ');
-        }
-        return builder.ToString();
-    }
 }
 
 /// <summary>The caller's medical appointments (ADR 0018), shared by the endpoints and the assistant tools.</summary>

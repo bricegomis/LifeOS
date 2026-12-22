@@ -9,7 +9,6 @@ import { formSnapshot, hasChanges } from '@/app/shared/dialog/dialog-guard'
 import { EditorFrameComponent } from '@/app/shared/ui/editor-frame.component'
 import { GamesApiService } from './games-api.service'
 import type { BoardGameDto } from './games.models'
-import { } from './games-rules'
 import { parisToday } from '@/app/core/paris-day'
 
 /** gone: « Plus à la maison » with a day and a reason; notwanted: « Pas envie » with a reason. */

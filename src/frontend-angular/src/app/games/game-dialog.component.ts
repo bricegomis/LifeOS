@@ -12,10 +12,11 @@ import { apiErrorMessage } from '@/app/core/api/lifeos-api.service'
 import { formSnapshot, hasChanges } from '@/app/shared/dialog/dialog-guard'
 import { ConfirmService } from '@/app/shared/ui/confirm'
 import { EditorFrameComponent } from '@/app/shared/ui/editor-frame.component'
+import { parseLabels } from '@/app/shared/ui/library-rules'
 import { GameBoxComponent } from './game-box.component'
 import { GamesApiService } from './games-api.service'
 import type { BoardGameCreateRequest, BoardGameDto } from './games.models'
-import { parseCategories, parseWhole } from './games-rules'
+import { parseWhole } from './games-rules'
 
 /** `game` is null for a new one; a new extension comes with its base game, a new game with the tab's state. */
 export interface GameDialogData { game: BoardGameDto | null, baseGame?: { id: string, name: string } | null, state?: BoardGameCreateRequest['state'] }
@@ -237,7 +238,7 @@ export class GameDialogComponent {
     }
     const request = {
       name, ...numbers, maxMinutes: numbers.maxMinutes ?? numbers.minMinutes,
-      authors: d.authors.trim() || null, publisher: d.publisher.trim() || null, categories: parseCategories(d.categories),
+      authors: d.authors.trim() || null, publisher: d.publisher.trim() || null, categories: parseLabels(d.categories),
       description: d.description.trim() || null, notes: d.notes.trim() || null, baseGameId: d.baseGameId || null,
     }
     this.busy.set(true); this.error.set('')

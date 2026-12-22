@@ -1,13 +1,12 @@
 using System.ComponentModel.DataAnnotations;
-using System.Globalization;
-using System.Text;
 using LifeOS.Api.Files;
 using LifeOS.Api.Households;
 using LifeOS.Api.Validation;
-using LifeOS.Infrastructure.Files;
 using LifeOS.Application.Tasks;
 using LifeOS.Application.Tasks.Contracts;
+using LifeOS.Domain.Common;
 using LifeOS.Domain.Tasks;
+using LifeOS.Infrastructure.Files;
 using LifeOS.Infrastructure.Persistence;
 using LifeOS.Infrastructure.Tasks;
 using Microsoft.EntityFrameworkCore;
@@ -142,16 +141,8 @@ public sealed class TodoLibrary(LifeOSDbContext db, TaskImageStorage images, IRe
         var titles = await ProjectTitlesAsync(householdId, ct);
         if (!string.IsNullOrWhiteSpace(tag))
             todos = todos.Where(t => t.Tags.Contains(tag.Trim(), StringComparer.OrdinalIgnoreCase)).ToList();
-        var words = Normalize(q ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        if (words.Length > 0)
-        {
-            todos = todos.Where(t =>
-            {
-                var text = Normalize(string.Join(' ', new[] { t.Title, t.Notes ?? "", TitleOf(titles, t) ?? "" }
-                    .Concat(t.Tags).Concat(t.Checklist.Select(i => i.Label))));
-                return words.All(text.Contains);
-            }).ToList();
-        }
+        todos = todos.Where(t => SearchText.Matches(q,
+            [t.Title, t.Notes, TitleOf(titles, t), .. t.Tags, .. t.Checklist.Select(i => i.Label)])).ToList();
         var today = Today;
         return Ordered(todos).Select(t => TodoDto.From(t, today, TitleOf(titles, t))).ToList();
     }
@@ -289,17 +280,4 @@ public sealed class TodoLibrary(LifeOSDbContext db, TaskImageStorage images, IRe
         .ThenBy(t => t.DueOn ?? DateOnly.MaxValue)
         .ThenBy(t => t.Priority == "high" ? 0 : t.Priority == "normal" ? 1 : 2)
         .ThenBy(t => t.Title, StringComparer.CurrentCultureIgnoreCase);
-
-    /// <summary>Lower case, without accents, apostrophes and punctuation as spaces.</summary>
-    public static string Normalize(string text)
-    {
-        var builder = new StringBuilder(text.Length);
-        foreach (var c in text.Normalize(NormalizationForm.FormD))
-        {
-            var category = CharUnicodeInfo.GetUnicodeCategory(c);
-            if (category == UnicodeCategory.NonSpacingMark) continue;
-            builder.Append(char.IsLetterOrDigit(c) ? char.ToLowerInvariant(c) : ' ');
-        }
-        return builder.ToString();
-    }
 }

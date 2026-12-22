@@ -11,13 +11,16 @@ import { LibraryFiltersComponent } from '@/app/shared/ui/library-filters.compone
 import { LibraryTabsComponent } from '@/app/shared/ui/library-tabs.component'
 import { ListPageComponent } from '@/app/shared/ui/list-page.component'
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
+import { SuggestionCardComponent } from '@/app/shared/ui/suggestion-card.component'
+import { profilesOf, ratingLabel } from '@/app/shared/ui/library-rules'
 import { VideoGameCoverComponent } from './video-game-cover.component'
 import { VideoGameDialogComponent, type VideoGameDialogData, type VideoGameDialogResult } from './video-game-dialog.component'
 import { VideoGameStateDialogComponent, type VideoGameStateDialogData, type VideoGameStateDialogResult } from './video-game-state-dialog.component'
 import { VideoGamesApiService } from './video-games-api.service'
 import type { VideoGameDto, VideoGameState } from './video-games.models'
 import {
-  cardMeta, filterGames, genresOf, infoLine, platformsOf, profilesOf, ratingLabel, STATES, TABS, tabCounts, tabOf, type VideoGameFilter, type VideoGameSort, type VideoGameTab,
+  cardMeta, filterGames, genresOf, infoLine, platformsOf, STATES, TABS, tabCounts,
+  tabOf, type VideoGameFilter, type VideoGameSort, type VideoGameTab,
 } from './video-games-rules'
 
 const VIEW_KEY = 'lifeos.video-games.view'
@@ -30,7 +33,7 @@ const VIEW_KEY = 'lifeos.video-games.view'
 @Component({
   selector: 'app-video-games-library-page',
   standalone: true,
-  imports: [LibraryFiltersComponent, LibraryTabsComponent, ListPageComponent, MatButtonModule, MatIconModule, RouterLink, SkeletonComponent, VideoGameCoverComponent],
+  imports: [LibraryFiltersComponent, LibraryTabsComponent, ListPageComponent, MatButtonModule, MatIconModule, RouterLink, SkeletonComponent, SuggestionCardComponent, VideoGameCoverComponent],
   template: `
     <app-list-page heading="Jeux vidéo" intro="La bibliothèque de la maison, notée par chacun." addLabel="Ajouter un jeu"
       [(query)]="query" (add)="add()">
@@ -74,22 +77,10 @@ const VIEW_KEY = 'lifeos.video-games.view'
           }
           <div class="suggestions">
             @for (g of shown(); track g.id) {
-              <article class="sugg">
-                <a class="sugg-box" [routerLink]="['/video-games/game', g.id]" [attr.aria-label]="'Ouvrir ' + g.title">
-                  <app-video-game-cover [gameId]="g.id" [hasImage]="g.hasImage" [name]="g.title" [version]="g.updatedAt" />
-                </a>
-                <div class="sugg-body">
-                  <div class="sugg-head">
-                    <a class="sugg-name" [routerLink]="['/video-games/game', g.id]">{{ g.title }}</a>
-                    <span class="lo-muted sugg-meta">{{ info(g) }}</span>
-                  </div>
-                  @if (g.suggestionReason) { <p class="sugg-reason"><mat-icon svgIcon="smart_toy" /><span>{{ g.suggestionReason }}</span></p> }
-                </div>
-                <div class="sugg-actions">
-                  <button mat-flat-button type="button" [disabled]="busy() === g.id" (click)="accept(g)"><mat-icon svgIcon="bookmark_add" />Accepter</button>
-                  <button mat-stroked-button type="button" [disabled]="busy() === g.id" (click)="refuse(g)"><mat-icon svgIcon="do_not_disturb_on" />Pas envie</button>
-                </div>
-              </article>
+              <app-suggestion-card [link]="['/video-games/game', g.id]" [name]="g.title" [meta]="info(g)" [reason]="g.suggestionReason" [busy]="busy() === g.id"
+                [coverWidth]="78" [phoneCoverWidth]="64" (accept)="accept(g)" (refuse)="refuse(g)">
+                <app-video-game-cover [gameId]="g.id" [hasImage]="g.hasImage" [name]="g.title" [version]="g.updatedAt" />
+              </app-suggestion-card>
             }
           </div>
         } @else if (!shown().length) {
@@ -195,28 +186,9 @@ const VIEW_KEY = 'lifeos.video-games.view'
     .phone-side strong { font: var(--mat-sys-title-medium); font-weight: 700; }
     .sugg-intro { margin: 0; }
     .suggestions { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 12px; }
-    .sugg {
-      display: grid; grid-template-columns: 78px minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 8px 14px; padding: 14px; border-radius: 16px;
-      background: var(--mat-sys-surface-container);
-    }
-    .sugg-box { grid-row: 1 / span 2; align-self: start; border-radius: 8px; }
-    .sugg-box:focus-visible { outline: 3px solid var(--mat-sys-primary); outline-offset: 2px; }
-    .sugg-body { display: flex; min-width: 0; flex-direction: column; gap: 8px; }
-    .sugg-head { display: flex; flex-direction: column; }
-    .sugg-name { color: var(--mat-sys-on-surface); font: var(--mat-sys-title-medium); text-decoration: none; }
-    .sugg-name:hover { text-decoration: underline; }
-    .sugg-meta { font: var(--mat-sys-body-small); }
-    .sugg-reason { display: flex; gap: 8px; margin: 0; font: var(--mat-sys-body-medium); }
-    .sugg-reason mat-icon { flex: 0 0 auto; width: 20px; height: 20px; color: var(--mat-sys-primary); }
-    .sugg-actions { display: flex; flex-wrap: wrap; align-self: end; gap: 8px; }
-    .sugg-actions button { white-space: nowrap; }
     @media (max-width: 760px) {
       .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; }
       .suggestions { grid-template-columns: minmax(0, 1fr); }
-      .sugg { grid-template-columns: 64px minmax(0, 1fr); grid-template-rows: auto auto; }
-      .sugg-box { grid-row: 1; }
-      .sugg-actions { grid-column: 1 / -1; flex-wrap: nowrap; }
-      .sugg-actions button { flex: 1 1 0; min-width: 0; }
     }
   `],
 })

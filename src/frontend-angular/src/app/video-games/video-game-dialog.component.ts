@@ -11,10 +11,11 @@ import { firstValueFrom } from 'rxjs'
 import { apiErrorMessage } from '@/app/core/api/lifeos-api.service'
 import { formSnapshot, hasChanges } from '@/app/shared/dialog/dialog-guard'
 import { EditorFrameComponent } from '@/app/shared/ui/editor-frame.component'
+import { parseLabels } from '@/app/shared/ui/library-rules'
 import { VideoGameCoverComponent } from './video-game-cover.component'
 import { VideoGamesApiService } from './video-games-api.service'
 import type { VideoGameCreateRequest, VideoGameDto } from './video-games.models'
-import { MODES, parseGenres, parseWhole, PEGI_AGES, PLATFORMS } from './video-games-rules'
+import { MODES, parseWhole, PEGI_AGES, PLATFORMS } from './video-games-rules'
 
 /** `game` is null for a new one; a new game takes the tab's state. */
 export interface VideoGameDialogData { game: VideoGameDto | null, state?: VideoGameCreateRequest['state'] }
@@ -210,7 +211,7 @@ export class VideoGameDialogComponent {
     }
     const request = {
       title, ...numbers, developer: d.developer.trim() || null, publisher: d.publisher.trim() || null,
-      platforms: d.platforms, modes: d.modes, genres: parseGenres(d.genres),
+      platforms: d.platforms, modes: d.modes, genres: parseLabels(d.genres),
       description: d.description.trim() || null, notes: d.notes.trim() || null,
     }
     this.busy.set(true); this.error.set('')

@@ -1,8 +1,5 @@
+import { compareRatings, dateLabel, hasLabel, matchesText, playersLabel, ratingLabel, ratingOf, usedLabels, type StateInfo } from '../shared/ui/library-rules.ts'
 import type { BoardGameDto, GameBggDto, GameState } from './games.models.ts'
-
-const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.']
-
-export interface StateInfo { label: string, icon: string, tag: string }
 
 /** Label, icon and `lo-tag` modifier of each state (ADR 0029). */
 export const STATES: Record<GameState, StateInfo> = {
@@ -52,11 +49,6 @@ export interface GameFilter {
 
 export const NO_FILTER: GameFilter = { query: '', players: null, maxMinutes: null, age: null, category: null, loved: false }
 
-/** Lower case, without accents nor punctuation. */
-export function normalize(text: string): string {
-  return text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('fr').replace(/[^\p{L}\p{N}]+/gu, ' ')
-}
-
 /**
  * The games of a tab: the games of that state, but an extension of the same state as its base game is only on its base
  * game's card (an extension « Envie » of a game at home is in the wanted tab).
@@ -83,12 +75,9 @@ export function matches(game: BoardGameDto, filter: GameFilter): boolean {
     if (length === null || length > filter.maxMinutes) return false
   }
   if (filter.age !== null && (game.minAge === null || game.minAge > filter.age)) return false
-  if (filter.category && !game.categories.some(c => c.toLocaleLowerCase('fr') === filter.category!.toLocaleLowerCase('fr'))) return false
+  if (filter.category && !hasLabel(game.categories, filter.category)) return false
   if (filter.loved && !game.lovedByAll) return false
-  const words = normalize(filter.query).split(' ').filter(Boolean)
-  if (!words.length) return true
-  const text = normalize([game.name, game.authors ?? '', ...game.categories, ...game.extensions.map(e => e.name)].join(' '))
-  return words.every(w => text.includes(w))
+  return matchesText(filter.query, [game.name, game.authors, ...game.categories, ...game.extensions.map(e => e.name)])
 }
 
 /** By state (at home first) then name, or by rating, highest first and unknown last; very wanted games lead their state. */
@@ -97,18 +86,14 @@ export function sortGames(games: BoardGameDto[], sort: GameSort): BoardGameDto[]
     if (sort === 'mean') return game.mean
     if (sort === 'bgg') return game.bgg.rating
     if (sort === 'name') return null
-    return game.ratings.find(r => r.memberProfileId === sort.profileId)?.rating ?? null
+    return ratingOf(game, sort.profileId)
   }
   return [...games].sort((a, b) => {
     if (sort === 'name' && a.state !== b.state) return STATE_ORDER[a.state] - STATE_ORDER[b.state]
     if (a.state === b.state && a.veryWanted !== b.veryWanted) return a.veryWanted ? -1 : 1
     if (sort !== 'name') {
-      const va = value(a), vb = value(b)
-      if (va !== vb) {
-        if (va === null) return 1
-        if (vb === null) return -1
-        return vb - va
-      }
+      const byRating = compareRatings(value(a), value(b))
+      if (byRating) return byRating
     }
     return a.name.localeCompare(b.name, 'fr', { sensitivity: 'base' })
   })
@@ -134,22 +119,7 @@ export function tabCounts(games: BoardGameDto[], filter: GameFilter): Record<Gam
 
 /** The categories used by the games, in alphabetical order. */
 export function categoriesOf(games: BoardGameDto[]): string[] {
-  const seen = new Map<string, string>()
-  for (const c of games.flatMap(g => g.categories)) if (!seen.has(c.toLocaleLowerCase('fr'))) seen.set(c.toLocaleLowerCase('fr'), c)
-  return [...seen.values()].sort((a, b) => a.localeCompare(b, 'fr', { sensitivity: 'base' }))
-}
-
-/** The household's profiles, read on the games (each game lists every profile). */
-export function profilesOf(games: BoardGameDto[]): { id: string, name: string }[] {
-  return games[0]?.ratings.map(r => ({ id: r.memberProfileId, name: r.profileName })) ?? []
-}
-
-/** « 2-4 joueurs », « 2 joueurs », « dès 2 joueurs », « jusqu'à 4 joueurs ». */
-export function playersLabel(min: number | null, max: number | null): string {
-  if (min === null && max === null) return ''
-  if (min !== null && max !== null) return min === max ? `${min} joueur${min > 1 ? 's' : ''}` : `${min}-${max} joueurs`
-  if (min !== null) return `Dès ${min} joueur${min > 1 ? 's' : ''}`
-  return `Jusqu’à ${max} joueurs`
+  return usedLabels(games.flatMap(g => g.categories))
 }
 
 function minutes(value: number): string {
@@ -169,12 +139,6 @@ export function durationLabel(min: number | null, max: number | null): string {
 
 export function ageLabel(age: number | null): string { return age === null ? '' : `Dès ${age} ans` }
 
-/** A rating on 10 with a French decimal comma: « 7,5 ». */
-export function ratingLabel(value: number | null): string {
-  if (value === null) return '–'
-  return Number.isInteger(value) ? String(value) : value.toFixed(1).replace('.', ',')
-}
-
 /** The grid card's line: players · duration. */
 export function cardMeta(game: BoardGameDto): string {
   return [playersLabel(game.minPlayers, game.maxPlayers), durationLabel(game.minMinutes, game.maxMinutes)].filter(Boolean).join(' · ')
@@ -184,11 +148,6 @@ export function cardMeta(game: BoardGameDto): string {
 export function infoLine(game: BoardGameDto): string {
   return [playersLabel(game.minPlayers, game.maxPlayers), durationLabel(game.minMinutes, game.maxMinutes), ageLabel(game.minAge)]
     .filter(Boolean).join(' · ')
-}
-
-export function dateLabel(iso: string): string {
-  const [y, m, d] = iso.split('-').map(Number)
-  return `${d} ${MONTHS[(m ?? 1) - 1]} ${y}`
 }
 
 /** What the state says beyond its name. */
@@ -220,29 +179,9 @@ export function parseBggId(text: string): number | null {
   return match && Number(match[1]) > 0 ? Number(match[1]) : null
 }
 
-/** Categories typed in one field, separated by commas; trimmed, without duplicates, 10 at most. */
-export function parseCategories(text: string): string[] {
-  const seen = new Map<string, string>()
-  for (const part of text.split(/[,;]/).map(p => p.trim()).filter(Boolean)) if (!seen.has(part.toLocaleLowerCase('fr'))) seen.set(part.toLocaleLowerCase('fr'), part)
-  return [...seen.values()].slice(0, 10)
-}
-
 /** A whole number typed in a field; empty = none, anything else invalid = NaN. */
 export function parseWhole(text: string | number | null): number | null {
   if (text === null || String(text).trim() === '') return null
   const value = Number(String(text).trim())
   return Number.isInteger(value) && value > 0 ? value : Number.NaN
-}
-
-/** First letter of the name, for a game without a box. */
-export function initial(name: string): string {
-  return (name.trim().match(/\p{L}|\p{N}/u)?.[0] ?? '?').toLocaleUpperCase('fr')
-}
-
-/** The game with one profile's rating replaced, mean and « aimé de tous » recomputed (the optimistic star). */
-export function withRating(game: BoardGameDto, profileId: string, rating: number | null): BoardGameDto {
-  const ratings = game.ratings.map(r => r.memberProfileId === profileId ? { ...r, rating } : r)
-  const given = ratings.map(r => r.rating).filter((r): r is number => r !== null)
-  const mean = given.length ? Math.round(given.reduce((a, b) => a + b, 0) / given.length * 10) / 10 : null
-  return { ...game, ratings, mean, lovedByAll: ratings.length > 0 && ratings.every(r => r.rating !== null && r.rating >= 7) }
 }

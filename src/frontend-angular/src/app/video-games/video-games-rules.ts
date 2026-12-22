@@ -1,8 +1,5 @@
+import { compareRatings, dateLabel, hasLabel, matchesText, playersLabel, ratingOf, usedLabels, type StateInfo } from '../shared/ui/library-rules.ts'
 import type { VideoGameDto, VideoGameIgdbDto, VideoGameState } from './video-games.models.ts'
-
-const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.']
-
-export interface StateInfo { label: string, icon: string, tag: string }
 
 /** Label, icon and `lo-tag` modifier of each state (ADR 0042). */
 export const STATES: Record<VideoGameState, StateInfo> = {
@@ -70,22 +67,14 @@ export interface VideoGameFilter {
 
 export const NO_FILTER: VideoGameFilter = { query: '', platform: null, genre: null, coop: false, loved: false }
 
-/** Lower case, without accents nor punctuation. */
-export function normalize(text: string): string {
-  return text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('fr').replace(/[^\p{L}\p{N}]+/gu, ' ')
-}
-
 export function isCoop(game: Pick<VideoGameDto, 'modes'>): boolean { return game.modes.some(m => m.startsWith('coop')) }
 
 export function matches(game: VideoGameDto, filter: VideoGameFilter): boolean {
   if (filter.platform && !game.platforms.includes(filter.platform)) return false
-  if (filter.genre && !game.genres.some(g => g.toLocaleLowerCase('fr') === filter.genre!.toLocaleLowerCase('fr'))) return false
+  if (filter.genre && !hasLabel(game.genres, filter.genre)) return false
   if (filter.coop && !isCoop(game)) return false
   if (filter.loved && !game.lovedByAll) return false
-  const words = normalize(filter.query).split(' ').filter(Boolean)
-  if (!words.length) return true
-  const text = normalize([game.title, game.developer ?? '', game.publisher ?? '', ...game.genres].join(' '))
-  return words.every(w => text.includes(w))
+  return matchesText(filter.query, [game.title, game.developer, game.publisher, ...game.genres])
 }
 
 /** By state (in progress first) then title, or by rating, highest first and unknown last; very wanted games lead their state. */
@@ -94,18 +83,14 @@ export function sortGames(games: VideoGameDto[], sort: VideoGameSort): VideoGame
     if (sort === 'mean') return game.mean
     if (sort === 'igdb') return game.igdb.rating
     if (sort === 'title') return null
-    return game.ratings.find(r => r.memberProfileId === sort.profileId)?.rating ?? null
+    return ratingOf(game, sort.profileId)
   }
   return [...games].sort((a, b) => {
     if (sort === 'title' && a.state !== b.state) return STATE_ORDER[a.state] - STATE_ORDER[b.state]
     if (a.state === b.state && a.veryWanted !== b.veryWanted) return a.veryWanted ? -1 : 1
     if (sort !== 'title') {
-      const va = value(a), vb = value(b)
-      if (va !== vb) {
-        if (va === null) return 1
-        if (vb === null) return -1
-        return vb - va
-      }
+      const byRating = compareRatings(value(a), value(b))
+      if (byRating) return byRating
     }
     return a.title.localeCompare(b.title, 'fr', { sensitivity: 'base' })
   })
@@ -126,16 +111,9 @@ export function tabCounts(games: VideoGameDto[], filter: VideoGameFilter): Recor
   return counts
 }
 
-/** The household's profiles, read on the games (each game lists every profile). */
-export function profilesOf(games: VideoGameDto[]): { id: string, name: string }[] {
-  return games[0]?.ratings.map(r => ({ id: r.memberProfileId, name: r.profileName })) ?? []
-}
-
 /** Every genre used, in alphabetical order, case ignored. */
 export function genresOf(games: VideoGameDto[]): string[] {
-  const seen = new Map<string, string>()
-  for (const g of games.flatMap(game => game.genres)) if (!seen.has(g.toLocaleLowerCase('fr'))) seen.set(g.toLocaleLowerCase('fr'), g)
-  return [...seen.values()].sort((a, b) => a.localeCompare(b, 'fr'))
+  return usedLabels(games.flatMap(g => g.genres))
 }
 
 /** The platforms used by the games, in the fixed order. */
@@ -144,29 +122,10 @@ export function platformsOf(games: VideoGameDto[]): { code: string, label: strin
   return PLATFORMS.filter(p => used.has(p.code))
 }
 
-/** « 1 joueur », « 1-4 joueurs », « Dès 2 joueurs », « Jusqu'à 4 joueurs ». */
-export function playersLabel(min: number | null, max: number | null): string {
-  if (min === null && max === null) return ''
-  if (min !== null && max !== null) return min === max ? `${min} joueur${min > 1 ? 's' : ''}` : `${min}-${max} joueurs`
-  if (min !== null) return `Dès ${min} joueur${min > 1 ? 's' : ''}`
-  return `Jusqu’à ${max} joueurs`
-}
-
 /** « 12,5 h », « 40 h », « 0 h ». */
 export function hoursLabel(hours: number | null): string {
   if (hours === null) return ''
   return `${Number.isInteger(hours) ? hours : hours.toFixed(1).replace('.', ',')} h`
-}
-
-/** A rating on 10 with a French decimal comma: « 7,5 ». */
-export function ratingLabel(value: number | null): string {
-  if (value === null) return '–'
-  return Number.isInteger(value) ? String(value) : value.toFixed(1).replace('.', ',')
-}
-
-export function dateLabel(iso: string): string {
-  const [y, m, d] = iso.split('-').map(Number)
-  return `${d} ${MONTHS[(m ?? 1) - 1]} ${y}`
 }
 
 /** The grid card's line: platforms, then the year. */
@@ -211,13 +170,6 @@ export function parseIgdb(text: string): { id: number | null, slug: string | nul
   return match ? { id: null, slug: match[1]!.toLowerCase() } : null
 }
 
-/** Genres typed in one field, separated by commas; trimmed, without duplicates, 10 at most. */
-export function parseGenres(text: string): string[] {
-  const seen = new Map<string, string>()
-  for (const part of text.split(/[,;]/).map(p => p.trim()).filter(Boolean)) if (!seen.has(part.toLocaleLowerCase('fr'))) seen.set(part.toLocaleLowerCase('fr'), part)
-  return [...seen.values()].slice(0, 10)
-}
-
 /** A whole number typed in a field; empty = none, anything else invalid = NaN. */
 export function parseWhole(text: string | number | null): number | null {
   if (text === null || String(text).trim() === '') return null
@@ -231,17 +183,4 @@ export function parseHours(text: string | number | null): number | null {
   const value = Number(String(text).trim().replace(',', '.'))
   if (!Number.isFinite(value) || value < 0 || value > 99999) return Number.NaN
   return Math.round(value * 10) / 10
-}
-
-/** First letter of the title, for a game without a cover. */
-export function initial(title: string): string {
-  return (title.trim().match(/\p{L}|\p{N}/u)?.[0] ?? '?').toLocaleUpperCase('fr')
-}
-
-/** The game with one profile's rating replaced, mean and « aimé de tous » recomputed (the optimistic star). */
-export function withRating(game: VideoGameDto, profileId: string, rating: number | null): VideoGameDto {
-  const ratings = game.ratings.map(r => r.memberProfileId === profileId ? { ...r, rating } : r)
-  const given = ratings.map(r => r.rating).filter((r): r is number => r !== null)
-  const mean = given.length ? Math.round(given.reduce((a, b) => a + b, 0) / given.length * 10) / 10 : null
-  return { ...game, ratings, mean, lovedByAll: ratings.length > 0 && ratings.every(r => r.rating !== null && r.rating >= 7) }
 }

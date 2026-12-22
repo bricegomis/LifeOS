@@ -155,9 +155,9 @@ public sealed class GamesAssistantTools
         return (await library.RateAsync(household.HouseholdId, gameId, memberProfileId, request.Rating, request.Comment, ct)).OrNotFound("Jeu");
     }
 
-    [McpServerTool(Name = "set_board_game_box_from_url", Idempotent = true, Title = "Boîte d'un jeu par URL")]
+    [McpServerTool(Name = "set_board_game_image_from_url", Idempotent = true, Title = "Boîte d'un jeu par URL")]
     [Description("Télécharge la photo de la boîte d'un jeu et remplace la précédente.")]
-    public static async Task<BoardGameDto> SetBoardGameBoxFromUrl(IHttpContextAccessor accessor, GameLibrary library, Guid gameId,
+    public static async Task<BoardGameDto> SetBoardGameImageFromUrl(IHttpContextAccessor accessor, GameLibrary library, Guid gameId,
         [Description(BoxHelp)] string url, CancellationToken ct = default)
     {
         var household = await AssistantRequest.HouseholdAsync(accessor);

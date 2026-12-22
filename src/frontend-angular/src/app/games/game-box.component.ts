@@ -1,7 +1,7 @@
 import { Component, computed, input } from '@angular/core'
 import { authenticatedImageUrl } from '@/app/shared/ui/authenticated-image'
 import { ImageZoomDirective } from '@/app/shared/ui/image-zoom'
-import { initial } from './games-rules'
+import { initial } from '@/app/shared/ui/library-rules'
 
 /**
  * A board game box served by the API (authenticated, so loaded as a blob), square like most boxes; without one, the name on a

@@ -1,8 +1,8 @@
 using System.ComponentModel.DataAnnotations;
-using System.Globalization;
-using System.Text;
 using LifeOS.Api.Files;
+using LifeOS.Api.Households;
 using LifeOS.Application.Screen;
+using LifeOS.Domain.Common;
 using LifeOS.Domain.Screen;
 using LifeOS.Infrastructure.Files;
 using LifeOS.Infrastructure.Persistence;
@@ -217,9 +217,10 @@ public sealed record ScreenTitleDto(
 
 /// <summary>
 /// The household's films and series (ADR 0025), shared by the endpoints and the assistant tools; rules in
-/// <see cref="ScreenTitle"/>. A null result means "not in this household".
+/// <see cref="ScreenTitle"/>. A null result means "not in this household". A title belongs to the household; its viewings name
+/// the profiles who saw them. The main profile is the user's: the library's states are theirs, and a series is followed by them.
 /// </summary>
-public sealed class ScreenLibrary(LifeOSDbContext db, ScreenImageStorage images, IRemoteImageSource remoteImages, ScreenProfiles profiles,
+public sealed class ScreenLibrary(LifeOSDbContext db, ScreenImageStorage images, IRemoteImageSource remoteImages, HouseholdProfilesReader profiles,
     IPublicRatingsSource publicRatings, TimeProvider clock, ILogger<ScreenLibrary> logger)
 {
     /// <summary>
@@ -237,7 +238,6 @@ public sealed class ScreenLibrary(LifeOSDbContext db, ScreenImageStorage images,
         var main = household.Main;
         var titles = await db.ScreenTitles.Where(t => t.HouseholdId == householdId
             && (kind == null || t.Kind == kind) && (production == null || t.Production == production)).ToListAsync(ct);
-        var words = Normalize(query ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
         var found = titles
                 .Where(t => code switch
                 {
@@ -248,12 +248,7 @@ public sealed class ScreenLibrary(LifeOSDbContext db, ScreenImageStorage images,
                     _ => t.StateFor(main) == code,
                 })
                 .Where(t => string.IsNullOrWhiteSpace(genre) || t.Genres.Contains(genre.Trim(), StringComparer.OrdinalIgnoreCase))
-                .Where(t =>
-                {
-                    if (words.Length == 0) return true;
-                    var text = Normalize(string.Join(' ', [t.Title, .. t.Genres]));
-                    return words.All(text.Contains);
-                });
+                .Where(t => SearchText.Matches(query, [t.Title, .. t.Genres]));
         // « À voir enfants » is a plain list by title; the other tabs follow the main profile's state.
         return (code == "kids" ? found.OrderBy(t => t.Title, StringComparer.CurrentCultureIgnoreCase) : Ordered(found, main))
             .Select(t => ScreenTitleDto.From(t, false, household)).ToList();
@@ -421,21 +416,9 @@ public sealed class ScreenLibrary(LifeOSDbContext db, ScreenImageStorage images,
         if (result.Omdb is { } omdb) title.ApplyOmdb(omdb.ImdbId, omdb.Imdb, omdb.ImdbVotes, omdb.RottenTomatoes, omdb.Metacritic);
         if (result.Complete) title.MarkRatingsChecked(clock.GetUtcNow());
         await db.SaveChangesAsync(ct);
-        if (!title.HasImage && result.Tmdb?.PosterUrl is { } poster)
-        {
-            try
-            {
-                var image = await remoteImages.DownloadAsync(poster, ct);
-                using var content = new MemoryStream(image.Bytes);
-                await images.ReplaceImageAsync(content, image.Bytes.Length, image.ContentType, null,
-                    stored => title.SetImage(stored.FileName, stored.ContentType), () => db.SaveChangesAsync(ct), logger, ct);
-            }
-            catch (Exception e) when (e is ArgumentException or HttpRequestException or IOException
-                || (e is TaskCanceledException && !ct.IsCancellationRequested))
-            {
-                logger.LogWarning(e, "Affiche TMDB non récupérée pour le titre {TitleId}.", title.Id);
-            }
-        }
+        if (!title.HasImage)
+            await images.TryStoreFromSourceAsync(remoteImages, result.Tmdb?.PosterUrl, stored => title.SetImage(stored.FileName, stored.ContentType),
+                () => db.SaveChangesAsync(ct), logger, ct);
         return result;
     }
 
@@ -577,18 +560,6 @@ public sealed class ScreenLibrary(LifeOSDbContext db, ScreenImageStorage images,
             "suggested" => 0, "watching" => 1, "uptodate" => 2, "towatch" => 3, "watched" => 4, "abandoned" => 5, _ => 6,
         })
         .ThenBy(t => t.Title, StringComparer.CurrentCultureIgnoreCase);
-
-    /// <summary>Lower case, without accents, apostrophes and punctuation as spaces.</summary>
-    public static string Normalize(string text)
-    {
-        var builder = new StringBuilder(text.Length);
-        foreach (var c in text.Normalize(NormalizationForm.FormD))
-        {
-            if (CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark) continue;
-            builder.Append(char.IsLetterOrDigit(c) ? char.ToLowerInvariant(c) : ' ');
-        }
-        return builder.ToString();
-    }
 
     private Task<ScreenTitleDto?> ChangeAsync(Guid householdId, Guid id, Action<ScreenTitle> change, CancellationToken ct) =>
         ChangeAsync(householdId, id, (t, _) => change(t), ct);

@@ -1,8 +1,8 @@
 using System.ComponentModel.DataAnnotations;
-using System.Globalization;
-using System.Text;
 using LifeOS.Api.Files;
+using LifeOS.Api.Households;
 using LifeOS.Application.Reading;
+using LifeOS.Domain.Common;
 using LifeOS.Domain.Reading;
 using LifeOS.Infrastructure.Files;
 using LifeOS.Infrastructure.Persistence;
@@ -109,7 +109,7 @@ public sealed record BookDto(
 /// The household's books (ADR 0022), shared by the endpoints and the assistant tools; rules in <see cref="Book"/>.
 /// A null result means "not in this household".
 /// </summary>
-public sealed class BookLibrary(LifeOSDbContext db, BookImageStorage images, IRemoteImageSource remoteImages, ReadingProfiles profiles,
+public sealed class BookLibrary(LifeOSDbContext db, BookImageStorage images, IRemoteImageSource remoteImages, HouseholdProfilesReader profiles,
     TimeProvider clock, ILogger<BookLibrary> logger)
 {
     /// <summary>
@@ -125,16 +125,10 @@ public sealed class BookLibrary(LifeOSDbContext db, BookImageStorage images, IRe
         var books = await db.Books.Where(b => b.HouseholdId == householdId
             && (format == null || b.Format == format) && (seriesId == null || b.SeriesId == seriesId)).ToListAsync(ct);
         var series = await SeriesNamesAsync(householdId, ct);
-        var words = Normalize(query ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
         return Ordered(books
                 .Where(b => code switch { "any" => true, "all" => b.State != "notwanted", _ => b.State == code })
                 .Where(b => string.IsNullOrWhiteSpace(genre) || b.Genres.Contains(genre.Trim(), StringComparer.OrdinalIgnoreCase))
-                .Where(b =>
-                {
-                    if (words.Length == 0) return true;
-                    var text = Normalize(string.Join(' ', [b.Title, b.Authors, SeriesName(series, b) ?? "", .. b.Genres]));
-                    return words.All(text.Contains);
-                }))
+                .Where(b => SearchText.Matches(query, [b.Title, b.Authors, SeriesName(series, b), .. b.Genres])))
             .Select(b => BookDto.From(b, SeriesName(series, b))).ToList();
     }
 
@@ -149,7 +143,7 @@ public sealed class BookLibrary(LifeOSDbContext db, BookImageStorage images, IRe
     public async Task<BookDto> CreateAsync(Guid householdId, BookCreateRequest r, CancellationToken ct)
     {
         var now = clock.GetUtcNow();
-        var profileId = await profiles.ResolveAsync(householdId, r.MemberProfileId, ct);
+        var profileId = (await profiles.AllAsync(householdId, ct)).One(r.MemberProfileId);
         var book = Book.Create(householdId, profileId, r.Title, r.Authors, r.Format ?? "paper", r.Genres, r.Notes, now);
         book.SetSeries(await SeriesAsync(householdId, r.SeriesId, ct), r.Tome, now);
         var today = ReadingClock.Today(clock);
@@ -260,18 +254,6 @@ public sealed class BookLibrary(LifeOSDbContext db, BookImageStorage images, IRe
     public static IEnumerable<Book> Ordered(IEnumerable<Book> books) => books
         .OrderBy(b => b.State switch { "reading" => 0, "toread" => 1, "read" => 2, "stopped" => 3, _ => 4 })
         .ThenBy(b => b.Title, StringComparer.CurrentCultureIgnoreCase);
-
-    /// <summary>Lower case, without accents, apostrophes and punctuation as spaces.</summary>
-    public static string Normalize(string text)
-    {
-        var builder = new StringBuilder(text.Length);
-        foreach (var c in text.Normalize(NormalizationForm.FormD))
-        {
-            if (CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark) continue;
-            builder.Append(char.IsLetterOrDigit(c) ? char.ToLowerInvariant(c) : ' ');
-        }
-        return builder.ToString();
-    }
 
     internal async Task<BookDto> DtoAsync(Book book, CancellationToken ct)
     {
