@@ -2,7 +2,7 @@
 
 - Angular 22 standalone components, signals (`input()`, `output()`, `signal`,
   `inject()`), new control flow (`@if`, `@for`). Templates are mostly inline.
-- Structure: `src/app/core` (api client, auth, native/Capacitor bridge, `offline/`: ADR 0024, the home page's reads kept on the
+- Structure: `src/app/core` (the « Nouveautés » list `release-notes/release-notes.ts`, its window in `shared/release-notes`; api client, auth, native/Capacitor bridge, `offline/`: ADR 0024, the home page's reads kept on the
   device and returned without network by `LifeosApiService.get`, the queue of home ticks made offline, replayed when the
   network comes back; the Angular service worker `ngsw-config.json`, off in the Capacitor app, `config.js` read network first), `shared`
   (dialog, household reviews, build version, picture reduction before upload, and
@@ -123,6 +123,11 @@
 - `npm test` runs `node --test "src/**/*.spec.ts"` (Node's runner with native TS
   type stripping, no Angular TestBed). Put testable logic in plain `.ts` modules
   and import them with the `.ts` extension (also between pure modules), using `node:test` and `node:assert/strict`.
+- `npm run e2e` runs the Playwright tests of `e2e/` on the production build (`npm run build` first) against an API in memory
+  (`e2e/fake-api.ts`): what pure rules cannot prove, such as the session, offline ticks, a page left open, signing out.
+- Today's date is always `parisToday()` of `core/paris-day.ts` (a spec forbids the other ways). A page showing the day calls
+  `DayService.onReload()` (`core/navigation/day.service.ts`) to read its data again when the day turns or after five minutes away.
+  Signing out always goes through `SignOutService` (`core/auth`).
 - `npm run type-check` / `npm run build` generate `public/config.js` from
   `.env.local` (copy `.env.example`). `LIFEOS_API_URL` has no `/api` suffix.
   Frontend config holds only `LIFEOS_API_URL`; never put a secret in it.

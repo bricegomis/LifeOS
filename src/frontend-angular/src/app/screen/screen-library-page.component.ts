@@ -15,13 +15,14 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
 import { ScreenApiService } from './screen-api.service'
 import type { ScreenKind, ScreenState, ScreenTitleDto } from './screen.models'
 import {
-  cardMeta, continuing, episodeCode, filterTitles, genresOf, isSeen, KINDS, lastSeenViewing, listMeta, localToday, missingProfiles, names, others,
+  cardMeta, continuing, episodeCode, filterTitles, genresOf, isSeen, KINDS, lastSeenViewing, listMeta, missingProfiles, names, others,
   seenAction, seenByLabel, STATES, suggestedForLabel, tabCounts, tabsFor, tickProfiles, untickLoses,
   type ScreenTab,
 } from './screen-rules'
 import { TitleDialogComponent, type TitleDialogData, type TitleDialogResult } from './title-dialog.component'
 import { TitlePosterComponent } from './title-poster.component'
 import { ViewingDialogComponent, type ViewingDialogData, type ViewingDialogResult } from './viewing-dialog.component'
+import { parisToday } from '@/app/core/paris-day'
 
 const VIEW_KEY = 'lifeos.screen.view'
 
@@ -382,7 +383,7 @@ export class ScreenLibraryPageComponent implements OnInit {
       const request = seenAction(title) === 'finish'
         ? this.api.finish(title.id, { day: null, viewers: [] })
         : this.api.addPastViewing(title.id, {
-          outcome: 'watched', startedOn: null, finishedOn: localToday(), reason: null, allEpisodes: true, viewers: [],
+          outcome: 'watched', startedOn: null, finishedOn: parisToday(), reason: null, allEpisodes: true, viewers: [],
         })
       const updated = await this.call(title, request)
       if (!updated) return
@@ -452,7 +453,7 @@ export class ScreenLibraryPageComponent implements OnInit {
 
   async refuse(title: ScreenTitleDto): Promise<void> {
     const result = await firstValueFrom(openEditor<ViewingDialogComponent, ViewingDialogData, ViewingDialogResult>(this.dialog, ViewingDialogComponent,
-      { mode: 'refuse', title, today: localToday() }).afterClosed())
+      { mode: 'refuse', title, today: parisToday() }).afterClosed())
     if (!result) return
     this.replace(result.title)
     this.snack.open(result.message, undefined, { duration: 4000 })
@@ -465,7 +466,7 @@ export class ScreenLibraryPageComponent implements OnInit {
 
   private async finishAfterLast(title: ScreenTitleDto): Promise<void> {
     const result = await firstValueFrom(openEditor<ViewingDialogComponent, ViewingDialogData, ViewingDialogResult>(this.dialog, ViewingDialogComponent,
-      { mode: 'finish', title, afterLastEpisode: true, today: localToday() }).afterClosed())
+      { mode: 'finish', title, afterLastEpisode: true, today: parisToday() }).afterClosed())
     if (!result) return
     this.replace(result.title)
     this.snack.open(result.message, undefined, { duration: 4000 })

@@ -236,7 +236,7 @@ code, identifiers and code comments are English.
 
 ## Verification
 - Frontend (from `src/frontend-angular`): `npm run type-check`, `npm test`,
-  `npm run lint`, `npm run build` (CI runs all four).
+  `npm run lint`, `npm run build`, then `npm run e2e` on that build (CI runs all five).
 - Backend (from `src/backend`): `dotnet build` and `dotnet test`. Integration tests
   need a running Docker daemon (Testcontainers PostgreSQL); if Docker is unavailable,
   say so instead of claiming the tests pass.
@@ -265,6 +265,9 @@ code, identifiers and code comments are English.
   (harmless for the running image), merged, then the user runs « Pull and redeploy » in Portainer; only
   after the user confirms, the PR with the code. Merged together, watchtower may start the new image
   before the stack is redeployed (e.g. the API refusing to start without a mount).
+- A delivery the user can see adds an entry at the top of `RELEASES` in
+  `src/frontend-angular/src/app/core/release-notes/release-notes.ts` (next `id`, delivery day, one short French
+  sentence per change, « tu »): the app shows it in the « Nouveautés » window after the update.
 - When behaviour changes, update the directly affected docs (ADR status/extension,
   `docs/PROJECT.md`, `docs/02-core-model.md`, the relevant README). Replace stale
   text instead of stacking "superseded" notes; don't keep history in the docs.
@@ -278,6 +281,9 @@ code, identifiers and code comments are English.
     `display: "render"`, when that tool exists; otherwise link it from the repository);
   - then, briefly in French: what was delivered (PR links), what was verified and what was not,
     and anything the user still has to do themselves (Portainer redeploy, a secret, a check on the iPhone).
+- Once the PR is merged while the `main` image build is still running (user request, 2026-12-22), say so with the green
+  frame `docs/assets/en-attente-de-deploiement.png` (`SendUserFile`, `display: "render"`, else linked from the
+  repository) and the words « Code poussé sur main, en attente de déploiement », then wait for the build.
 - Never show this heading or banner while something is pending (CI running, a PR not merged, a
   question or a Portainer redeploy awaiting the user): end instead with
   « ⏳ Pas encore fini : … » naming what is awaited.

@@ -15,9 +15,10 @@ import { QuoteDialogComponent, type QuoteDialogData, type QuoteDialogResult } fr
 import { ReadingApiService } from './reading-api.service'
 import { ReadingDialogComponent, type ReadingDialogData, type ReadingDialogMode, type ReadingDialogResult } from './reading-dialog.component'
 import type { BookDto, BookQuoteDto, BookReadingDto } from './reading.models'
-import { formatInfo, localToday, readingDates, readingTitle, seriesLabel, stateDetail, STATES } from './reading-rules'
+import { formatInfo, readingDates, readingTitle, seriesLabel, stateDetail, STATES } from './reading-rules'
 import { RatingStarsComponent } from '@/app/shared/ui/rating-stars.component'
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
+import { parisToday } from '@/app/core/paris-day'
 
 interface Action { label: string, icon: string, main: boolean, run: () => void }
 
@@ -246,7 +247,7 @@ export class BookPageComponent implements OnInit {
     const book = this.book()
     if (!book) return
     const result = await firstValueFrom(openEditor<ReadingDialogComponent, ReadingDialogData, ReadingDialogResult>(this.dialog, ReadingDialogComponent,
-      { mode, book, reading, today: localToday() }).afterClosed())
+      { mode, book, reading, today: parisToday() }).afterClosed())
     if (!result) return
     this.book.set(result.book)
     this.snack.open(result.message, undefined, { duration: 4000 })

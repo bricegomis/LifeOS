@@ -72,6 +72,9 @@ jobs:
           LIFEOS_BUILD_REPOSITORY: ${{ github.repository }}
           LIFEOS_BUILD_SERVER_URL: ${{ github.server_url }}
           LIFEOS_BUILD_WORKFLOW: ${{ github.workflow }}
+      # Browser tests on the build above: session, offline ticks, a page left open.
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
 
   backend:
     name: Backend tests

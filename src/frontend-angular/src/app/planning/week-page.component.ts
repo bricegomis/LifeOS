@@ -32,6 +32,8 @@ import {
 import { WeekSportStripComponent } from './week-sport-strip.component'
 import { WorkdayDialogComponent, type WorkdayDialogData, type WorkdayDialogResult } from './workday-dialog.component'
 import { isAwayDay, mainWorkdays, workdayChoice, workdayTitle } from './workday-rules'
+import { parisToday } from '@/app/core/paris-day'
+import { DayService } from '@/app/core/navigation/day.service'
 
 /** A meal, a planned sport session or a done session « en plus » drawn in a day column, side by side with the blocks whose times overlap. */
 interface Block {
@@ -55,11 +57,6 @@ interface Ghost { date: string, from: number, to: number }
 /** A finger must stay this long on a block before it follows the finger; moving earlier scrolls the page instead. */
 const LONG_PRESS_MS = 400
 const LONG_PRESS_SLOP = 10
-
-function localToday(): string {
-  const now = new Date()
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
-}
 
 const parisDay = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' })
 
@@ -91,9 +88,9 @@ export class WeekPageComponent implements OnInit, OnDestroy {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef)
   readonly phone = toSignal(inject(BreakpointObserver).observe(HANDSET_QUERY).pipe(map(state => state.matches)), { initialValue: false })
 
-  readonly today = signal(localToday())
+  readonly today = inject(DayService).today
   /** First day shown: the Monday of the week on the computer, a day on the phone. */
-  readonly first = signal(this.phone() ? localToday() : mondayOf(localToday()))
+  readonly first = signal(this.phone() ? parisToday() : mondayOf(parisToday()))
   /** `?date=2026-12-15`: the day to open on, as the calendar feed's links give it (ADR 0037). */
   readonly date = input<string>()
   readonly meals = signal<PlannedMealDto[]>([])
@@ -195,6 +192,8 @@ export class WeekPageComponent implements OnInit, OnDestroy {
     return g.nextSyncAt ? `${last} · prochaine ${this.when(g.nextSyncAt)}` : last
   })
 
+  constructor() { inject(DayService).onReload(() => this.load()) }
+
   ngOnInit(): void {
     const date = this.date()
     if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) this.first.set(this.phone() ? date : mondayOf(date))
@@ -205,7 +204,7 @@ export class WeekPageComponent implements OnInit, OnDestroy {
     firstValueFrom(this.api.routines()).then(list => this.routines.set(list), () => undefined)
     firstValueFrom(this.api.garmin()).then(line => this.garmin.set(line), () => undefined)
     void this.load()
-    this.timer = setInterval(() => { this.now.set(this.minutesNow()); this.today.set(localToday()) }, 60_000)
+    this.timer = setInterval(() => { this.now.set(this.minutesNow()) }, 60_000)
   }
 
   ngOnDestroy(): void { clearInterval(this.timer) }

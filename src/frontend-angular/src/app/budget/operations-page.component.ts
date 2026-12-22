@@ -10,12 +10,13 @@ import { openEditor } from '@/app/shared/ui/editor-dialog'
 import { SearchFieldComponent } from '@/app/shared/ui/search-field.component'
 import { matchesQuery } from '@/app/shared/ui/list-page.component'
 import { BudgetApiService } from './budget-api.service'
-import { SELECTED_MONTH } from './budget-month'
+import { selectedMonth } from './budget-month'
 import { classifiedLabel, cleanLabel, dayLabel, euro } from './budget-rules'
 import type { BudgetImportDto, BudgetLineDto, BudgetOperationDto, BudgetOperationListDto } from './budget.models'
 import { ClassifyDialogComponent, type ClassifyDialogData } from './classify-dialog.component'
 import { MonthSwitchComponent } from './month-switch.component'
 import { OperationDialogComponent, type OperationDialogData } from './operation-dialog.component'
+import { parisToday } from '@/app/core/paris-day'
 
 type Filter = 'all' | 'unclassified' | 'spread'
 
@@ -92,7 +93,7 @@ export class BudgetOperationsPageComponent implements OnInit {
   private readonly dialog = inject(MatDialog)
   private readonly snack = inject(MatSnackBar)
   private readonly route = inject(ActivatedRoute)
-  readonly month = SELECTED_MONTH
+  readonly month = selectedMonth()
   readonly filter = signal<Filter>('all')
   readonly query = signal('')
   readonly list = signal<BudgetOperationListDto | null>(null)
@@ -151,7 +152,7 @@ export class BudgetOperationsPageComponent implements OnInit {
 
   async addManual(): Promise<void> {
     if (!this.lines.length) { try { this.lines = (await firstValueFrom(this.api.lines(true))).lines } catch { /* empty list */ } }
-    const today = new Date().toISOString().slice(0, 10)
+    const today = parisToday()
     const result = await firstValueFrom(openEditor<OperationDialogComponent, OperationDialogData, BudgetOperationDto>(this.dialog, OperationDialogComponent, { lines: this.lines, today }).afterClosed())
     if (!result) return
     this.snack.open('Opération ajoutée', undefined, { duration: 4000 })

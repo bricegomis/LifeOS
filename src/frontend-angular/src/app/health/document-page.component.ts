@@ -14,6 +14,7 @@ import { HealthApiService } from './health-api.service'
 import type { AnalysisDto, HealthDocumentDto, HealthDocumentFileDto } from './health.models'
 import { dateLabel } from './marker-rules'
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
+import { parisToday } from '@/app/core/paris-day'
 
 /**
  * One health document (ADR 0018): its files (photos shown, PDF opened in a new tab, both decrypted by
@@ -125,7 +126,7 @@ export class DocumentPageComponent implements OnInit, OnDestroy {
   }
 
   async edit(d: HealthDocumentDto): Promise<void> {
-    const data: DocumentDialogData = { document: d, today: new Date().toISOString().slice(0, 10) }
+    const data: DocumentDialogData = { document: d, today: parisToday() }
     const message = await firstValueFrom(openEditor<DocumentDialogComponent, DocumentDialogData, string>(this.dialog, DocumentDialogComponent, data).afterClosed())
     if (!message) return
     this.snack.open(message, undefined, { duration: 4000 })

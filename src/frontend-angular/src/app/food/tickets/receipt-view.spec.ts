@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import type { ReceiptDto, StoreDto } from '../food.models.ts'
-import { frenchDate, pendingCount, receiptSubtitle, todayInputValue, uploadDay, visibleReceipts } from './receipt-view.ts'
+import { frenchDate, pendingCount, receiptSubtitle, uploadDay, visibleReceipts } from './receipt-view.ts'
 
 const receipt = (over: Partial<ReceiptDto> = {}): ReceiptDto => ({
   id: 'r1', storeId: null, purchaseDate: null, status: 'pending', createdAt: '2026-11-09T10:00:00Z', ...over,
@@ -32,9 +32,5 @@ describe('receipt list presentation', () => {
     assert.deepEqual(visibleReceipts(list, 'pending').map(item => item.id), ['a', 'c'])
     assert.equal(visibleReceipts(list, 'all').length, 3)
     assert.equal(pendingCount(list), 2)
-  })
-
-  it('builds the max value of the purchase date input from the local day', () => {
-    assert.equal(todayInputValue(new Date(2026, 0, 5, 23, 59)), '2026-01-05')
   })
 })

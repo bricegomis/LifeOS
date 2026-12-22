@@ -51,10 +51,31 @@ export function offlineTick(kind: string, id: string, done: boolean, today: stri
   return null
 }
 
-/** What becomes of a queued tick after a send: sent, kept for later (still offline) or dropped (refused). */
-export function replayOutcome(status: number | null): 'sent' | 'retry' | 'dropped' {
+const UNREACHABLE = [0, 401, 408, 429, 502, 503, 504]
+const TICK_MAX_AGE_MS = 7 * 86_400_000
+
+/**
+ * What becomes of a queued tick after a send: sent; `retry`, the API cannot answer now (no network, restarting, session
+ * to renew), so the whole queue waits; `later`, the API failed on this tick, kept a week while the others go; dropped (refused).
+ */
+export function replayOutcome(status: number | null, createdAt: string, now = Date.now()): 'sent' | 'retry' | 'later' | 'dropped' {
   if (status === null) return 'sent'
-  return isOfflineStatus(status) ? 'retry' : 'dropped'
+  if (UNREACHABLE.includes(status)) return 'retry'
+  return status >= 500 && !(now - Date.parse(createdAt) > TICK_MAX_AGE_MS) ? 'later' : 'dropped'
+}
+
+export interface SavedRead { savedAt: string, body: unknown }
+
+/** Reads saved longer ago are for days nobody will look at again offline. */
+const READ_MAX_AGE_MS = 3 * 86_400_000
+const MAX_READS = 40
+
+/** The copies worth keeping: their keys hold dates, so without this they would pile up every day. Newest first. */
+export function pruneReads(reads: Record<string, SavedRead>, now = Date.now(), max = MAX_READS): Record<string, SavedRead> {
+  return Object.fromEntries(Object.entries(reads)
+    .filter(([, read]) => now - Date.parse(read.savedAt) <= READ_MAX_AGE_MS)
+    .sort(([, a], [, b]) => b.savedAt.localeCompare(a.savedAt))
+    .slice(0, max))
 }
 
 /** No network: 0 from the browser, 504 from the service worker standing in for it. */

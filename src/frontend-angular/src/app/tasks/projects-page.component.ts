@@ -10,6 +10,7 @@ import { ProjectDialogComponent, type ProjectDialogData, type ProjectDialogResul
 import { projectTree } from './task-format'
 import { TasksApiService } from './tasks-api.service'
 import type { TaskProjectDto } from './tasks.models'
+import { parisToday } from '@/app/core/paris-day'
 
 /**
  * The household's projects (ADR 0017): the main projects in progress with their progress (sub-projects
@@ -47,7 +48,7 @@ export class ProjectsPageComponent implements OnInit {
   readonly query = signal('')
   readonly showClosed = signal(false)
   readonly projects = signal<TaskProjectDto[]>([])
-  readonly today = signal(new Date().toISOString().slice(0, 10))
+  readonly today = signal(parisToday())
   readonly loaded = signal(false)
   readonly error = signal('')
   /** Path of each project's parent ("Terrain › Chalet"), from every project. */

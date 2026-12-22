@@ -49,6 +49,14 @@ export class UsagesService {
     this.keep(await firstValueFrom(this.api.put<UsagesDto>('/households/usages', { disabled })))
   }
 
+  /** Signing out leaves nothing of the account on the device. */
+  forget(): void {
+    try { if (this.owner) localStorage.removeItem(this.key) } catch { /* private mode */ }
+    this.owner = ''
+    this.loading = null
+    this.state.set(null)
+  }
+
   private get key(): string { return `lifeos.usages:${this.owner}` }
 
   private saved(): UsagesDto | null {

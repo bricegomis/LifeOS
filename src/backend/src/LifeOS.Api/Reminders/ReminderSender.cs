@@ -99,27 +99,39 @@ public sealed class ReminderSender(IServiceScopeFactory scopes, IConfiguration c
             db.ReminderSettings.AddRange(unset.Select(a => ReminderSettings.Create(a.HouseholdId, a.OwnerUserId, now)));
             await db.SaveChangesAsync(ct);
         }
-        foreach (var settings in await db.ReminderSettings.ToListAsync(ct))
+        var accounts = await db.ReminderSettings.AsNoTracking().Select(s => s.Id).ToListAsync(ct);
+        foreach (var id in accounts)
         {
-            var moments = settings.DueMoments(day, time);
-            if (moments.Count > 0)
-            {
-                var reminderDay = await library.DayAsync(settings.HouseholdId, settings.OwnerUserId, settings.PendingGroupsOn, ct);
-                var choices = new ReminderChoices(settings.Supplements, settings.SportRoutines, settings.Tasks, settings.EveningRecap, settings.Goals);
-                foreach (var moment in moments)
-                {
-                    if (ReminderComposer.Compose(moment, choices, reminderDay) is { } message)
-                        await library.NotifyAsync(settings.HouseholdId, settings.OwnerUserId, "summary", $"summary:{moment}:{day:yyyy-MM-dd}", message, ct);
-                    settings.MarkSent(moment, day);
-                }
-                await db.SaveChangesAsync(ct);
-            }
-            if (settings.StreakAt is { } streakAt && ReminderSettings.IsDue(streakAt, time)
-                && await library.StreaksAtStakeAsync(settings.HouseholdId, settings.OwnerUserId, ct) is { } streaks)
-                await library.NotifyAsync(settings.HouseholdId, settings.OwnerUserId, "streak", $"streak:{day:yyyy-MM-dd}", streaks, ct);
-            if (settings.TimedTasks)
-                foreach (var due in TimedTaskReminders.Due(await library.TimedTasksAsync(settings.HouseholdId, settings.OwnerUserId, ct), day, time))
-                    await library.NotifyAsync(settings.HouseholdId, settings.OwnerUserId, "task", due.Key, due.Message, ct);
+            // Its own scope: an account that fails leaves nothing half-saved behind and does not hold the others back.
+            using var account = scopes.CreateScope();
+            try { await RemindAsync(account.ServiceProvider, id, day, time, ct); }
+            catch (Exception e) when (!ct.IsCancellationRequested) { logger.LogError(e, "Rappels en échec pour les réglages {Settings}.", id); }
         }
+    }
+
+    private static async Task RemindAsync(IServiceProvider services, Guid settingsId, DateOnly day, TimeOnly time, CancellationToken ct)
+    {
+        var db = services.GetRequiredService<LifeOSDbContext>();
+        var library = services.GetRequiredService<ReminderLibrary>();
+        if (await db.ReminderSettings.FirstOrDefaultAsync(s => s.Id == settingsId, ct) is not { } settings) return;
+        var moments = settings.DueMoments(day, time);
+        if (moments.Count > 0)
+        {
+            var reminderDay = await library.DayAsync(settings.HouseholdId, settings.OwnerUserId, settings.PendingGroupsOn, ct);
+            var choices = new ReminderChoices(settings.Supplements, settings.SportRoutines, settings.Tasks, settings.EveningRecap, settings.Goals);
+            foreach (var moment in moments)
+            {
+                if (ReminderComposer.Compose(moment, choices, reminderDay) is { } message)
+                    await library.NotifyAsync(settings.HouseholdId, settings.OwnerUserId, "summary", $"summary:{moment}:{day:yyyy-MM-dd}", message, ct);
+                settings.MarkSent(moment, day);
+            }
+            await db.SaveChangesAsync(ct);
+        }
+        if (settings.StreakAt is { } streakAt && ReminderSettings.IsDue(streakAt, time)
+            && await library.StreaksAtStakeAsync(settings.HouseholdId, settings.OwnerUserId, ct) is { } streaks)
+            await library.NotifyAsync(settings.HouseholdId, settings.OwnerUserId, "streak", $"streak:{day:yyyy-MM-dd}", streaks, ct);
+        if (settings.TimedTasks)
+            foreach (var due in TimedTaskReminders.Due(await library.TimedTasksAsync(settings.HouseholdId, settings.OwnerUserId, ct), day, time))
+                await library.NotifyAsync(settings.HouseholdId, settings.OwnerUserId, "task", due.Key, due.Message, ct);
     }
 }

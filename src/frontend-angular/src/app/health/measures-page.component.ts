@@ -15,6 +15,7 @@ import { MeasureDialogComponent, type MeasureDialogData } from './measure-dialog
 import { dateLabel, MEASURE_STATUS, num, rangeLabel } from './marker-rules'
 import { MeasureTypeDialogComponent } from './measure-type-dialog.component'
 import { ConfirmService } from '@/app/shared/ui/confirm'
+import { parisToday } from '@/app/core/paris-day'
 
 /** Body measures (ADR 0018): each kind with its last value, its change, its optional target and its evolution. */
 @Component({
@@ -124,7 +125,7 @@ export class MeasuresPageComponent implements OnInit {
   }
 
   async add(typeId: string | null): Promise<void> {
-    const data: MeasureDialogData = { types: this.types(), today: new Date().toISOString().slice(0, 10), typeId: typeId ?? undefined }
+    const data: MeasureDialogData = { types: this.types(), today: parisToday(), typeId: typeId ?? undefined }
     const message = await firstValueFrom(openEditor<MeasureDialogComponent, MeasureDialogData, string>(this.dialog, MeasureDialogComponent, data).afterClosed())
     if (!message) return
     this.snack.open(message, undefined, { duration: 4000 })

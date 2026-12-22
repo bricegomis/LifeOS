@@ -11,6 +11,7 @@ import {
 } from './routine-format'
 import { SportsApiService } from './sports-api.service'
 import type { RoutineReportDto } from './sports.models'
+import { DayService } from '@/app/core/navigation/day.service'
 
 /** Today's routines on the sport home (ADR 0014, ADR 0015, ADR 0023): one row per planned routine with its passes of the day. */
 @Component({
@@ -65,8 +66,12 @@ export class RoutinesTodayComponent implements OnInit {
   readonly openPass = openPass
   readonly subLine = routineRowLine
 
-  async ngOnInit(): Promise<void> {
-    try { this.routines.set(await firstValueFrom(this.api.routines(1))) }
+  constructor() { inject(DayService).onReload(() => this.load()) }
+
+  async ngOnInit(): Promise<void> { await this.load() }
+
+  private async load(): Promise<void> {
+    try { this.routines.set(await firstValueFrom(this.api.routines(1))); this.error.set('') }
     catch (error) { this.error.set(apiErrorMessage(error)) }
     finally { this.loaded.set(true) }
   }

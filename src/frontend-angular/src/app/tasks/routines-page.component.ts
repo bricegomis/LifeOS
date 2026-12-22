@@ -10,6 +10,7 @@ import { RoutineDialogComponent, type RoutineDialogData, type RoutineDialogResul
 import { TasksApiService } from './tasks-api.service'
 import type { TaskRoutineDto } from './tasks.models'
 import { TodoActionsService } from './todo-actions.service'
+import { parisToday } from '@/app/core/paris-day'
 
 /** The household routines (ADR 0017): active ones by due day, paused ones, and the stopped ones on demand. */
 @Component({
@@ -51,7 +52,7 @@ export class RoutinesPageComponent implements OnInit {
   readonly query = signal('')
   readonly showStopped = signal(false)
   readonly routines = signal<TaskRoutineDto[]>([])
-  readonly today = signal(new Date().toISOString().slice(0, 10))
+  readonly today = signal(parisToday())
   readonly loaded = signal(false)
   readonly error = signal('')
   readonly pending = signal('')

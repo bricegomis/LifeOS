@@ -40,6 +40,13 @@ export class TokenError extends Error {
   }
 }
 
+/** OAuth answers that end the session. Anything else (network, 502 while the API restarts, unreadable page) is worth a later retry. */
+const REFUSALS = ['invalid_grant', 'invalid_client', 'unauthorized_client', 'invalid_request', 'unsupported_grant_type', 'access_denied']
+
+export function endsSession(error: unknown): boolean {
+  return error instanceof TokenError && REFUSALS.includes(error.code)
+}
+
 export function base64Url(bytes: Uint8Array): string {
   let binary = ''
   for (const byte of bytes) binary += String.fromCharCode(byte)

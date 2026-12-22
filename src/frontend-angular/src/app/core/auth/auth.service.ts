@@ -8,6 +8,7 @@ import {
   callbackErrorMessage,
   CLIENT_ID,
   codeChallenge,
+  endsSession,
   NATIVE_REDIRECT_URI,
   needsRefresh,
   parsePendingSignIn,
@@ -17,7 +18,6 @@ import {
   readOAuthCallback,
   removeOAuthParams,
   sessionFromTokenResponse,
-  TokenError,
   webRedirectUri,
   type AuthUser,
   type OAuthCallback,
@@ -65,6 +65,14 @@ export class AuthService {
   private refreshPromise: Promise<StoredSession | null> | null = null
   private returnPath: string | null = null
 
+  constructor() {
+    if (typeof window === 'undefined') return
+    // Another tab renewed the session or signed out: follow it.
+    window.addEventListener('storage', event => {
+      if (event.key === SESSION_KEY) this.session.set(parseStoredSession(event.newValue))
+    })
+  }
+
   initialize(): Promise<void> {
     if (this.initializePromise) return this.initializePromise
     this.initializing.set(true)
@@ -101,7 +109,9 @@ export class AuthService {
     const current = this.session()
     if (!current) return null
     if (!needsRefresh(current, Date.now())) return current.accessToken
-    return (await this.refresh())?.accessToken ?? null
+    const next = await this.refresh()
+    // The API could not renew it: the token still works until its real end.
+    return next && next.expiresAt > Date.now() ? next.accessToken : null
   }
 
   async signInWithGoogle(returnPath = '/'): Promise<void> {
@@ -171,8 +181,15 @@ export class AuthService {
   }
 
   private refresh(): Promise<StoredSession | null> {
-    this.refreshPromise ??= (async () => {
-      const current = this.session()
+    this.refreshPromise ??= this.oneTabAtATime(async () => {
+      let current = this.session()
+      // Refresh tokens rotate: another tab may have used this one already and stored the next.
+      const stored = parseStoredSession(readStorage(SESSION_KEY))
+      if (current && stored && stored.user.id === current.user.id && stored.refreshToken !== current.refreshToken) {
+        this.session.set(stored)
+        if (!needsRefresh(stored, Date.now())) return stored
+        current = stored
+      }
       if (!current?.refreshToken) {
         this.store(null)
         return null
@@ -187,14 +204,20 @@ export class AuthService {
         this.store(next)
         return next
       } catch (error) {
-        // A network failure keeps the session for a later retry; a refused token ends it.
-        if (error instanceof TokenError && error.code === 'network') return null
+        // A network or server failure keeps the session for a later retry; only a refused token ends it.
+        if (!endsSession(error)) return current
         this.store(null)
         this.error.set('Session expirée. Reconnecte-toi.')
         return null
       }
-    })().finally(() => { this.refreshPromise = null })
+    }).finally(() => { this.refreshPromise = null })
     return this.refreshPromise
+  }
+
+  private async oneTabAtATime<T>(work: () => Promise<T>): Promise<T> {
+    if (typeof navigator === 'undefined' || !navigator.locks) return work()
+    try { return await navigator.locks.request('lifeos.auth.refresh', { signal: AbortSignal.timeout(10_000) }, work) }
+    catch { return work() } // Another tab, frozen by the system, still holds the lock.
   }
 
   private store(session: StoredSession | null): void {

@@ -38,11 +38,11 @@ Claude, qui lit Google Agenda, pas à LifeOS. Les notifications ne sont pas enco
 ### À traiter
 
 - Une liste d'éléments qui **restent tant qu'ils ne sont pas traités**, calculée à la lecture depuis les contrats des modules :
-  propositions de Claude en attente (recettes, exercices, films et séries, jeux), Garmin sans synchronisation réussie depuis
+  propositions de Claude en attente (recettes, exercices, films et séries, jeux de société, jeux vidéo), Garmin sans synchronisation réussie depuis
   24 heures (jamais synchronisé : rien), relevé bancaire du mois passé absent à partir du 5 du mois pour un compte dont un relevé
   a été importé ces trois derniers mois (au-delà, le compte est tenu pour fermé). Le Budget publie pour cela un contrat de
   lecture, lu par les Rappels seulement : un module de synthèse en lit un autre par son contrat publié, jamais ses tables.
-- Les **propositions de Claude** (recettes, exercices, films et séries, jeux) quittent « À traiter » une fois **vues**
+- Les **propositions de Claude** (recettes, exercices, films et séries, jeux de société, jeux vidéo) quittent « À traiter » une fois **vues**
   (2026-12-21) : toucher la ligne ou « Tout marquer comme lu » retient combien il y en avait (table
   `reminders.seen_proposals`, par compte et par type). Les suggestions restent dans leur module (« Suggérés ») ; une nouvelle
   suggestion fait revenir la ligne, et une proposition acceptée ou refusée fait redescendre ce qui est retenu. Garmin, Outlook,

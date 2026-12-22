@@ -1,4 +1,5 @@
 import type { ChallengeDayStatus, ChallengeReportDto, ChallengeUnit, GoalProgressDto, SessionFeel, SportOption, SportSessionDto, SportSessionRequest, SportTemplateDto } from './sports.models.ts'
+export { parisToday } from '../core/paris-day.ts'
 
 const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.']
 const DAYS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.']
@@ -27,8 +28,6 @@ const TINY_MONTHS = ['jan', 'fév', 'mar', 'avr', 'mai', 'jun', 'jul', 'aoû', '
 export function monthShort(iso: string, tiny = false): string { return (tiny ? TINY_MONTHS : MONTHS)[parts(iso).getUTCMonth()]! }
 /** "janvier 2026" */
 export function monthYear(iso: string): string { const d = parts(iso); return `${LONG_MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}` }
-/** Today in Paris (yyyy-MM-dd), the API's sport day, whatever the device's time zone. */
-export function parisToday(now = new Date()): string { return new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' }).format(now) }
 export function longDay(iso: string): string {
   const d = parts(iso)
   return `${LONG_DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${LONG_MONTHS[d.getUTCMonth()]}`

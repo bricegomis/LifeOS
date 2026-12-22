@@ -27,15 +27,24 @@ L'expérience iPhone passe par **la web app**, pas par Capacitor (décision de l
   nouvelle version. Prête dans les 15 s qui suivent, sans fenêtre ouverte, elle recharge d'elle-même ;
   sinon un message « Nouvelle version de LifeOS disponible » propose « Recharger ». Une version en cache
   cassée recharge l'app. L'icône de l'écran d'accueil n'est jamais à supprimer et remettre.
+- **Nouveautés** (2026-12-22) : quand l'app s'ouvre sur une version qui apporte du neuf, une fenêtre
+  « Nouveautés » (plein écran sur téléphone) liste par date ce qui a changé ; fermée, elle ne revient
+  plus sur cet appareil. Au premier passage elle montre les 3 dernières entrées, ensuite celles pas
+  encore vues (5 au plus) ; Paramètres › Compte et appareil, « Voir les nouveautés », rouvre toute la
+  liste. La liste est écrite à la main dans l'interface (`core/release-notes/release-notes.ts`), une
+  entrée par livraison visible ; une livraison technique n'en ajoute pas et n'ouvre rien.
 - Les **lectures de la journée** (tâches du jour, routines et défis, compléments, nuit, séances et
   semaine, état de Garmin) sont gardées sur l'appareil à chaque réponse ; sans réseau, la dernière
-  copie est affichée, avec un bandeau « Hors ligne ».
+  copie est affichée, avec un bandeau « Hors ligne ». Les copies de plus de trois jours sont oubliées.
+- Une page du jour laissée ouverte **relit ses données** quand le jour change ou au retour après cinq minutes d'absence.
 - Les **coches de l'accueil** (todo fait, routine du foyer faite, complément pris ou décoché) faites
   sans réseau sont mises en file sur l'appareil, restent affichées cochées, et partent dans l'ordre
   au retour du réseau, avec le jour où elles ont été faites. Une coche refusée par l'API au retour
-  est retirée de la file et signalée. Les autres écrans demandent le réseau.
+  est retirée de la file et signalée ; une API qui redémarre (502), une session à renouveler ou trop de demandes la laissent en
+  attente jusqu'au prochain retour sur l'app, une erreur propre à cette coche (500) une semaine au plus. Les autres écrans demandent le réseau.
 - Les données gardées restent dans le navigateur de l'appareil (stockage local), santé comprise :
-  c'est l'appareil de l'utilisateur ; la déconnexion les efface.
+  c'est l'appareil de l'utilisateur ; la déconnexion les efface, d'où qu'elle soit lancée. La session ne
+  prend fin que si l'API refuse le jeton, jamais parce qu'elle est injoignable.
 
 ### Notifications
 

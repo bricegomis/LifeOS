@@ -29,9 +29,3 @@ export function visibleReceipts(receipts: readonly ReceiptDto[], filter: Receipt
 export function pendingCount(receipts: readonly ReceiptDto[]): number {
   return receipts.filter(receipt => receipt.status === 'pending').length
 }
-
-/** Today in the browser's time zone, as the yyyy-MM-dd value a date input expects. */
-export function todayInputValue(now = new Date()): string {
-  const pad = (part: number) => String(part).padStart(2, '0')
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
-}
