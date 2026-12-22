@@ -18,6 +18,7 @@ import { ClassifyDialogComponent, type ClassifyDialogData } from './classify-dia
 import { MonthSwitchComponent } from './month-switch.component'
 import { OperationDialogComponent, type OperationDialogData } from './operation-dialog.component'
 import { parisToday } from '@/app/core/paris-day'
+import { plural } from '@/app/shared/plural'
 
 type Filter = 'all' | 'unclassified' | 'spread'
 
@@ -40,8 +41,8 @@ type Filter = 'all' | 'unclassified' | 'spread'
       @if (imported(); as i) {
         <div class="lo-notice import" role="status">
           <mat-icon svgIcon="check_circle" />
-          <span>Relevé {{ i.from && i.to ? 'du ' + dayLabel(i.from) + ' au ' + dayLabel(i.to) : '' }} : {{ i.read }} opérations lues, {{ i.duplicates }} déjà importées ignorées,
-            {{ i.created }} nouvelles. {{ i.classified }} rangées par les règles, {{ i.unclassified }} à ranger.</span>
+          <span>Relevé {{ i.from && i.to ? 'du ' + dayLabel(i.from) + ' au ' + dayLabel(i.to) : '' }} : {{ plural(i.read, 'opération lue') }}, {{ plural(i.duplicates, 'déjà importée ignorée') }},
+            {{ plural(i.created, 'nouvelle') }}. {{ plural(i.classified, 'rangée') }} par les règles, {{ i.unclassified }} à ranger.</span>
           <button mat-button type="button" (click)="imported.set(null)" aria-label="Fermer le message"><mat-icon svgIcon="close" /></button>
         </div>
       }
@@ -91,6 +92,7 @@ type Filter = 'all' | 'unclassified' | 'spread'
   `],
 })
 export class BudgetOperationsPageComponent implements OnInit {
+  protected readonly plural = plural
   private readonly api = inject(BudgetApiService)
   private readonly dialog = inject(MatDialog)
   private readonly snack = inject(MatSnackBar)

@@ -8,6 +8,7 @@ import { parisToday } from '@/app/core/paris-day'
 import { ScreenApiService } from './screen-api.service'
 import type { ScreenEpisodeDto, ScreenSeasonDto, ScreenTitleDto } from './screen.models'
 import { canTick, shortDate, upToCount, withTick } from './screen-rules'
+import { plural } from '@/app/shared/plural'
 
 /**
  * The seasons of a series (ADR 0025): foldable, with their episodes to tick at once (« Vu jusqu'ici » ticks the ones
@@ -187,7 +188,7 @@ export class TitleSeasonsComponent {
     try {
       const updated = await firstValueFrom(this.api.tick(t.id, episode.id, true))
       this.title.set(updated)
-      this.snack.open(`${updated.episodesSeen - t.episodesSeen} épisodes cochés`, undefined, { duration: 4000 })
+      this.snack.open(plural(updated.episodesSeen - t.episodesSeen, 'épisode coché'), undefined, { duration: 4000 })
       if (updated.state === 'watching' && !updated.nextEpisode && updated.production !== 'running') this.lastSeen.emit()
     } catch (error) {
       this.snack.open(apiErrorMessage(error), undefined, { duration: 6000 })

@@ -13,6 +13,9 @@ export interface Release {
 
 /** Newest first. */
 export const RELEASES: Release[] = [
+  { id: 11, date: '2026-12-22', items: [
+    'Les compteurs s’accordent au singulier : « 1 complément suivi », « 1 épisode coché ».',
+  ] },
   { id: 10, date: '2026-12-22', items: [
     'Sport : demande à Claude de mettre un exercice en favori, ou de te lister tes favoris.',
   ] },
