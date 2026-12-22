@@ -16,11 +16,13 @@ import { filter, firstValueFrom, map } from 'rxjs'
 import { AuthService } from '@/app/core/auth/auth.service'
 import { LifeosApiService } from '@/app/core/api/lifeos-api.service'
 import { NativeSyncService } from '@/app/core/native/native-sync.service'
+import { readSeenRelease, RELEASES, unseenReleases, writeSeenRelease } from '@/app/core/release-notes/release-notes'
 import { badgeCount } from '@/app/core/notifications/notification-rules'
 import { NotificationsService } from '@/app/core/notifications/notifications.service'
 import { SwPush } from '@angular/service-worker'
 import { HANDSET_QUERY } from '@/app/shared/ui/breakpoints'
 import { MatDialog } from '@angular/material/dialog'
+import { openReleaseNotes } from '@/app/shared/release-notes/release-notes-dialog.component'
 import { PanelEvents } from '@/app/shared/ui/panel-events'
 import { OfflineService } from '@/app/core/offline/offline.service'
 import { MatSnackBar } from '@angular/material/snack-bar'
@@ -141,6 +143,14 @@ export class AppLayoutComponent implements OnInit {
     void this.refreshPendingReceipts()
     void this.bell.refresh()
     void this.offline.replay()
+    this.showReleaseNotes()
+  }
+
+  /** The « Nouveautés » window after an update (ADR 0024), until it is closed once on this device. */
+  private showReleaseNotes(): void {
+    const unseen = unseenReleases(RELEASES, readSeenRelease())
+    if (!unseen.length) return
+    openReleaseNotes(this.dialog, unseen).afterClosed().subscribe(() => writeSeenRelease(unseen[0]!.id))
   }
 
   isOpen(blockId: string): boolean { return this.openBlocks().has(blockId) }

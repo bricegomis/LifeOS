@@ -1,6 +1,7 @@
 import { Component, inject, OnInit, signal } from '@angular/core'
 import { Router } from '@angular/router'
 import { MatButtonModule } from '@angular/material/button'
+import { MatDialog } from '@angular/material/dialog'
 import { MatIconModule } from '@angular/material/icon'
 import { firstValueFrom, timeout } from 'rxjs'
 import { parseApiBuildInfo, type BuildInfo } from '@/app/core/build-info'
@@ -10,6 +11,8 @@ import { DeepLinkService } from '@/app/core/native/deep-link.service'
 import { nativeBridgeStatus } from '@/app/core/native/native-bridge'
 import { NativeSyncService } from '@/app/core/native/native-sync.service'
 import { BuildVersionComponent } from '@/app/shared/build-version.component'
+import { RELEASES } from '@/app/core/release-notes/release-notes'
+import { openReleaseNotes } from '@/app/shared/release-notes/release-notes-dialog.component'
 import { apiBaseUrl, buildInfo } from '@/environments/environment'
 
 /** Paramètres › Compte et appareil: the signed-in account, the versions of the interface and the API, the iPhone app's bridge. */
@@ -35,6 +38,7 @@ import { apiBaseUrl, buildInfo } from '@/environments/environment'
         <dt>API</dt><dd><app-build-version component="API" [info]="apiBuildInfo()" [status]="apiBuildStatus()" /></dd>
         <dt>Adresse de l’API</dt><dd>{{ apiUrl || 'Non configurée' }}</dd>
       </dl>
+      <div><button mat-stroked-button type="button" (click)="showReleaseNotes()">Voir les nouveautés</button></div>
     </section>
 
     @if (bridgeStatus() !== 'web') {
@@ -76,6 +80,7 @@ import { apiBaseUrl, buildInfo } from '@/environments/environment'
 export class SettingsAccountComponent implements OnInit {
   private readonly api = inject(LifeosApiService)
   private readonly router = inject(Router)
+  private readonly dialog = inject(MatDialog)
   readonly auth = inject(AuthService)
   readonly nativeSync = inject(NativeSyncService)
   readonly deepLink = inject(DeepLinkService)
@@ -88,6 +93,8 @@ export class SettingsAccountComponent implements OnInit {
   readonly error = signal('')
 
   ngOnInit(): void { void this.loadApiVersion() }
+
+  showReleaseNotes(): void { openReleaseNotes(this.dialog, RELEASES) }
 
   private async loadApiVersion(): Promise<void> {
     if (!apiBaseUrl) return
