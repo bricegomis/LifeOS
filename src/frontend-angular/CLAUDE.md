@@ -130,7 +130,8 @@
   type stripping, no Angular TestBed). Put testable logic in plain `.ts` modules
   and import them with the `.ts` extension (also between pure modules), using `node:test` and `node:assert/strict`.
 - `npm run e2e` runs the Playwright tests of `e2e/` on the production build (`npm run build` first) against an API in memory
-  (`e2e/fake-api.ts`): what pure rules cannot prove, such as the session, offline ticks, a page left open, signing out.
+  (`e2e/fake-api.ts`): what pure rules cannot prove, such as the session, offline ticks, a page left open, signing out, the
+  gestures of the Semainier.
 - Today's date is always `parisToday()` of `core/paris-day.ts` (a spec forbids the other ways). A page showing the day calls
   `DayService.onReload()` (`core/navigation/day.service.ts`) to read its data again when the day turns or after five minutes away.
   Signing out always goes through `SignOutService` (`core/auth`).

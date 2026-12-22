@@ -105,7 +105,7 @@
         <div class="day-col" [class.is-today]="d.date === today()" [class.is-sore]="!!soreOf(d.date)" [class.is-away]="isAway(d.date)" [style.height.px]="height()">
           @for (m of ticks(); track m) { <span class="line" [class.is-quarter]="m % 60 !== 0" [style.top.px]="top(m)"></span> }
           @if (!phone()) {
-            <div class="slots" (pointermove)="hoverSlot(d.date, $event)" (pointerleave)="leaveSlot()" (pointerdown)="pullSlot(d.date, $event)" aria-hidden="true"></div>
+            <div class="slots" (pointermove)="gestures.hover(d.date, $event)" (pointerleave)="gestures.leave()" (pointerdown)="gestures.pull(d.date, $event)" aria-hidden="true"></div>
           }
           @for (m of freeOf(d.date); track m.id) {
             <button type="button" class="ghost-add" [style.top.px]="top(m.start)" [style.height.px]="hour()"
@@ -113,10 +113,10 @@
               <mat-icon svgIcon="add" /><span>{{ m.label }}</span>
             </button>
           }
-          @if (ghostSlot(); as g) {
+          @if (gestures.ghostSlot(); as g) {
             @if (g.date === d.date) {
               <div class="slot-ghost" [style.top.px]="top(g.from)" [style.height.px]="(g.to - g.from) / 60 * hour()" aria-hidden="true">
-                <mat-icon svgIcon="add" />{{ ghostLabel(g) }}
+                <mat-icon svgIcon="add" />{{ gestures.label(g) }}
               </div>
             }
           }
@@ -127,12 +127,12 @@
               @let meal = b.meal!;
               @let s = summary(meal);
               <div class="block meal" role="button" tabindex="0"
-                [class.is-pending]="meal.state === 'pending'" [class.is-nothing]="meal.nothing" [class.is-short]="short" [class.is-dragging]="!!g || armed(b)"
+                [class.is-pending]="meal.state === 'pending'" [class.is-nothing]="meal.nothing" [class.is-short]="short" [class.is-dragging]="!!g || gestures.armed(b)"
                 [style.top.px]="g ? g.top : top(b.start)" [style.height.px]="heightOf(b)" [style.left]="left(b)" [style.width]="width(b)"
                 [style.transform]="g ? 'translateX(' + g.shift + 'px)' : null"
-                (pointerdown)="startDrag($event, b, 'move')" (contextmenu)="$event.preventDefault()" (click)="openBlock(b)" (keydown.enter)="openBlock(b)"
+                (pointerdown)="gestures.start($event, b, 'move')" (contextmenu)="$event.preventDefault()" (click)="openBlock(b)" (keydown.enter)="openBlock(b)"
                 [attr.aria-label]="range(b) + ', ' + s.title + (meal.state === 'pending' ? ', proposé par Claude' : '') + (warns(b) ? ', chevauche une séance' : '')">
-                <span class="grip top" (pointerdown)="startDrag($event, b, 'top')" aria-hidden="true"></span>
+                <span class="grip top" (pointerdown)="gestures.start($event, b, 'top')" aria-hidden="true"></span>
                 <span class="time">
                   @if (meal.state === 'pending') { <mat-icon svgIcon="star_shine" /> } @else { <mat-icon svgIcon="restaurant" /> }
                   {{ short ? clock(b.start) : range(b) }}
@@ -141,7 +141,7 @@
                 <span class="title">{{ s.title }}</span>
                 @if (s.meta) { <span class="meta"><mat-icon [svgIcon]="s.icon" />{{ s.meta }}</span> }
                 @if (s.ready) { <span class="ready"><mat-icon svgIcon="check_circle" />{{ s.ready }}</span> }
-                <span class="grip bottom" (pointerdown)="startDrag($event, b, 'bottom')" aria-hidden="true"></span>
+                <span class="grip bottom" (pointerdown)="gestures.start($event, b, 'bottom')" aria-hidden="true"></span>
               </div>
             } @else if (b.kind === 'extra') {
               @let extra = b.extra!;
@@ -156,12 +156,12 @@
             } @else {
               @let session = b.session!;
               <div class="block session" role="button" tabindex="0" [class]="'is-' + session.state"
-                [class.is-short]="short" [class.is-dragging]="!!g || armed(b)" [class.is-fixed]="!isDraggable(b)"
+                [class.is-short]="short" [class.is-dragging]="!!g || gestures.armed(b)" [class.is-fixed]="!isDraggable(b)"
                 [style.top.px]="g ? g.top : top(b.start)" [style.height.px]="heightOf(b)" [style.left]="left(b)" [style.width]="width(b)"
                 [style.transform]="g ? 'translateX(' + g.shift + 'px)' : null"
-                (pointerdown)="startDrag($event, b, 'move')" (contextmenu)="$event.preventDefault()" (click)="openBlock(b)" (keydown.enter)="openBlock(b)"
+                (pointerdown)="gestures.start($event, b, 'move')" (contextmenu)="$event.preventDefault()" (click)="openBlock(b)" (keydown.enter)="openBlock(b)"
                 [attr.aria-label]="range(b) + ', ' + sessionTitle(session) + ', ' + stateLabel(session) + (warns(b) ? ', chevauche un repas' : '')">
-                @if (isDraggable(b)) { <span class="grip top" (pointerdown)="startDrag($event, b, 'top')" aria-hidden="true"></span> }
+                @if (isDraggable(b)) { <span class="grip top" (pointerdown)="gestures.start($event, b, 'top')" aria-hidden="true"></span> }
                 <span class="time">
                   <mat-icon [svgIcon]="sessionIcon(session)" />
                   {{ short ? clock(b.start) : range(b) }}
@@ -169,7 +169,7 @@
                 </span>
                 <span class="title">{{ sessionTitle(session) }}</span>
                 <span class="meta">{{ sessionMeta(session) }}</span>
-                @if (isDraggable(b)) { <span class="grip bottom" (pointerdown)="startDrag($event, b, 'bottom')" aria-hidden="true"></span> }
+                @if (isDraggable(b)) { <span class="grip bottom" (pointerdown)="gestures.start($event, b, 'bottom')" aria-hidden="true"></span> }
               </div>
             }
           }

@@ -46,7 +46,8 @@ public sealed class LibraryNormTests
     [MemberData(nameof(Libraries))]
     public void The_assistant_finds_the_same_tools_in_every_library(Library library)
     {
-        Assert.Empty(Expected(library).Where(name => !Tools.Contains(name)));
+        var missing = Expected(library).Where(name => !Tools.Contains(name)).ToList();
+        Assert.Empty(missing);
         Assert.DoesNotContain($"delete_{library.Item}", Tools);
     }
 

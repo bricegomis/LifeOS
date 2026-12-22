@@ -20,8 +20,8 @@ import type {
   WorkdayDto,
 } from './planning.models'
 import {
-  addDays, type CalendarDay, calendarDay, clock, DAY_END, DAY_START, daysFrom, type DragMode, dragTarget, freeMoments, mealSummary, minutesOf,
-  momentAt, mondayOf, pendingLabel, shownMeals, STEP, timeOf, topOf, weekTitle,
+  addDays, type CalendarDay, calendarDay, clock, DAY_END, DAY_START, daysFrom, dragTarget, freeMoments, mealSummary, minutesOf,
+  momentAt, mondayOf, pendingLabel, shownMeals, timeOf, topOf, weekTitle,
 } from './planner-rules'
 import { RulesDialogComponent } from './rules-dialog.component'
 import { SessionDialogComponent, type SessionDialogData, type SessionDialogResult } from './session-dialog.component'
@@ -29,34 +29,12 @@ import {
   DEFAULT_SESSION_DURATION, DEFAULT_SESSION_START, dayNote, discomfortText, extraMeta, extraRange, extraSlot, extraTitle, goalLine, isDraggable,
   isShown, lanes, parisMinutes, sessionIcon, sessionMeta, sessionSlot, sessionTitle, STATE_LABELS,
 } from './session-rules'
+import { type Block, type Drag, WeekGestures } from './week-gestures'
 import { WeekSportStripComponent } from './week-sport-strip.component'
 import { WorkdayDialogComponent, type WorkdayDialogData, type WorkdayDialogResult } from './workday-dialog.component'
 import { isAwayDay, mainWorkdays, workdayChoice, workdayTitle } from './workday-rules'
 import { parisToday } from '@/app/core/paris-day'
 import { DayService } from '@/app/core/navigation/day.service'
-
-/** A meal, a planned sport session or a done session « en plus » drawn in a day column, side by side with the blocks whose times overlap. */
-interface Block {
-  kind: 'meal' | 'session' | 'extra'
-  id: string
-  date: string
-  start: number
-  duration: number
-  col: number
-  cols: number
-  meal?: PlannedMealDto
-  session?: PlannedSessionDto
-  extra?: ExtraSessionDto
-}
-
-interface Drag { block: Block, mode: DragMode, dx: number, dy: number, columnWidth: number, moved: boolean }
-
-/** The 15-minute ghost under the pointer, or the range pulled to create a session (computer). */
-interface Ghost { date: string, from: number, to: number }
-
-/** A finger must stay this long on a block before it follows the finger; moving earlier scrolls the page instead. */
-const LONG_PRESS_MS = 400
-const LONG_PRESS_SLOP = 10
 
 const parisDay = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' })
 
@@ -108,18 +86,21 @@ export class WeekPageComponent implements OnInit, OnDestroy {
   readonly loading = signal(true)
   readonly error = signal('')
   readonly explain = signal(false)
-  readonly drag = signal<Drag | null>(null)
-  readonly ghostSlot = signal<Ghost | null>(null)
   readonly now = signal(this.minutesNow())
   private timer: ReturnType<typeof setInterval> | undefined
-  /** The click that ends a drag must not open the block. */
-  private justDragged = false
-  private pulling = false
   private scrollPending = true
   private swipe: { x: number, y: number } | null = null
 
   /** Pixels per hour: on the phone one day is drawn tall enough to read a card and to place it by quarter hours (40 px each). */
   readonly hour = computed(() => this.phone() ? 160 : 64)
+  /** Moving and resizing the blocks, pulling a new session (computer). */
+  readonly gestures = new WeekGestures({
+    hour: () => this.hour(),
+    draggable: block => this.isDraggable(block),
+    canAdd: () => this.sport(),
+    drop: drag => void this.drop(drag),
+    add: (date, start, duration) => this.openSession(null, date, start, duration),
+  })
   readonly height = computed(() => (DAY_END - DAY_START) / 60 * this.hour())
   readonly days = computed<CalendarDay[]>(() => daysFrom(this.first(), this.phone() ? 1 : 7))
   readonly monday = computed(() => mondayOf(this.first()))
@@ -254,14 +235,14 @@ export class WeekPageComponent implements OnInit, OnDestroy {
 
   swipeStart(event: TouchEvent): void {
     const t = event.touches[0]
-    this.swipe = event.touches.length === 1 && t && !this.drag() ? { x: t.clientX, y: t.clientY } : null
+    this.swipe = event.touches.length === 1 && t && !this.gestures.drag() ? { x: t.clientX, y: t.clientY } : null
   }
 
   /** A quick horizontal swipe on the phone goes to the next or previous day. */
   swipeEnd(event: TouchEvent): void {
     const start = this.swipe, t = event.changedTouches[0]
     this.swipe = null
-    if (!start || !t || this.drag() || this.justDragged) return
+    if (!start || !t || this.gestures.drag() || this.gestures.justDragged) return
     const dx = t.clientX - start.x, dy = t.clientY - start.y
     if (Math.abs(dx) > 70 && Math.abs(dy) < 50) this.shift(dx < 0 ? 1 : -1)
   }
@@ -331,7 +312,7 @@ export class WeekPageComponent implements OnInit, OnDestroy {
 
   /** Where the dragged block is drawn while it moves. */
   ghost(block: Block): { top: number, height: number, shift: number } | null {
-    const drag = this.drag()
+    const drag = this.gestures.drag()
     if (!drag?.moved || drag.block.id !== block.id || drag.block.kind !== block.kind) return null
     const target = this.target(drag)
     return { top: this.top(target.start), height: target.duration / 60 * this.hour(), shift: target.dayShift * drag.columnWidth }
@@ -343,68 +324,12 @@ export class WeekPageComponent implements OnInit, OnDestroy {
       this.hour(), index, this.days().length)
   }
 
-  armed(block: Block): boolean { const d = this.drag(); return !!d && d.block.id === block.id && d.block.kind === block.kind }
   heightOf(block: Block): number { return (this.ghost(block)?.height ?? block.duration / 60 * this.hour()) }
-
-  /**
-   * Mouse: the block follows the pointer at once. Finger: only after a long press (a short vibration tells it is held), so that
-   * a swipe on a block still scrolls the page; once held, the page no longer scrolls and the block follows the finger.
-   */
-  startDrag(event: PointerEvent, block: Block, mode: DragMode): void {
-    if (event.button !== 0) return
-    if (mode !== 'move') event.stopPropagation()
-    if (!this.isDraggable(block)) return
-    const touch = event.pointerType === 'touch'
-    const column = (event.currentTarget as HTMLElement).closest('.day-col')!.getBoundingClientRect()
-    const x = event.clientX, y = event.clientY
-    let held = !touch
-    let timer: ReturnType<typeof setTimeout> | undefined
-    if (held) this.drag.set({ block, mode, dx: 0, dy: 0, columnWidth: column.width, moved: false })
-    else timer = setTimeout(() => {
-      held = true
-      navigator.vibrate?.(15)
-      this.drag.set({ block, mode, dx: 0, dy: 0, columnWidth: column.width, moved: false })
-    }, LONG_PRESS_MS)
-    const blockScroll = (e: TouchEvent) => { if (held && e.cancelable) e.preventDefault() }
-    const end = () => {
-      clearTimeout(timer)
-      window.removeEventListener('pointermove', move)
-      window.removeEventListener('pointerup', up)
-      window.removeEventListener('pointercancel', cancel)
-      window.removeEventListener('touchmove', blockScroll)
-    }
-    const move = (e: PointerEvent) => {
-      const dx = e.clientX - x, dy = e.clientY - y
-      if (!held) { if (Math.abs(dx) + Math.abs(dy) > LONG_PRESS_SLOP) end(); return }
-      const current = this.drag()
-      if (current) this.drag.set({ ...current, dx, dy, moved: current.moved || Math.abs(dx) + Math.abs(dy) > 5 })
-    }
-    const up = () => {
-      const wasHeld = held
-      end()
-      const drag = this.drag()
-      if (drag?.moved) {
-        this.justDragged = true
-        setTimeout(() => { this.justDragged = false })
-        void this.drop(drag)
-      } else {
-        // A long press released without moving must not open the block.
-        if (touch && wasHeld) { this.justDragged = true; setTimeout(() => { this.justDragged = false }, 400) }
-        this.drag.set(null)
-      }
-    }
-    const cancel = () => { end(); this.drag.set(null) }
-    window.addEventListener('pointermove', move)
-    window.addEventListener('pointerup', up)
-    window.addEventListener('pointercancel', cancel)
-    // Registered now, while the finger is down: a touchmove listener added later cannot stop the scroll.
-    window.addEventListener('touchmove', blockScroll, { passive: false })
-  }
 
   private async drop(drag: Drag): Promise<void> {
     const target = this.target(drag), block = drag.block
     const date = addDays(block.date, target.dayShift)
-    if (date === block.date && target.start === block.start && target.duration === block.duration) { this.drag.set(null); return }
+    if (date === block.date && target.start === block.start && target.duration === block.duration) { this.gestures.drag.set(null); return }
     const request = { date, start: timeOf(target.start), durationMinutes: target.duration }
     const moved = { date, start: timeOf(target.start), end: timeOf(target.start + target.duration), durationMinutes: target.duration }
     let message: string
@@ -421,66 +346,13 @@ export class WeekPageComponent implements OnInit, OnDestroy {
       this.sessions.update(list => list.map(s => s.id === block.id ? { ...s, ...moved } : s))
       message = drag.mode === 'move' ? `Séance déplacée à ${clock(target.start)}` : `Séance de ${clock(target.start)} à ${clock(target.start + target.duration)}`
     }
-    this.drag.set(null)
+    this.gestures.drag.set(null)
     try {
       if (block.kind === 'meal') await firstValueFrom(this.api.move(block.id, request))
       else await firstValueFrom(this.api.moveSession(block.id, request))
       this.snack.open(message, undefined, { duration: 3000 })
     } catch (error) { this.snack.open(apiErrorMessage(error), 'OK', { duration: 6000 }) }
     await this.load()
-  }
-
-  // Creating a session on the computer: hover shows a 15-minute ghost, a click adds 45 minutes there, a pull sets the duration
-
-  private slotAt(event: PointerEvent): number {
-    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
-    const minutes = DAY_START + Math.floor((event.clientY - rect.top) / this.hour() * 60 / STEP) * STEP
-    return Math.max(DAY_START, Math.min(DAY_END - STEP, minutes))
-  }
-
-  hoverSlot(date: string, event: PointerEvent): void {
-    if (!this.sport() || this.pulling || this.drag() || event.pointerType === 'touch') return
-    const at = this.slotAt(event), g = this.ghostSlot()
-    if (!g || g.date !== date || g.from !== at) this.ghostSlot.set({ date, from: at, to: at + STEP })
-  }
-
-  leaveSlot(): void { if (!this.pulling) this.ghostSlot.set(null) }
-
-  pullSlot(date: string, event: PointerEvent): void {
-    if (!this.sport() || event.button !== 0 || event.pointerType === 'touch') return
-    event.preventDefault()
-    const layer = event.currentTarget as HTMLElement
-    const origin = this.slotAt(event)
-    let moved = false
-    this.pulling = true
-    this.ghostSlot.set({ date, from: origin, to: origin + STEP })
-    const at = (e: PointerEvent) => {
-      const rect = layer.getBoundingClientRect()
-      const minutes = DAY_START + Math.floor((e.clientY - rect.top) / this.hour() * 60 / STEP) * STEP
-      return Math.max(DAY_START, Math.min(DAY_END - STEP, minutes))
-    }
-    const move = (e: PointerEvent) => {
-      const t = at(e)
-      if (t !== origin) moved = true
-      this.ghostSlot.set({ date, from: Math.min(origin, t), to: Math.max(origin, t) + STEP })
-    }
-    const up = () => {
-      window.removeEventListener('pointermove', move)
-      window.removeEventListener('pointerup', up)
-      this.pulling = false
-      const g = this.ghostSlot()
-      this.ghostSlot.set(null)
-      if (!g) return
-      const duration = moved ? g.to - g.from : Math.min(DEFAULT_SESSION_DURATION, DAY_END - g.from)
-      this.openSession(null, date, g.from, duration)
-    }
-    window.addEventListener('pointermove', move)
-    window.addEventListener('pointerup', up)
-  }
-
-  ghostLabel(g: Ghost): string {
-    const span = g.to - g.from
-    return `${clock(g.from)}–${clock(g.to)}${span > STEP ? ' · ' + (span < 60 ? `${span} min` : `${Math.floor(span / 60)} h${span % 60 ? ' ' + String(span % 60).padStart(2, '0') : ''}`) : ''}`
   }
 
   /** « + Séance » : today when shown, else the first day shown, at 18:30. */
@@ -493,12 +365,12 @@ export class WeekPageComponent implements OnInit, OnDestroy {
 
   openBlock(block: Block): void {
     if (block.kind === 'meal') this.open(block.meal!, block.date, block.meal!.moment)
-    else if (block.kind === 'extra') { if (!this.justDragged) void this.router.navigate(['/sports/session', block.id]) }
+    else if (block.kind === 'extra') { if (!this.gestures.justDragged) void this.router.navigate(['/sports/session', block.id]) }
     else this.openSession(block.session!, block.date, block.start, block.duration)
   }
 
   open(meal: PlannedMealDto | null, date: string, moment: MealMoment): void {
-    if (this.drag() || this.justDragged) return
+    if (this.gestures.drag() || this.gestures.justDragged) return
     const days = daysFrom(addDays(mondayOf(date), -7), 21)
     const ref = openEditor<MealDialogComponent, MealDialogData, MealDialogResult>(this.dialog, MealDialogComponent,
       { meal, date, moment, days, profiles: this.profiles(), draggable: !this.phone() })
@@ -511,7 +383,7 @@ export class WeekPageComponent implements OnInit, OnDestroy {
   }
 
   openSession(session: PlannedSessionDto | null, date: string, start: number, duration: number): void {
-    if (this.drag() || this.justDragged) return
+    if (this.gestures.drag() || this.gestures.justDragged) return
     const days = daysFrom(addDays(mondayOf(date), -7), 21)
     const from = session ? minutesOf(session.start) : start, span = session ? session.durationMinutes : duration
     const ref = openEditor<SessionDialogComponent, SessionDialogData, SessionDialogResult>(this.dialog, SessionDialogComponent, {
