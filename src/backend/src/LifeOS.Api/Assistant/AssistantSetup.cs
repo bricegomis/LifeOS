@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using LifeOS.Api.Authentication;
 using Microsoft.EntityFrameworkCore;
 using ModelContextProtocol;
@@ -14,6 +16,15 @@ public static class AssistantSetup
 {
     public const string Path = "/mcp";
 
+    /// <summary>
+    /// Tool answers leave out what is null: an absent field costs Claude nothing to read. Said here because the
+    /// SDK's own default is not a contract (it started writing nulls in 2.5.0).
+    /// </summary>
+    private static readonly JsonSerializerOptions ToolJson = new(McpJsonUtilities.DefaultOptions)
+    {
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+    };
+
     public static void AddLifeOSAssistant(this WebApplicationBuilder builder)
     {
         builder.Services.AddHttpContextAccessor();
@@ -21,7 +32,7 @@ public static class AssistantSetup
             .AddMcpServer(server => server.ServerInfo = new() { Name = "LifeOS", Version = "1.0" })
             // Stateless: every request carries its token and is answered on its own.
             .WithHttpTransport(http => http.Stateless = true)
-            .WithToolsFromAssembly(typeof(AssistantSetup).Assembly)
+            .WithToolsFromAssembly(typeof(AssistantSetup).Assembly, ToolJson)
             .WithRequestFilters(filters => filters.AddCallToolFilter(next => async (context, ct) =>
             {
                 // Same mapping as ApiExceptionHandler: the assistant reads the rule that was broken.
