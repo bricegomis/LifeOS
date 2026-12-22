@@ -331,12 +331,6 @@ export function initial(title: string): string {
   return (title.trim().match(/\p{L}|\p{N}/u)?.[0] ?? '?').toLocaleUpperCase('fr')
 }
 
-/** Today as yyyy-MM-dd in the browser's time zone (the API checks the Paris day). */
-export function localToday(now = new Date()): string {
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
-}
-
 /**
  * The library's quick « Vu » tick is on when the last viewing went to the end; in « À voir enfants », when every child saw
  * the film.

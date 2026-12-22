@@ -19,7 +19,7 @@ describe('notification rules (ADR 0034)', () => {
 
 it('the bell counts unread notifications and what waits to be treated', () => {
   assert.equal(badgeCount(null), 0)
-  const pending: PendingItemDto = { key: 'games', group: 'proposals', title: '1 jeu suggéré', detail: 'Proposé par Claude', url: '#/games?tab=suggested' }
+  const pending: PendingItemDto = { key: 'games', group: 'proposals', title: '1 jeu de société suggéré', detail: 'Proposé par Claude', url: '#/games?tab=suggested' }
   assert.equal(badgeCount({ unread: 2, items: [], pending: [pending] }), 3)
   assert.equal(pendingIcon('garmin'), 'sync_problem')
   assert.equal(pendingIcon('garmin', 'sessions'), 'pending_actions')

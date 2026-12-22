@@ -14,6 +14,7 @@ import { SupplementActionsService } from './supplement-actions.service'
 import { SupplementDialogComponent, type SupplementDialogData, type SupplementDialogResult } from './supplement-dialog.component'
 import { dayOfMonth, decimal, doseLabel, euro, momentLabel, periodLabel, statusLabel, unitLabel, unitPrice, weekday } from './supplement-rules'
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
+import { parisToday } from '@/app/core/paris-day'
 
 /** One supplement (ADR 0018): tick of the day, cost, streak, the last 14 days, package, period and purchase links. */
 @Component({
@@ -171,7 +172,7 @@ export class SupplementPageComponent implements OnInit {
   }
 
   async edit(s: SupplementDto): Promise<void> {
-    const data: SupplementDialogData = { supplement: s, today: s.recentDays[s.recentDays.length - 1]?.day ?? new Date().toISOString().slice(0, 10) }
+    const data: SupplementDialogData = { supplement: s, today: s.recentDays[s.recentDays.length - 1]?.day ?? parisToday() }
     const result = await firstValueFrom(openEditor<SupplementDialogComponent, SupplementDialogData, SupplementDialogResult>(this.dialog, SupplementDialogComponent, data).afterClosed())
     if (!result) return
     this.supplement.set(result.supplement)

@@ -7,6 +7,7 @@ import { monthlyVo2, vo2Summary } from './vo2max-rules'
 import { SportsApiService } from './sports-api.service'
 import type { Vo2MaxDto } from './sports.models'
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
+import { parisToday } from '@/app/core/paris-day'
 
 /** VO2max estimated by the watch (ADR 0019): the last value of each month, per sport. */
 @Component({
@@ -51,7 +52,7 @@ export class SportVo2MaxPageComponent implements OnInit {
   readonly measures = signal<Vo2MaxDto[]>([])
   readonly loading = signal(true)
   readonly error = signal('')
-  private today = new Date().toISOString().slice(0, 10)
+  private today = parisToday()
   readonly sportLabel = computed(() => this.sport() === 'running' ? 'course' : 'vélo')
   readonly points = computed(() => monthlyVo2(this.measures(), this.sport(), this.today, 24))
   readonly summary = computed(() => vo2Summary(this.measures(), this.sport(), this.today))

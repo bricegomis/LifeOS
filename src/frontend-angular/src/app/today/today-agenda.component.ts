@@ -5,6 +5,7 @@ import { MatIconModule } from '@angular/material/icon'
 import { MatSnackBar } from '@angular/material/snack-bar'
 import { RouterLink } from '@angular/router'
 import { defer, firstValueFrom, type Observable } from 'rxjs'
+import { DayService } from '@/app/core/navigation/day.service'
 import { apiErrorMessage, LifeosApiService } from '@/app/core/api/lifeos-api.service'
 import {
   challengeAmount, challengeItems, daySummary, mealItems, quickSetAmount, doneItems, openSections, sessionItems, sportRoutineItems, supplementItems, taskItems,
@@ -124,6 +125,7 @@ export class TodayAgendaComponent implements OnInit {
   /** Reloads once the ticks made offline have been sent. */
   private readonly reloadAfterReplay = effect(() => { if (this.offline.replayed()) untracked(() => void this.load()) })
   private readonly reloadAfterPanel = effect(() => { if (this.panelEvents.changed()) untracked(() => void this.load()) })
+  private readonly day = inject(DayService)
   private readonly api = inject(LifeosApiService)
   private readonly dialog = inject(MatDialog)
   private readonly snack = inject(MatSnackBar)
@@ -146,8 +148,8 @@ export class TodayAgendaComponent implements OnInit {
     ...sportRoutineItems(this.sportRoutines()),
     ...challengeItems(this.challenges()),
     ...supplementItems(this.supplements()),
-    ...mealItems(this.meals(), this.tasks()?.today ?? localDay()),
-    ...sessionItems(this.sessions(), this.tasks()?.today ?? localDay()),
+    ...mealItems(this.meals(), this.day.today()),
+    ...sessionItems(this.sessions(), this.day.today()),
   ], new Map([...this.offline.marks(), ...this.marks()])))
   /** « Maintenant » (ADR 0024) shows only some moments; all of them by default. */
   readonly only = input<TodaySectionKey[] | null>(null)
@@ -155,6 +157,8 @@ export class TodayAgendaComponent implements OnInit {
   readonly done = computed(() => doneItems(this.items()))
   readonly summary = computed(() => daySummary(this.items()))
   readonly dateLabel = signal(this.formatDate(new Date()))
+
+  constructor() { this.day.onReload(() => this.load()) }
 
   async ngOnInit(): Promise<void> { await this.load() }
 
@@ -197,7 +201,7 @@ export class TodayAgendaComponent implements OnInit {
       else if (item.kind === 'meal') await this.call(this.api.post(`/planning/meals/${enc(item.id)}/eaten`, { eaten: false }))
       else if (item.kind === 'session') await this.forgetDone(item.id, item.createdSessionId)
       else if (item.kind === 'task-routine') {
-        const today = this.tasks()?.today
+        const today = this.day.today()
         const detail = await this.call(this.api.get<RoutinePasses>(`/tasks/routines/${enc(item.id)}`))
         const pass = detail.passes.find(p => p.kind === 'done' && p.day === today)
         if (pass) await this.call(this.api.delete(`/tasks/routines/${enc(item.id)}/passes/${enc(pass.id)}`))
@@ -232,18 +236,18 @@ export class TodayAgendaComponent implements OnInit {
   /** A long press (ADR 0023): postpone a todo, skip a household routine this time. */
   async hold(item: TodayItem): Promise<void> {
     if (item.kind === 'todo') {
-      const today = this.tasks()?.today ?? ''
+      const today = this.day.today()
       const ref = this.dialog.open<PostponeChoiceComponent, PostponeChoiceData, PostponeChoiceResult>(PostponeChoiceComponent, {
         data: { title: item.title, today }, width: 'min(360px, calc(100vw - 32px))',
       })
       const choice = await firstValueFrom(ref.afterClosed())
       if (!choice) return
-      await this.tick(item, null, async () => {
+      const postponed = await this.tick(item, null, async () => {
         const todo = await this.call(this.api.get<Parameters<typeof postponedTodo>[0]>(`/tasks/todos/${enc(item.id)}`))
         await this.call(this.api.put(`/tasks/todos/${enc(item.id)}`, postponedTodo(todo, choice.dueOn)))
         return null
       }, false)
-      this.snack.open(choice.dueOn ? `« ${item.title} » reporté` : `« ${item.title} » sans échéance`, undefined, { duration: 4000 })
+      if (postponed) this.snack.open(choice.dueOn ? `« ${item.title} » reporté` : `« ${item.title} » sans échéance`, undefined, { duration: 4000 })
     } else if (item.kind === 'task-routine') {
       await this.tick(item, null, async () => {
         const detail = await this.call(this.api.post<RoutinePasses>(`/tasks/routines/${enc(item.id)}/skip`, {}))
@@ -315,7 +319,7 @@ export class TodayAgendaComponent implements OnInit {
       return true
     } catch (error) {
       // Without network, a tick of a todo, a household routine, a supplement, a meal or a session waits on the device (ADR 0024).
-      const queued = mark !== null && isOffline(error) ? offlineTick(offlineKind, item.id, mark, this.tasks()?.today ?? localDay()) : null
+      const queued = mark !== null && isOffline(error) ? offlineTick(offlineKind, item.id, mark, this.day.today()) : null
       if (queued) {
         this.offline.enqueue({ ...queued, itemKey: item.key, done: mark!, label: item.title })
         this.snack.open(`Hors ligne : « ${item.title} » partira au retour du réseau`, undefined, { duration: 4000 })
@@ -362,14 +366,14 @@ export class TodayAgendaComponent implements OnInit {
 
   /** Today's sessions and those of the last days, for the ones left « à valider ». */
   private sessionsToShow(): Observable<TodaySession[]> {
-    const today = this.tasks()?.today ?? localDay()
+    const today = this.day.today()
     const from = new Date(`${today}T00:00:00Z`)
     from.setUTCDate(from.getUTCDate() - VALIDATE_DAYS)
     return this.api.get<TodaySession[]>('/planning/sessions', { from: from.toISOString().slice(0, 10), to: today })
   }
 
   private mealsOfToday(): Observable<TodayMeal[]> {
-    const today = this.tasks()?.today ?? localDay()
+    const today = this.day.today()
     return this.api.get<TodayMeal[]>('/planning/meals', { from: today, to: today })
   }
 
@@ -395,9 +399,4 @@ export class TodayAgendaComponent implements OnInit {
     const text = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long' }).format(date)
     return text.charAt(0).toUpperCase() + text.slice(1)
   }
-}
-
-/** Today in Paris, when the tasks' day is not known yet. */
-function localDay(): string {
-  return new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' }).format(new Date())
 }

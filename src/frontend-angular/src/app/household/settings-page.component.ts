@@ -6,7 +6,7 @@ import { MatButtonModule } from '@angular/material/button'
 import { MatIconModule } from '@angular/material/icon'
 import { filter, map } from 'rxjs'
 import { AuthService } from '@/app/core/auth/auth.service'
-import { NativeSyncService } from '@/app/core/native/native-sync.service'
+import { SignOutService } from '@/app/core/auth/sign-out.service'
 import { AssistantTipsStore } from '@/app/shared/assistant-tips/assistant-tips.store'
 import { HANDSET_QUERY } from '@/app/shared/ui/breakpoints'
 import { groupOfFragment, SETTINGS_GROUPS, settingsGroupOf, settingsLines } from './settings-groups'
@@ -78,7 +78,7 @@ export class SettingsPageComponent {
   private readonly summary = inject(SettingsSummaryService)
   private readonly tips = inject(AssistantTipsStore)
   private readonly auth = inject(AuthService)
-  private readonly nativeSync = inject(NativeSyncService)
+  private readonly signOutService = inject(SignOutService)
   readonly handset = toSignal(inject(BreakpointObserver).observe(HANDSET_QUERY).pipe(map(state => state.matches)),
     { initialValue: globalThis.matchMedia?.(HANDSET_QUERY).matches ?? false })
   private readonly url = toSignal(this.router.events.pipe(filter(event => event instanceof NavigationEnd), map(() => this.router.url)),
@@ -107,9 +107,7 @@ export class SettingsPageComponent {
     this.signingOut.set(true)
     this.signOutError.set('')
     try {
-      await this.nativeSync.purgeAll()
-      await this.auth.signOut()
-      await this.router.navigateByUrl('/login')
+      await this.signOutService.signOut()
     } catch (error) {
       this.signOutError.set(error instanceof Error ? error.message : 'Impossible de terminer la déconnexion.')
     } finally {

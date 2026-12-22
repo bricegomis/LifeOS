@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { isCachedRead, offlineTick, queuedMarks, readKey, replayOutcome, type QueuedTick } from './offline-rules.ts'
+import { isCachedRead, offlineTick, pruneReads, queuedMarks, readKey, replayOutcome, type QueuedTick } from './offline-rules.ts'
 
 describe('offline', () => {
   it('keeps the reads of the home page only', () => {
@@ -29,9 +29,23 @@ describe('offline', () => {
   it('shows the last queued state of each item and decides what a replay does', () => {
     const tick = (itemKey: string, done: boolean): QueuedTick => ({ id: itemKey + done, method: 'POST', path: '', body: {}, itemKey, done, label: '', createdAt: '' })
     assert.deepEqual([...queuedMarks([tick('todo-1', true), tick('todo-1', false), tick('supplement-2', true)])], [['todo-1', false], ['supplement-2', true]])
-    assert.equal(replayOutcome(null), 'sent')
-    assert.equal(replayOutcome(0), 'retry')
-    assert.equal(replayOutcome(504), 'retry')
-    assert.equal(replayOutcome(400), 'dropped')
+    const now = Date.parse('2026-12-22T08:00:00Z')
+    const outcome = (status: number | null, createdAt = '2026-12-21T20:00:00Z') => replayOutcome(status, createdAt, now)
+    assert.equal(outcome(null), 'sent')
+    // No network, session to renew, API restarting: the queue waits.
+    for (const status of [0, 401, 408, 429, 502, 503, 504]) assert.equal(outcome(status), 'retry', String(status))
+    // The API fails on this very tick: kept a week, without holding the others back.
+    assert.equal(outcome(500), 'later')
+    assert.equal(outcome(500, '2026-12-15T20:00:00Z'), 'later')
+    assert.equal(outcome(500, '2026-12-14T07:00:00Z'), 'dropped')
+    for (const status of [400, 403, 404, 409]) assert.equal(outcome(status), 'dropped', String(status))
+  })
+
+  it('forgets the copies of past days and never keeps more than the newest ones', () => {
+    const now = Date.parse('2026-12-22T08:00:00Z')
+    const at = (savedAt: string) => ({ savedAt, body: null })
+    const reads = { old: at('2026-12-18T08:00:00Z'), yesterday: at('2026-12-21T08:00:00Z'), today: at('2026-12-22T07:00:00Z') }
+    assert.deepEqual(Object.keys(pruneReads(reads, now)), ['today', 'yesterday'])
+    assert.deepEqual(Object.keys(pruneReads(reads, now, 1)), ['today'])
   })
 })

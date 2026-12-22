@@ -189,11 +189,11 @@ public sealed class SentNotification : Entity
 /// <summary>
 /// How many of a kind of Claude's proposals the account has already seen in « À traiter » (ADR 0034): the suggestions stay in
 /// their module, only the item leaves the bell once seen, and comes back when more arrive. <see cref="Key"/> is the item's key
-/// (recipes, exercises, screen, games).
+/// (recipes, exercises, screen, games, video-games).
 /// </summary>
 public sealed class SeenProposals : Entity
 {
-    public static readonly IReadOnlyList<string> Keys = ["recipes", "exercises", "screen", "games"];
+    public static readonly IReadOnlyList<string> Keys = ["recipes", "exercises", "screen", "games", "video-games"];
 
     public Guid HouseholdId { get; private set; }
     public Guid OwnerUserId { get; private set; }

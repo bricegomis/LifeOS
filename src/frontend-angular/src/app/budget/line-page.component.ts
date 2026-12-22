@@ -13,6 +13,7 @@ import { addMonths, amountLabel, cleanLabel, dayLabel, euro, kindOf, monthLabel,
 import type { BudgetLineDetailDto, BudgetLineListDto, BudgetOperationDto } from './budget.models'
 import { LineDialogComponent, type LineDialogData, type LineDialogResult } from './line-dialog.component'
 import { RuleDialogComponent, type RuleDialogData, type RuleDialogResult } from './rule-dialog.component'
+import { parisToday } from '@/app/core/paris-day'
 
 /** One line (ADR 0020): planned and real month by month, its operations of the last two months and its rules. */
 @Component({
@@ -111,7 +112,7 @@ export class BudgetLinePageComponent implements OnInit {
 
   async ngOnInit(): Promise<void> { await this.load() }
 
-  currentMonth(): string { return this.list?.month ?? new Date().toISOString().slice(0, 7) }
+  currentMonth(): string { return this.list?.month ?? parisToday().slice(0, 7) }
   previousMonth(): string { return addMonths(this.currentMonth(), -1) }
   last() { return this.detail()?.months.at(-1) ?? { month: '', planned: 0, real: 0 } }
   average(): number {

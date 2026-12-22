@@ -184,9 +184,3 @@ export function parseTome(text: string | number | null): number | null {
 export function initial(title: string): string {
   return (title.trim().match(/\p{L}|\p{N}/u)?.[0] ?? '?').toLocaleUpperCase('fr')
 }
-
-/** Today as yyyy-MM-dd in the browser's time zone (the API checks the Paris day). */
-export function localToday(now = new Date()): string {
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
-}

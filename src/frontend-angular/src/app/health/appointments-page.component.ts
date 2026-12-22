@@ -15,6 +15,7 @@ import { AppointmentDialogComponent, type AppointmentDialogData } from './appoin
 import { appointmentWhen, inDays } from './document-rules'
 import { HealthApiService } from './health-api.service'
 import type { AppointmentDto, AppointmentListDto } from './health.models'
+import { parisToday } from '@/app/core/paris-day'
 
 /**
  * Medical appointments (ADR 0018): upcoming first, then past ones with their report. LifeOS never
@@ -90,7 +91,7 @@ export class AppointmentsPageComponent implements OnInit {
   soon(a: AppointmentDto): string { return inDays(a.day, this.list()?.today ?? a.day) }
 
   async edit(a: AppointmentDto | null): Promise<void> {
-    const data: AppointmentDialogData = { appointment: a, today: this.list()?.today ?? new Date().toISOString().slice(0, 10) }
+    const data: AppointmentDialogData = { appointment: a, today: this.list()?.today ?? parisToday() }
     const message = await firstValueFrom(openEditor<AppointmentDialogComponent, AppointmentDialogData, string>(this.dialog, AppointmentDialogComponent, data).afterClosed())
     if (!message) return
     this.snack.open(message, undefined, { duration: 4000 })

@@ -7,6 +7,8 @@ import { MatButtonModule } from '@angular/material/button'
 import { MatIconModule } from '@angular/material/icon'
 import { Router, RouterLink } from '@angular/router'
 import { firstValueFrom } from 'rxjs'
+import { DayService } from '@/app/core/navigation/day.service'
+import { parisToday } from '@/app/core/paris-day'
 import { apiErrorMessage, LifeosApiService } from '@/app/core/api/lifeos-api.service'
 import { HANDSET_QUERY } from '@/app/shared/ui/breakpoints'
 import { QuickCaptureComponent, type QuickCaptureResult } from './quick-capture.component'
@@ -133,8 +135,8 @@ export class TodayPageComponent implements OnInit {
   readonly week = signal<TodayWeek | null>(null)
   readonly garmin = signal<TodayGarmin | null>(null)
   readonly error = signal('')
-  private readonly today = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' }).format(new Date())
-  readonly night = computed(() => this.wellness().find(day => day.date === this.today) ?? null)
+  private readonly today = inject(DayService).today
+  readonly night = computed(() => this.wellness().find(day => day.date === this.today()) ?? null)
   readonly day = computed(() => this.night() ?? this.wellness().at(-1) ?? null)
   readonly sleep = computed(() => sleepText(this.night()))
   readonly hrv = computed(() => hrvText(this.night()))
@@ -155,7 +157,7 @@ export class TodayPageComponent implements OnInit {
 
   /** Quick capture (ADR 0023): a bottom sheet on the phone, a small window on the computer. */
   capture(): void {
-    const data = { today: this.today }
+    const data = { today: this.today() }
     if (this.breakpoints.isMatched(HANDSET_QUERY)) {
       const ref = this.sheet.open<QuickCaptureComponent, unknown, QuickCaptureResult>(QuickCaptureComponent, { ariaLabel: 'Noter', autoFocus: 'input' })
       ref.instance.data = data
@@ -183,14 +185,20 @@ export class TodayPageComponent implements OnInit {
     }
   }
 
-  async ngOnInit(): Promise<void> {
-    const yesterday = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' }).format(new Date(Date.now() - 86_400_000))
+  constructor() { inject(DayService).onReload(() => this.load()) }
+
+  async ngOnInit(): Promise<void> { await this.load() }
+
+  private async load(): Promise<void> {
+    const today = this.today()
+    const yesterday = parisToday(new Date(Date.now() - 86_400_000))
+    this.error.set('')
     const load = async <T>(call: () => Promise<T>, set: (value: T) => void) => {
       try { set(await call()) } catch (error) { this.error.set(apiErrorMessage(error)) }
     }
     await Promise.all([
-      load(() => firstValueFrom(this.api.get<TodayWellness[]>('/health/wellness', { from: yesterday, to: this.today })), value => this.wellness.set(value)),
-      load(() => firstValueFrom(this.api.get<TodaySession[]>('/sport/sessions', { from: this.today, to: this.today })), value => this.sessions.set(value)),
+      load(() => firstValueFrom(this.api.get<TodayWellness[]>('/health/wellness', { from: yesterday, to: today })), value => this.wellness.set(value)),
+      load(() => firstValueFrom(this.api.get<TodaySession[]>('/sport/sessions', { from: today, to: today })), value => this.sessions.set(value)),
       load(() => firstValueFrom(this.api.get<TodayWeek[]>('/sport/weeks', { count: 1 })), value => this.week.set(value.at(-1) ?? null)),
       load(() => firstValueFrom(this.api.get<TodayGarmin>('/account/garmin')), value => this.garmin.set(value)),
     ])

@@ -6,7 +6,8 @@ namespace LifeOS.Application.Reminders;
 /// <param name="SessionsToValidate">Planned sport sessions whose day passed with nothing to validate them (ADR 0036).</param>
 /// <param name="OutlookFailingSince">Since when the planner's Outlook sync fails (ADR 0038); null when it goes through.</param>
 public sealed record PendingFacts(int Recipes, int Exercises, int Screen, int Games, DateTimeOffset? GarminLastSuccess,
-    IReadOnlyList<string> MissingStatements, int SessionsToValidate = 0, DateTimeOffset? OutlookFailingSince = null);
+    IReadOnlyList<string> MissingStatements, int SessionsToValidate = 0, DateTimeOffset? OutlookFailingSince = null,
+    int VideoGames = 0);
 
 /// <param name="Group">proposals, garmin (the syncs, Garmin and Outlook, and the sessions Garmin did not validate) or bank: the switch of the morning line.</param>
 /// <param name="Url">The page that treats it, as a hash route.</param>
@@ -14,7 +15,7 @@ public sealed record PendingItem(string Key, string Group, string Title, string 
 
 /// <summary>
 /// « À traiter » (ADR 0034): items that stay until treated, computed on read. Claude's proposals (recipes, exercises, films
-/// and series, games), Garmin with no successful sync for 24 hours, the Outlook sync failing for an hour (ADR 0038), planned
+/// and series, board and video games), Garmin with no successful sync for 24 hours, the Outlook sync failing for an hour (ADR 0038), planned
 /// sport sessions left « à valider » (ADR 0036), last month's statement missing from the 5th.
 /// </summary>
 public static class PendingItems
@@ -33,7 +34,8 @@ public static class PendingItems
         Proposal("recipes", facts.Recipes, "recette suggérée", "recettes suggérées", "#/recipes?tab=suggested");
         Proposal("exercises", facts.Exercises, "proposition d'exercices", "propositions d'exercices", "#/sports/exercises?tab=proposals");
         Proposal("screen", facts.Screen, "film ou série suggéré", "films et séries suggérés", "#/screen?tab=suggested");
-        Proposal("games", facts.Games, "jeu suggéré", "jeux suggérés", "#/games?tab=suggested");
+        Proposal("games", facts.Games, "jeu de société suggéré", "jeux de société suggérés", "#/games?tab=suggested");
+        Proposal("video-games", facts.VideoGames, "jeu vidéo suggéré", "jeux vidéo suggérés", "#/video-games?tab=suggested");
         if (facts.GarminLastSuccess is { } last && now - last >= GarminLate)
         {
             var days = (int)((now - last).TotalDays);

@@ -61,7 +61,7 @@
 - Prefer simple implementations; no unnecessary dependencies or speculative features.
 - Preserve household isolation and historical snapshots, IDs, aliases, sources and prices.
 - Never infer catalogue links by name or invent unit conversions.
-- Angular checks: `npm test`, `npm run type-check`, `npm run lint`, `npm run build`.
+- Angular checks: `npm test`, `npm run type-check`, `npm run lint`, `npm run build`, then `npm run e2e` (browser tests on that build).
 - Backend checks: `dotnet test` from `src/backend`; integration tests require Docker.
 - Every stored file goes to a named Docker volume: a new storage is declared in
   `src/backend/src/LifeOS.Infrastructure/Files/StorageVolumes.cs`, the Dockerfile folders and

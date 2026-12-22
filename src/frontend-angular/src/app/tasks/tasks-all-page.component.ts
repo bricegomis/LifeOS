@@ -14,6 +14,7 @@ import { TodoActionsService } from './todo-actions.service'
 import { TodoCardComponent } from './todo-card.component'
 import { TodoDialogComponent, type TodoDialogData, type TodoDialogResult } from './todo-dialog.component'
 import { PanelEvents } from '@/app/shared/ui/panel-events'
+import { parisToday } from '@/app/core/paris-day'
 
 const STATES: { value: TodoStateFilter, label: string }[] = [
   { value: 'open', label: 'Ouvertes' },
@@ -104,7 +105,7 @@ export class TasksAllPageComponent {
   readonly tag$ = signal('')
   readonly tags = signal<string[]>([])
   readonly items = signal<TaskItem[]>([])
-  readonly today = signal(new Date().toISOString().slice(0, 10))
+  readonly today = signal(parisToday())
   readonly loaded = signal(false)
   readonly error = signal('')
   readonly pending = signal('')

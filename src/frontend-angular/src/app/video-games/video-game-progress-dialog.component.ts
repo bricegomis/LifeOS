@@ -9,7 +9,8 @@ import { formSnapshot, hasChanges } from '@/app/shared/dialog/dialog-guard'
 import { EditorFrameComponent } from '@/app/shared/ui/editor-frame.component'
 import { VideoGamesApiService } from './video-games-api.service'
 import type { VideoGameDto } from './video-games.models'
-import { localToday, parseHours, parseWhole } from './video-games-rules'
+import { parseHours, parseWhole } from './video-games-rules'
+import { parisToday } from '@/app/core/paris-day'
 
 export interface VideoGameProgressDialogData { game: VideoGameDto }
 export interface VideoGameProgressDialogResult { game: VideoGameDto, message: string }
@@ -46,7 +47,7 @@ export class VideoGameProgressDialogComponent {
   private readonly api = inject(VideoGamesApiService)
   private readonly ref = inject<MatDialogRef<VideoGameProgressDialogComponent, VideoGameProgressDialogResult>>(MatDialogRef)
   readonly data = inject<VideoGameProgressDialogData>(MAT_DIALOG_DATA)
-  readonly today = localToday()
+  readonly today = parisToday()
   readonly busy = signal(false)
   readonly error = signal('')
   readonly draft = {

@@ -19,6 +19,7 @@ import { todayGroups } from './supplement-rules'
 import { appointmentWhen, inDays } from './document-rules'
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
 import { PanelEvents } from '@/app/shared/ui/panel-events'
+import { DayService } from '@/app/core/navigation/day.service'
 
 /** Home of the Health module (ADR 0018): today's supplements by moment, one tick each, and the daily check-in. */
 @Component({
@@ -110,6 +111,8 @@ export class HealthTodayPageComponent implements OnInit {
   readonly groups = computed(() => todayGroups(this.list()?.supplements ?? []))
   readonly activeCount = computed(() => this.groups().reduce((n, g) => n + g.items.length, 0))
   readonly takenCount = computed(() => this.groups().reduce((n, g) => n + g.items.filter(s => s.takenToday).length, 0))
+
+  constructor() { inject(DayService).onReload(() => this.load()) }
 
   async ngOnInit(): Promise<void> { await this.load() }
 

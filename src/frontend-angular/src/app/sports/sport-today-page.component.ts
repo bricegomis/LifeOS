@@ -17,6 +17,7 @@ import {
 import { SportsApiService } from './sports-api.service'
 import type { ChallengeReportDto, SportOption, SportSessionDto, SportTemplateDto, WeekReportDto } from './sports.models'
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
+import { DayService } from '@/app/core/navigation/day.service'
 
 /** Sport home (validated mockups): today's routines and challenges first, then the current week. */
 @Component({
@@ -141,14 +142,18 @@ export class SportTodayPageComponent implements OnInit {
   readonly sessionDetails = sessionDetails
   readonly sessionCalories = sessionCalories
 
-  async ngOnInit(): Promise<void> {
+  constructor() { inject(DayService).onReload(() => this.load()) }
+
+  async ngOnInit(): Promise<void> { await this.load() }
+
+  private async load(): Promise<void> {
     try {
       const [catalog, templates, challenges, weeks] = await Promise.all([
         firstValueFrom(this.api.catalog()), firstValueFrom(this.api.templates()),
         firstValueFrom(this.api.challenges(1)), firstValueFrom(this.api.weeks(2)),
       ])
       this.today.set(catalog.today); this.sports.set(catalog.sports); this.templates.set(templates)
-      this.challenges.set(challenges); this.weeks.set(weeks)
+      this.challenges.set(challenges); this.weeks.set(weeks); this.error.set('')
     } catch (error) { this.error.set(apiErrorMessage(error)) }
     finally { this.loading.set(false) }
   }
