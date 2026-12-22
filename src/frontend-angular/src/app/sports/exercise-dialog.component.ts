@@ -30,7 +30,7 @@ export interface ExerciseDialogResult { exercise: ExerciseDto, message: string }
   standalone: true,
   imports: [EditorFrameComponent, FormsModule, MatButtonModule, MatButtonToggleModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, MuscleMapComponent],
   template: `
-    <app-editor-frame [heading]="exercise ? 'Modifier l’exercice' : 'Nouvel exercice'" formId="exercise-form" [saveLabel]="exercise ? 'Enregistrer' : 'Ajouter'"
+    <app-editor-frame [heading]="exercise ? 'Modifier l’exercice' : 'Ajouter un exercice'" formId="exercise-form" [saveLabel]="exercise ? 'Enregistrer' : 'Ajouter'"
       [busy]="busy()" [dirty]="dirty()" [error]="error()" [dangerLabel]="exercise && !exercise.isArchived ? 'Archiver' : ''" (danger)="archive()">
       <form id="exercise-form" class="lo-form" (ngSubmit)="save()">
         @if (!exercise) {

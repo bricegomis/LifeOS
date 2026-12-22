@@ -1,18 +1,19 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core'
-import { MatButtonToggleModule } from '@angular/material/button-toggle'
 import { MatDialog } from '@angular/material/dialog'
 import { MatIconModule } from '@angular/material/icon'
 import { ActivatedRoute, Router, RouterLink } from '@angular/router'
 import { firstValueFrom } from 'rxjs'
 import { apiErrorMessage } from '@/app/core/api/lifeos-api.service'
 import { openEditor } from '@/app/shared/ui/editor-dialog'
+import { LibraryFiltersComponent } from '@/app/shared/ui/library-filters.component'
+import { LibraryTabsComponent } from '@/app/shared/ui/library-tabs.component'
 import { ListPageComponent } from '@/app/shared/ui/list-page.component'
 import { BookCoverComponent } from './book-cover.component'
 import { BookDialogComponent, type BookDialogData, type BookDialogResult } from './book-dialog.component'
 import { ReadingApiService } from './reading-api.service'
 import type { BookDto, BookFormat, BookSeriesDto, BookState } from './reading.models'
 import {
-  cardMeta, filterBooks, filterSeries, FORMATS, formatInfo, genresOf, type LibraryTab, seriesSummary, seriesTileMeta, STATES, TABS, tabCounts, tabOf, tomeLabel,
+  cardMeta, filterBooks, filterSeries, FORMATS, formatInfo, genresOf, type BookSort, type LibraryTab, seriesSummary, seriesTileMeta, SORTS, STATES, TABS, tabCounts, tabOf, tomeLabel,
 } from './reading-rules'
 import { SeriesDialogComponent, type SeriesDialogData, type SeriesDialogResult } from './series-dialog.component'
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
@@ -27,25 +28,21 @@ const VIEW_KEY = 'lifeos.reading.view'
 @Component({
   selector: 'app-library-page',
   standalone: true,
-  imports: [SkeletonComponent, BookCoverComponent, ListPageComponent, MatButtonToggleModule, MatIconModule, RouterLink],
+  imports: [SkeletonComponent, BookCoverComponent, LibraryFiltersComponent, LibraryTabsComponent, ListPageComponent, MatIconModule, RouterLink],
   template: `
     <app-list-page heading="Livres et BD" intro="Les livres et BD lus, en cours, à lire ou écartés, et leurs séries."
-      [addLabel]="tab() === 'series' ? 'Nouvelle série' : 'Ajouter un livre'" [(query)]="query" (add)="add()">
-      <div class="tabs" role="group" aria-label="État">
-        @for (t of tabs; track t.value) {
-          <button type="button" class="tab" [class.is-on]="tab() === t.value" [attr.aria-pressed]="tab() === t.value" (click)="setTab(t.value)">
-            {{ t.label }} <span class="tab-count">{{ counts()[t.value] }}</span>
-          </button>
-        }
-      </div>
+      [addLabel]="tab() === 'series' ? 'Ajouter une série' : 'Ajouter un livre'" [(query)]="query" (add)="add()">
+      <app-library-tabs [tabs]="tabs" [counts]="counts()" [tab]="tab()" (tabChange)="setTab($event)" />
 
-      <div class="chips">
-        @if (tab() !== 'series') {
+      <app-library-filters [active]="activeFilters()" [sorts]="tab() === 'series' ? [] : sorts" [(sort)]="sort" [view]="view()" (viewChange)="setView($event)"
+        gridLabel="Grille de couvertures">
           <div class="lo-chips" role="group" aria-label="Format">
             @for (f of formats; track f.value) {
               <button type="button" class="lo-filter-chip" [class.is-on]="format() === f.value" [attr.aria-pressed]="format() === f.value"
                 (click)="format.set(format() === f.value ? null : f.value)"><mat-icon [svgIcon]="f.icon" />{{ f.label }}</button>
             }
+            <button type="button" class="lo-filter-chip" [class.is-on]="loved()" [attr.aria-pressed]="loved()" title="Noté 7 ou plus" (click)="loved.set(!loved())">
+              <mat-icon svgIcon="favorite" />Aimé</button>
           </div>
           @if (genres().length) {
             <div class="lo-chips" role="group" aria-label="Genre">
@@ -55,12 +52,7 @@ const VIEW_KEY = 'lifeos.reading.view'
               }
             </div>
           }
-        }
-        <mat-button-toggle-group class="view" [value]="view()" (change)="setView($event.value)" aria-label="Affichage" hideSingleSelectionIndicator>
-          <mat-button-toggle value="grid" aria-label="Grille de couvertures" title="Grille de couvertures"><mat-icon svgIcon="grid_view" /></mat-button-toggle>
-          <mat-button-toggle value="list" aria-label="Liste" title="Liste"><mat-icon svgIcon="view_list" /></mat-button-toggle>
-        </mat-button-toggle-group>
-      </div>
+      </app-library-filters>
 
       @if (error()) { <p class="lo-empty" role="alert">{{ error() }}</p> }
       @if (loaded() && tab() === 'series') {
@@ -101,9 +93,10 @@ const VIEW_KEY = 'lifeos.reading.view'
         } @else if (view() === 'grid') {
           <div class="grid">
             @for (b of shown(); track b.id) {
-              <a class="tile" [routerLink]="['/reading/book', b.id]" [attr.aria-label]="b.title + ', ' + state(b.state).label">
+              <a class="tile" [routerLink]="['/reading/book', b.id]" [attr.aria-label]="b.title + ', ' + state(b.state).label + (b.lastRating !== null ? ', noté ' + b.lastRating + ' sur 10' : '')">
                 <span class="tile-cover">
                   <app-book-cover [bookId]="b.id" [hasImage]="b.hasImage" [title]="b.title" [version]="b.updatedAt" />
+                  @if (b.lastRating !== null) { <span class="lo-tile-rating">★ {{ b.lastRating }}</span> }
                   @if (b.state !== 'toread') { <span class="lo-tag badge" [class]="'lo-tag badge ' + state(b.state).tag">{{ state(b.state).label }}</span> }
                 </span>
                 <span class="tile-title">{{ b.title }}</span>
@@ -137,16 +130,6 @@ const VIEW_KEY = 'lifeos.reading.view'
     </app-list-page>
   `,
   styles: [`
-    .tabs { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--mat-sys-outline-variant); }
-    .tab {
-      flex: 0 0 auto; min-height: 48px; padding: 0 14px; border: 0; border-bottom: 3px solid transparent; background: transparent;
-      color: var(--mat-sys-on-surface); font: var(--mat-sys-title-small); cursor: pointer; white-space: nowrap;
-    }
-    .tab.is-on { border-bottom-color: var(--mat-sys-primary); color: var(--mat-sys-primary); }
-    .tab:focus-visible { outline: 3px solid var(--mat-sys-primary); outline-offset: -3px; }
-    .tab-count { color: var(--mat-sys-on-surface-variant); font-weight: 400; }
-    .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
-    .view { margin-left: auto; }
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 20px 16px; }
     .tile { display: flex; min-width: 0; flex-direction: column; gap: 4px; color: inherit; text-decoration: none; border-radius: 8px; }
     .tile:focus-visible { outline: 3px solid var(--mat-sys-primary); outline-offset: 3px; }
@@ -157,7 +140,7 @@ const VIEW_KEY = 'lifeos.reading.view'
     .tile-sub { overflow: hidden; color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-body-small); text-overflow: ellipsis; white-space: nowrap; }
     .row { color: inherit; text-decoration: none; }
     .row-side { display: flex; flex: 0 0 auto; flex-direction: column; align-items: flex-end; gap: 4px; }
-    @media (max-width: 600px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 10px; } .view { margin-left: 0; } }
+    @media (max-width: 600px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 10px; } }
   `],
 })
 export class LibraryPageComponent implements OnInit {
@@ -171,16 +154,20 @@ export class LibraryPageComponent implements OnInit {
   readonly tab = signal<LibraryTab>(tabOf(this.route.snapshot.queryParamMap.get('tab')))
   readonly format = signal<BookFormat | null>(null)
   readonly genre = signal<string | null>(null)
+  readonly loved = signal(false)
+  readonly sorts = SORTS
+  readonly sort = signal<string>('title')
   readonly view = signal<'grid' | 'list'>(readView())
   readonly books = signal<BookDto[]>([])
   readonly series = signal<BookSeriesDto[]>([])
   readonly loaded = signal(false)
   readonly error = signal('')
   readonly genres = computed(() => genresOf(this.books()))
-  private readonly filter = computed(() => ({ query: this.query(), format: this.format(), genre: this.genre() }))
+  private readonly filter = computed(() => ({ query: this.query(), format: this.format(), genre: this.genre(), loved: this.loved() }))
+  readonly activeFilters = computed(() => (this.format() ? 1 : 0) + (this.genre() ? 1 : 0) + (this.loved() ? 1 : 0) + (this.sort() !== 'title' ? 1 : 0))
   readonly shownSeries = computed(() => filterSeries(this.series(), this.query()))
   readonly counts = computed(() => ({ ...tabCounts(this.books(), this.filter()), series: this.shownSeries().length }))
-  readonly shown = computed(() => { const tab = this.tab(); return tab === 'series' ? [] : filterBooks(this.books(), { ...this.filter(), tab }) })
+  readonly shown = computed(() => { const tab = this.tab(); return tab === 'series' ? [] : filterBooks(this.books(), { ...this.filter(), tab }, this.sort() as BookSort) })
 
   async ngOnInit(): Promise<void> {
     try {

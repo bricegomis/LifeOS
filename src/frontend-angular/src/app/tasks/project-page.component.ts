@@ -87,7 +87,7 @@ import { parisToday } from '@/app/core/paris-day'
             <div class="lo-section-head">
               <h2 id="sub-projects">Sous-projets</h2><span class="lo-muted">{{ d.subProjects.length }}</span>
               @if (p.state === 'active') {
-                <button mat-stroked-button type="button" class="sub-add" (click)="addSubProject(p)"><mat-icon svgIcon="add" />Nouveau sous-projet</button>
+                <button mat-stroked-button type="button" class="sub-add" (click)="addSubProject(p)"><mat-icon svgIcon="add" />Ajouter un sous-projet</button>
               }
             </div>
             @if (d.subProjects.length) {

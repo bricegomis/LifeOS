@@ -31,7 +31,7 @@ public static class ConsentPage
         var loopback = ClientMetadataDocuments.IsLoopback(redirectUri);
         var destination = loopback
             ? "<p class=\"warning\"><strong>Retour vers un programme de cet ordinateur</strong> (" + E(redirectUri.Host) + "). "
-              + "N’autorisez que si vous venez de lancer Claude Code vous-même.</p>"
+              + "N’autorise que si tu viens de lancer Claude Code toi-même.</p>"
             : "<p>Retour vers <strong>" + E(redirectUri.Host) + "</strong>.</p>";
 
         var html = $$"""
@@ -63,8 +63,8 @@ public static class ConsentPage
               <h1>Autoriser {{E(clientName)}} à accéder à LifeOS&nbsp;?</h1>
               <p>Compte : <strong>{{E(email)}}</strong></p>
               <ul>
-                <li>Il pourra lire et modifier tout ce que votre compte voit, y compris vos données de santé.</li>
-                <li>Il agit seulement quand vous lui demandez, et vous pourrez retirer cet accès dans Réglages.</li>
+                <li>Il pourra lire et modifier tout ce que ton compte voit, y compris tes données de santé.</li>
+                <li>Il agit seulement quand tu lui demandes, et tu pourras retirer cet accès dans Paramètres.</li>
               </ul>
               {{destination}}
               <form method="post" action="{{E(context.Request.PathBase + context.Request.Path)}}">

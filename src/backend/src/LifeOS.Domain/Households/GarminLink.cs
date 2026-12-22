@@ -68,7 +68,7 @@ public sealed partial class GarminLink : Entity
     {
         var digits = (code ?? "").Replace(" ", "");
         if (!CodeFormat().IsMatch(digits)) throw new ArgumentException("Le code Garmin fait 6 chiffres.");
-        if (!WaitsForCode(now)) throw new ArgumentException("Garmin n'attend pas de code pour l'instant. Relancez la connexion.");
+        if (!WaitsForCode(now)) throw new ArgumentException("Garmin n'attend pas de code pour l'instant. Relance la connexion.");
         MfaCode = digits;
         MfaCodeAt = now;
     }

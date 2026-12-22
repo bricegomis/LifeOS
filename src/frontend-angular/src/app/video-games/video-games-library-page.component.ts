@@ -1,6 +1,5 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core'
 import { MatButtonModule } from '@angular/material/button'
-import { MatButtonToggleModule } from '@angular/material/button-toggle'
 import { MatDialog } from '@angular/material/dialog'
 import { MatIconModule } from '@angular/material/icon'
 import { MatSnackBar } from '@angular/material/snack-bar'
@@ -8,6 +7,8 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router'
 import { firstValueFrom } from 'rxjs'
 import { apiErrorMessage } from '@/app/core/api/lifeos-api.service'
 import { openEditor } from '@/app/shared/ui/editor-dialog'
+import { LibraryFiltersComponent } from '@/app/shared/ui/library-filters.component'
+import { LibraryTabsComponent } from '@/app/shared/ui/library-tabs.component'
 import { ListPageComponent } from '@/app/shared/ui/list-page.component'
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
 import { VideoGameCoverComponent } from './video-game-cover.component'
@@ -16,7 +17,7 @@ import { VideoGameStateDialogComponent, type VideoGameStateDialogData, type Vide
 import { VideoGamesApiService } from './video-games-api.service'
 import type { VideoGameDto, VideoGameState } from './video-games.models'
 import {
-  cardMeta, filterGames, infoLine, platformsOf, profilesOf, ratingLabel, STATES, TABS, tabCounts, type VideoGameFilter, type VideoGameSort,
+  cardMeta, filterGames, genresOf, infoLine, platformsOf, profilesOf, ratingLabel, STATES, TABS, tabCounts, tabOf, type VideoGameFilter, type VideoGameSort, type VideoGameTab,
 } from './video-games-rules'
 
 const VIEW_KEY = 'lifeos.video-games.view'
@@ -29,59 +30,44 @@ const VIEW_KEY = 'lifeos.video-games.view'
 @Component({
   selector: 'app-video-games-library-page',
   standalone: true,
-  imports: [ListPageComponent, MatButtonModule, MatButtonToggleModule, MatIconModule, RouterLink, SkeletonComponent, VideoGameCoverComponent],
+  imports: [LibraryFiltersComponent, LibraryTabsComponent, ListPageComponent, MatButtonModule, MatIconModule, RouterLink, SkeletonComponent, VideoGameCoverComponent],
   template: `
     <app-list-page heading="Jeux vidéo" intro="La bibliothèque de la maison, notée par chacun." addLabel="Ajouter un jeu"
       [(query)]="query" (add)="add()">
 
-      <div class="tabs" role="group" aria-label="État">
-        @for (t of tabs; track t.value) {
-          <button type="button" class="tab" [class.is-on]="tab() === t.value" [attr.aria-pressed]="tab() === t.value" (click)="tab.set(t.value)">
-            {{ t.label }}
-            @if (t.value === 'suggested' && counts().suggested) { <span class="badge-count">{{ counts().suggested }}</span> }
-            @else { <span class="tab-count">{{ counts()[t.value] }}</span> }
-          </button>
-        }
-      </div>
+      <app-library-tabs [tabs]="tabs" [counts]="counts()" [tab]="tab()" (tabChange)="setTab($event)" />
 
       @if (tab() !== 'suggested') {
-        <div class="filters">
-          <button type="button" class="lo-filter-chip filters-toggle lo-phone-only" [class.is-on]="activeFilters() > 0"
-            [attr.aria-expanded]="filtersOpen()" (click)="filtersOpen.set(!filtersOpen())">
-            <mat-icon svgIcon="tune" />Filtres et tri{{ activeFilters() ? ' · ' + activeFilters() : '' }}</button>
-          <div class="filter-groups" [class.is-open]="filtersOpen()">
-            <div class="lo-chips" role="group" aria-label="Plateformes">
-              <mat-icon svgIcon="sports_esports" class="group-icon" title="Plateformes" aria-hidden="true" />
-              @for (p of platforms(); track p.code) {
-                <button type="button" class="lo-filter-chip" [class.is-on]="platform() === p.code" [attr.aria-pressed]="platform() === p.code"
-                  (click)="platform.set(platform() === p.code ? null : p.code)">{{ p.label }}</button>
-              }
-            </div>
-            <div class="lo-chips" role="group" aria-label="Filtres">
-              <button type="button" class="lo-filter-chip" [class.is-on]="coop()" [attr.aria-pressed]="coop()" (click)="coop.set(!coop())">
-                <mat-icon svgIcon="groups" />Coop</button>
-              <button type="button" class="lo-filter-chip" [class.is-on]="loved()" [attr.aria-pressed]="loved()" (click)="loved.set(!loved())">
-                <mat-icon svgIcon="favorite" />Aimé de tous</button>
-            </div>
-            <div class="lo-chips" role="group" aria-label="Trier par">
-              <mat-icon svgIcon="sort" class="group-icon" title="Trier par" aria-hidden="true" />
-              @for (s of sorts(); track s.key) {
-                <button type="button" class="lo-filter-chip" [class.is-on]="sortKey() === s.key" [attr.aria-pressed]="sortKey() === s.key"
-                  (click)="sortKey.set(s.key)">{{ s.label }}</button>
-              }
-            </div>
+        <app-library-filters [active]="activeFilters()" [sorts]="sorts()" [(sort)]="sortKey" [view]="view()" (viewChange)="setView($event)"
+          gridLabel="Grille de jaquettes" listLabel="Tableau des notes" listView="table">
+          <div class="lo-chips" role="group" aria-label="Plateformes">
+            <mat-icon svgIcon="sports_esports" class="lo-group-icon" title="Plateformes" aria-hidden="true" />
+            @for (p of platforms(); track p.code) {
+              <button type="button" class="lo-filter-chip" [class.is-on]="platform() === p.code" [attr.aria-pressed]="platform() === p.code"
+                (click)="platform.set(platform() === p.code ? null : p.code)">{{ p.label }}</button>
+            }
           </div>
-          <mat-button-toggle-group class="view" [value]="view()" (change)="setView($event.value)" aria-label="Affichage" hideSingleSelectionIndicator>
-            <mat-button-toggle value="grid" aria-label="Grille de jaquettes" title="Grille de jaquettes"><mat-icon svgIcon="grid_view" /></mat-button-toggle>
-            <mat-button-toggle value="table" aria-label="Tableau des notes" title="Tableau des notes"><mat-icon svgIcon="table_rows" /></mat-button-toggle>
-          </mat-button-toggle-group>
-        </div>
+          <div class="lo-chips" role="group" aria-label="Filtres">
+            <button type="button" class="lo-filter-chip" [class.is-on]="coop()" [attr.aria-pressed]="coop()" (click)="coop.set(!coop())">
+              <mat-icon svgIcon="groups" />Coop</button>
+            <button type="button" class="lo-filter-chip" [class.is-on]="loved()" [attr.aria-pressed]="loved()" (click)="loved.set(!loved())">
+              <mat-icon svgIcon="favorite" />Aimé de tous</button>
+          </div>
+          @if (genres().length) {
+            <div class="lo-chips" role="group" aria-label="Genres">
+              @for (g of genres(); track g) {
+                <button type="button" class="lo-filter-chip" [class.is-on]="genre() === g" [attr.aria-pressed]="genre() === g"
+                  (click)="genre.set(genre() === g ? null : g)">{{ g }}</button>
+              }
+            </div>
+          }
+        </app-library-filters>
       }
 
       @if (error()) { <p class="lo-empty" role="alert">{{ error() }}</p> }
       @if (loaded() && !error()) {
         @if (tab() === 'suggested') {
-          <p class="lo-help sugg-intro">Claude propose ces jeux à partir des notes de chacun et de ce que vous avez écarté. « Accepter » range le jeu dans
+          <p class="lo-help sugg-intro">Claude propose ces jeux à partir des notes de chacun et de ce que le foyer a écarté. « Accepter » range le jeu dans
             les envies ; « Pas envie » l’écarte et Claude ne le reproposera pas.</p>
           @if (!shown().length) {
             <p class="lo-empty">Aucune suggestion en attente. Demande à Claude un jeu : ses idées arriveront ici.</p>
@@ -114,8 +100,9 @@ const VIEW_KEY = 'lifeos.video-games.view'
               <a class="tile" [routerLink]="['/video-games/game', g.id]" [attr.aria-label]="tileLabel(g)">
                 <span class="tile-box">
                   <app-video-game-cover [gameId]="g.id" [hasImage]="g.hasImage" [name]="g.title" [version]="g.updatedAt" />
-                  @if (g.mean !== null) { <span class="tile-mean">★ {{ rating(g.mean) }}</span> }
+                  @if (g.mean !== null) { <span class="lo-tile-rating">★ {{ rating(g.mean) }}</span> }
                   @if (g.veryWanted) { <span class="lo-tag badge">Très envie</span> }
+                  @else if (tab() === 'all' && g.state !== 'toplay') { <span [class]="'lo-tag badge ' + state(g.state).tag">{{ state(g.state).label }}</span> }
                   @else if (g.lovedByAll) { <span class="lo-tag is-ok badge"><mat-icon svgIcon="favorite" />Aimé de tous</span> }
                   @if (g.state === 'playing' && g.progress !== null) {
                     <span class="bar" role="progressbar" [attr.aria-valuenow]="g.progress" aria-valuemin="0" aria-valuemax="100"
@@ -172,42 +159,19 @@ const VIEW_KEY = 'lifeos.video-games.view'
         <app-skeleton />
       }
       <p class="lo-help">Pour remplir la bibliothèque, donne à Claude une liste de titres ou une plateforme : il crée les jeux, leurs genres et leurs
-        jaquettes. Demande-lui aussi quoi jouer ensuite, d’après ce que vous avez aimé.</p>
+        jaquettes. Demande-lui aussi quoi jouer ensuite, d’après les notes du foyer.</p>
     </app-list-page>
   `,
   styles: [`
-    .tabs { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--mat-sys-outline-variant); scrollbar-width: none; }
-    .tab {
-      display: inline-flex; flex: 0 0 auto; align-items: center; gap: 6px; min-height: 48px; padding: 0 14px; border: 0;
-      border-bottom: 3px solid transparent; background: transparent; color: var(--mat-sys-on-surface); font: var(--mat-sys-title-small);
-      cursor: pointer; white-space: nowrap;
-    }
-    .tab.is-on { border-bottom-color: var(--mat-sys-primary); color: var(--mat-sys-primary); }
-    .tab:focus-visible { outline: 3px solid var(--mat-sys-primary); outline-offset: -3px; }
-    .tab-count { color: var(--mat-sys-on-surface-variant); font-weight: 400; }
-    .badge-count {
-      display: inline-flex; min-width: 20px; height: 20px; box-sizing: border-box; align-items: center; justify-content: center; padding: 0 6px;
-      border-radius: 10px; background: var(--mat-sys-primary); color: var(--mat-sys-on-primary); font: var(--mat-sys-label-small); font-weight: 700;
-    }
-    .filters { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 16px; }
-    .filter-groups { display: flex; min-width: 0; flex: 1 1 auto; flex-wrap: wrap; gap: 8px 20px; }
-    .filter-groups .lo-chips { align-items: center; }
-    .group-icon { width: 20px; height: 20px; color: var(--mat-sys-on-surface-variant); }
-    .lo-filter-chip { white-space: nowrap; cursor: pointer; }
-    .lo-filter-chip mat-icon { width: 18px; height: 18px; }
-    .view { flex: 0 0 auto; margin-left: auto; }
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 20px 16px; }
     .tile { display: flex; min-width: 0; flex-direction: column; gap: 4px; color: inherit; text-decoration: none; border-radius: 8px; }
     .tile:focus-visible { outline: 3px solid var(--mat-sys-primary); outline-offset: 3px; }
     .tile:hover .tile-name { text-decoration: underline; }
     .tile-box { position: relative; display: block; }
-    .tile-mean {
-      position: absolute; right: 6px; bottom: 10px; display: inline-flex; min-width: 36px; height: 26px; align-items: center; justify-content: center;
-      padding: 0 8px; border-radius: 13px; background: var(--mat-sys-surface); color: var(--mat-sys-on-surface); font: var(--mat-sys-label-large);
-      font-weight: 700; box-shadow: var(--mat-sys-level1);
-    }
     .bar { position: absolute; right: 0; bottom: 0; left: 0; height: 5px; border-radius: 0 0 8px 8px; background: var(--mat-sys-surface-container-highest); overflow: hidden; }
     .bar-fill { display: block; height: 100%; background: var(--mat-sys-primary); }
+    /* Above the progress bar of a game in progress. */
+    .tile-box .lo-tile-rating { bottom: 10px; }
     .badge { position: absolute; top: 6px; left: 6px; display: inline-flex; max-width: calc(100% - 12px); align-items: center; overflow: hidden; text-overflow: ellipsis; }
     .badge mat-icon { width: 14px; height: 14px; margin-right: 4px; }
     .tile-name { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font: var(--mat-sys-title-small); }
@@ -247,10 +211,6 @@ const VIEW_KEY = 'lifeos.video-games.view'
     .sugg-actions { display: flex; flex-wrap: wrap; align-self: end; gap: 8px; }
     .sugg-actions button { white-space: nowrap; }
     @media (max-width: 760px) {
-      .filters { align-items: center; }
-      .filter-groups { display: none; order: 3; flex-basis: 100%; flex-direction: column; gap: 10px; }
-      .filter-groups.is-open { display: flex; }
-      .filter-groups .lo-chips { flex-wrap: wrap; }
       .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; }
       .suggestions { grid-template-columns: minmax(0, 1fr); }
       .sugg { grid-template-columns: 64px minmax(0, 1fr); grid-template-rows: auto auto; }
@@ -265,34 +225,36 @@ export class VideoGamesLibraryPageComponent implements OnInit {
   private readonly dialog = inject(MatDialog)
   private readonly snack = inject(MatSnackBar)
   private readonly router = inject(Router)
+  private readonly route = inject(ActivatedRoute)
   readonly tabs = TABS
   readonly query = signal('')
-  /** ?tab=suggested opens Claude's suggestions. */
-  readonly tab = signal<VideoGameState>(inject(ActivatedRoute).snapshot.queryParamMap.get('tab') === 'suggested' ? 'suggested' : 'toplay')
+  /** ?tab=suggested opens Claude's suggestions (the bell's « À traiter », ADR 0034). */
+  readonly tab = signal<VideoGameTab>(tabOf(this.route.snapshot.queryParamMap.get('tab')))
   readonly platform = signal<string | null>(null)
+  readonly genre = signal<string | null>(null)
   readonly coop = signal(false)
   readonly loved = signal(false)
   /** title, mean, or a profile id. */
   readonly sortKey = signal('title')
-  readonly filtersOpen = signal(false)
   readonly view = signal<'grid' | 'table'>(readView())
   readonly games = signal<VideoGameDto[]>([])
   readonly loaded = signal(false)
   readonly error = signal('')
   readonly busy = signal<string | null>(null)
   readonly platforms = computed(() => platformsOf(this.games()))
+  readonly genres = computed(() => genresOf(this.games()))
   readonly profiles = computed(() => profilesOf(this.games()))
   readonly sorts = computed(() => [
     { key: 'title', label: 'Titre' }, { key: 'mean', label: 'Moyenne' },
     ...this.profiles().map(p => ({ key: p.id, label: `Note de ${p.name}` })), { key: 'igdb', label: 'IGDB' },
   ])
   readonly columns = computed(() => `minmax(220px, 1fr) repeat(${this.profiles().length + 2}, 80px)`)
-  private readonly filter = computed<VideoGameFilter>(() => ({ query: this.query(), platform: this.platform(), coop: this.coop(), loved: this.loved() }))
+  private readonly filter = computed<VideoGameFilter>(() => ({ query: this.query(), platform: this.platform(), genre: this.genre(), coop: this.coop(), loved: this.loved() }))
   private readonly sort = computed<VideoGameSort>(() => {
     const key = this.sortKey()
     return key === 'title' || key === 'mean' || key === 'igdb' ? key : { profileId: key }
   })
-  readonly activeFilters = computed(() => (this.platform() ? 1 : 0) + (this.coop() ? 1 : 0) + (this.loved() ? 1 : 0) + (this.sortKey() !== 'title' ? 1 : 0))
+  readonly activeFilters = computed(() => (this.platform() ? 1 : 0) + (this.genre() ? 1 : 0) + (this.coop() ? 1 : 0) + (this.loved() ? 1 : 0) + (this.sortKey() !== 'title' ? 1 : 0))
   readonly counts = computed(() => tabCounts(this.games(), this.filter()))
   readonly shown = computed(() => filterGames(this.games(), this.tab(), this.filter(), this.sort()))
 
@@ -302,6 +264,7 @@ export class VideoGamesLibraryPageComponent implements OnInit {
     finally { this.loaded.set(true) }
   }
 
+  state(state: VideoGameState) { return STATES[state] }
   meta(game: VideoGameDto): string { return cardMeta(game) }
   info(game: VideoGameDto): string { return infoLine(game) }
   rating(value: number | null): string { return ratingLabel(value) }
@@ -309,6 +272,12 @@ export class VideoGamesLibraryPageComponent implements OnInit {
   tileLabel(game: VideoGameDto): string {
     return [game.title, STATES[game.state].label, game.mean !== null ? `moyenne ${ratingLabel(game.mean)} sur 10` : '', this.meta(game)]
       .filter(Boolean).join(', ')
+  }
+
+  /** The tab is kept in the address, so coming back from a card lands on it. */
+  setTab(tab: VideoGameTab): void {
+    this.tab.set(tab)
+    void this.router.navigate([], { relativeTo: this.route, queryParams: { tab: tab === 'all' ? null : tab }, replaceUrl: true })
   }
 
   setView(view: 'grid' | 'table'): void {

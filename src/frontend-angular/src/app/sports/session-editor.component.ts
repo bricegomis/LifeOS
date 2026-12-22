@@ -27,7 +27,7 @@ export interface SessionEditorData {
   standalone: true,
   imports: [EditorFrameComponent, FormsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule],
   template: `
-    <app-editor-frame [heading]="session ? 'Modifier la séance' : 'Nouvelle séance'" formId="sport-session-form"
+    <app-editor-frame [heading]="session ? 'Modifier la séance' : 'Ajouter une séance'" formId="sport-session-form"
       [busy]="busy()" [dirty]="dirty()" [error]="error()" [dangerLabel]="session && !garmin ? 'Supprimer' : ''" dangerIcon="delete" (danger)="remove()">
       <form id="sport-session-form" class="lo-form" (ngSubmit)="save()">
         @if (garmin) {

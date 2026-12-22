@@ -95,7 +95,7 @@ public static class TaskRoutinesEndpoints
         });
         g.MapPut("/{id:guid}/image", async (Guid id, HttpRequest request, HouseholdContext household, TaskRoutineLibrary routines, CancellationToken ct) =>
         {
-            var file = await request.ReadFileAsync("image", "Sélectionnez une image.", ct);
+            var file = await request.ReadFileAsync("image", "Sélectionne une image.", ct);
             await using var content = file.OpenReadStream();
             return Found(await routines.ReplaceImageAsync(household.HouseholdId, id, content, file.Length, file.ContentType, ct));
         }).WithUploadLimit().Produces<TaskRoutineDetailDto>().ProducesProblem(StatusCodes.Status404NotFound);

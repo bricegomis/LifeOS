@@ -56,7 +56,8 @@ const enc = encodeURIComponent
                 <app-check-row [title]="item.title" [sub]="item.sub" [late]="item.section === 'late'" [link]="item.link" [tone]="tone(item)" [panel]="panelOf(item)"
                   [checkable]="item.kind !== 'sport-routine' && item.kind !== 'challenge' && item.section !== 'validate'" [busy]="pending().has(item.key)"
                   [checkLabel]="item.kind === 'session' ? 'Marquer « ' + item.title + ' » faite' : ''"
-                  [percent]="item.percent ?? null" [holdable]="item.kind === 'todo' || item.kind === 'task-routine'" (hold)="hold(item)" (check)="check(item)">
+                  [percent]="item.percent ?? null" [holdable]="item.kind === 'todo' || item.kind === 'task-routine'"
+                  [holdLabel]="item.kind === 'todo' ? 'Reporter' : 'Sauter cette fois'" [holdIcon]="item.kind === 'todo' ? 'event_repeat' : 'redo'" (hold)="hold(item)" (check)="check(item)">
                   @if (item.kind === 'sport-routine') {
                     <a rowAction mat-flat-button class="tonal" [routerLink]="item.link" [attr.aria-label]="(item.inProgress ? 'Continuer' : 'Démarrer') + ' la routine « ' + item.title + ' »'">
                       <mat-icon svgIcon="play_arrow" />{{ item.inProgress ? 'Continuer' : 'Démarrer' }}</a>
@@ -236,7 +237,7 @@ export class TodayAgendaComponent implements OnInit {
     return item.kind === 'todo' ? 'tasks' : item.kind === 'task-routine' ? 'home' : item.kind === 'supplement' ? 'health' : item.kind === 'meal' ? 'food' : 'sport'
   }
 
-  /** A long press (ADR 0023): postpone a todo, skip a household routine this time. */
+  /** The row's button or a long press (ADR 0023): postpone a todo, skip a household routine this time. */
   async hold(item: TodayItem): Promise<void> {
     if (item.kind === 'todo') {
       const today = this.day.today()

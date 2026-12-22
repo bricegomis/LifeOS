@@ -13,6 +13,13 @@ export interface Release {
 
 /** Newest first. */
 export const RELEASES: Release[] = [
+  { id: 7, date: '2026-12-22', items: [
+    'Sur téléphone, l’étincelle de Claude passe dans la barre du haut : elle ne cache plus de boutons.',
+    'La cloche affiche le nombre de notifications à voir, et la page ouverte reste visible dans les puces du haut.',
+    'Reporter un todo ou sauter une routine a maintenant son bouton au bout de la ligne ; l’appui long marche toujours.',
+    'Livres, films, jeux de société et jeux vidéo : même onglet « Tous » à l’arrivée, mêmes filtres et tris, même pastille de note.',
+    'Opérations, tickets et prix s’ajoutent aussi avec le « + » du téléphone.',
+  ] },
   { id: 6, date: '2026-12-22', items: [
     'Sport : la page « Où j’en suis », avec ton temps de course sans arrêt, tes distances comparées aux Français et ta prochaine sortie longue.',
     'Sport : tes heures par semaine, toutes disciplines, et tes arrêts de course, dont tu peux noter la raison.',

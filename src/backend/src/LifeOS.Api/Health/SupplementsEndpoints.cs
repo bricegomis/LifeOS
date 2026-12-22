@@ -80,7 +80,7 @@ public static class SupplementsEndpoints
             await supplements.ImageAsync(household, id, ct) is { } image ? Results.File(image.Bytes, image.ContentType) : Results.NotFound());
         g.MapPut("/{id:guid}/image", async (Guid id, HttpRequest request, HouseholdContext household, SupplementLibrary supplements, CancellationToken ct) =>
         {
-            var file = await request.ReadFileAsync("image", "Sélectionnez une image.", ct);
+            var file = await request.ReadFileAsync("image", "Sélectionne une image.", ct);
             await using var content = file.OpenReadStream();
             return Found(await supplements.ReplaceImageAsync(household, id, content, file.Length, file.ContentType, ct));
         }).WithUploadLimit().Produces<SupplementDto>().ProducesProblem(StatusCodes.Status404NotFound);

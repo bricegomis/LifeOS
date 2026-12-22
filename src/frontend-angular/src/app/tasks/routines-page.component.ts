@@ -18,7 +18,7 @@ import { parisToday } from '@/app/core/paris-day'
   standalone: true,
   imports: [ListPageComponent, RoutineCardComponent],
   template: `
-    <app-list-page heading="Routines" intro="Ce qui revient : à date fixe ou un délai après la dernière fois." addLabel="Nouvelle routine"
+    <app-list-page heading="Routines" intro="Ce qui revient : à date fixe ou un délai après la dernière fois." addLabel="Ajouter une routine"
       archivedLabel="Afficher les routines arrêtées" [(query)]="query" [(showArchived)]="showStopped" (add)="add()">
       @if (error()) { <p class="lo-empty" role="alert">{{ error() }}</p> }
       @if (loaded()) {

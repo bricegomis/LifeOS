@@ -29,7 +29,7 @@ import { DayService } from '@/app/core/navigation/day.service'
   template: `
     <div class="lo-page">
       <header class="lo-page-head">
-        <div class="lo-page-title"><h1 class="lo-bar-title">Aujourd’hui</h1><p class="lo-intro">Ta santé, visible par toi seul.</p></div>
+        <div class="lo-page-title"><h1 class="lo-bar-title">Santé du jour</h1><p class="lo-intro">Ta santé, visible par toi seul.</p></div>
       </header>
       @if (error()) { <p class="lo-empty" role="alert">{{ error() }}</p> }
       @else if (!list()) { <app-skeleton [rows]="3" /> }

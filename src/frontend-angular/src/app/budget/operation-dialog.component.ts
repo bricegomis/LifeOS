@@ -22,7 +22,7 @@ export interface OperationDialogData { lines: BudgetLineDto[], today: string }
   standalone: true,
   imports: [EditorFrameComponent, FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule],
   template: `
-    <app-editor-frame heading="Nouvelle opération" formId="operation-form" saveLabel="Ajouter" [busy]="busy()" [dirty]="dirty()" [error]="error()">
+    <app-editor-frame heading="Ajouter une opération" formId="operation-form" saveLabel="Ajouter" [busy]="busy()" [dirty]="dirty()" [error]="error()">
       <form id="operation-form" class="lo-form" (ngSubmit)="save()">
         <p class="lo-help">Pour une dépense en espèces ou absente du relevé. Montant négatif pour une dépense, positif pour un revenu ou un remboursement.</p>
         <mat-form-field appearance="outline"><mat-label>Date</mat-label><input matInput type="date" name="date" required [(ngModel)]="draft.date" /></mat-form-field>

@@ -94,7 +94,7 @@ public static class TodosEndpoints
         });
         g.MapPut("/todos/{id:guid}/image", async (Guid id, HttpRequest request, HouseholdContext household, TodoLibrary todos, CancellationToken ct) =>
         {
-            var file = await request.ReadFileAsync("image", "Sélectionnez une image.", ct);
+            var file = await request.ReadFileAsync("image", "Sélectionne une image.", ct);
             await using var content = file.OpenReadStream();
             return await todos.ReplaceImageAsync(household.HouseholdId, id, content, file.Length, file.ContentType, ct) is { } todo
                 ? Results.Ok(todo) : Results.NotFound();

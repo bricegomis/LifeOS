@@ -5,6 +5,7 @@
         <button mat-icon-button type="button" (click)="back()" aria-label="Retour"><mat-icon svgIcon="arrow_back" /></button>
       }
       <span class="top-title" [class.is-root]="!detail()">{{ title() }}</span>
+      <app-assistant-tip [page]="tipPage()" [handset]="true" />
       <ng-container [ngTemplateOutlet]="bellButton" />
       <button mat-icon-button type="button" class="top-search" (click)="openPalette()" aria-label="Rechercher"><mat-icon svgIcon="search" /></button>
     } @else {
@@ -19,9 +20,8 @@
 
   <!-- The bell (ADR 0034): unread notifications, opens the Notifications page. -->
   <ng-template #bellButton>
-    <a mat-icon-button class="top-bell" routerLink="/notifications" [attr.aria-label]="bellLabel()"
-      [matBadge]="unread()" [matBadgeHidden]="!unread()" matBadgeSize="small" matBadgeColor="warn" aria-hidden="false">
-      <mat-icon svgIcon="notifications" />
+    <a mat-icon-button class="top-bell" routerLink="/notifications" [attr.aria-label]="bellLabel()">
+      <span class="bell-icon" [matBadge]="unread() > 99 ? '99+' : unread()" [matBadgeHidden]="!unread()" matBadgeSize="medium" matBadgeColor="warn"><mat-icon svgIcon="notifications" /></span>
     </a>
   </ng-template>
 
@@ -48,7 +48,7 @@
             @if (isOpen(block.id)) {
               @for (item of block.items; track item.path) {
                 <a mat-list-item class="menu-item" [routerLink]="item.path" routerLinkActive #link="routerLinkActive"
-                  [activated]="link.isActive" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{ exact: item.exact ?? false }">
+                  [activated]="link.isActive" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="item.exact ? exactPath : withSubPages">
                   <span matListItemTitle>{{ item.label }}</span>
                   @if (item.receiptsBadge && pendingReceipts()) {
                     <span matListItemMeta class="badge" [attr.aria-label]="pendingReceipts() + ' à traiter'">{{ pendingReceipts() }}</span>
@@ -83,10 +83,10 @@
 
     <mat-sidenav-content class="shell-content">
       @if (chips(); as c) {
-        <nav class="chips-bar" aria-label="Pages du domaine">
+        <nav class="chips-bar" loActiveInView aria-label="Pages du domaine">
           @for (item of c.visible; track item.path) {
             <a class="lo-filter-chip" [routerLink]="item.path" routerLinkActive="is-on" #chip="routerLinkActive"
-              [routerLinkActiveOptions]="{ exact: item.exact ?? false }" [attr.aria-current]="chip.isActive ? 'page' : null">
+              [routerLinkActiveOptions]="item.exact ? exactPath : withSubPages" [attr.aria-current]="chip.isActive ? 'page' : null">
               {{ item.short ?? item.label }}
               @if (item.receiptsBadge && pendingReceipts()) { <span class="chip-badge">{{ pendingReceipts() }}</span> }
             </a>
@@ -118,7 +118,7 @@
     </mat-sidenav>
   </mat-sidenav-container>
 
-  <app-assistant-tip [page]="tipPage()" [handset]="handset()" [panelOpen]="!!panel()" />
+  @if (!handset()) { <app-assistant-tip [page]="tipPage()" [panelOpen]="!!panel()" /> }
 
   @if (handset()) {
     <nav class="tab-bar" aria-label="Navigation principale">

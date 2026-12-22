@@ -29,7 +29,7 @@ export interface ProjectDialogData { project: TaskProjectDto | null, parentId?: 
   standalone: true,
   imports: [EditorFrameComponent, FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, TaskImageComponent],
   template: `
-    <app-editor-frame [heading]="project ? 'Modifier le projet' : 'Nouveau projet'" formId="project-form" [saveLabel]="project ? 'Enregistrer' : 'Ajouter'"
+    <app-editor-frame [heading]="project ? 'Modifier le projet' : 'Ajouter un projet'" formId="project-form" [saveLabel]="project ? 'Enregistrer' : 'Ajouter'"
       [busy]="busy()" [dirty]="dirty()" [error]="error()" [dangerLabel]="project?.state === 'active' ? 'Abandonner le projet' : ''" dangerIcon="block"
       (danger)="abandon()">
       <form id="project-form" class="lo-form" (ngSubmit)="save()">

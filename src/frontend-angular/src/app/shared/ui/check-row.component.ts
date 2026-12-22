@@ -13,7 +13,7 @@ export type CheckRowTone = 'tasks' | 'home' | 'sport' | 'health' | 'food'
  * The one row for what gets ticked (ADR 0023): the check on the left, a dot of the module's colour (or
  * the item's photo, projected with `rowLead` and `hasLead`), title and details that open the item, then an optional
  * action on the right (`rowAction`: « Démarrer », « +20 », « Sauter »). On the phone, swiping a checkable row to the
- * left ticks it (or unticks a done one). Put rows in a `lo-list`.
+ * left ticks it (or unticks a done one). What a long press does always has a button too (`holdLabel`, or the row's own action). Put rows in a `lo-list`.
  */
 @Component({
   selector: 'app-check-row',
@@ -44,6 +44,10 @@ export type CheckRowTone = 'tasks' | 'home' | 'sport' | 'health' | 'food'
       </span>
     </a>
     <ng-content select="[rowAction]" />
+    @if (holdable() && holdLabel()) {
+      <button mat-icon-button type="button" class="hold" [disabled]="busy()" [attr.aria-label]="holdLabel() + ' « ' + title() + ' »'" [attr.title]="holdLabel()" (click)="hold.emit()">
+        <mat-icon [svgIcon]="holdIcon()" /></button>
+    }
   `,
   styles: [`
     :host { position: relative; min-height: 56px; gap: 0; padding-right: 8px; overflow: hidden; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -58,6 +62,7 @@ export type CheckRowTone = 'tasks' | 'home' | 'sport' | 'health' | 'food'
     @media (prefers-reduced-motion: no-preference) { :host(:not(.is-swiping)) > * { transition: transform 150ms ease; } }
     .check { flex: 0 0 auto; margin-left: 4px; color: var(--mat-sys-on-surface-variant); }
     .check.is-on { color: var(--mat-sys-primary); }
+    .hold { flex: 0 0 auto; color: var(--mat-sys-on-surface-variant); }
     .check-space { flex: 0 0 44px; }
     .check-space.is-flush { flex-basis: 12px; }
     .main { display: flex; min-width: 0; flex: 1 1 auto; align-items: center; gap: 12px; padding: 8px 8px 8px 4px; color: inherit; text-decoration: none; }
@@ -103,8 +108,11 @@ export class CheckRowComponent {
   readonly panel = input<string | null>(null)
   /** Whether a long press means something here (the parent listens to `hold`). */
   readonly holdable = input(false)
+  /** Names what the long press does (« Reporter ») and shows it as a button at the end of the row: a gesture alone is not found. */
+  readonly holdLabel = input('')
+  readonly holdIcon = input('event_repeat')
   readonly check = output<void>()
-  /** A long press on the phone (ADR 0023): postpone a todo, skip a routine. Only rows that listen to it react. */
+  /** A long press on the phone, or the button named by `holdLabel` (ADR 0023): postpone a todo, skip a routine. */
   readonly hold = output<void>()
   private readonly router = inject(Router)
   private readonly breakpoints = inject(BreakpointObserver)

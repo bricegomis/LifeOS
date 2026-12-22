@@ -141,7 +141,7 @@ public static class ScreenModule
         });
         titles.MapPut("/{id:guid}/image", async (Guid id, HttpRequest request, HouseholdContext household, ScreenLibrary library, CancellationToken ct) =>
         {
-            var file = await request.ReadFileAsync("image", "Sélectionnez une image.", ct);
+            var file = await request.ReadFileAsync("image", "Sélectionne une image.", ct);
             await using var content = file.OpenReadStream();
             return Found(await library.ReplaceImageAsync(household.HouseholdId, id, content, file.Length, file.ContentType, ct));
         }).WithUploadLimit().Produces<ScreenTitleDto>().ProducesProblem(StatusCodes.Status404NotFound);

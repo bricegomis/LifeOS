@@ -52,4 +52,19 @@ describe('UI kit (ADR 0016)', () => {
   it('no longer uses the former shared classes and dialog', () => {
     assert.deepEqual(offenders(/\b(lifeos-button[\w-]*|lifeos-input|text-input|app-lifeos-dialog|dialogExtraActions)\b/g), [])
   })
+
+  it('says « tu », and « Ajouter » for what the user creates (ADR 0016)', () => {
+    // Words in -ez that are not a verb said to « vous ».
+    const vous = offenders(/(?<![\p{L}-])(?:[Vv]ous(?!-)|[Vv]otre|[Vv]os|(?!(?:[Aa]ssez|[Cc]hez|nez|[Rr]endez)\b)[\p{L}]{2,}ez)(?![\p{L}])/gu)
+    assert.deepEqual(vous, [])
+    // « Nouvelle photo », « Nouvelle échéance »… name a field, not a button that adds something.
+    const verbs = offenders(/(?:addLabel|heading)\]?="[^"]*(?:Nouveau |Nouvel |Nouvelle |Créer |Saisir )[^"]*"|svgIcon="add" \/>(?:Nouveau|Nouvel|Nouvelle|Créer|Saisir)\b[^<]*/g)
+    assert.deepEqual(verbs, [])
+  })
+
+  it('has one visible way to do what a long press does (ADR 0023)', () => {
+    const silent = sources.flatMap(file => [...file.text.matchAll(/<app-check-row\b[\s\S]*?<\/app-check-row>/g)]
+      .filter(match => /\[holdable\]/.test(match[0]) && !/holdLabel|\(click\)="skip\.emit/.test(match[0])).map(() => file.path))
+    assert.deepEqual(silent, [])
+  })
 })

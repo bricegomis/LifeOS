@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import type { BoardGameDto } from './games.models.ts'
 import {
   bggSummary, durationLabel, filterGames, inTab, NO_FILTER, parseBggId, parseCategories, parseWhole, playableAt, playersLabel, ratingLabel,
-  sortGames, stateDetail, tabCounts, withRating,
+  sortGames, stateDetail, tabCounts, tabOf, withRating,
 } from './games-rules.ts'
 
 function game(over: Partial<BoardGameDto> = {}): BoardGameDto {
@@ -26,7 +26,14 @@ describe('games library', () => {
     assert.equal(inTab(carcassonne, 'home', byId), true)
     assert.equal(inTab(inns, 'home', byId), false)
     assert.equal(inTab(river, 'wanted', byId), true)
-    assert.deepEqual(tabCounts([carcassonne, inns, river], NO_FILTER), { suggested: 0, home: 1, wanted: 1, gone: 0, notwanted: 0 })
+    assert.deepEqual(tabCounts([carcassonne, inns, river], NO_FILTER), { all: 2, suggested: 0, home: 1, wanted: 1, gone: 0, notwanted: 0 })
+  })
+
+  it('opens on « Tous »: every state but the suggestions and « Pas envie », those at home first', () => {
+    const all = [game({ name: 'A', state: 'wanted' }), game({ name: 'B' }), game({ name: 'C', state: 'suggested' }), game({ name: 'D', state: 'notwanted' }), game({ name: 'E', state: 'gone' })]
+    assert.deepEqual(filterGames(all, tabOf(null), NO_FILTER, 'name').map(g => g.name), ['B', 'A', 'E'])
+    assert.equal(tabOf('suggested'), 'suggested')
+    assert.equal(tabOf('autre'), 'all')
   })
 
   it('filters by players, duration, age, category, loved and text over extensions', () => {

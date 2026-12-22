@@ -17,7 +17,7 @@ import type { StoreDto, StoreRequest } from '../food.models'
   standalone: true,
   imports: [EditorFrameComponent, FormsModule, MatCheckboxModule, MatFormFieldModule, MatInputModule],
   template: `
-    <app-editor-frame [heading]="store ? 'Modifier le magasin' : 'Nouveau magasin'" formId="store-form" [saveLabel]="store ? 'Enregistrer' : 'Ajouter'"
+    <app-editor-frame [heading]="store ? 'Modifier le magasin' : 'Ajouter un magasin'" formId="store-form" [saveLabel]="store ? 'Enregistrer' : 'Ajouter'"
       [busy]="busy()" [dirty]="dirty()" [error]="error()" [dangerLabel]="store ? 'Supprimer' : ''" dangerIcon="delete" (danger)="remove()">
       <form id="store-form" class="lo-form" (ngSubmit)="save()">
         <mat-form-field appearance="outline">

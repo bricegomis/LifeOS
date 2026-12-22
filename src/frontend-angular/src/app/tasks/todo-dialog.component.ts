@@ -31,7 +31,7 @@ export interface TodoDialogResult { todo: TodoDto, message: string }
   standalone: true,
   imports: [EditorFrameComponent, FormsModule, MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, TaskImageComponent],
   template: `
-    <app-editor-frame [heading]="todo ? 'Modifier le todo' : 'Nouveau todo'" formId="todo-form" [saveLabel]="todo ? 'Enregistrer' : 'Ajouter'"
+    <app-editor-frame [heading]="todo ? 'Modifier le todo' : 'Ajouter un todo'" formId="todo-form" [saveLabel]="todo ? 'Enregistrer' : 'Ajouter'"
       [busy]="busy()" [dirty]="dirty()" [error]="error()" [dangerLabel]="todo?.state === 'open' ? 'Abandonner le todo' : ''" dangerIcon="block"
       (danger)="abandon()">
       <form id="todo-form" class="lo-form" (ngSubmit)="save()">
@@ -87,7 +87,7 @@ export interface TodoDialogResult { todo: TodoDto, message: string }
             <mat-button-toggle-group name="remind" aria-label="Me prévenir" [(ngModel)]="draft.remind">
               @for (r of remindChoices; track r.value) { <mat-button-toggle [value]="r.value">{{ r.label }}</mat-button-toggle> }
             </mat-button-toggle-group>
-            <p class="lo-help">Sans heure, la tâche reste dans le résumé du matin.</p>
+            <p class="lo-help">Sans heure, le todo reste dans le résumé du matin.</p>
           </div>
         }
         <div class="lo-field-group">

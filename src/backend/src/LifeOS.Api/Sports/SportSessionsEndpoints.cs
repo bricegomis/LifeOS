@@ -117,7 +117,7 @@ public static class SportSessionsEndpoints
         });
         g.MapPost("/{id:guid}/photos", async (Guid id, HttpRequest request, HouseholdContext household, SportSessionLibrary sessions, CancellationToken ct) =>
         {
-            var file = await request.ReadFileAsync("image", "Sélectionnez une image.", ct);
+            var file = await request.ReadFileAsync("image", "Sélectionne une image.", ct);
             await using var content = file.OpenReadStream();
             return await sessions.AddPhotoAsync(household.HouseholdId, id, content, file.Length, file.ContentType, ct) is { } session
                 ? Results.Ok(session) : Results.NotFound();

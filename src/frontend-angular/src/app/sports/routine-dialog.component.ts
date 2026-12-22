@@ -30,7 +30,7 @@ export interface RoutineDialogResult { routineId: string, message: string, delet
   imports: [EditorFrameComponent, ExerciseImageComponent, FormsModule, MatAutocompleteModule, MatButtonModule, MatButtonToggleModule, MatFormFieldModule,
     MatIconModule, MatInputModule],
   template: `
-    <app-editor-frame [heading]="routine ? 'Modifier la routine' : 'Nouvelle routine'" formId="routine-form" [saveLabel]="routine ? 'Enregistrer' : 'Ajouter'"
+    <app-editor-frame [heading]="routine ? 'Modifier la routine' : 'Ajouter une routine'" formId="routine-form" [saveLabel]="routine ? 'Enregistrer' : 'Ajouter'"
       [busy]="busy()" [dirty]="dirty()" [error]="error()" [dangerLabel]="routine ? 'Supprimer' : ''" dangerIcon="delete" (danger)="remove()">
       <form id="routine-form" class="lo-form" (ngSubmit)="save()">
         <mat-form-field appearance="outline">

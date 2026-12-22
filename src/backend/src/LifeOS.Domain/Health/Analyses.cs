@@ -245,7 +245,7 @@ public sealed class Analysis : Entity
         var text = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim();
         if (text?.Length > MaxNotesLength) throw new ArgumentException($"Notes : {MaxNotesLength} caractères maximum.");
         var list = values.ToList();
-        if (list.Count == 0) throw new ArgumentException("Saisissez au moins une valeur.");
+        if (list.Count == 0) throw new ArgumentException("Saisis au moins une valeur.");
         if (list.Any(v => v.Marker.OwnerUserId != OwnerUserId || v.Marker.HouseholdId != HouseholdId)) throw new ArgumentException("Marqueur introuvable.");
         if (list.Select(v => v.Marker.Id).Distinct().Count() != list.Count) throw new ArgumentException("Une seule valeur par marqueur.");
         if (list.Any(v => v.Value is < -1_000_000 or > 1_000_000)) throw new ArgumentException("Valeur hors limites.");

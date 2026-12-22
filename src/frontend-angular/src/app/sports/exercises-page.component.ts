@@ -43,7 +43,7 @@ const PAGE = 60
     MuscleMapComponent, NgTemplateOutlet, RouterLink, SkeletonComponent,
   ],
   template: `
-    <app-list-page heading="Exercices" intro="Tes exercices et ceux communs à tous, par muscle." addLabel="Créer un exercice"
+    <app-list-page heading="Exercices" intro="Tes exercices et ceux communs à tous, par muscle." addLabel="Ajouter un exercice"
       archivedLabel="Afficher les archivés" [(query)]="query" [(showArchived)]="showArchived" (add)="open()">
       <div class="tabs" role="group" aria-label="Vue">
         <button type="button" class="tab" [class.is-on]="tab() === 'exercises'" [attr.aria-pressed]="tab() === 'exercises'" (click)="setTab('exercises')">

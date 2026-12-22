@@ -431,7 +431,7 @@ class Service:
             return False
         if status == "needs_mfa":
             self.pending = (garmin, state, datetime.now(timezone.utc))
-            self.lifeos.report("mfa_requested", "Garmin a envoyé un code. Saisissez-le dans LifeOS.")
+            self.lifeos.report("mfa_requested", "Garmin a envoyé un code. Saisis-le dans LifeOS.")
             return False
         garmin.client.dump(self.tokens)
         garmin = Garmin()

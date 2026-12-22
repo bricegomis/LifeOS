@@ -96,7 +96,7 @@ public sealed class DailyChallengeLibrary(LifeOSDbContext db, SportProfiles prof
     {
         var challenge = await FindAsync(householdId, id, ct);
         if (challenge is null) return null;
-        if (r.Unit != challenge.Unit) throw new ArgumentException("L'unité d'un défi ne change pas ; créez un autre défi.");
+        if (r.Unit != challenge.Unit) throw new ArgumentException("L'unité d'un défi ne change pas ; crée un autre défi.");
         var today = SportClock.Today(clock);
         challenge.Rename(r.Name);
         challenge.ChangeRule(r.DailyTarget, r.JokersPerWeek, today);

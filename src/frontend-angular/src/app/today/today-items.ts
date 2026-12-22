@@ -171,7 +171,7 @@ export function taskItems(tasks: TodayTasks): TodayItem[] {
     const late = !done && todo.dueOn !== null && todo.dueOn < today
     const checked = todo.checklist.filter(item => item.done).length
     const sub = joined([
-      'Tâche',
+      'Todo',
       late ? lateLabel(todo.dueOn!, today) : '',
       durationLabel(todo.durationMinutes),
       todo.checklist.length ? `checklist ${checked}/${todo.checklist.length}` : '',

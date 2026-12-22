@@ -23,7 +23,7 @@ export interface AnalysisDialogData { analysis: AnalysisDto | null, markers: Mar
   standalone: true,
   imports: [EditorFrameComponent, FormsModule, MatFormFieldModule, MatInputModule, MatSelectModule],
   template: `
-    <app-editor-frame [heading]="data.analysis ? 'Modifier l’analyse' : 'Saisir une analyse'" formId="analysis-form" saveLabel="Enregistrer"
+    <app-editor-frame [heading]="data.analysis ? 'Modifier l’analyse' : 'Ajouter une analyse'" formId="analysis-form" saveLabel="Enregistrer"
       [busy]="busy()" [dirty]="true" [error]="error()" [dangerLabel]="data.analysis ? 'Supprimer l’analyse' : ''" dangerIcon="delete" (danger)="remove()">
       <form id="analysis-form" class="lo-form" (ngSubmit)="save()">
         <p class="lo-muted">Laisse vides les marqueurs non mesurés. Claude peut aussi lire le document et remplir ces valeurs.</p>

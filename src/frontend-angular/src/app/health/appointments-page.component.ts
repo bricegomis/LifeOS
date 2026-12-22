@@ -30,7 +30,7 @@ import { parisToday } from '@/app/core/paris-day'
       <header class="lo-page-head" [class.is-phone]="handset()">
         <div class="lo-page-title"><h1 class="lo-bar-title">Rendez-vous</h1>
           <p class="lo-intro">Tes rendez-vous médicaux. Claude peut les remplir depuis tes e-mails ou ton agenda.</p></div>
-        @if (!handset()) { <div class="lo-actions"><button mat-flat-button type="button" (click)="edit(null)"><mat-icon svgIcon="add" />Nouveau rendez-vous</button></div> }
+        @if (!handset()) { <div class="lo-actions"><button mat-flat-button type="button" (click)="edit(null)"><mat-icon svgIcon="add" />Ajouter un rendez-vous</button></div> }
       </header>
       @if (error()) { <p class="lo-error" role="alert">{{ error() }}</p> }
       @if (list(); as l) {
@@ -67,7 +67,7 @@ import { parisToday } from '@/app/core/paris-day'
         </div>
       </ng-template>
       @if (handset()) {
-        <button mat-fab type="button" class="lo-fab" (click)="edit(null)" aria-label="Nouveau rendez-vous" title="Nouveau rendez-vous"><mat-icon svgIcon="add" /></button>
+        <button mat-fab type="button" class="lo-fab" (click)="edit(null)" aria-label="Ajouter un rendez-vous" title="Ajouter un rendez-vous"><mat-icon svgIcon="add" /></button>
       }
     </div>
   `,

@@ -159,7 +159,7 @@ public sealed class SymptomLibrary(LifeOSDbContext db, HealthOwners owners, Time
         }
         else
         {
-            if (symptoms.Count == 0) throw new ArgumentException("Cochez au moins un symptôme, ou « rien à signaler ».");
+            if (symptoms.Count == 0) throw new ArgumentException("Coche au moins un symptôme, ou « rien à signaler ».");
             if (symptoms.Select(s => s.SymptomTypeId).Distinct().Count() != symptoms.Count) throw new ArgumentException("Chaque symptôme une seule fois.");
             foreach (var symptom in symptoms)
             {

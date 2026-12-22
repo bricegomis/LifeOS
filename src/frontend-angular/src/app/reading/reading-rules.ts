@@ -41,6 +41,15 @@ export function tabOf(value: string | null): LibraryTab {
 
 const STATE_ORDER: Record<BookState, number> = { reading: 0, toread: 1, read: 2, stopped: 3, notwanted: 4 }
 
+/** The sorts of the library: by state then title, by the last rating, or the last one read first. */
+export type BookSort = 'title' | 'rating' | 'recent'
+export const SORTS: { key: BookSort, label: string }[] = [
+  { key: 'title', label: 'Titre' }, { key: 'rating', label: 'Ma note' }, { key: 'recent', label: 'Dernière lecture' },
+]
+
+/** « Aimé »: a last rating of 7 or more, as « Aimé de tous » counts it for the games (ADR 0041). */
+const LOVED = 7
+
 export function formatInfo(format: BookFormat): { label: string, icon: string } {
   return FORMATS.find(f => f.value === format) ?? FORMATS[0]!
 }
@@ -50,9 +59,10 @@ export function normalize(text: string): string {
   return text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('fr').replace(/[^\p{L}\p{N}]+/gu, ' ')
 }
 
-export interface LibraryFilter { tab: 'all' | BookState, query: string, format: BookFormat | null, genre: string | null }
+export interface LibraryFilter { tab: 'all' | BookState, query: string, format: BookFormat | null, genre: string | null, loved: boolean }
 
 function matches(book: BookDto, filter: Omit<LibraryFilter, 'tab'>): boolean {
+  if (filter.loved && (book.lastRating === null || book.lastRating < LOVED)) return false
   if (filter.format && book.format !== filter.format) return false
   if (filter.genre && !book.genres.some(g => g.toLocaleLowerCase('fr') === filter.genre!.toLocaleLowerCase('fr'))) return false
   const words = normalize(filter.query).split(' ').filter(Boolean)
@@ -65,14 +75,16 @@ function inTab(book: BookDto, tab: 'all' | BookState): boolean {
   return tab === 'all' ? book.state !== 'notwanted' : book.state === tab
 }
 
-/** In progress first, then to read, read, stopped, not wanted; by title within a state. */
-export function sortBooks(books: BookDto[]): BookDto[] {
-  return [...books].sort((a, b) => STATE_ORDER[a.state] - STATE_ORDER[b.state] || a.title.localeCompare(b.title, 'fr'))
+/** In progress first, then to read, read, stopped, not wanted; by title within a state. By rating or last reading, unknown last. */
+export function sortBooks(books: BookDto[], sort: BookSort = 'title'): BookDto[] {
+  return [...books].sort((a, b) => (sort === 'rating' ? (b.lastRating ?? -1) - (a.lastRating ?? -1) : 0)
+    || (sort === 'recent' ? (b.lastFinishedOn ?? '').localeCompare(a.lastFinishedOn ?? '') : 0)
+    || STATE_ORDER[a.state] - STATE_ORDER[b.state] || a.title.localeCompare(b.title, 'fr'))
 }
 
 /** The books of the tab that match the search and the chips. */
-export function filterBooks(books: BookDto[], filter: LibraryFilter): BookDto[] {
-  return sortBooks(books.filter(b => inTab(b, filter.tab) && matches(b, filter)))
+export function filterBooks(books: BookDto[], filter: LibraryFilter, sort: BookSort = 'title'): BookDto[] {
+  return sortBooks(books.filter(b => inTab(b, filter.tab) && matches(b, filter)), sort)
 }
 
 /** How many books each state tab holds with the current search and chips. */
@@ -129,10 +141,9 @@ export function seriesLabel(book: BookDto, total: number | null = null): string 
   return `${book.seriesName} · tome ${tomeLabel(book.tome)}${total ? ` sur ${total}` : ''}`
 }
 
-/** One line under the title on a card: "9/10 · Papier", "Liseuse". */
+/** One line under the title on a card: "Liseuse"; the rating shows on the cover. */
 export function cardMeta(book: BookDto): string {
-  const format = formatInfo(book.format).label
-  return book.lastRating !== null ? `${book.lastRating}/10 · ${format}` : format
+  return formatInfo(book.format).label
 }
 
 /** The sentence next to the state on a book page. */

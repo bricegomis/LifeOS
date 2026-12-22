@@ -26,7 +26,7 @@ import { parisToday } from '@/app/core/paris-day'
   standalone: true,
   imports: [IncomeShareComponent, ListPageComponent, MatIconModule, NgTemplateOutlet, RouterLink, ShareMeterComponent],
   template: `
-    <app-list-page heading="Lignes prévues" addLabel="Nouvelle ligne" archivedLabel="Afficher les arrêtées" [(query)]="query" [(showArchived)]="showStopped" (add)="add()"
+    <app-list-page heading="Lignes prévues" addLabel="Ajouter une ligne" archivedLabel="Afficher les arrêtées" [(query)]="query" [(showArchived)]="showStopped" (add)="add()"
       intro="Le prévu de chaque mois. Un changement de montant vaut à partir du mois choisi ; les mois passés gardent leur prévu.">
       @if (error()) { <p class="lo-error" role="alert">{{ error() }}</p> }
       @if (list(); as l) {

@@ -11,7 +11,7 @@
   foldable group per domain, only the current page's group open; phone, ADR 0023: bottom tab bar `phoneTabs()`, « Plus » bottom sheet
   `more-sheet.component.ts`, page chips `phoneChips`, top bar with the page title and a back arrow on detail pages; computer side panel = named outlet
   `panel` routed in `app.routes.ts` (`todo/:id`, `routine/:id`, `supplement/:id`, opened by `app-check-row`'s `panel` input, lists
-  reload through `shared/ui/panel-events.ts`); Ctrl K palette `command-palette.component.ts` with rules in `palette.ts`; the assistant tips' floating sparkle `assistant-tip.component.ts`,
+  reload through `shared/ui/panel-events.ts`); Ctrl K palette `command-palette.component.ts` with rules in `palette.ts`; the assistant tips' sparkle (floating on the computer, in the top bar on the phone) `assistant-tip.component.ts`,
   ADR 0032, on the menu page given by `assistantTipPage()`, its pages, examples and device choices in `shared/assistant-tips/`, its
   switch and hidden pages in the settings), `login`, and one folder per module: `food` (recipes, foods, products and prices,
   stores, tickets, and the needs page `/needs`, ADR 0030: `food/needs` with a tab per profile and « Cuisine du foyer », the
@@ -92,7 +92,7 @@
     with a picture or icon on the left (`lo-list`, `lo-row`, `lo-row-main`), `lo-panel` for the
     sections of a detail page, `lo-table` for grids, `lo-stat`, `lo-tag` (`is-ok`, `is-warn`,
     `is-off`, `is-done`), `lo-chip` / `lo-filter-chip`, `lo-notice`, `lo-error`, `lo-status`,
-    `lo-desktop-only` / `lo-phone-only`, `lo-bar-title` on a page `h1` the phone top bar already shows. Library pages use `app-list-page`; a list page that cannot use it searches with its bar `app-search-field`, never a form field. A detail page edits with a `mat-flat-button` « Modifier » on the computer and a pencil `mat-icon-button` on the phone. On the phone, adding is always the floating `lo-fab`.
+    `lo-desktop-only` / `lo-phone-only`, `lo-bar-title` on a page `h1` the phone top bar already shows. Library pages use `app-list-page`; a list page that cannot use it searches with its bar `app-search-field`, never a form field. A detail page edits with a `mat-flat-button` « Modifier » on the computer and a pencil `mat-icon-button` on the phone. On the phone, adding is always the floating `lo-fab`; a page with several ways to add gives them to `app-add-button`, which opens a menu. A button that creates says « Ajouter un X », and so do its window and « Ajouter » to save. A library page uses `app-library-tabs` (« Tous » first), `app-library-filters` and `lo-tile-rating`. A row of tabs or chips that scrolls sideways takes `loActiveInView`. What a long press does also has a visible button.
   - Loading: `app-skeleton` (list rows or `variant="page"`), never a bare « Chargement… ». A tick shows at once
     (optimistic), only the touched item waits. UI text uses « tu » (ADR 0016).
   - Colours only from theme variables (`var(--mat-sys-*)`; charts with several series also `var(--lo-chart-1…6)`): no hex value, no `--lifeos-*`

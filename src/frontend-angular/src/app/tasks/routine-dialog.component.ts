@@ -28,7 +28,7 @@ export interface RoutineDialogResult { detail: TaskRoutineDetailDto, message: st
   standalone: true,
   imports: [EditorFrameComponent, FormsModule, MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatIconModule, MatInputModule, TaskImageComponent],
   template: `
-    <app-editor-frame [heading]="routine ? 'Modifier la routine' : 'Nouvelle routine'" formId="routine-form" [saveLabel]="routine ? 'Enregistrer' : 'Ajouter'"
+    <app-editor-frame [heading]="routine ? 'Modifier la routine' : 'Ajouter une routine'" formId="routine-form" [saveLabel]="routine ? 'Enregistrer' : 'Ajouter'"
       [busy]="busy()" [dirty]="dirty()" [error]="error()" [dangerLabel]="routine && routine.state !== 'stopped' ? 'Arrêter la routine' : ''" dangerIcon="block"
       (danger)="stop()">
       <form id="routine-form" class="lo-form" (ngSubmit)="save()">

@@ -27,7 +27,7 @@ export interface SeriesDialogResult { detail: BookSeriesDetailDto | null, messag
   standalone: true,
   imports: [BookCoverComponent, EditorFrameComponent, FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule],
   template: `
-    <app-editor-frame [heading]="series ? 'Modifier la série' : 'Nouvelle série'" formId="series-form" [saveLabel]="series ? 'Enregistrer' : 'Ajouter'"
+    <app-editor-frame [heading]="series ? 'Modifier la série' : 'Ajouter une série'" formId="series-form" [saveLabel]="series ? 'Enregistrer' : 'Ajouter'"
       [busy]="busy()" [dirty]="dirty()" [error]="error()" [dangerLabel]="series ? 'Supprimer la série' : ''" dangerIcon="delete" (danger)="remove()">
       <form id="series-form" class="lo-form" (ngSubmit)="save()">
         <div class="lo-field-group">

@@ -85,7 +85,7 @@ public static class GamesModule
         });
         games.MapPut("/{id:guid}/image", async (Guid id, HttpRequest request, HouseholdContext household, GameLibrary library, CancellationToken ct) =>
         {
-            var file = await request.ReadFileAsync("image", "Sélectionnez une image.", ct);
+            var file = await request.ReadFileAsync("image", "Sélectionne une image.", ct);
             await using var content = file.OpenReadStream();
             return Found(await library.ReplaceImageAsync(household.HouseholdId, id, content, file.Length, file.ContentType, ct));
         }).WithUploadLimit().Produces<BoardGameDto>().ProducesProblem(StatusCodes.Status404NotFound);

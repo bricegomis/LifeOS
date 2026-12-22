@@ -1,7 +1,6 @@
 import { NgTemplateOutlet } from '@angular/common'
 import { Component, computed, inject, OnInit, signal } from '@angular/core'
 import { MatButtonModule } from '@angular/material/button'
-import { MatButtonToggleModule } from '@angular/material/button-toggle'
 import { MatDialog } from '@angular/material/dialog'
 import { MatIconModule } from '@angular/material/icon'
 import { MatSnackBar } from '@angular/material/snack-bar'
@@ -10,14 +9,16 @@ import { firstValueFrom, type Observable } from 'rxjs'
 import { apiErrorMessage } from '@/app/core/api/lifeos-api.service'
 import { ConfirmService } from '@/app/shared/ui/confirm'
 import { openEditor } from '@/app/shared/ui/editor-dialog'
+import { LibraryFiltersComponent } from '@/app/shared/ui/library-filters.component'
+import { LibraryTabsComponent } from '@/app/shared/ui/library-tabs.component'
 import { ListPageComponent } from '@/app/shared/ui/list-page.component'
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
 import { ScreenApiService } from './screen-api.service'
 import type { ScreenKind, ScreenState, ScreenTitleDto } from './screen.models'
 import {
   cardMeta, continuing, episodeCode, filterTitles, genresOf, isSeen, KINDS, lastSeenViewing, listMeta, missingProfiles, names, others,
-  seenAction, seenByLabel, STATES, suggestedForLabel, tabCounts, tabsFor, tickProfiles, untickLoses,
-  type ScreenTab,
+  seenAction, seenByLabel, SORTS, STATES, suggestedForLabel, tabCounts, tabOf, tabsFor, tickProfiles, untickLoses,
+  type ScreenSort, type ScreenTab,
 } from './screen-rules'
 import { TitleDialogComponent, type TitleDialogData, type TitleDialogResult } from './title-dialog.component'
 import { TitlePosterComponent } from './title-poster.component'
@@ -36,7 +37,7 @@ const VIEW_KEY = 'lifeos.screen.view'
 @Component({
   selector: 'app-screen-library-page',
   standalone: true,
-  imports: [ListPageComponent, NgTemplateOutlet, MatButtonModule, MatButtonToggleModule, MatIconModule, RouterLink, SkeletonComponent, TitlePosterComponent],
+  imports: [LibraryFiltersComponent, LibraryTabsComponent, ListPageComponent, NgTemplateOutlet, MatButtonModule, MatIconModule, RouterLink, SkeletonComponent, TitlePosterComponent],
   template: `
     <app-list-page heading="Films et séries" intro="Ce que tu as vu, ce que tu regardes, ce qui t’attend." addLabel="Ajouter un titre"
       [(query)]="query" (add)="add()">
@@ -63,24 +64,15 @@ const VIEW_KEY = 'lifeos.screen.view'
         </section>
       }
 
-      <div class="tabs" role="group" aria-label="État">
-        @for (t of tabs(); track t.value) {
-          <button type="button" class="tab" [class.is-on]="tab() === t.value" [attr.aria-pressed]="tab() === t.value" (click)="tab.set(t.value)">
-            {{ t.label }}
-            @if (t.value === 'suggested' && counts().suggested) { <span class="badge-count">{{ counts().suggested }}</span> }
-            @else { <span class="tab-count">{{ counts()[t.value] }}</span> }
-          </button>
-        }
-      </div>
+      <app-library-tabs [tabs]="tabs()" [counts]="counts()" [tab]="tab()" (tabChange)="setTab($event)" />
 
-      @if (tab() === 'kids') {
+            @if (tab() === 'kids') {
         <p class="lo-help kids-hint"><mat-icon svgIcon="groups" />
           <span>Les films qu’au moins un des enfants ({{ kidNames() }}) n’a pas encore vus, même si tu les as vus. Ici, la coche « Vu » les marque
             vus par eux aujourd’hui.</span></p>
       }
       @if (tab() !== 'suggested') {
-        <div class="chips">
-          <div class="chip-scroll">
+        <app-library-filters [active]="activeFilters()" [sorts]="sorts" [(sort)]="sort" [view]="view()" (viewChange)="setView($event)" gridLabel="Grille d’affiches">
           <div class="lo-chips" role="group" aria-label="Type">
             @for (k of kinds; track k.value) {
               <button type="button" class="lo-filter-chip" [class.is-on]="kind() === k.value" [attr.aria-pressed]="kind() === k.value"
@@ -88,6 +80,8 @@ const VIEW_KEY = 'lifeos.screen.view'
             }
             <button type="button" class="lo-filter-chip" [class.is-on]="cancelled()" [attr.aria-pressed]="cancelled()"
               (click)="cancelled.set(!cancelled())"><mat-icon svgIcon="cancel" />Séries annulées</button>
+            <button type="button" class="lo-filter-chip" [class.is-on]="loved()" [attr.aria-pressed]="loved()" title="Noté 7 ou plus" (click)="loved.set(!loved())">
+              <mat-icon svgIcon="favorite" />Aimé</button>
           </div>
           @if (genres().length) {
             <div class="lo-chips" role="group" aria-label="Genre">
@@ -97,12 +91,7 @@ const VIEW_KEY = 'lifeos.screen.view'
               }
             </div>
           }
-          </div>
-          <mat-button-toggle-group class="view" [value]="view()" (change)="setView($event.value)" aria-label="Affichage" hideSingleSelectionIndicator>
-            <mat-button-toggle value="grid" aria-label="Grille d’affiches" title="Grille d’affiches"><mat-icon svgIcon="grid_view" /></mat-button-toggle>
-            <mat-button-toggle value="list" aria-label="Liste" title="Liste"><mat-icon svgIcon="view_list" /></mat-button-toggle>
-          </mat-button-toggle-group>
-        </div>
+        </app-library-filters>
       }
 
       @if (error()) { <p class="lo-empty" role="alert">{{ error() }}</p> }
@@ -142,9 +131,10 @@ const VIEW_KEY = 'lifeos.screen.view'
           <div class="grid">
             @for (t of shown(); track t.id) {
               <div class="tile">
-                <a class="tile-link" [routerLink]="['/screen/title', t.id]" [attr.aria-label]="t.title + ', ' + kindLabel(t.kind) + ', ' + state(t.state).label">
+                <a class="tile-link" [routerLink]="['/screen/title', t.id]" [attr.aria-label]="t.title + ', ' + kindLabel(t.kind) + ', ' + state(t.state).label + (t.lastRating !== null ? ', noté ' + t.lastRating + ' sur 10' : '')">
                   <span class="tile-poster">
                     <app-title-poster [titleId]="t.id" [hasImage]="t.hasImage" [title]="t.title" [version]="t.updatedAt" />
+                    @if (t.lastRating !== null) { <span class="lo-tile-rating">★ {{ t.lastRating }}</span> }
                     @if (t.state !== 'towatch' && t.state !== 'watched') { <span [class]="'lo-tag badge ' + state(t.state).tag">{{ state(t.state).label }}</span> }
                   </span>
                   <span class="tile-title">{{ t.title }}</span>
@@ -204,23 +194,6 @@ const VIEW_KEY = 'lifeos.screen.view'
     .next-ep { overflow: hidden; color: var(--mat-sys-on-surface); font: var(--mat-sys-body-medium); text-overflow: ellipsis; white-space: nowrap; }
     .next-sub { color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-body-small); white-space: nowrap; }
     .next-tick { flex: 0 0 auto; }
-    .tabs { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--mat-sys-outline-variant); scrollbar-width: none; }
-    .tab {
-      display: inline-flex; flex: 0 0 auto; align-items: center; gap: 6px; min-height: 48px; padding: 0 14px; border: 0;
-      border-bottom: 3px solid transparent; background: transparent; color: var(--mat-sys-on-surface); font: var(--mat-sys-title-small);
-      cursor: pointer; white-space: nowrap;
-    }
-    .tab.is-on { border-bottom-color: var(--mat-sys-primary); color: var(--mat-sys-primary); }
-    .tab:focus-visible { outline: 3px solid var(--mat-sys-primary); outline-offset: -3px; }
-    .tab-count { color: var(--mat-sys-on-surface-variant); font-weight: 400; }
-    .badge-count {
-      display: inline-flex; min-width: 20px; height: 20px; box-sizing: border-box; align-items: center; justify-content: center; padding: 0 6px;
-      border-radius: 10px; background: var(--mat-sys-primary); color: var(--mat-sys-on-primary); font: var(--mat-sys-label-small); font-weight: 700;
-    }
-    .chips { display: flex; align-items: flex-start; gap: 12px 16px; }
-    .chip-scroll { display: flex; min-width: 0; flex: 1 1 auto; flex-wrap: wrap; gap: 8px 16px; }
-    .lo-filter-chip { white-space: nowrap; cursor: pointer; }
-    .view { flex: 0 0 auto; margin-left: auto; }
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 20px 16px; }
     .tile { position: relative; min-width: 0; }
     .tile-link { display: flex; min-width: 0; flex-direction: column; gap: 4px; color: inherit; text-decoration: none; border-radius: 8px; }
@@ -271,9 +244,6 @@ const VIEW_KEY = 'lifeos.screen.view'
     .sugg-actions button { white-space: nowrap; }
     @media (max-width: 600px) {
       .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 10px; }
-      .chips { align-items: center; }
-      .chip-scroll { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-left: -16px; padding-left: 16px; }
-      .chip-scroll .lo-chips { flex-wrap: nowrap; }
       .next-card { flex-basis: min(320px, 100%); }
       .suggestions { grid-template-columns: minmax(0, 1fr); }
       .sugg { grid-template-columns: 72px minmax(0, 1fr); grid-template-rows: auto auto; }
@@ -288,14 +258,18 @@ export class ScreenLibraryPageComponent implements OnInit {
   private readonly dialog = inject(MatDialog)
   private readonly snack = inject(MatSnackBar)
   private readonly router = inject(Router)
+  private readonly route = inject(ActivatedRoute)
   private readonly confirm = inject(ConfirmService)
   readonly kinds = (Object.keys(KINDS) as ScreenKind[]).map(value => ({ value, ...KINDS[value] }))
   readonly query = signal('')
   /** ?tab=suggested opens Claude's suggestions (the bell's « À traiter », ADR 0034). */
-  readonly tab = signal<ScreenTab>(inject(ActivatedRoute).snapshot.queryParamMap.get('tab') === 'suggested' ? 'suggested' : 'all')
+  readonly tab = signal<ScreenTab>(tabOf(this.route.snapshot.queryParamMap.get('tab')))
   readonly kind = signal<ScreenKind | null>(null)
   readonly cancelled = signal(false)
   readonly genre = signal<string | null>(null)
+  readonly loved = signal(false)
+  readonly sorts = SORTS
+  readonly sort = signal<string>('title')
   readonly view = signal<'grid' | 'list'>(readView())
   readonly titles = signal<ScreenTitleDto[]>([])
   readonly loaded = signal(false)
@@ -308,12 +282,13 @@ export class ScreenLibraryPageComponent implements OnInit {
     const first = this.titles().find(t => t.profiles.length > 1)
     return first ? names(others(first).map(p => p.name)) : ''
   })
-  private readonly filter = computed(() => ({ query: this.query(), kind: this.kind(), cancelled: this.cancelled(), genre: this.genre() }))
+  private readonly filter = computed(() => ({ query: this.query(), kind: this.kind(), cancelled: this.cancelled(), genre: this.genre(), loved: this.loved() }))
+  readonly activeFilters = computed(() => (this.kind() ? 1 : 0) + (this.cancelled() ? 1 : 0) + (this.genre() ? 1 : 0) + (this.loved() ? 1 : 0) + (this.sort() !== 'title' ? 1 : 0))
   readonly counts = computed(() => tabCounts(this.titles(), this.filter()))
   readonly shown = computed(() => {
     const tab = this.tab()
-    const filter = tab === 'suggested' ? { query: this.query(), kind: null, cancelled: false, genre: null } : this.filter()
-    return filterTitles(this.titles(), { ...filter, tab })
+    const filter = tab === 'suggested' ? { query: this.query(), kind: null, cancelled: false, genre: null, loved: false } : this.filter()
+    return filterTitles(this.titles(), { ...filter, tab }, tab === 'suggested' ? 'title' : this.sort() as ScreenSort)
   })
   readonly strip = computed(() => this.kind() === 'film' ? [] : continuing(this.titles()))
 
@@ -340,6 +315,12 @@ export class ScreenLibraryPageComponent implements OnInit {
     const next = title.nextEpisode
     if (!next) return ''
     return next.title ? `${episodeCode(next)} · ${next.title}` : `Prochain : ${episodeCode(next)}`
+  }
+
+  /** The tab is kept in the address, so coming back from a card lands on it. */
+  setTab(tab: ScreenTab): void {
+    this.tab.set(tab)
+    void this.router.navigate([], { relativeTo: this.route, queryParams: { tab: tab === 'all' ? null : tab }, replaceUrl: true })
   }
 
   setView(view: 'grid' | 'list'): void {

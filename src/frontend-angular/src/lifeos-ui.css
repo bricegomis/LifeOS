@@ -69,6 +69,21 @@ h1, h2, h3 { line-height: 1.2; }
 .lo-filter-chip.is-on, .lo-chip.is-on { border-color: var(--mat-sys-secondary-container); background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
 .lo-filter-chip mat-icon, .lo-chip mat-icon { width: 18px; height: 18px; }
 .lo-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Filter bar of a library (ADR 0041, app-library-filters): groups of chips with an icon, folded on the phone. */
+.lo-filter-groups { display: flex; min-width: 0; flex: 1 1 0; flex-wrap: wrap; gap: 8px 20px; }
+.lo-filter-groups .lo-chips { align-items: center; }
+.lo-filter-groups .lo-filter-chip { white-space: nowrap; }
+.lo-group-icon.lo-group-icon { width: 20px; height: 20px; color: var(--mat-sys-on-surface-variant); }
+@media (max-width: 760px) {
+  .lo-filter-groups { display: none; order: 3; flex-basis: 100%; flex-direction: column; gap: 10px; }
+  .lo-filter-groups.is-open { display: flex; }
+}
+/* The rating on a library picture, the same in every library: « ★ 8,5 » bottom right. */
+.lo-tile-rating {
+  position: absolute; right: 6px; bottom: 6px; display: inline-flex; min-width: 36px; height: 26px; box-sizing: border-box; align-items: center;
+  justify-content: center; padding: 0 8px; border-radius: 13px; background: var(--mat-sys-surface); color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-label-large); font-weight: 700; box-shadow: var(--mat-sys-level1);
+}
 .lo-field-label { color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-label-medium); }
 .lo-field-group { display: flex; flex-direction: column; gap: 6px; }
 

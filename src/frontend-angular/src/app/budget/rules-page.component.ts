@@ -17,7 +17,7 @@ import { RuleDialogComponent, type RuleDialogData, type RuleDialogResult } from 
   standalone: true,
   imports: [ListPageComponent, MatButtonModule, MatIconModule],
   template: `
-    <app-list-page heading="Règles de classement" addLabel="Nouvelle règle" [(query)]="query" (add)="edit(null)"
+    <app-list-page heading="Règles de classement" addLabel="Ajouter une règle" [(query)]="query" (add)="edit(null)"
       intro="Appliquées à chaque import, dans l’ordre : la première qui correspond range l’opération. Le reste attend d’être rangé, par toi ou par Claude.">
       @if (error()) { <p class="lo-error" role="alert">{{ error() }}</p> }
       <p class="lo-notice">L’ordre compte : une règle « CSE YOUNUP » doit passer avant « YOUNUP », sinon la prime du CSE serait rangée en salaire.</p>

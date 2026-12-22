@@ -48,7 +48,7 @@ public sealed class RecipeReview : Entity
             throw new ArgumentException("L'avis doit être rattaché à un profil du foyer.");
         if (score is < 0 or > 10) throw new ArgumentOutOfRangeException(nameof(score), "La note doit être comprise entre 0 et 10.");
         if (string.IsNullOrWhiteSpace(comment) && score is null)
-            throw new ArgumentException("Renseignez une note ou un commentaire.");
+            throw new ArgumentException("Renseigne une note ou un commentaire.");
         if (comment?.Length > 2000) throw new ArgumentException("Le commentaire ne peut pas dépasser 2 000 caractères.");
     }
 

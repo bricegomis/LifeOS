@@ -24,7 +24,7 @@ public sealed class RoutineSession : Entity
     public static RoutineSession Start(Routine routine, DateOnly day, DateTimeOffset startedAt, DateOnly today, bool hasOpenPass)
     {
         routine.CheckDay(day, today);
-        if (hasOpenPass) throw new ArgumentException("Un passage de cette routine est déjà en cours ce jour-là ; terminez-le ou supprimez-le.");
+        if (hasOpenPass) throw new ArgumentException("Un passage de cette routine est déjà en cours ce jour-là ; termine-le ou supprime-le.");
         return new RoutineSession
         {
             Id = Guid.NewGuid(), HouseholdId = routine.HouseholdId, RoutineId = routine.Id, Date = day, StartedAt = startedAt,
@@ -128,5 +128,5 @@ public sealed class ExerciseCompletion : Entity
     }
 
     private static ArgumentException FinishedPass() =>
-        new("Ce passage est terminé ; supprimez-le pour le refaire.");
+        new("Ce passage est terminé ; supprime-le pour le refaire.");
 }

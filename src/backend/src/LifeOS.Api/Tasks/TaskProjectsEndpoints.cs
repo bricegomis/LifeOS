@@ -57,7 +57,7 @@ public static class TaskProjectsEndpoints
         });
         g.MapPut("/{id:guid}/image", async (Guid id, HttpRequest request, HouseholdContext household, TaskProjectLibrary projects, CancellationToken ct) =>
         {
-            var file = await request.ReadFileAsync("image", "Sélectionnez une image.", ct);
+            var file = await request.ReadFileAsync("image", "Sélectionne une image.", ct);
             await using var content = file.OpenReadStream();
             return Found(await projects.ReplaceImageAsync(household.HouseholdId, id, content, file.Length, file.ContentType, ct));
         }).WithUploadLimit().Produces<TaskProjectDetailDto>().ProducesProblem(StatusCodes.Status404NotFound);

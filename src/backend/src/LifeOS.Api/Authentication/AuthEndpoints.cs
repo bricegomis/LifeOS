@@ -89,7 +89,7 @@ public static class AuthEndpoints
             }
             catch (AntiforgeryValidationException)
             {
-                return Forbid(Errors.AccessDenied, "Le formulaire d’autorisation a expiré. Relancez la connexion.");
+                return Forbid(Errors.AccessDenied, "Le formulaire d’autorisation a expiré. Relance la connexion.");
             }
             if (decision == ConsentPage.Deny)
                 return Forbid(Errors.AccessDenied, "Accès refusé.");

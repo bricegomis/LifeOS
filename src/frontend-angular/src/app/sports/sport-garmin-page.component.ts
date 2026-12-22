@@ -78,7 +78,7 @@ import type { GarminStatusDto, ImportTokenDto } from './sports.models'
             <button mat-button type="button" class="danger" [disabled]="busy()" (click)="revoke(token)"><mat-icon svgIcon="block" />{{ confirming() === token.id ? 'Confirmer' : 'Révoquer' }}</button>
           </div>
         } @empty { <p class="lo-muted">Aucun jeton : la synchro Garmin ne peut pas écrire.</p> }
-        <div><button mat-stroked-button type="button" [disabled]="busy()" (click)="createToken()"><mat-icon svgIcon="add" />Nouveau jeton</button></div>
+        <div><button mat-stroked-button type="button" [disabled]="busy()" (click)="createToken()"><mat-icon svgIcon="add" />Ajouter un jeton</button></div>
       </section>
     </div>
   `,

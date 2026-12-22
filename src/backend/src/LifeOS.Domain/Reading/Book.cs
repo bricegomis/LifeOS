@@ -158,7 +158,7 @@ public sealed class Book : Entity
     public BookReading AddPastReading(string outcome, DateOnly? startedOn, DateOnly? finishedOn, int? rating, string? review,
         string? reason, DateOnly today, DateTimeOffset now)
     {
-        if (CurrentReading is not null) throw new ArgumentException("Terminez ou arrêtez d'abord la lecture en cours.");
+        if (CurrentReading is not null) throw new ArgumentException("Termine ou arrête d'abord la lecture en cours.");
         if (outcome is not ("read" or "stopped")) throw new ArgumentException("Issue d'une lecture passée : read ou stopped.");
         var reading = AddReading(BookReading.Past(NextReadingPosition(), outcome, startedOn, finishedOn, rating, review, reason, today));
         NotWanted = false;
@@ -185,7 +185,7 @@ public sealed class Book : Entity
     /// <summary>Set aside on purpose; only a book never read.</summary>
     public void MarkNotWanted(string? reason, DateTimeOffset now)
     {
-        if (_readings.Count > 0) throw new ArgumentException("Un livre déjà commencé ne passe pas en « Pas envie » : arrêtez la lecture.");
+        if (_readings.Count > 0) throw new ArgumentException("Un livre déjà commencé ne passe pas en « Pas envie » : arrête la lecture.");
         NotWanted = true;
         NotWantedReason = Clean(reason, MaxReasonLength, "Raison");
         UpdatedAt = now;

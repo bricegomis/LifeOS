@@ -13,11 +13,11 @@ page vide et on la remplit à la main, sans penser qu'une phrase à Claude suffi
 
 ## Décision
 
-- **Une pastille flottante** (une étincelle, couleur tertiaire du thème, qui flotte doucement ; sans animation si le système
-  demande moins de mouvement) sur chaque page du menu où Claude peut agir. Elle est fixée au bas de l'écran, quel que soit le
-  défilement : en bas à droite sur ordinateur (à gauche du panneau latéral quand il est ouvert), en bas à gauche sur téléphone,
-  à hauteur du « + » et au-dessus de la barre d'onglets.
-- **Une bulle** au-dessus de la pastille : « Claude peut remplir cette page », puis un à trois exemples de demandes propres à la
+- **Une étincelle** (couleur tertiaire du thème) sur chaque page du menu où Claude peut agir. Sur ordinateur, une pastille
+  flottante fixée en bas à droite (à gauche du panneau latéral quand il est ouvert), qui flotte doucement ; sans animation si le
+  système demande moins de mouvement. Sur téléphone, un bouton de la barre du haut, à côté de la cloche : en bas à gauche, elle
+  recouvrait des boutons de la page.
+- **Une bulle** au-dessus de la pastille (sous la barre du haut sur téléphone) : « Claude peut remplir cette page », puis un à trois exemples de demandes propres à la
   page. Toucher un exemple ouvre une nouvelle discussion claude.ai avec la demande déjà tapée (`https://claude.ai/new?q=…`), à
   ajuster avant d'envoyer ; l'icône à côté copie seulement le texte. Certains exemples gardent un emplacement à remplir
   (« [colle l'adresse] »).

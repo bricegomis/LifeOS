@@ -23,7 +23,7 @@ export interface RuleDialogResult { result: BudgetRuleResultDto | null, message:
   standalone: true,
   imports: [EditorFrameComponent, FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule],
   template: `
-    <app-editor-frame [heading]="rule ? 'Modifier la règle' : 'Nouvelle règle'" formId="rule-form" [busy]="busy()" [dirty]="dirty()" [error]="error()"
+    <app-editor-frame [heading]="rule ? 'Modifier la règle' : 'Ajouter une règle'" formId="rule-form" [busy]="busy()" [dirty]="dirty()" [error]="error()"
       [dangerLabel]="rule ? 'Supprimer la règle' : ''" dangerIcon="delete" (danger)="remove()">
       <form id="rule-form" class="lo-form" (ngSubmit)="save()">
         <p class="lo-help">Appliquée aux prochains imports. Les opérations déjà rangées ne changent pas ; les non classées qui correspondent sont rangées tout de suite.</p>

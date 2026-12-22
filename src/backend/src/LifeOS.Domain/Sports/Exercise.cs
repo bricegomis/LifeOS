@@ -101,7 +101,7 @@ public sealed class Exercise : Entity
         var code = measure?.Trim() ?? "";
         if (!Measures.ContainsKey(code)) throw new ArgumentException("Mesure : hold (tenue en secondes) ou reps (répétitions).");
         if (alreadyDone && code != Measure)
-            throw new ArgumentException("La mesure d'un exercice déjà réalisé ne change pas ; créez un autre exercice.");
+            throw new ArgumentException("La mesure d'un exercice déjà réalisé ne change pas ; crée un autre exercice.");
         Name = name.Trim();
         Instructions = Text(instructions, MaxInstructionsLength, "Consigne");
         Measure = code;
@@ -122,7 +122,7 @@ public sealed class Exercise : Entity
         var primary = Codes(d.PrimaryMuscles, ExerciseCatalog.Muscles, "Muscle");
         var secondary = Codes(d.SecondaryMuscles, ExerciseCatalog.Muscles, "Muscle");
         if (primary.Intersect(secondary).Any()) throw new ArgumentException("Un muscle est principal ou secondaire, pas les deux.");
-        if (primary.Count == 0 && secondary.Count > 0) throw new ArgumentException("Choisissez au moins un muscle principal.");
+        if (primary.Count == 0 && secondary.Count > 0) throw new ArgumentException("Choisis au moins un muscle principal.");
         PrimaryMuscles = primary;
         SecondaryMuscles = secondary;
         Indications = Text(d.Indications, MaxNotesLength, "Indications");
@@ -174,7 +174,7 @@ public sealed class Exercise : Entity
     /// <summary>A shared exercise is changed only by the catalogue.</summary>
     public void CheckEditable()
     {
-        if (IsShared) throw new ArgumentException("Exercice commun à tous les foyers : il ne se modifie pas. Créez votre propre exercice pour l'adapter.");
+        if (IsShared) throw new ArgumentException("Exercice commun à tous les foyers : il ne se modifie pas. Crée ton propre exercice pour l'adapter.");
     }
 
     public ExercisePhoto AddPhoto(string imagePath, string imageContentType, string? caption)
@@ -206,7 +206,7 @@ public sealed class Exercise : Entity
     public void ReorderPhotos(IReadOnlyList<Guid> photoIds)
     {
         if (photoIds.Count != _photos.Count || photoIds.Distinct().Count() != _photos.Count || photoIds.Any(id => _photos.All(p => p.Id != id)))
-            throw new ArgumentException("Donnez toutes les photos de l'exercice, chacune une fois.");
+            throw new ArgumentException("Donne toutes les photos de l'exercice, chacune une fois.");
         Renumber(photoIds.Select(id => _photos.Single(p => p.Id == id)).ToList());
     }
 

@@ -49,14 +49,29 @@ export const TABS: { value: ScreenTab, label: string }[] = [
 
 const STATE_ORDER: Record<ScreenState, number> = { suggested: 0, watching: 1, uptodate: 2, towatch: 3, watched: 4, abandoned: 5, notwanted: 6 }
 
+/** The tab named in the address (`?tab=suggested`), « Tous » otherwise. */
+export function tabOf(value: string | null): ScreenTab {
+  return TABS.find(t => t.value === value)?.value ?? 'all'
+}
+
+/** The sorts of the library: by state then title, by the last rating, or the last one seen first. */
+export type ScreenSort = 'title' | 'rating' | 'recent'
+export const SORTS: { key: ScreenSort, label: string }[] = [
+  { key: 'title', label: 'Titre' }, { key: 'rating', label: 'Ma note' }, { key: 'recent', label: 'Dernier vu' },
+]
+
+/** « Aimé »: a last rating of 7 or more, as « Aimé de tous » counts it for the games (ADR 0041). */
+const LOVED = 7
+
 /** Lower case, without accents nor punctuation. */
 export function normalize(text: string): string {
   return text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('fr').replace(/[^\p{L}\p{N}]+/gu, ' ')
 }
 
-export interface LibraryFilter { tab: ScreenTab, query: string, kind: ScreenKind | null, cancelled: boolean, genre: string | null }
+export interface LibraryFilter { tab: ScreenTab, query: string, kind: ScreenKind | null, cancelled: boolean, genre: string | null, loved: boolean }
 
 function matches(title: ScreenTitleDto, filter: Omit<LibraryFilter, 'tab'>): boolean {
+  if (filter.loved && (title.lastRating === null || title.lastRating < LOVED)) return false
   if (filter.kind && title.kind !== filter.kind) return false
   if (filter.cancelled && title.production !== 'cancelled') return false
   if (filter.genre && !title.genres.some(g => g.toLocaleLowerCase('fr') === filter.genre!.toLocaleLowerCase('fr'))) return false
@@ -125,15 +140,17 @@ export function missingProfiles(title: ScreenTitleDto, tab: ScreenTab): ScreenPr
   return tickProfiles(title, tab).filter(p => !p.seen)
 }
 
-/** Suggested first, then in progress, up to date, to watch, watched, abandoned, not for me; by title within a state. */
-export function sortTitles(titles: ScreenTitleDto[]): ScreenTitleDto[] {
-  return [...titles].sort((a, b) => STATE_ORDER[a.state] - STATE_ORDER[b.state] || a.title.localeCompare(b.title, 'fr'))
+/** Suggested first, then in progress, up to date, to watch, watched, abandoned, not for me; by title within a state. By rating or last viewing, unknown last. */
+export function sortTitles(titles: ScreenTitleDto[], sort: ScreenSort = 'title'): ScreenTitleDto[] {
+  return [...titles].sort((a, b) => (sort === 'rating' ? (b.lastRating ?? -1) - (a.lastRating ?? -1) : 0)
+    || (sort === 'recent' ? (b.lastFinishedOn ?? '').localeCompare(a.lastFinishedOn ?? '') : 0)
+    || STATE_ORDER[a.state] - STATE_ORDER[b.state] || a.title.localeCompare(b.title, 'fr'))
 }
 
 /** The titles of the tab that match the search and the chips. */
-export function filterTitles(titles: ScreenTitleDto[], filter: LibraryFilter): ScreenTitleDto[] {
+export function filterTitles(titles: ScreenTitleDto[], filter: LibraryFilter, sort: ScreenSort = 'title'): ScreenTitleDto[] {
   const shown = titles.filter(t => inTab(t, filter.tab) && matches(t, filter))
-  return filter.tab === 'kids' ? shown.sort((a, b) => a.title.localeCompare(b.title, 'fr')) : sortTitles(shown)
+  return filter.tab === 'kids' && sort === 'title' ? shown.sort((a, b) => a.title.localeCompare(b.title, 'fr')) : sortTitles(shown, sort)
 }
 
 /** How many titles each tab holds with the current search and chips. */
@@ -197,13 +214,12 @@ export function seasonsLabel(title: ScreenTitleDto): string {
   return `${s} saison${s > 1 ? 's' : ''}, ${e} épisode${e > 1 ? 's' : ''}`
 }
 
-/** One short line under the title on a card: "Prochain S2 É7", "2024 · 9/10", "2023 · 2 h 04", "4 saisons". */
+/** One short line under the title on a card: "Prochain S2 É7", "2023 · 2 h 04", "4 saisons"; the rating shows on the poster. */
 export function cardMeta(title: ScreenTitleDto): string {
   if (title.state === 'watching' && title.nextEpisode) return `Prochain ${episodeCode(title.nextEpisode)}`
   const bits: string[] = []
   if (title.year) bits.push(String(title.year))
-  if (title.lastRating !== null) bits.push(`${title.lastRating}/10`)
-  else if (title.kind === 'film' && title.durationMinutes) bits.push(durationLabel(title.durationMinutes))
+  if (title.kind === 'film' && title.durationMinutes) bits.push(durationLabel(title.durationMinutes))
   else if (title.kind === 'series' && title.seasons.length) return `${title.seasons.length} saison${title.seasons.length > 1 ? 's' : ''}`
   return bits.join(' · ')
 }

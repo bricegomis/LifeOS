@@ -31,7 +31,7 @@ public readonly record struct ReviewTarget(Guid? FoodId, Guid? RecipeId)
 /// </summary>
 public static class ReviewsEndpoints
 {
-    private const string DuplicateMessage = "Un avis existe déjà pour cette cible. Modifiez l'avis existant.";
+    private const string DuplicateMessage = "Un avis existe déjà pour cette cible. Modifie l'avis existant.";
 
     public static IEndpointRouteBuilder MapReviewsEndpoints(this IEndpointRouteBuilder app)
     {
