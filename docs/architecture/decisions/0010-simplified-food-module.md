@@ -36,7 +36,7 @@ règles pour un bénéfice faible.
 | OCR Tesseract, lignes de ticket, validation | Supprimés. |
 | Achat | Supprimé : un prix ne provient plus d'une ligne de ticket. |
 | Groupes nommés du foyer et avis de groupe | Supprimés. |
-| Session de cuisine | Supprimée de l'application web ; le code Swift est retiré à l'étape 6. |
+| Session de cuisine | Supprimée de l'application web ; le code Swift a été retiré le 2026-12-22. |
 | Alias de produit, champs hérités des anciens modèles | Supprimés. |
 
 ### 2. Deux espaces dans l'interface

@@ -1,6 +1,6 @@
 # ADR 0042 — Jeux vidéo : la bibliothèque du foyer, notée par chacun
 
-Statut : accepté, 2026-12-21. Cadrage mené avec l'utilisateur ; maquette validée le 2026-12-21 (canevas des maquettes, « Jeux vidéo — maquette » : bibliothèque et fiche, ordinateur et smartphone). Code à livrer.
+Statut : accepté, 2026-12-21. Cadrage mené avec l'utilisateur ; maquette validée le 2026-12-21 (canevas des maquettes, « Jeux vidéo — maquette » : bibliothèque et fiche, ordinateur et smartphone). Livré en code le 2026-12-21 en trois lots (API et écrans, IGDB, outils de Claude).
 Étape 11 de la [roadmap](../../01-roadmap.md). Applique la norme de l'[ADR 0041](0041-library-norm.md), l'[ADR 0009](0009-modular-monolith-and-planning-core.md)
 (module à part, contrat publié), l'[ADR 0011](0011-conversational-assistant-mcp.md) (outils de l'assistant) et l'[ADR 0016](0016-angular-material-ui-kit.md)
 (UI kit). Reprend la forme des jeux de société ([ADR 0029](0029-board-games-module.md)) pour les notes par profil.

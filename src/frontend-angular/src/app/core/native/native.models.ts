@@ -18,6 +18,4 @@ export interface AppGroupWidgetSnapshot {
   generatedAt: string
   timeZoneId: string
   events: AppGroupEventItem[]
-  // The cooking session was removed (ADR 0010); the native snapshot schema still carries the key.
-  cookingSession: null
 }

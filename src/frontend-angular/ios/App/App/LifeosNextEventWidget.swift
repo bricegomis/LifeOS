@@ -1,24 +1,21 @@
 import WidgetKit
 import SwiftUI
-import AppIntents
 
 // MARK: - Timeline Provider for Next Event Widget
 
 struct LifeosTimelineProvider: TimelineProvider {
     func placeholder(in context: Context) -> LifeosWidgetEntry {
-        LifeosWidgetEntry(date: Date(), snapshot: nil, activeCooking: nil)
+        LifeosWidgetEntry(date: Date(), snapshot: nil)
     }
 
     func getSnapshot(in context: Context, completion: @escaping (LifeosWidgetEntry) -> Void) {
         let snapshot = SharedAppGroup.loadWidgetSnapshot()
-        let cooking = SharedAppGroup.loadCookingSession()
-        let entry = LifeosWidgetEntry(date: Date(), snapshot: snapshot, activeCooking: cooking)
+        let entry = LifeosWidgetEntry(date: Date(), snapshot: snapshot)
         completion(entry)
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<LifeosWidgetEntry>) -> Void) {
         let snapshot = SharedAppGroup.loadWidgetSnapshot()
-        let cooking = SharedAppGroup.loadCookingSession()
         let currentDate = Date()
         
         var eventDates: [Date] = []
@@ -37,9 +34,8 @@ struct LifeosTimelineProvider: TimelineProvider {
                 }
             }
         }
-        let entries = cookingTimelineDates(now: currentDate, eventDates: eventDates, expiresAt: cooking?.expiresAt).map { date in
-            LifeosWidgetEntry(date: date, snapshot: snapshot,
-                              activeCooking: cooking.flatMap { $0.isExpired(at: date) ? nil : $0 })
+        let entries = Set(eventDates + [currentDate]).sorted().map { date in
+            LifeosWidgetEntry(date: date, snapshot: snapshot)
         }
         
         // Refresh every 30 minutes minimum
@@ -52,7 +48,6 @@ struct LifeosTimelineProvider: TimelineProvider {
 struct LifeosWidgetEntry: TimelineEntry {
     let date: Date
     let snapshot: WidgetSnapshotDTO?
-    let activeCooking: CookingSessionDTO?
 }
 
 // MARK: - Widget View
@@ -112,58 +107,13 @@ struct LifeosNextEventWidgetEntryView: View {
     // MARK: - Home Screen View
     @ViewBuilder
     private var homeScreenView: some View {
-        if let cooking = entry.activeCooking, !cooking.isCompletedBool, !cooking.isExpired(at: entry.date) {
-            cookingProgressView(cooking)
-        } else if let event = nextEvent {
+        if let event = nextEvent {
             eventView(event)
         } else if entry.snapshot == nil {
             emptyStateView(title: "Connexion requise", subtitle: "Ouvrez LifeOS pour synchroniser")
         } else {
             emptyStateView(title: "Aucun événement", subtitle: "Ouvrez LifeOS pour actualiser")
         }
-    }
-    
-    @ViewBuilder
-    private func cookingProgressView(_ session: CookingSessionDTO) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Label("En cuisine", systemImage: "fork.knife")
-                    .font(.caption2)
-                    .fontWeight(.bold)
-                    .foregroundStyle(.orange)
-                Spacer()
-                Text("\(session.completedStepIndices.count)/\(session.steps.count)")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-            }
-            
-            Text(session.recipeTitle)
-                .font(.headline)
-                .lineLimit(1)
-            
-            if session.steps.indices.contains(session.currentStepIndex) {
-                let stepText = session.steps[session.currentStepIndex]
-                HStack(alignment: .top, spacing: 8) {
-                    if #available(iOS 17.0, *) {
-                        Button(intent: ToggleCookingStepIntent(stepIndex: session.currentStepIndex, sessionId: session.sessionId)) {
-                            Image(systemName: session.completedStepIndices.contains(session.currentStepIndex) ? "checkmark.circle.fill" : "circle")
-                                .font(.title3)
-                                .foregroundStyle(session.completedStepIndices.contains(session.currentStepIndex) ? .green : .primary)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                    
-                    Text("Étape \(session.currentStepIndex + 1) : \(stepText)")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(2)
-                }
-            }
-            
-            Spacer(minLength: 0)
-        }
-        .widgetURL(URL(string: "lifeos:///recipes"))
-        .padding(4)
     }
     
     @ViewBuilder
@@ -309,7 +259,7 @@ public struct LifeosNextEventWidget: Widget {
                 .containerBackground(.fill.tertiary, for: .widget)
         }
         .configurationDisplayName("Prochain événement LifeOS")
-        .description("Affiche le prochain repas ou événement sportif, ou la recette en cours.")
+        .description("Affiche le prochain repas ou événement sportif.")
         .supportedFamilies([
             .systemSmall,
             .systemMedium,

@@ -15,9 +15,8 @@ const LEGACY_REMINDERS_KEY = 'lifeos.native.remindersPreferences'
 
 /**
  * Keeps native state tied to the signed-in household: purges it on identity change
- * and publishes an empty widget snapshot. The week planner and the cooking session
- * were removed, so there is nothing to project: reminders, cooking sessions and
- * Live Activities left by older versions are cleared on every sync.
+ * and publishes an empty widget snapshot (the widget does not show the Semainier yet);
+ * local reminders left by older versions are cancelled on every sync.
  */
 
 @Injectable({ providedIn: 'root' })
@@ -118,7 +117,6 @@ export class NativeSyncService {
       const snapshot: AppGroupWidgetSnapshot = {
         version: 1, householdId, userId: user.id, generatedAt: new Date().toISOString(),
         timeZoneId: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Paris', events: [],
-        cookingSession: null,
       }
       await nativeStateCoordinator.run(token, async () => {
         assertCurrent()
@@ -126,8 +124,6 @@ export class NativeSyncService {
         await LifeosNativeBridge.saveWidgetSnapshot({ snapshot })
         await LifeosNativeBridge.reloadWidgetTimelines()
         await cancelPendingNotifications()
-        await LifeosNativeBridge.clearCookingSession()
-        await LifeosNativeBridge.endLiveActivity()
       })
       assertCurrent()
       this.syncStatus.set('synced')
@@ -158,8 +154,6 @@ export class NativeSyncService {
     await nativeStateCoordinator.cleanup(async () => {
       for (const operation of [
         () => LifeosNativeBridge.clearWidgetSnapshot(),
-        () => LifeosNativeBridge.clearCookingSession(),
-        () => LifeosNativeBridge.endLiveActivity(),
         () => LifeosNativeBridge.reloadWidgetTimelines(),
         () => cancelPendingNotifications(),
       ]) {

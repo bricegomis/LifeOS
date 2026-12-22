@@ -146,6 +146,8 @@ code, identifiers and code comments are English.
   profile's under each date, days away from the office tinted; Claude reads, sets and clears them (`get_workdays`, `set_workday`,
   `clear_workday`) and sees `workday` on planned meals and sessions; the app infers nothing and removes nothing, Claude proposes
   removing a « Vélo taf » on a remote day; no recurrence, nothing in Outlook, the .ics feed or the home page).
+- CrossFit (accepted and delivered 2026-12-20 in two lots, mockups validated): ADR 0040 (movements as shared exercises with aliases, Rx
+  loads and scaling; a glossary of terms; the WOD of a done session, with its movements, typed or read by Claude from a photo of the board).
 - Library norm and video games (accepted 2026-12-21, mockup validated, code delivered by lots): ADR 0041 (every household library — books, films and series,
   board games, video games — follows one norm: state families, Claude's suggestions as an item in « Suggéré », ratings per profile,
   public source rules, library page and sheet, image volume, MCP tool names, tests; the existing modules are aligned one PR at a time
@@ -180,7 +182,7 @@ code, identifiers and code comments are English.
 
 ## Layout
 - `src/frontend-angular` — Angular 22 SPA, also packaged for iPhone with Capacitor 7
-  (`ios/`: SwiftUI widgets, App Intents, Live Activity). See its `CLAUDE.md`.
+  (`ios/`: a SwiftUI widget). See its `CLAUDE.md`.
 - `src/backend` — ASP.NET Core (.NET 10) Clean Architecture: Domain / Application /
   Infrastructure / Api, plus `tests/`. See its `CLAUDE.md`.
 - `src/garmin-sync` — Python service copying Garmin Connect into LifeOS through the import
