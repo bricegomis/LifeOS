@@ -2614,6 +2614,13 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("SeriesId")
                         .HasColumnType("uuid");
 
+                    b.Property<DateOnly?>("SuggestedOn")
+                        .HasColumnType("date");
+
+                    b.Property<string>("SuggestionReason")
+                        .HasMaxLength(600)
+                        .HasColumnType("character varying(600)");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -2641,6 +2648,8 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("ck_book_format", "\"Format\" IN ('paper', 'ereader', 'audio', 'comic')");
 
                             t.HasCheckConstraint("ck_book_image", "(\"ImagePath\" IS NULL) = (\"ImageContentType\" IS NULL)");
+
+                            t.HasCheckConstraint("ck_book_suggestion", "\"SuggestedOn\" IS NULL OR (\"SuggestionReason\" IS NOT NULL AND NOT \"NotWanted\")");
 
                             t.HasCheckConstraint("ck_book_tome", "\"Tome\" IS NULL OR (\"SeriesId\" IS NOT NULL AND \"Tome\" > 0)");
                         });

@@ -18,6 +18,7 @@ public static class AssistantUsages
         ["propose_exercises"] = [Usages.Sport],
         ["suggest_recipe"] = [Usages.Food],
         ["suggest_screen_title"] = [Usages.Screen],
+        ["suggest_book"] = [Usages.Reading],
         ["suggest_board_game"] = [Usages.Games],
         ["suggest_video_game"] = [Usages.VideoGames],
     };

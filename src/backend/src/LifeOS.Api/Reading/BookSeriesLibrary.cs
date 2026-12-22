@@ -25,14 +25,18 @@ public sealed record BookSeriesTomeDto(decimal? Number, BookDto? Book);
 /// <param name="Tomes">The series' books by tome number (books without a number last) and its missing tomes in their place.</param>
 public sealed record BookSeriesDetailDto(BookSeriesDto Series, List<BookSeriesTomeDto> Tomes);
 
-/// <summary>The household's book series (ADR 0022), shared by the endpoints and the assistant tools.</summary>
+/// <summary>
+/// The household's book series (ADR 0022), shared by the endpoints and the assistant tools. A suggested tome waits in « Suggérés »:
+/// its series still counts it as missing.
+/// </summary>
 public sealed class BookSeriesLibrary(LifeOSDbContext db, BookImageStorage images, IRemoteImageSource remoteImages, TimeProvider clock,
     ILogger<BookSeriesLibrary> logger)
 {
     public async Task<List<BookSeriesDto>> ListAsync(Guid householdId, CancellationToken ct)
     {
         var series = await db.Series.Where(s => s.HouseholdId == householdId).ToListAsync(ct);
-        var books = (await db.Books.Where(b => b.HouseholdId == householdId && b.SeriesId != null).ToListAsync(ct)).ToLookup(b => b.SeriesId!.Value);
+        var books = (await db.Books.Where(b => b.HouseholdId == householdId && b.SeriesId != null).ToListAsync(ct))
+            .Where(b => b.State != "suggested").ToLookup(b => b.SeriesId!.Value);
         return series.OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase).Select(s => Dto(s, books[s.Id])).ToList();
     }
 
@@ -111,7 +115,8 @@ public sealed class BookSeriesLibrary(LifeOSDbContext db, BookImageStorage image
 
     private async Task<BookSeriesDetailDto> DetailAsync(BookSeries series, CancellationToken ct)
     {
-        var books = await db.Books.Where(b => b.HouseholdId == series.HouseholdId && b.SeriesId == series.Id).ToListAsync(ct);
+        var books = (await db.Books.Where(b => b.HouseholdId == series.HouseholdId && b.SeriesId == series.Id).ToListAsync(ct))
+            .Where(b => b.State != "suggested").ToList();
         var tomes = books.Select(b => new BookSeriesTomeDto(b.Tome, BookDto.From(b, series.Name)))
             .Concat(series.MissingTomes(books.Select(b => b.Tome)).Select(n => new BookSeriesTomeDto(n, null)))
             .OrderBy(t => t.Number is null).ThenBy(t => t.Number).ThenBy(t => t.Book?.Title, StringComparer.CurrentCultureIgnoreCase)

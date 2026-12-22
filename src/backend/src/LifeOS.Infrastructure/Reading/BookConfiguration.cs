@@ -13,6 +13,7 @@ internal sealed class BookConfiguration : IEntityTypeConfiguration<Book>
         {
             t.HasCheckConstraint("ck_book_format", "\"Format\" IN ('paper', 'ereader', 'audio', 'comic')");
             t.HasCheckConstraint("ck_book_tome", "\"Tome\" IS NULL OR (\"SeriesId\" IS NOT NULL AND \"Tome\" > 0)");
+            t.HasCheckConstraint("ck_book_suggestion", "\"SuggestedOn\" IS NULL OR (\"SuggestionReason\" IS NOT NULL AND NOT \"NotWanted\")");
             t.HasCheckConstraint("ck_book_image", "(\"ImagePath\" IS NULL) = (\"ImageContentType\" IS NULL)");
         });
         builder.HasKey(b => b.Id);
@@ -25,6 +26,7 @@ internal sealed class BookConfiguration : IEntityTypeConfiguration<Book>
         builder.Property(b => b.Tome).HasPrecision(6, 2);
         builder.Property(b => b.Notes).HasMaxLength(Book.MaxNotesLength);
         builder.Property(b => b.NotWantedReason).HasMaxLength(Book.MaxReasonLength);
+        builder.Property(b => b.SuggestionReason).HasMaxLength(Book.MaxSuggestionLength);
         builder.Property(b => b.ImagePath).HasMaxLength(500);
         builder.Property(b => b.ImageContentType).HasMaxLength(100);
         builder.Ignore(b => b.HasImage);

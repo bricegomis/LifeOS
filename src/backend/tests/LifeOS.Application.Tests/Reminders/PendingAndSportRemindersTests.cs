@@ -30,6 +30,15 @@ public sealed class PendingAndSportRemindersTests
     }
 
     [Fact]
+    public void Books_suggested_wait_unless_reading_is_switched_off()
+    {
+        var facts = new PendingFacts(0, 0, 0, 0, null, [], Books: 1);
+        var item = Assert.Single(PendingItems.From(facts, Now));
+        Assert.Equal(("books", "1 livre suggéré", "#/reading?tab=suggested"), (item.Key, item.Title, item.Url));
+        Assert.Empty(PendingItems.From(facts.Without(new HashSet<string> { "reading" }), Now));
+    }
+
+    [Fact]
     public void The_outlook_sync_failing_for_an_hour_goes_with_the_syncs()
     {
         Assert.Empty(PendingItems.From(new PendingFacts(0, 0, 0, 0, null, [], OutlookFailingSince: Now.AddMinutes(-59)), Now));

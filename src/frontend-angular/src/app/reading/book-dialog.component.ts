@@ -11,10 +11,11 @@ import { firstValueFrom } from 'rxjs'
 import { apiErrorMessage } from '@/app/core/api/lifeos-api.service'
 import { formSnapshot, hasChanges } from '@/app/shared/dialog/dialog-guard'
 import { EditorFrameComponent } from '@/app/shared/ui/editor-frame.component'
+import { parseLabels } from '@/app/shared/ui/library-rules'
 import { BookCoverComponent } from './book-cover.component'
 import { ReadingApiService } from './reading-api.service'
 import type { BookCreateRequest, BookDto, BookFormat, BookSeriesDto } from './reading.models'
-import { FORMATS, parseGenres, parseTome, tomeLabel } from './reading-rules'
+import { FORMATS, parseTome, tomeLabel } from './reading-rules'
 
 /** `book` is null for a new one; `seriesId` and `tome` prefill a new book (a missing tome of a series). */
 export interface BookDialogData { book: BookDto | null, seriesId?: string, tome?: number, title?: string }
@@ -187,7 +188,7 @@ export class BookDialogComponent {
     const tome = seriesId ? parseTome(this.draft.tome) : null
     if (seriesId && String(this.draft.tome).trim() && tome === null) { this.error.set('Le tome est un nombre positif, par exemple 2 ou 2,5.'); return }
     const request = {
-      title, authors: this.draft.authors.trim() || null, format: this.draft.format, genres: parseGenres(this.draft.genres),
+      title, authors: this.draft.authors.trim() || null, format: this.draft.format, genres: parseLabels(this.draft.genres),
       notes: this.draft.notes.trim() || null, seriesId, tome,
     }
     this.busy.set(true); this.error.set('')

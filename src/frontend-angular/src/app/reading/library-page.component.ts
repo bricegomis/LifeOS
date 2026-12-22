@@ -1,6 +1,7 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core'
 import { MatDialog } from '@angular/material/dialog'
 import { MatIconModule } from '@angular/material/icon'
+import { MatSnackBar } from '@angular/material/snack-bar'
 import { ActivatedRoute, Router, RouterLink } from '@angular/router'
 import { firstValueFrom } from 'rxjs'
 import { apiErrorMessage } from '@/app/core/api/lifeos-api.service'
@@ -11,48 +12,54 @@ import { ListPageComponent } from '@/app/shared/ui/list-page.component'
 import { BookCoverComponent } from './book-cover.component'
 import { BookDialogComponent, type BookDialogData, type BookDialogResult } from './book-dialog.component'
 import { ReadingApiService } from './reading-api.service'
+import { ReadingDialogComponent, type ReadingDialogData, type ReadingDialogResult } from './reading-dialog.component'
 import type { BookDto, BookFormat, BookSeriesDto, BookState } from './reading.models'
 import {
   cardMeta, filterBooks, filterSeries, FORMATS, formatInfo, genresOf, type BookSort, type LibraryTab, seriesSummary, seriesTileMeta, SORTS, STATES, TABS, tabCounts, tabOf, tomeLabel,
 } from './reading-rules'
 import { SeriesDialogComponent, type SeriesDialogData, type SeriesDialogResult } from './series-dialog.component'
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
+import { SuggestionCardComponent } from '@/app/shared/ui/suggestion-card.component'
+import { parisToday } from '@/app/core/paris-day'
 
 const VIEW_KEY = 'lifeos.reading.view'
 
 /**
- * « Livres et BD » (ADR 0022): tabs by state (« Tous » leaves « Pas envie » out) and a « Séries » tab (`?tab=series`),
+ * « Livres et BD » (ADR 0022): tabs by state (« Tous » leaves the suggestions and « Pas envie » out; « Suggérés »
+ * holds Claude's suggestions, to accept or refuse) and a « Séries » tab (`?tab=series`),
  * a search on title, authors, series and genres, chips by format and genre, then covers in a grid or a list. A series
  * shows its own cover, else its first tome's. Filled by hand or by Claude.
  */
 @Component({
   selector: 'app-library-page',
   standalone: true,
-  imports: [SkeletonComponent, BookCoverComponent, LibraryFiltersComponent, LibraryTabsComponent, ListPageComponent, MatIconModule, RouterLink],
+  imports: [SkeletonComponent, BookCoverComponent, LibraryFiltersComponent, LibraryTabsComponent, ListPageComponent, MatIconModule, RouterLink, SuggestionCardComponent],
   template: `
     <app-list-page heading="Livres et BD" intro="Les livres et BD lus, en cours, à lire ou écartés, et leurs séries."
       [addLabel]="tab() === 'series' ? 'Ajouter une série' : 'Ajouter un livre'" [(query)]="query" (add)="add()">
       <app-library-tabs [tabs]="tabs" [counts]="counts()" [tab]="tab()" (tabChange)="setTab($event)" />
 
-      <app-library-filters [active]="activeFilters()" [sorts]="tab() === 'series' ? [] : sorts" [(sort)]="sort" [view]="view()" (viewChange)="setView($event)"
-        gridLabel="Grille de couvertures">
-          <div class="lo-chips" role="group" aria-label="Format">
-            @for (f of formats; track f.value) {
-              <button type="button" class="lo-filter-chip" [class.is-on]="format() === f.value" [attr.aria-pressed]="format() === f.value"
-                (click)="format.set(format() === f.value ? null : f.value)"><mat-icon [svgIcon]="f.icon" />{{ f.label }}</button>
-            }
-            <button type="button" class="lo-filter-chip" [class.is-on]="loved()" [attr.aria-pressed]="loved()" title="Noté 7 ou plus" (click)="loved.set(!loved())">
-              <mat-icon svgIcon="favorite" />Aimé</button>
-          </div>
-          @if (genres().length) {
-            <div class="lo-chips" role="group" aria-label="Genre">
-              @for (g of genres(); track g) {
-                <button type="button" class="lo-filter-chip" [class.is-on]="genre() === g" [attr.aria-pressed]="genre() === g"
-                  (click)="genre.set(genre() === g ? null : g)">{{ g }}</button>
+      @if (tab() !== 'suggested') {
+        <app-library-filters [active]="activeFilters()" [sorts]="tab() === 'series' ? [] : sorts" [(sort)]="sort" [view]="view()" (viewChange)="setView($event)"
+          gridLabel="Grille de couvertures">
+            <div class="lo-chips" role="group" aria-label="Format">
+              @for (f of formats; track f.value) {
+                <button type="button" class="lo-filter-chip" [class.is-on]="format() === f.value" [attr.aria-pressed]="format() === f.value"
+                  (click)="format.set(format() === f.value ? null : f.value)"><mat-icon [svgIcon]="f.icon" />{{ f.label }}</button>
               }
+              <button type="button" class="lo-filter-chip" [class.is-on]="loved()" [attr.aria-pressed]="loved()" title="Noté 7 ou plus" (click)="loved.set(!loved())">
+                <mat-icon svgIcon="favorite" />Aimé</button>
             </div>
-          }
-      </app-library-filters>
+            @if (genres().length) {
+              <div class="lo-chips" role="group" aria-label="Genre">
+                @for (g of genres(); track g) {
+                  <button type="button" class="lo-filter-chip" [class.is-on]="genre() === g" [attr.aria-pressed]="genre() === g"
+                    (click)="genre.set(genre() === g ? null : g)">{{ g }}</button>
+                }
+              </div>
+            }
+        </app-library-filters>
+      }
 
       @if (error()) { <p class="lo-empty" role="alert">{{ error() }}</p> }
       @if (loaded() && tab() === 'series') {
@@ -87,6 +94,20 @@ const VIEW_KEY = 'lifeos.reading.view'
             }
           </div>
         }
+      } @else if (loaded() && tab() === 'suggested') {
+        <p class="lo-help sugg-intro">Claude propose ces livres à partir de tes notes, de tes avis et de ce que tu as écarté. « Accepter » range le livre
+          dans « À lire » ; « Pas envie » l’écarte et Claude ne le reproposera pas.</p>
+        @if (!shown().length && !error()) {
+          <p class="lo-empty">Aucune suggestion en attente. Demande à Claude quoi lire : ses idées arriveront ici.</p>
+        }
+        <div class="suggestions">
+          @for (b of shown(); track b.id) {
+            <app-suggestion-card [link]="['/reading/book', b.id]" [name]="b.title" [meta]="listSub(b)" [reason]="b.suggestionReason" [busy]="busy() === b.id"
+              (accept)="accept(b)" (refuse)="refuse(b)">
+              <app-book-cover [showTitle]="false" [bookId]="b.id" [hasImage]="b.hasImage" [title]="b.title" [version]="b.updatedAt" />
+            </app-suggestion-card>
+          }
+        </div>
       } @else if (loaded()) {
         @if (!shown().length) {
           <p class="lo-empty">{{ books().length ? 'Aucun livre ici. Change de filtre.' : 'Aucun livre. Ajoutes-en un, ou demande à Claude d’importer ta liste.' }}</p>
@@ -138,6 +159,8 @@ const VIEW_KEY = 'lifeos.reading.view'
     .badge { position: absolute; top: 6px; left: 6px; }
     .tile-title { overflow: hidden; font: var(--mat-sys-title-small); text-overflow: ellipsis; white-space: nowrap; }
     .tile-sub { overflow: hidden; color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-body-small); text-overflow: ellipsis; white-space: nowrap; }
+    .sugg-intro { margin: 0; }
+    .suggestions { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(420px, 100%), 1fr)); gap: 12px; }
     .row { color: inherit; text-decoration: none; }
     .row-side { display: flex; flex: 0 0 auto; flex-direction: column; align-items: flex-end; gap: 4px; }
     @media (max-width: 600px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 10px; } }
@@ -146,6 +169,7 @@ const VIEW_KEY = 'lifeos.reading.view'
 export class LibraryPageComponent implements OnInit {
   private readonly api = inject(ReadingApiService)
   private readonly dialog = inject(MatDialog)
+  private readonly snack = inject(MatSnackBar)
   private readonly router = inject(Router)
   private readonly route = inject(ActivatedRoute)
   readonly tabs = TABS
@@ -162,6 +186,8 @@ export class LibraryPageComponent implements OnInit {
   readonly series = signal<BookSeriesDto[]>([])
   readonly loaded = signal(false)
   readonly error = signal('')
+  /** The suggestion being accepted. */
+  readonly busy = signal<string | null>(null)
   readonly genres = computed(() => genresOf(this.books()))
   private readonly filter = computed(() => ({ query: this.query(), format: this.format(), genre: this.genre(), loved: this.loved() }))
   readonly activeFilters = computed(() => (this.format() ? 1 : 0) + (this.genre() ? 1 : 0) + (this.loved() ? 1 : 0) + (this.sort() !== 'title' ? 1 : 0))
@@ -191,6 +217,27 @@ export class LibraryPageComponent implements OnInit {
   seriesSub(series: BookSeriesDto): string { return seriesSummary(series) }
   seriesTile(series: BookSeriesDto): string { return seriesTileMeta(series) }
 
+  async accept(book: BookDto): Promise<void> {
+    if (this.busy()) return
+    this.busy.set(book.id)
+    try {
+      this.replace(await firstValueFrom(this.api.accept(book.id)))
+      this.snack.open(`« ${book.title} » rangé dans « À lire »`, undefined, { duration: 4000 })
+    } catch (error) {
+      this.snack.open(apiErrorMessage(error), undefined, { duration: 6000 })
+    } finally {
+      this.busy.set(null)
+    }
+  }
+
+  async refuse(book: BookDto): Promise<void> {
+    const result = await firstValueFrom(openEditor<ReadingDialogComponent, ReadingDialogData, ReadingDialogResult>(this.dialog, ReadingDialogComponent,
+      { mode: 'notwanted', book, today: parisToday() }).afterClosed())
+    if (!result) return
+    this.replace(result.book)
+    this.snack.open(result.message, undefined, { duration: 4000 })
+  }
+
   /** The tab is kept in the address, so coming back from a series lands on « Séries ». */
   setTab(tab: LibraryTab): void {
     this.tab.set(tab)
@@ -201,6 +248,8 @@ export class LibraryPageComponent implements OnInit {
     this.view.set(view)
     try { globalThis.localStorage?.setItem(VIEW_KEY, view) } catch { /* private mode: the grid comes back */ }
   }
+
+  private replace(book: BookDto): void { this.books.update(list => list.map(b => b.id === book.id ? book : b)) }
 
   async add(): Promise<void> {
     if (this.tab() === 'series') {

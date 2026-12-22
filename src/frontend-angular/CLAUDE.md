@@ -34,7 +34,7 @@
   stacked bar `budget/income-share.component.ts`, row gauge `budget/share-meter.component.ts`, rules in `budget/income-share.ts`, chart
   colours `--lo-chart-1…6` of `theme.scss`),
   `reading` (ADR 0022, menu « Loisirs », shown « Livres et BD »: library `/reading` with a « Séries » tab (`?tab=series`;
-  `reading/series` redirects there) and state tabs, search, format and genre chips, grid or list; one page per book
+  `reading/series` redirects there) and state tabs (« Suggérés » with `app-suggestion-card`), search, format and genre chips, grid or list; one page per book
   `reading/book/:id` and per series `reading/series/:id`; book and series covers through `reading/book-cover.component.ts`
   (`seriesId` for a series' own cover); rules in `reading/reading-rules.ts`),
   `screen` (films and series, ADR 0025, menu « Loisirs »: library `/screen` with the series in progress and their « Vu » button,

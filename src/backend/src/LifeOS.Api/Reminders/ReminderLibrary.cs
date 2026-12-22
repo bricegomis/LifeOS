@@ -7,6 +7,7 @@ using LifeOS.Application.Households;
 using LifeOS.Application.Health.Contracts;
 using LifeOS.Application.Planning.Contracts;
 using LifeOS.Application.Screen.Contracts;
+using LifeOS.Application.Reading.Contracts;
 using LifeOS.Application.Reminders;
 using LifeOS.Application.Sports.Contracts;
 using LifeOS.Application.Tasks.Contracts;
@@ -58,7 +59,8 @@ public sealed record PushDeviceKeys([property: Required, StringLength(200)] stri
 /// account, the content of a reminder is read from the published contracts of Tasks, Sport and Health.
 /// </summary>
 public sealed class ReminderLibrary(LifeOSDbContext db, TaskReadContract tasks, SportReadContract sport, HealthReadContract health,
-    FoodReadContract food, ScreenReadContract screen, GamesReadContract games, VideoGamesReadContract videoGames, BudgetReadContract budget, PlanningReadContract planning,
+    FoodReadContract food, ScreenReadContract screen, GamesReadContract games, VideoGamesReadContract videoGames, ReadingReadContract reading,
+    BudgetReadContract budget, PlanningReadContract planning,
     AccountUsages usages, ReminderPush push, IOptions<WebPushOptions> options, TimeProvider clock)
 {
     private static readonly TimeZoneInfo Paris = TimeZoneInfo.FindSystemTimeZoneById("Europe/Paris");
@@ -201,7 +203,7 @@ public sealed class ReminderLibrary(LifeOSDbContext db, TaskReadContract tasks, 
         int Unseen(string key) => counts[key] - (seen.FirstOrDefault(m => m.Key == key)?.Count ?? 0);
         var facts = new PendingFacts(Unseen("recipes"), Unseen("exercises"), Unseen("screen"), Unseen("games"), garmin,
             await budget.MissingStatementsAsync(householdId, userId, ct), await planning.ToValidateCountAsync(householdId, ct),
-            await planning.OutlookFailingSinceAsync(householdId, ct), Unseen("video-games"));
+            await planning.OutlookFailingSinceAsync(householdId, ct), Unseen("video-games"), Unseen("books"));
         var off = await usages.OffAsync(userId, ct);
         return PendingItems.From(facts.Without(off), clock.GetUtcNow());
     }
@@ -212,6 +214,7 @@ public sealed class ReminderLibrary(LifeOSDbContext db, TaskReadContract tasks, 
         ["exercises"] = await sport.ProposalCountAsync(householdId, ct),
         ["screen"] = await screen.SuggestionCountAsync(householdId, ct),
         ["games"] = await games.SuggestionCountAsync(householdId, ct),
+        ["books"] = await reading.SuggestionCountAsync(householdId, ct),
         ["video-games"] = await videoGames.SuggestionCountAsync(householdId, ct),
     };
 

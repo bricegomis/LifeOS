@@ -1,15 +1,16 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
+import { dateLabel, initial, parseLabels } from '../shared/ui/library-rules.ts'
 import type { BookDto, BookReadingDto, BookSeriesDto } from './reading.models.ts'
 import {
-  cardMeta, dateLabel, filterBooks, filterSeries, genresOf, initial, parseGenres, parseTome, readingDates, readingTitle, seriesLabel, seriesSummary, seriesTileMeta,
+  cardMeta, filterBooks, filterSeries, genresOf, parseTome, readingDates, readingTitle, seriesLabel, seriesSummary, seriesTileMeta,
   stateDetail, tabCounts, tabOf,
 } from './reading-rules.ts'
 
 function book(over: Partial<BookDto>): BookDto {
   return {
     id: over.title ?? 'x', memberProfileId: 'p', title: 'Livre', authors: '', format: 'paper', genres: [], seriesId: null, seriesName: null,
-    tome: null, notes: null, state: 'toread', notWantedReason: null, lastRating: null, readCount: 0, startedOn: null, lastFinishedOn: null,
+    tome: null, notes: null, state: 'toread', notWantedReason: null, suggestedOn: null, suggestionReason: null, lastRating: null, readCount: 0, startedOn: null, lastFinishedOn: null,
     hasImage: false, readings: [], quotes: [], updatedAt: '', ...over,
   }
 }
@@ -38,6 +39,17 @@ describe('reading rules', () => {
     assert.deepEqual(genresOf(library), ['Essai', 'SF'])
   })
 
+  it('keeps the suggestions apart, searched by text only', () => {
+    const books = [...library, book({ title: 'Hypérion', state: 'suggested', suggestedOn: '2026-12-22', suggestionReason: 'Tu as aimé Dune.' })]
+    const all = { tab: 'all' as const, query: '', format: 'audio' as const, genre: 'SF', loved: true }
+    assert.equal(tabOf('suggested'), 'suggested')
+    assert.deepEqual(filterBooks(books, { ...all, format: null, genre: null, loved: false }).some(b => b.state === 'suggested'), false)
+    assert.deepEqual(filterBooks(books, { ...all, tab: 'suggested' }).map(b => b.title), ['Hypérion'])
+    assert.deepEqual(filterBooks(books, { ...all, tab: 'suggested', query: 'dune' }), [])
+    assert.equal(tabCounts(books, all).suggested, 1)
+    assert.equal(stateDetail(books.at(-1)!), 'Suggéré le 22 déc. 2026')
+  })
+
   it('sorts by last rating or last reading, unknown last, and keeps only the loved ones', () => {
     const books = [book({ title: 'A', lastRating: 0 }), book({ title: 'B' }), book({ title: 'C', lastRating: 7, lastFinishedOn: '2026-01-02' }), book({ title: 'D', lastRating: 9, lastFinishedOn: '2025-01-02' })]
     const all = { tab: 'all' as const, query: '', format: null, genre: null, loved: false }
@@ -62,7 +74,7 @@ describe('reading rules', () => {
   })
 
   it('reads genres, tomes and initials as typed', () => {
-    assert.deepEqual(parseGenres(' SF, polar ; sf ,, Essai'), ['SF', 'polar', 'Essai'])
+    assert.deepEqual(parseLabels(' SF, polar ; sf ,, Essai'), ['SF', 'polar', 'Essai'])
     assert.equal(parseTome('2,5'), 2.5)
     assert.equal(parseTome(''), null)
     assert.equal(parseTome('-1'), null)

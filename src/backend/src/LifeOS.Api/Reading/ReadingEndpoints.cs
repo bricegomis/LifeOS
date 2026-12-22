@@ -63,6 +63,13 @@ public static class ReadingModule
             Found(await library.ClearNotWantedAsync(household.HouseholdId, id, ct)))
             .Produces<BookDto>().ProducesProblem(StatusCodes.Status404NotFound);
 
+        books.MapPost("/{id:guid}/suggestion", async (Guid id, BookSuggestionRequest request, HouseholdContext household, BookLibrary library, CancellationToken ct) =>
+            Found(await library.SuggestAsync(household.HouseholdId, id, request.Reason, ct)))
+            .Produces<BookDto>().ProducesValidationProblem().ProducesProblem(StatusCodes.Status404NotFound);
+        books.MapPost("/{id:guid}/accept", async (Guid id, HouseholdContext household, BookLibrary library, CancellationToken ct) =>
+            Found(await library.AcceptSuggestionAsync(household.HouseholdId, id, ct)))
+            .Produces<BookDto>().ProducesValidationProblem().ProducesProblem(StatusCodes.Status404NotFound);
+
         books.MapPost("/{id:guid}/quotes", async (Guid id, BookQuoteRequest request, HouseholdContext household, BookLibrary library, CancellationToken ct) =>
             Found(await library.AddQuoteAsync(household.HouseholdId, id, request, ct)))
             .Produces<BookDto>().ProducesValidationProblem().ProducesProblem(StatusCodes.Status404NotFound);

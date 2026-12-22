@@ -4,7 +4,8 @@ namespace LifeOS.Domain.Reading;
 
 /// <summary>
 /// A book of the reading library (ADR 0022), owned by a household profile. Its state is never stored: it is
-/// computed from its readings (the last one decides) or, without any reading, from the « pas envie » mark.
+/// computed from its readings (the last one decides) or, without any reading, from the « pas envie » mark or a pending
+/// suggestion of the assistant.
 /// A book has at most one reading in progress. No pages, minutes or sessions in this version.
 /// </summary>
 public sealed class Book : Entity
@@ -15,6 +16,7 @@ public sealed class Book : Entity
     public const int MaxGenres = 10;
     public const int MaxGenreLength = 40;
     public const int MaxReasonLength = 300;
+    public const int MaxSuggestionLength = 600;
     public const int MaxReadings = 50;
     public const int MaxQuotes = 100;
     public const decimal MaxTome = 9999m;
@@ -29,6 +31,7 @@ public sealed class Book : Entity
 
     public static readonly IReadOnlyDictionary<string, string> States = new Dictionary<string, string>
     {
+        ["suggested"] = "Suggéré",
         ["toread"] = "À lire",
         ["reading"] = "En cours",
         ["read"] = "Lu",
@@ -50,6 +53,10 @@ public sealed class Book : Entity
     public string? Notes { get; private set; }
     public bool NotWanted { get; private set; }
     public string? NotWantedReason { get; private set; }
+    /// <summary>The day the assistant suggested the book, while the suggestion waits for an answer.</summary>
+    public DateOnly? SuggestedOn { get; private set; }
+    /// <summary>Why the assistant suggested it; kept once the suggestion is accepted.</summary>
+    public string? SuggestionReason { get; private set; }
     public string? ImagePath { get; private set; }
     public string? ImageContentType { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
@@ -63,8 +70,8 @@ public sealed class Book : Entity
     public BookReading? LastReading => _readings.MaxBy(r => r.Position);
     public BookReading? CurrentReading => _readings.SingleOrDefault(r => r.Outcome == "reading");
 
-    /// <summary>toread, reading, read, stopped or notwanted.</summary>
-    public string State => LastReading?.Outcome ?? (NotWanted ? "notwanted" : "toread");
+    /// <summary>suggested, toread, reading, read, stopped or notwanted.</summary>
+    public string State => LastReading?.Outcome ?? (NotWanted ? "notwanted" : SuggestedOn is not null ? "suggested" : "toread");
 
     /// <summary>The rating of the latest reading that has one.</summary>
     public int? LastRating => OrderedReadings.Reverse().Select(r => r.Rating).FirstOrDefault(r => r is not null);
@@ -78,6 +85,15 @@ public sealed class Book : Entity
         if (memberProfileId == Guid.Empty) throw new ArgumentException("Profil obligatoire.");
         var book = new Book { Id = Guid.NewGuid(), HouseholdId = householdId, MemberProfileId = memberProfileId, CreatedAt = now };
         book.Update(title, authors, format, genres, notes, now);
+        return book;
+    }
+
+    /// <summary>A book the assistant suggests, with its reason; it waits for the user's answer (ADR 0041).</summary>
+    public static Book CreateSuggested(Guid householdId, Guid memberProfileId, string title, string? authors, string format,
+        IEnumerable<string>? genres, string? notes, string reason, DateOnly today, DateTimeOffset now)
+    {
+        var book = Create(householdId, memberProfileId, title, authors, format, genres, notes, now);
+        book.Suggest(reason, today, now);
         return book;
     }
 
@@ -129,8 +145,7 @@ public sealed class Book : Entity
         if (LastReading?.FinishedOn is { } previous && start < previous)
             throw new ArgumentException("Une nouvelle lecture commence après la fin de la précédente.");
         var reading = AddReading(BookReading.Begin(NextReadingPosition(), start));
-        NotWanted = false;
-        NotWantedReason = null;
+        ClearMarks();
         UpdatedAt = now;
         return reading;
     }
@@ -161,8 +176,7 @@ public sealed class Book : Entity
         if (CurrentReading is not null) throw new ArgumentException("Termine ou arrête d'abord la lecture en cours.");
         if (outcome is not ("read" or "stopped")) throw new ArgumentException("Issue d'une lecture passée : read ou stopped.");
         var reading = AddReading(BookReading.Past(NextReadingPosition(), outcome, startedOn, finishedOn, rating, review, reason, today));
-        NotWanted = false;
-        NotWantedReason = null;
+        ClearMarks();
         UpdatedAt = now;
         return reading;
     }
@@ -182,12 +196,14 @@ public sealed class Book : Entity
         UpdatedAt = now;
     }
 
-    /// <summary>Set aside on purpose; only a book never read.</summary>
+    /// <summary>Set aside on purpose, or a suggestion refused; only a book never read.</summary>
     public void MarkNotWanted(string? reason, DateTimeOffset now)
     {
         if (_readings.Count > 0) throw new ArgumentException("Un livre déjà commencé ne passe pas en « Pas envie » : arrête la lecture.");
+        var why = Clean(reason, MaxReasonLength, "Raison");
+        ClearMarks();
         NotWanted = true;
-        NotWantedReason = Clean(reason, MaxReasonLength, "Raison");
+        NotWantedReason = why;
         UpdatedAt = now;
     }
 
@@ -195,6 +211,25 @@ public sealed class Book : Entity
     {
         NotWanted = false;
         NotWantedReason = null;
+        UpdatedAt = now;
+    }
+
+    /// <summary>The assistant suggests a book: only one to read, never one already started or set aside.</summary>
+    public void Suggest(string reason, DateOnly today, DateTimeOffset now)
+    {
+        if (State is not ("toread" or "suggested"))
+            throw new ArgumentException("Seul un livre pas encore lu et pas écarté se suggère.");
+        SuggestionReason = Clean(reason, MaxSuggestionLength, "Raison de la suggestion")
+            ?? throw new ArgumentException("Une suggestion donne sa raison.");
+        SuggestedOn = today;
+        UpdatedAt = now;
+    }
+
+    /// <summary>Accepts a pending suggestion: the book goes to « À lire », the reason is kept.</summary>
+    public void AcceptSuggestion(DateTimeOffset now)
+    {
+        if (State != "suggested") throw new ArgumentException("Aucune suggestion en attente pour ce livre.");
+        ClearMarks();
         UpdatedAt = now;
     }
 
@@ -238,6 +273,13 @@ public sealed class Book : Entity
         var value = string.IsNullOrWhiteSpace(text) ? null : text.Trim();
         if (value?.Length > max) throw new ArgumentException($"{label} : {max} caractères maximum.");
         return value;
+    }
+
+    private void ClearMarks()
+    {
+        NotWanted = false;
+        NotWantedReason = null;
+        SuggestedOn = null;
     }
 
     private BookReading AddReading(BookReading reading)

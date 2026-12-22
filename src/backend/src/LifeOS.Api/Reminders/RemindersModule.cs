@@ -57,7 +57,7 @@ public static class RemindersModule
             await reminders.MarkReadAsync(household, id, ct) ? Results.NoContent() : Results.NotFound())
             .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status404NotFound);
         // Claude's proposals leave « À traiter » once seen (the suggestions stay in their module): by kind (recipes, exercises,
-        // screen, games, video-games).
+        // screen, books, games, video-games).
         g.MapPost("/pending-items/{key}/read", async (string key, HouseholdContext household, ReminderLibrary reminders, CancellationToken ct) =>
             await reminders.SeeProposalsAsync(household, key, ct) ? Results.NoContent() : Results.NotFound())
             .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status404NotFound);

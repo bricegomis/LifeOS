@@ -165,6 +165,39 @@ public sealed class ReadingTests(PostgresContainerFixture postgres)
     }
 
     [Fact]
+    public async Task A_suggested_book_waits_apart_until_accepted_or_refused()
+    {
+        await using var factory = new LifeOSApiFactory(postgres.ConnectionString);
+        using var client = factory.CreateClient().AsUser(Guid.NewGuid());
+        using var stranger = factory.CreateClient().AsUser(Guid.NewGuid());
+        const string books = "/api/reading/books";
+        var series = (await Read<BookSeriesDetailDto>(await client.PostAsJsonAsync("/api/reading/series", new BookSeriesRequest("Dune", 2)))).Series;
+        await Read<BookDto>(await Create(client, "Dune", "read", series.Id, 1));
+        var messiah = await Read<BookDto>(await client.PostAsJsonAsync(books,
+            new BookCreateRequest("Le Messie de Dune", "Frank Herbert", "paper", ["SF"], null, series.Id, 2, "suggested", SuggestionReason: "La suite.")));
+        Assert.Equal(("suggested", "La suite."), (messiah.State, messiah.SuggestionReason));
+        Assert.Equal(HttpStatusCode.BadRequest, (await Create(client, "Sans raison", "suggested")).StatusCode);
+
+        // Out of « Tous », and the series still misses the tome.
+        Assert.Equal(["Dune"], (await Read<List<BookDto>>(await client.GetAsync(books))).Select(b => b.Title));
+        Assert.Equal("Le Messie de Dune", Assert.Single(await Read<List<BookDto>>(await client.GetAsync($"{books}?state=suggested"))).Title);
+        series = (await Read<BookSeriesDetailDto>(await client.GetAsync($"/api/reading/series/{series.Id}"))).Series;
+        Assert.Equal((1, 2), (series.BookCount, Assert.Single(series.MissingTomes)));
+
+        Assert.Equal(HttpStatusCode.NotFound, (await stranger.PostAsync($"{books}/{messiah.Id}/accept", null)).StatusCode);
+        messiah = await Read<BookDto>(await client.PostAsync($"{books}/{messiah.Id}/accept", null));
+        Assert.Equal(("toread", (DateOnly?)null, "La suite."), (messiah.State, messiah.SuggestedOn, messiah.SuggestionReason));
+        Assert.Empty(Assert.Single(await Read<List<BookSeriesDto>>(await client.GetAsync("/api/reading/series"))).MissingTomes);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsync($"{books}/{messiah.Id}/accept", null)).StatusCode);
+
+        messiah = await Read<BookDto>(await client.PostAsJsonAsync($"{books}/{messiah.Id}/suggestion", new BookSuggestionRequest("Pour cet hiver.")));
+        Assert.Equal(("suggested", "Pour cet hiver."), (messiah.State, messiah.SuggestionReason));
+        messiah = await Read<BookDto>(await client.PostAsJsonAsync($"{books}/{messiah.Id}/not-wanted", new BookNotWantedRequest("Trop long")));
+        Assert.Equal(("notwanted", "Trop long"), (messiah.State, messiah.NotWantedReason));
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync($"{books}/{messiah.Id}/suggestion", new BookSuggestionRequest("Encore ?"))).StatusCode);
+    }
+
+    [Fact]
     public async Task The_assistant_adds_reads_and_recommends_from_its_household_only()
     {
         await using var factory = new LifeOSApiFactory(postgres.ConnectionString);
@@ -173,7 +206,7 @@ public sealed class ReadingTests(PostgresContainerFixture postgres)
 
         var tools = (await mcp.ListToolsAsync()).Select(tool => tool.Name).ToList();
         Assert.Contains("create_book", tools);
-        Assert.Contains("set_book_cover_from_url", tools);
+        Assert.Contains("set_book_image_from_url", tools);
         Assert.Contains("set_book_series_cover_from_url", tools);
         Assert.Contains("remove_book_series_cover", tools);
 
@@ -214,6 +247,16 @@ public sealed class ReadingTests(PostgresContainerFixture postgres)
         Assert.Single(quoted.GetProperty("quotes").EnumerateArray());
         Assert.Contains("10", await Error(mcp, "finish_book", new() { ["bookId"] = duneId, ["rating"] = 12 }));
 
+        // A suggestion waits for the user; it is never made on a book already read.
+        var hyperion = await Call(mcp, "suggest_book", new() { ["title"] = "Hypérion", ["authors"] = "Dan Simmons", ["reason"] = "Tu as aimé Dune." });
+        Assert.Equal("suggested", hyperion.GetProperty("state").GetString());
+        Assert.Contains("suggest_book", await Error(mcp, "create_book", new() { ["title"] = "Ubik", ["state"] = "suggested" }));
+        await Error(mcp, "suggest_book", new() { ["bookId"] = duneId, ["reason"] = "Encore ?" });
+        await Error(mcp, "suggest_book", new() { ["reason"] = "Sans titre" });
+        Assert.Single((await Call(mcp, "search_books", new() { ["state"] = "suggested" })).GetProperty("items").EnumerateArray());
+        Assert.Equal("toread", (await Call(mcp, "accept_book_suggestion", new() { ["bookId"] = hyperion.GetProperty("id").GetString() }))
+            .GetProperty("state").GetString());
+
         Assert.Contains("introuvable", await Error(neighbour, "get_book", new() { ["bookId"] = duneId }));
         Assert.Contains("introuvable", await Error(neighbour, "get_book_series", new() { ["seriesId"] = seriesId }));
         Assert.Contains("introuvable", await Error(neighbour, "create_book", new() { ["title"] = "Ailleurs", ["seriesId"] = seriesId }));
@@ -230,6 +273,8 @@ public sealed class ReadingTests(PostgresContainerFixture postgres)
         var done = await Read<BookDto>(await Create(clientA, "Dune", "reading"));
         await Read<BookDto>(await clientA.PostAsJsonAsync($"/api/reading/books/{done.Id}/finish", new BookFinishRequest(null, 8, null)));
         await Read<BookDto>(await Create(clientB, "Autre foyer", "reading"));
+        await Read<BookDto>(await clientA.PostAsJsonAsync("/api/reading/books", new BookCreateRequest("Hypérion", null, null, null, null,
+            State: "suggested", SuggestionReason: "Tu as aimé Dune.")));
 
         Guid household;
         await using (var db = factory.CreateDbContext())
@@ -242,6 +287,7 @@ public sealed class ReadingTests(PostgresContainerFixture postgres)
         Assert.Equal((reading.Id, "audio", today), (current.BookId, current.Format, current.StartedOn));
         var ended = Assert.Single(await contract.EndedAsync(household, today, today, CancellationToken.None));
         Assert.Equal((done.Id, "read", 8), (ended.BookId, ended.Outcome, ended.Rating!.Value));
+        Assert.Equal(1, await contract.SuggestionCountAsync(household, CancellationToken.None));
     }
 
     private static async Task<JsonElement> Call(McpClient mcp, string tool, Dictionary<string, object?> arguments)
