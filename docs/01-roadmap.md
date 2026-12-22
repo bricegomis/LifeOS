@@ -80,8 +80,8 @@ l'est en partie par la web app. Restent :
 - **Passe UX/UI continue** : revue de l'appli écran par écran (ordinateur et iPhone), problèmes classés par
   priorité, traités par petites PR.
 - **ADR à écrire** : marqueurs calculés et âge biologique (TyG, TG/HDL, PhenoAge…), voir l'étape 5.
-- **iPhone** (étape 6) : widget « à faire aujourd'hui », retrait du code Swift mort (widget « prochain
-  événement », Live Activity de cuisine). Demande macOS et Xcode.
+- **iPhone** (étape 6) : widget « à faire aujourd'hui » à la place du widget « prochain événement ». Demande
+  macOS et Xcode.
 - **Vidéo d'exercice envoyée** ([ADR 0028](architecture/decisions/0028-exercises-by-muscle.md), lot 4).
 
 ## Étape 1 — Alimentation saine
@@ -341,9 +341,9 @@ calorique, symptômes ↔ repas et sport) se fait quand l'usage le demande (éta
 2026-11-29 ; [ADR 0034](architecture/decisions/0034-notifications.md), 2026-12-12) : accueil et repas du jour
 hors ligne, coches mises en file, notifications, onglet « Maintenant ».
 
-**Reste.** Widget « à faire aujourd'hui » ; retrait du code Swift mort : widget « prochain événement » et Live
-Activity de cuisine (session de cuisine supprimée par l'ADR 0010). Demande macOS et Xcode ; l'installation réelle
-reste une vérification humaine.
+**Reste.** Widget « à faire aujourd'hui » à la place du widget « prochain événement », vide aujourd'hui (la Live
+Activity de cuisine a été retirée le 2026-12-22). Demande macOS et Xcode ; l'installation réelle reste une
+vérification humaine.
 
 ## Étape 7 — Budget
 

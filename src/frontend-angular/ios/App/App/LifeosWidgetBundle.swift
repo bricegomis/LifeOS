@@ -5,6 +5,5 @@ import SwiftUI
 struct LifeosWidgetBundle: WidgetBundle {
     var body: some Widget {
         LifeosNextEventWidget()
-        CookingActivityWidget()
     }
 }

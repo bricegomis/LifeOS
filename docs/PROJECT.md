@@ -103,8 +103,8 @@ au-delà de l'accueil et des repas du jour. Stock et liste de courses sont hors 
 
 ## Écarts connus avec la cible
 
-- iPhone : le widget « prochain événement » est vide et son code Swift reste à
-  retirer ; voir [ios-v1.md](ios-v1.md). Traité à l'étape 6.
+- iPhone : le widget « prochain événement » est vide en attendant le widget « à faire
+  aujourd'hui » ; voir [ios-v1.md](ios-v1.md). Traité à l'étape 6.
 
 ## Technique
 

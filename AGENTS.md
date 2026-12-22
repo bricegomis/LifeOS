@@ -11,7 +11,7 @@
   stored photos), Sport (sessions, goals, challenges, exercises, routines, Garmin import),
   Tasks, Health (private to the account), Reading (books, readings, series), Films and series (household titles followed per
   episode, viewings per profile, suggestions), Board games (household game library rated per profile, extensions, BGG rating,
-  suggestions) and the synthesis module Budget (private to the
+  suggestions), Video games (household library rated per profile, IGDB, suggestions) and the synthesis module Budget (private to the
   account). `src/garmin-sync` copies Garmin Connect through the import endpoints.
   The first week planner was removed (ADR 0008); the new one, meals first, is decided (ADR 0035, mockup validated): its API, Claude's tools, the Semainier page and today's meals on the home page exist.
 - Products are commercial price references subordinate to foods, not a competing library.
@@ -54,8 +54,9 @@
   ADR 0037 (the Semainier in Outlook: a secret, read-only iCal feed of the household's accepted meals and planned sessions),
   ADR 0038 (the Semainier written every minute to a « LifeOS » calendar of a personal Outlook.com account through Microsoft Graph),
   ADR 0039 (day statuses in the Semainier: office, remote, travel or off per profile and day, read by Claude, nothing inferred),
+  ADR 0040 (CrossFit: movements with aliases, Rx and scaling, glossary, WOD of a done session),
   ADR 0041 (library norm: one behaviour and one code shape for every household library),
-  ADR 0042 (video games: household library, ratings per profile, IGDB, Claude's suggestions; accepted, mockup validated, code to deliver),
+  ADR 0042 (video games: household library, ratings per profile, IGDB, Claude's suggestions),
   ADR 0044 (usages chosen per account: a switched-off usage is hidden everywhere, data kept),
   ADR 0045 (sport « Où j'en suis »: time run without a stop, distances, stops, sourced French figures; weekly challenge levels and a pause),
   ADR 0009 (target architecture and module boundary rules).

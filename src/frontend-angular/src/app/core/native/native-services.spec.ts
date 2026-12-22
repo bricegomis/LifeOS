@@ -27,11 +27,9 @@ function harness() {
   let get = async (path: string): Promise<unknown> => path === '/households/current' ? { id: 'house-a' } : []
   const api = { get: (path: string) => get(path) }
   const bridge = {
-    clearCookingSession: async () => { storage.delete('lifeos.native.cookingSession'); writes.push('clear-cooking') },
     saveWidgetSnapshot: async ({ snapshot }: { snapshot: unknown }) => { storage.set('widget', JSON.stringify(snapshot)); writes.push('snapshot') },
     clearWidgetSnapshot: async () => { storage.delete('widget'); writes.push('clear-widget') },
     reloadWidgetTimelines: async () => {},
-    endLiveActivity: async () => { writes.push('end-activity') },
   }
   const router = { navigateByUrl: async (url: string) => { writes.push(url); return true } }
   providers.set(authToken, auth)
@@ -87,15 +85,12 @@ function harness() {
 }
 
 describe('production native services through deterministic ports', () => {
-  it('purges JS storage, notifications and native files, including a session left by an older version', async () => {
+  it('purges JS storage, notifications and native files', async () => {
     const h = harness()
     await h.init()
-    h.storage.set('lifeos.native.cookingSession', '{"sessionId":"legacy"}')
     await h.sync.purgeAll()
-    assert.equal(h.storage.has('lifeos.native.cookingSession'), false)
     assert.equal(h.storage.has('lifeos.native.activeIdentity'), false)
     assert.equal(h.storage.has('widget'), false)
-    assert.ok(h.writes.includes('end-activity'))
     assert.ok(h.writes.includes('cancel-pending'))
   })
   it('invalidates a sync waiting on the API before logout; it cannot republish', async () => {
@@ -114,11 +109,9 @@ describe('production native services through deterministic ports', () => {
   it('continues every cleanup surface after a failure and reports partial purge explicitly', async () => {
     const h = harness()
     await h.init()
-    h.storage.set('lifeos.native.cookingSession', '{"sessionId":"legacy"}')
     h.writes.length = 0
     h.bridge.clearWidgetSnapshot = async () => { throw new Error('App Group unavailable') }
     await assert.rejects(h.sync.purgeAll(), /Purge partielle.*App Group unavailable/)
-    assert.equal(h.storage.has('lifeos.native.cookingSession'), false)
     assert.ok(h.writes.includes('cancel-pending'))
     assert.equal(h.sync.syncStatus(), 'error')
   })
@@ -206,13 +199,10 @@ describe('production native services through deterministic ports', () => {
     assert.equal(h.links.lastError(), 'PKCE verifier missing')
     assert.equal(h.writes.filter(x => x === '/login').length, 1)
   })
-  it('publishes an empty widget snapshot and clears reminders, cooking session and Live Activity left by older versions', async () => {
+  it('publishes an empty widget snapshot and clears reminders left by older versions', async () => {
     const h = harness()
     h.storage.set('lifeos.native.remindersPreferences', '{"enabled":true}')
-    h.storage.set('lifeos.native.cookingSession', '{"sessionId":"legacy"}')
     await h.init()
-    assert.equal(h.storage.has('lifeos.native.cookingSession'), false)
-    assert.ok(h.writes.includes('end-activity'))
     const snapshot = JSON.parse(h.storage.get('widget')!) as { householdId: string; events: unknown[] }
     assert.equal(snapshot.householdId, 'house-a')
     assert.deepEqual(snapshot.events, [])

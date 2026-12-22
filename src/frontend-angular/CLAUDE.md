@@ -139,7 +139,7 @@
   Frontend config holds only `LIFEOS_API_URL`; never put a secret in it.
 
 ## iOS (Capacitor)
-- `ios/` holds the Xcode project and widget extension; see `docs/ios-v1.md`. The
-  cooking session was removed from the web app (ADR 0010); its Swift code is
-  unreachable and stays until roadmap step 6. The web only clears legacy state.
+- `ios/` holds the Xcode project and widget extension; see `docs/ios-v1.md`. Any change
+  there is compiled unsigned by the `iOS native` workflow (macOS), not here. The widget
+  receives an empty snapshot until roadmap step 6.
 - No JWT is shared with the widget extension; don't disable ATS.

@@ -1,8 +1,7 @@
 # LifeOS iPhone — installation personnelle gratuite et widgets
 
 LifeOS utilise Angular 22 dans une WebView Capacitor 7, avec une vraie extension
-SwiftUI/WidgetKit, des App Intents et une Live Activity ActivityKit. Cible :
-**iOS 17 minimum**. Les widgets sont conservés ; ni raccourci, ni endpoint public
+SwiftUI/WidgetKit. Cible : **iOS 17 minimum**. Les widgets sont conservés ; ni raccourci, ni endpoint public
 ne remplace le partage local. La connexion passe par LifeOS API (Google) ; les
 données de foyer restent dans LifeOS API/PostgreSQL.
 
@@ -10,11 +9,9 @@ données de foyer restent dans LifeOS API/PostgreSQL.
 > le semainier est retiré : le widget « prochain événement » reçoit une liste vide et
 > les rappels locaux sont annulés.
 > **Depuis le 2026-11-11** ([ADR 0010](architecture/decisions/0010-simplified-food-module.md)),
-> la session de cuisine est retirée de l'application web : plus rien ne la démarre,
-> et chaque synchronisation efface la session et la Live Activity laissées par une
-> ancienne version. Les passages ci-dessous sur la cuisine décrivent du code Swift
-> devenu inatteignable. Ce code, comme celui du widget, sera retiré sous macOS à
-> l'étape 6 de la roadmap.
+> la session de cuisine est retirée ; son code Swift (Live Activity, App Intent) l'est
+> depuis le 2026-12-22. Le widget « prochain événement » sera remplacé à l'étape 6 de
+> la roadmap.
 
 ## Gratuit, mais pas permanent sans maintenance
 
@@ -136,9 +133,6 @@ npm run cap:sync
 open ios/App/App.xcworkspace
 ```
 
-Le test de contrat TypeScript/Swift de la session de cuisine
-(`scripts/test-ios-contract.sh`) a été supprimé avec la partie TypeScript du contrat.
-
 Compilation **sans signature** depuis `src/frontend-angular` :
 
 ```bash
@@ -157,7 +151,7 @@ Le scheme App construit et embarque **LifeosWidgetExtension**. Un scheme partag�
 de l'extension permet aussi sa compilation séparée. Le workflow
 `.github/workflows/ios.yml` (hors CI principale et hors « CI ok », lancé seulement
 quand le code natif, la config Capacitor ou les dépendances changent, ou à la main)
-exécute contrat Swift, sync Capacitor et builds natifs sans secret Apple ; sa configuration réseau
+exécute la sync Capacitor et les builds natifs sans secret Apple ; sa configuration réseau
 `.example` est synthétique et **ne permet pas une vraie connexion**.
 
 ## Fonctionnement et corrections de fiabilité
@@ -180,31 +174,12 @@ passé par simple fallback. Une mutation du planning et le retour au premier pla
 demandent une synchronisation. Une panne réseau garde le dernier snapshot de
 **la même identité**, avec incident dans Réglages.
 Les demandes concurrentes attendent aussi leur resynchronisation regroupée avant
-de déclarer les rappels prêts. Une fois l'identité du foyer vérifiée, la cuisine
-est restaurée avant les requêtes planning : leur échec ne bloque pas cette lecture
-locale. Si le foyer ne peut pas être vérifié, cette restauration reste bloquée.
+de déclarer les rappels prêts.
 
-La cuisine a **un fichier autoritatif unique** `cooking_session.json`, sans copie
-dupliquée dans le snapshot planning :
-
-- Contrat v2 : `startedAt`, `updatedAt`, `revision`, indices bornés/uniques ;
-  migration en lecture des anciens payloads TS et Swift (`startedAtIso`).
-  L'étape courante et l'état terminé sont dérivés, pas exigés au décodage.
-- App et App Intent envoient des **mutations ciblées** de session sous
-  `NSFileCoordinator`, pas un état complet Angular périmé. Chaque mutation
-  incrémente la révision ; une action visant une ancienne session est refusée.
-- Une session expire **8 h après `startedAt`**, sans prolongation à chaque case.
-  Restauration, widget et mutation refusent l'état expiré/futur. La Live Activity
-  utilise cette même échéance et masque ses actions lorsqu'elle devient stale ;
-  restauration/déconnexion la termine. `staleDate` n'est pas un minuteur qui
-  exécute du code et termine automatiquement l'activité au moment exact.
-- La purge efface mémoire et ancien cache JS cuisine, fichiers partagés,
-  notifications et Live Activities, et réinitialise l'opt-in rappels.
-  Une barrière invalide les opérations en vol ; toute écriture déjà admise finit
-  **avant** la purge. Elle ne peut pas republier après celle-ci. Aucune
-  restauration native ne retombe sur une vieille copie `localStorage`.
-- Les erreurs de lecture/mutation sont explicites. Live Activities peuvent être
-  désactivées par iOS : la checklist reste utilisable, avec statut distinct.
+La purge (déconnexion, changement de compte) efface les fichiers partagés et les
+notifications, et réinitialise l'opt-in rappels. Une barrière invalide les opérations
+en vol ; toute écriture déjà admise finit **avant** la purge et ne peut pas republier
+après celle-ci.
 
 Les rappels restent **locaux et opt-in**, plafonnés aux 50 prochains rappels.
 Le refus d'autorisation est signalé ; désactivation/refus annulent les rappels
@@ -234,16 +209,14 @@ Après signature personnelle et configuration réelle, vérifier manuellement :
 | Connexion Google + lien e-mail, app fermée puis ouverte | Session sur cet iPhone, destination conservée ; refus/lien expiré expliqués, pas de double échange PKCE. |
 | Modifier repas/sport, revenir au premier plan | Snapshot et widget réels actualisés ; jour/heure conformes au fuseau de la semaine. |
 | Ajouter widget accueil et écran verrouillé | Appui long → ajouter LifeOS ; aucun placeholder permanent ni donnée d'un autre compte. |
-| Cuisine depuis recette/planning, app et widget alternativement | Cases conservées des deux côtés, pas de mise à jour perdue ; Live Activity si autorisée. |
-| Terminer, remplacer, attendre expiration | Anciennes actions refusées ; aucun état expiré restauré, activité terminée à la reprise. |
 | Refuser puis autoriser rappels ; tap d'un rappel | Incident compréhensible, pas d'opt-in automatique, navigation au bon jour. |
 | Mode avion, fermeture forcée, redémarrage | Snapshot widget conservé pour la même identité ; aucune prétention de planning Angular hors ligne. |
-| Déconnexion/changement de compte pendant sync | Widgets sans anciennes données, cuisine/rappels effacés ; pas de réécriture tardive. |
+| Déconnexion/changement de compte pendant sync | Widgets sans anciennes données, rappels effacés ; pas de réécriture tardive. |
 | Après 7 jours | Reconstruction/réinstallation Xcode réussie ; recontrôler widget et permissions. |
 
 **Non validés tant que ces actions n'ont pas été faites** : provisioning Personal
 Team, installation et exécution réelles iPhone, OAuth/config CORS réelle,
-rafraîchissement WidgetKit/ActivityKit par iOS, livraison/tap des notifications.
+rafraîchissement WidgetKit par iOS, livraison/tap des notifications.
 Les cadences WidgetKit sont décidées par iOS ; `reloadAllTimelines` est une demande,
 pas une garantie d'actualisation immédiate.
 
