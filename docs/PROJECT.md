@@ -124,7 +124,7 @@ seulement s'il reste quelque chose, en lisant les contrats de Tâches, Sport et 
 faite ; de même pour une séance prévue du semainier du jour qui n'est pas encore faite (elle ouvre le semainier). « Série en jeu » part à l'heure réglée (20:00 par défaut, coupable) avec les défis et routines sportives du profil
 principal pas encore faits dont la série atteint 3 jours, la longueur et les jokers restants ; le résumé du soir ajoute les
 objectifs de la semaine (nombre de séances) qui demandent une séance chaque jour restant ou sont hors d'atteinte. « À traiter »,
-calculé à la lecture : propositions de Claude en attente (recettes, exercices, films et séries, jeux, lues par les contrats de
+calculé à la lecture : propositions de Claude en attente (recettes, exercices, films et séries, jeux de société, jeux vidéo, lues par les contrats de
 chaque module), Garmin sans synchronisation réussie depuis 24 h, séances du semainier à valider (28 derniers jours, contrat publié du Planning, même interrupteur que Garmin), relevé bancaire du mois passé absent à partir du 5 pour un compte
 importé ces trois derniers mois (contrat publié du Budget, lu par les Rappels seulement) ; le résumé du matin ajoute « N choses à
 traiter » selon trois interrupteurs. La cloche de la barre du haut compte les non lues et ce qui attend, et ouvre la page

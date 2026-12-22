@@ -17,12 +17,6 @@ export function formatDate(value: string): string {
   return year && month && day ? `${day}/${month}/${year}` : value
 }
 
-/** Today in the browser's time zone, as yyyy-MM-dd. */
-export function today(now = new Date()): string {
-  const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000)
-  return local.toISOString().slice(0, 10)
-}
-
 export const FODMAP_LABELS: Record<Fodmap, string> = { low: 'Bas', moderate: 'Modéré', high: 'Élevé' }
 export const NOVA_LABELS: Record<number, string> = {
   1: '1 — brut', 2: '2 — ingrédient culinaire', 3: '3 — transformé', 4: '4 — ultra-transformé',

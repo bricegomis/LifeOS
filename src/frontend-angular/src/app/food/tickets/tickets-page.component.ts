@@ -14,7 +14,8 @@ import { FoodApiService } from '../food-api.service'
 import type { FoodDto, ProductDto, ReceiptDto, StoreDto, UpdateReceiptRequest } from '../food.models'
 import { PriceFormComponent } from '../products/price-form.component'
 import { ProductEditorComponent, type ProductEditorData } from '../products/product-editor.component'
-import { pendingCount, receiptSubtitle, todayInputValue, uploadDay, visibleReceipts, type ReceiptFilter } from './receipt-view'
+import { parisToday } from '@/app/core/paris-day'
+import { pendingCount, receiptSubtitle, uploadDay, visibleReceipts, type ReceiptFilter } from './receipt-view'
 import { ConfirmService } from '@/app/shared/ui/confirm'
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
 
@@ -188,7 +189,7 @@ export class TicketsPageComponent implements OnInit, OnDestroy {
   readonly photoError = signal('')
   readonly visible = computed(() => visibleReceipts(this.receipts(), this.filter()))
   readonly pending = computed(() => pendingCount(this.receipts()))
-  readonly today = todayInputValue()
+  readonly today = parisToday()
   readonly uploadDay = uploadDay
   draftStoreId = ''
   draftDate = ''

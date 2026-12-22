@@ -2,7 +2,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http'
 import { computed, inject, Injectable, signal } from '@angular/core'
 import { firstValueFrom } from 'rxjs'
 import { apiBaseUrl } from '@/environments/environment'
-import { isOfflineStatus, queuedMarks, replayOutcome, type QueuedTick } from './offline-rules'
+import { isOfflineStatus, pruneReads, queuedMarks, replayOutcome, type QueuedTick, type SavedRead } from './offline-rules'
 
 const READS_KEY = 'lifeos.offline.reads'
 const QUEUE_KEY = 'lifeos.offline.queue'
@@ -11,8 +11,9 @@ function read<T>(key: string, fallback: T): T {
   try { return JSON.parse(localStorage.getItem(key) ?? 'null') as T ?? fallback } catch { return fallback }
 }
 
-function write(key: string, value: unknown): void {
-  try { localStorage.setItem(key, JSON.stringify(value)) } catch { /* full or private mode: offline copies are a convenience */ }
+/** False when the storage is full or closed (private mode): offline copies are a convenience. */
+function write(key: string, value: unknown): boolean {
+  try { localStorage.setItem(key, JSON.stringify(value)); return true } catch { return false }
 }
 
 /**
@@ -40,9 +41,10 @@ export class OfflineService {
   }
 
   saveRead(key: string, body: unknown): void {
-    const reads = read<Record<string, { savedAt: string, body: unknown }>>(READS_KEY, {})
-    reads[key] = { savedAt: new Date().toISOString(), body }
-    write(READS_KEY, reads)
+    const saved: SavedRead = { savedAt: new Date().toISOString(), body }
+    const reads = pruneReads({ ...read<Record<string, SavedRead>>(READS_KEY, {}), [key]: saved })
+    // Storage full: today's copies matter more than the older ones.
+    if (!write(READS_KEY, reads)) write(READS_KEY, pruneReads(reads, Date.now(), 10))
     this.staleSince.set(null)
   }
 
@@ -62,25 +64,33 @@ export class OfflineService {
     this.online.set(false)
   }
 
-  /** Sends the queued ticks in order; stops at the first network failure, drops (and returns) the refused ones. */
+  /** Sends the queued ticks in order; stops when the API cannot be reached, drops (and returns) the refused ones. */
   async replay(): Promise<string[]> {
     if (this.replaying || !this.queue().length || !apiBaseUrl) return []
     this.replaying = true
     const refused: string[] = []
+    const waiting = new Set<string>()
+    let removed = 0
+    let reached = true
     try {
       for (const tick of [...this.queue()]) {
+        // An item's ticks keep their order: none goes before an earlier one still waiting.
+        if (waiting.has(tick.itemKey)) continue
         let status: number | null = null
         try { await firstValueFrom(this.http.post(`${apiBaseUrl}/api${tick.path}`, tick.body)) }
         catch (error) { status = error instanceof HttpErrorResponse ? error.status : 0 }
-        const outcome = replayOutcome(status)
-        if (outcome === 'retry') break
+        const outcome = replayOutcome(status, tick.createdAt)
+        if (outcome === 'retry') { reached = false; break }
+        if (outcome === 'later') { waiting.add(tick.itemKey); continue }
         if (outcome === 'dropped') refused.push(tick.label)
         this.queue.update(queue => queue.filter(item => item.id !== tick.id))
+        removed++
         write(QUEUE_KEY, this.queue())
       }
       if (refused.length) this.refused.set(refused)
-      if (!this.queue().length) { this.online.set(true); this.staleSince.set(null) }
-      this.replayed.update(count => count + 1)
+      if (reached) this.online.set(true)
+      if (!this.queue().length) this.staleSince.set(null)
+      if (removed) this.replayed.update(count => count + 1)
     } finally {
       this.replaying = false
     }

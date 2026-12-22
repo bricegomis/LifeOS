@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { createHash } from 'node:crypto'
 import {
+  endsSession,
   buildAuthorizeUrl,
   codeChallenge,
   needsRefresh,
@@ -131,5 +132,17 @@ describe('form posts', () => {
 
     const offline = (async () => { throw new TypeError('Failed to fetch') }) as typeof fetch
     await assert.rejects(postForm(offline, 'u', {}), (error: unknown) => error instanceof TokenError && error.code === 'network')
+  })
+
+  it('ends the session only when the token is refused, never because the API restarts', async () => {
+    const answer = (status: number, body: string) => postForm((async () => new Response(body, { status })) as typeof fetch, 'u', {}).then(() => null, (error: unknown) => error)
+    assert.equal(endsSession(await answer(400, '{"error":"invalid_grant"}')), true)
+    assert.equal(endsSession(await answer(502, '<html>Bad gateway</html>')), false)
+    assert.equal(endsSession(await answer(500, '{"error":"server_error"}')), false)
+    assert.equal(endsSession(await answer(429, '')), false)
+    assert.equal(endsSession(new TokenError('network', 'x')), false)
+    assert.equal(endsSession(new TypeError('cut')), false)
+    // A page of the hotel's Wi-Fi instead of the answer.
+    assert.equal(endsSession(new TokenError('invalid_response', 'x')), false)
   })
 })

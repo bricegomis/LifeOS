@@ -1,3 +1,4 @@
+import { parisToday } from '@/app/core/paris-day'
 import { Component, computed, inject, OnInit, signal } from '@angular/core'
 import { firstValueFrom } from 'rxjs'
 import { apiErrorMessage } from '@/app/core/api/lifeos-api.service'
@@ -89,7 +90,7 @@ export class SleepPageComponent implements OnInit {
   readonly all = signal<WellnessDto[]>([])
   readonly loading = signal(true)
   readonly error = signal('')
-  private readonly today = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' }).format(new Date())
+  private readonly today = parisToday()
   readonly days = computed(() => { const from = periodStart(this.period(), this.today); return this.all().filter(day => day.date >= from) })
   readonly columns = computed(() => sleepColumns(this.all(), this.period(), this.today))
   readonly band = computed(() => hrvBand(this.all()))

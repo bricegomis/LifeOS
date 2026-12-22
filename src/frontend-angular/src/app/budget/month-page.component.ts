@@ -6,7 +6,7 @@ import { Router, RouterLink } from '@angular/router'
 import { firstValueFrom } from 'rxjs'
 import { apiErrorMessage } from '@/app/core/api/lifeos-api.service'
 import { BudgetApiService } from './budget-api.service'
-import { SELECTED_MONTH } from './budget-month'
+import { selectedMonth } from './budget-month'
 import { amountLabel, euro, kindOf, percent } from './budget-rules'
 import type { BudgetMonthCategoryDto, BudgetMonthDto, BudgetMonthLineDto } from './budget.models'
 import { IncomeShareComponent } from './income-share.component'
@@ -151,7 +151,7 @@ import { ShareMeterComponent } from './share-meter.component'
 export class BudgetMonthPageComponent {
   private readonly api = inject(BudgetApiService)
   private readonly router = inject(Router)
-  readonly month = SELECTED_MONTH
+  readonly month = selectedMonth()
   readonly data = signal<BudgetMonthDto | null>(null)
   readonly error = signal('')
   readonly euro = euro

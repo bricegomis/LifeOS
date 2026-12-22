@@ -1,6 +1,6 @@
 import { BreakpointObserver } from '@angular/cdk/layout'
 import { Location } from '@angular/common'
-import { Component, computed, DestroyRef, effect, HostListener, inject, OnInit, signal, viewChild } from '@angular/core'
+import { Component, computed, DestroyRef, effect, HostListener, inject, OnInit, signal, untracked, viewChild } from '@angular/core'
 import { toSignal } from '@angular/core/rxjs-interop'
 import { NgTemplateOutlet } from '@angular/common'
 import { MatBadgeModule } from '@angular/material/badge'
@@ -14,6 +14,8 @@ import { MatToolbarModule } from '@angular/material/toolbar'
 import { NavigationEnd, NavigationStart, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router'
 import { filter, firstValueFrom, map } from 'rxjs'
 import { AuthService } from '@/app/core/auth/auth.service'
+import { SignOutService } from '@/app/core/auth/sign-out.service'
+import { parisToday } from '@/app/core/paris-day'
 import { LifeosApiService } from '@/app/core/api/lifeos-api.service'
 import { NativeSyncService } from '@/app/core/native/native-sync.service'
 import { badgeCount } from '@/app/core/notifications/notification-rules'
@@ -46,6 +48,7 @@ export class AppLayoutComponent implements OnInit {
   private readonly location = inject(Location)
   private readonly api = inject(LifeosApiService)
   private readonly nativeSync = inject(NativeSyncService)
+  private readonly signOutService = inject(SignOutService)
   readonly blocks = NAVIGATION_BLOCKS
   readonly handset = toSignal(inject(BreakpointObserver).observe(HANDSET_QUERY).pipe(map(state => state.matches)),
     { initialValue: globalThis.matchMedia?.(HANDSET_QUERY).matches ?? false })
@@ -118,9 +121,9 @@ export class AppLayoutComponent implements OnInit {
       void this.refreshPendingReceipts()
       void this.bell.refresh()
     })
-    // A notification received, or the app brought back to the screen, may change the bell's count.
+    // A notification received, or the app brought back to the screen, may change the bell's count; coming back also sends the waiting ticks.
     const pushes = inject(SwPush).messages.subscribe(() => void this.bell.refresh())
-    const visible = (): void => { if (document.visibilityState === 'visible') void this.bell.refresh() }
+    const visible = (): void => { if (document.visibilityState === 'visible') { void this.bell.refresh(); void this.offline.replay() } }
     document.addEventListener('visibilitychange', visible)
     inject(DestroyRef).onDestroy(() => {
       subscription.unsubscribe(); starts.unsubscribe(); pushes.unsubscribe()
@@ -128,6 +131,11 @@ export class AppLayoutComponent implements OnInit {
     })
     // The floating + and the snack bars rise above the tab bar.
     effect(() => document.body.classList.toggle('lo-has-tabbar', this.handset()))
+    // The session ended while the page was open (refused token, sign-out in another tab): sign in again, then come back here.
+    effect(() => {
+      if (!this.auth.ready() || this.auth.authenticated()) return
+      untracked(() => void this.router.navigate(['/login'], { queryParams: { redirect: this.router.url } }))
+    })
     // Ticks the API refused when they were sent again (ADR 0024).
     effect(() => {
       const refused = this.offline.refused()
@@ -188,7 +196,7 @@ export class AppLayoutComponent implements OnInit {
   }
 
   private openMore(): void {
-    const today = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' }).format(new Date())
+    const today = parisToday()
     const ref = this.sheet.open<MoreSheetComponent, MoreSheetData, MoreSheetResult>(MoreSheetComponent, {
       data: { today, month: today.slice(0, 7) }, ariaLabel: 'Plus',
     })
@@ -226,13 +234,8 @@ export class AppLayoutComponent implements OnInit {
 
   async signOut(): Promise<void> {
     this.signOutError.set('')
-    let purgeError: unknown
     try {
-      try { await this.nativeSync.purgeAll() } catch (error) { purgeError = error }
-      this.offline.clear()
-      await this.auth.signOut()
-      await this.router.navigateByUrl('/login')
-      if (purgeError) throw purgeError
+      await this.signOutService.signOut()
     } catch (error) {
       this.signOutError.set(error instanceof Error ? error.message : 'Impossible de terminer la déconnexion.')
     }

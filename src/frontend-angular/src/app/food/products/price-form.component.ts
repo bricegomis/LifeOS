@@ -9,7 +9,8 @@ import { firstValueFrom } from 'rxjs'
 import { apiErrorMessage } from '@/app/core/api/lifeos-api.service'
 import { FoodApiService } from '../food-api.service'
 import type { FoodDto, ProductDto, StoreDto } from '../food.models'
-import { packageLabel, today } from '../shared/format'
+import { parisToday } from '@/app/core/paris-day'
+import { packageLabel } from '../shared/format'
 import { buildPriceRequest, type PriceFormValues } from './product-form'
 
 /**
@@ -65,8 +66,8 @@ export class PriceFormComponent implements OnChanges {
   readonly busy = signal(false)
   readonly error = signal('')
   readonly lastRecorded = signal('')
-  readonly maxDate = today()
-  values: PriceFormValues = { productId: '', storeId: '', price: '', observedOn: today() }
+  readonly maxDate = parisToday()
+  values: PriceFormValues = { productId: '', storeId: '', price: '', observedOn: parisToday() }
 
   readonly options = computed(() => this.products().filter(product => !product.isArchived).map(product => ({
     id: product.id,
@@ -79,7 +80,7 @@ export class PriceFormComponent implements OnChanges {
 
   async record(): Promise<void> {
     if (this.busy()) return
-    const request = buildPriceRequest(this.values, today())
+    const request = buildPriceRequest(this.values, parisToday())
     if (!request.ok) { this.error.set(request.error); return }
     this.busy.set(true)
     this.error.set('')

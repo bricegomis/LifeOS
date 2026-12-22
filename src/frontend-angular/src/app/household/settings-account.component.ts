@@ -1,11 +1,11 @@
 import { Component, inject, OnInit, signal } from '@angular/core'
-import { Router } from '@angular/router'
 import { MatButtonModule } from '@angular/material/button'
 import { MatIconModule } from '@angular/material/icon'
 import { firstValueFrom, timeout } from 'rxjs'
 import { parseApiBuildInfo, type BuildInfo } from '@/app/core/build-info'
 import { LifeosApiService } from '@/app/core/api/lifeos-api.service'
 import { AuthService } from '@/app/core/auth/auth.service'
+import { SignOutService } from '@/app/core/auth/sign-out.service'
 import { DeepLinkService } from '@/app/core/native/deep-link.service'
 import { nativeBridgeStatus } from '@/app/core/native/native-bridge'
 import { NativeSyncService } from '@/app/core/native/native-sync.service'
@@ -75,7 +75,7 @@ import { apiBaseUrl, buildInfo } from '@/environments/environment'
 })
 export class SettingsAccountComponent implements OnInit {
   private readonly api = inject(LifeosApiService)
-  private readonly router = inject(Router)
+  private readonly signOutService = inject(SignOutService)
   readonly auth = inject(AuthService)
   readonly nativeSync = inject(NativeSyncService)
   readonly deepLink = inject(DeepLinkService)
@@ -102,9 +102,7 @@ export class SettingsAccountComponent implements OnInit {
     this.busy.set(true)
     this.error.set('')
     try {
-      await this.nativeSync.purgeAll()
-      await this.auth.signOut()
-      await this.router.navigateByUrl('/login')
+      await this.signOutService.signOut()
     } catch (error) {
       this.error.set(error instanceof Error ? error.message : 'Impossible de terminer la déconnexion.')
     } finally {

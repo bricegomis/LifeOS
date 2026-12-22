@@ -20,6 +20,7 @@ import { TodoCardComponent } from './todo-card.component'
 import { TodoDialogComponent, type TodoDialogData, type TodoDialogResult } from './todo-dialog.component'
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
 import { PanelEvents } from '@/app/shared/ui/panel-events'
+import { DayService } from '@/app/core/navigation/day.service'
 
 /**
  * Home of the Tasks module (ADR 0017): late, today, then the next seven days, todos and routines
@@ -131,6 +132,8 @@ export class TasksTodayPageComponent implements OnInit {
     const now = p.todos.filter(t => t.state === 'open' && t.dueOn === p.today).length + routines.filter(r => r.nextDueOn === p.today).length
     return `${longDay(p.today)} · ${late} en retard · ${now} pour aujourd’hui`
   })
+
+  constructor() { inject(DayService).onReload(() => this.load()) }
 
   async ngOnInit(): Promise<void> {
     await this.load()

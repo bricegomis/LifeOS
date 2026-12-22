@@ -20,6 +20,7 @@ import type { TaskProjectDetailDto, TaskProjectDto, TodoDto } from './tasks.mode
 import { TodoActionsService } from './todo-actions.service'
 import { TodoCardComponent } from './todo-card.component'
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
+import { parisToday } from '@/app/core/paris-day'
 
 /**
  * One project (ADR 0017): the path of its parents, progress (sub-projects included), its sub-projects,
@@ -177,7 +178,7 @@ export class ProjectPageComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef)
   private id = ''
   readonly detail = signal<TaskProjectDetailDto | null>(null)
-  readonly today = signal(new Date().toISOString().slice(0, 10))
+  readonly today = signal(parisToday())
   readonly error = signal('')
   readonly busy = signal(false)
   readonly pending = signal('')
