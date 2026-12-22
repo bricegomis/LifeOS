@@ -11,7 +11,7 @@ public sealed record PendingFacts(int Recipes, int Exercises, int Screen, int Ga
     IReadOnlyList<string> MissingStatements, int SessionsToValidate = 0, DateTimeOffset? OutlookFailingSince = null,
     int VideoGames = 0)
 {
-    /// <summary>What still waits once the account's switched-off usages (ADR 0043) are left out.</summary>
+    /// <summary>What still waits once the account's switched-off usages (ADR 0044) are left out.</summary>
     public PendingFacts Without(IReadOnlySet<string> off) => this with
     {
         Recipes = off.Contains(Usages.Food) ? 0 : Recipes,

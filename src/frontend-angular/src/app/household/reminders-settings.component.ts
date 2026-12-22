@@ -112,7 +112,7 @@ import { UsagesService } from '@/app/core/usages/usages.service'
 })
 export class RemindersSettingsComponent implements OnInit {
   private readonly usages = inject(UsagesService)
-  /** Only the switches of what the account uses are shown (ADR 0043); the hidden ones keep their value. */
+  /** Only the switches of what the account uses are shown (ADR 0044); the hidden ones keep their value. */
   readonly health = computed(() => !this.usages.off().has('health'))
   readonly sport = computed(() => !this.usages.off().has('sport'))
   readonly tasksOn = computed(() => !this.usages.off().has('tasks'))

@@ -14,7 +14,7 @@
   tables; actions with real rules, or called by another module, are use cases in
   Application, testable without HTTP or a database. A module never touches another
   module's tables or entities; the household core is the only shared reference.
-- Usages (ADR 0043): an account stores the usages it switched **off** (`UserAccount.DisabledUsages`, `Domain/Households/Usages`;
+- Usages (ADR 0044): an account stores the usages it switched **off** (`UserAccount.DisabledUsages`, `Domain/Households/Usages`;
   `AccountUsages`, `/api/households/usages`). Modules never read it: Reminders, the calendar feed (the household owner's),
   Budget and MCP (`Api/Assistant/AssistantUsages`) apply it at the edge. A new module adds its id, and its reminders,
   pending items and proposal tools to those places.

@@ -1,4 +1,4 @@
-# ADR 0043 — Usages choisis par compte
+# ADR 0044 — Usages choisis par compte
 
 Statut : accepté, 2026-12-22. Cadrage et maquette cliquable
 [« Maquette choix des usages LifeOS »](https://claude.ai/artifact/TbK61h28QtwEJksRsGgo1m) validée le même jour ; livré

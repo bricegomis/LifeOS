@@ -119,7 +119,7 @@
   else « Recharger »); `core/navigation/stale-build.ts` reloads the app
   when a page of a previous build is missing after a deploy (nginx: `index.html` no-cache, hashed files immutable).
 
-## Usages (ADR 0043)
+## Usages (ADR 0044)
 - `core/usages` (`usages.ts`, `UsagesService`): a switched-off usage is guarded in `app.routes.ts`, filtered from the
   menus (`navigationBlocks`, `phoneTabs`, palette, « Plus ») and neither read nor shown by the home pages. A new module
   adds its usage and filters what it shows outside its own pages.

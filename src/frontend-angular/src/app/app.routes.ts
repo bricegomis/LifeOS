@@ -23,7 +23,7 @@ const requireAuthentication: CanActivateFn = async (_route, state) => {
   return returnPath && returnPath !== '/' && returnPath !== state.url ? router.parseUrl(returnPath) : true
 }
 
-/** The first opening asks for the usages, and a page of a switched-off one says so (ADR 0043). */
+/** The first opening asks for the usages, and a page of a switched-off one says so (ADR 0044). */
 const requireUsage: CanActivateChildFn = async (_route, state) => {
   const router = inject(Router)
   // inject() only works before the first await.

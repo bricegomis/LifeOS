@@ -67,7 +67,7 @@ export class MoreSheetComponent implements OnInit {
   private readonly data = inject<MoreSheetData>(MAT_BOTTOM_SHEET_DATA)
   private readonly api = inject(LifeosApiService)
   private readonly usages = inject(UsagesService)
-  /** The domains that are on (ADR 0043) and have no tab of their own. */
+  /** The domains that are on (ADR 0044) and have no tab of their own. */
   readonly entries = ENTRIES.filter(entry => entry.key === 'settings'
     || (isPageOn(entry.path, this.usages.off()) && !this.data.tabs.includes(entry.key)))
   readonly summaries = signal<MoreSummaries>({ health: '', budget: '', reading: '', screen: '', games: '' })

@@ -43,4 +43,7 @@ ENV LifeOS__Repository=${LIFEOS_BUILD_REPOSITORY}
 ENV LifeOS__ServerUrl=${LIFEOS_BUILD_SERVER_URL}
 ENV LifeOS__Workflow=${LIFEOS_BUILD_WORKFLOW}
 EXPOSE 8080
+# Shown by `docker ps` and Portainer. The image has no curl: bash speaks HTTP itself.
+HEALTHCHECK --interval=30s --timeout=6s --start-period=120s --start-interval=3s --retries=3 \
+    CMD ["bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /healthz HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && IFS= read -r line <&3 && [[ $line == *' 200 '* ]]"]
 ENTRYPOINT ["dotnet", "LifeOS.Api.dll"]

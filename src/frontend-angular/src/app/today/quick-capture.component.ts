@@ -81,7 +81,7 @@ interface SymptomType { id: string, name: string, isArchived: boolean }
 export class QuickCaptureComponent implements OnInit {
   private readonly api = inject(LifeosApiService)
   private readonly usages = inject(UsagesService)
-  /** A switched-off usage (ADR 0043) cannot be noted. */
+  /** A switched-off usage (ADR 0044) cannot be noted. */
   readonly tasksOn = !this.usages.off().has('tasks')
   readonly healthOn = !this.usages.off().has('health')
   /** Set by the host: the day of the home page and how to close the sheet or window. */

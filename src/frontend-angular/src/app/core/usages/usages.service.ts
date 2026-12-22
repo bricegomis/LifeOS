@@ -7,7 +7,7 @@ import { effectiveOff } from './usages'
 export interface UsagesDto { disabled: string[], chosen: boolean }
 
 /**
- * The usages of the signed-in account (ADR 0043). The last answer is kept on the device, so the menu is
+ * The usages of the signed-in account (ADR 0044). The last answer is kept on the device, so the menu is
  * right at once and without network.
  */
 @Injectable({ providedIn: 'root' })

@@ -20,7 +20,7 @@ import { UsagesService } from '@/app/core/usages/usages.service'
   template: `
     <div class="lo-page">
       <header class="lo-page-head"><h1 class="lo-bar-title">Sommeil et récupération</h1>
-        <!-- Without the Sport usage (ADR 0043), the Garmin connection is reached from here. -->
+        <!-- Without the Sport usage (ADR 0044), the Garmin connection is reached from here. -->
         @if (sportOff()) { <a mat-stroked-button routerLink="/sports/garmin"><mat-icon svgIcon="watch" />Garmin</a> }
       </header>
       @if (error()) { <p class="lo-error" role="alert">{{ error() }}</p> }

@@ -17,7 +17,7 @@ public sealed class UserAccount : Entity
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset LastSignInAt { get; private set; }
 
-    /// <summary>Domains switched off by the account (ADR 0043), codes of <see cref="Usages"/>.</summary>
+    /// <summary>Domains switched off by the account (ADR 0044), codes of <see cref="Usages"/>.</summary>
     public List<string> DisabledUsages { get; private set; } = [];
     /// <summary>When the account chose its usages; null until then: the app asks at the next opening.</summary>
     public DateTimeOffset? UsagesChosenAt { get; private set; }

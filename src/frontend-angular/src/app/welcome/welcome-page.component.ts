@@ -6,7 +6,7 @@ import { enabledCount, USAGES } from '@/app/core/usages/usages'
 import { UsagesService } from '@/app/core/usages/usages.service'
 import { UsagePickerComponent } from '@/app/shared/ui/usage-picker.component'
 
-/** First opening of an account (ADR 0043): choose what LifeOS will be used for. Changed later in Paramètres › Usages. */
+/** First opening of an account (ADR 0044): choose what LifeOS will be used for. Changed later in Paramètres › Usages. */
 @Component({
   selector: 'app-welcome-page',
   standalone: true,

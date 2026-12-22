@@ -7,7 +7,7 @@ public sealed record HouseholdMembersResponse(
     IReadOnlyList<HouseholdMemberDto> Members,
     IReadOnlyList<MemberProfileDto> MemberProfiles);
 
-/// <summary>The domains to switch off (ADR 0043), codes of <c>Usages</c>.</summary>
+/// <summary>The domains to switch off (ADR 0044), codes of <c>Usages</c>.</summary>
 public sealed record UsagesRequest(IReadOnlyList<string>? Disabled);
 
 public static class HouseholdEndpoints

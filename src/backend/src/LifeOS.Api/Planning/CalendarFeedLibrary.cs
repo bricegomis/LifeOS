@@ -83,7 +83,7 @@ public sealed class CalendarFeedLibrary(LifeOSDbContext db, MealContentContract 
         var names = await db.MemberProfiles.AsNoTracking().Where(p => p.HouseholdId == householdId)
             .ToDictionaryAsync(p => p.Id, p => p.DisplayName, ct);
         var app = AppUrl();
-        // A usage switched off by the household's owner (ADR 0043) leaves the feed, and so Outlook.
+        // A usage switched off by the household's owner (ADR 0044) leaves the feed, and so Outlook.
         var off = await usages.HouseholdOffAsync(householdId, ct);
         var meals = off.Contains(Usages.Planning) || off.Contains(Usages.Food) ? [] : await MealEventsAsync(householdId, from, to, names, app, ct);
         var planned = off.Contains(Usages.Planning) || off.Contains(Usages.Sport) ? [] : await SessionEventsAsync(householdId, from, to, app, ct);

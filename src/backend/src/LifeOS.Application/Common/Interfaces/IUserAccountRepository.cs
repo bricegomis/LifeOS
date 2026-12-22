@@ -9,7 +9,7 @@ public interface IUserAccountRepository
 
     Task<UserAccount?> FindByIdAsync(Guid userId, CancellationToken cancellationToken = default);
 
-    /// <summary>The domains switched off by the household's owner, for what the whole household shares (ADR 0043).</summary>
+    /// <summary>The domains switched off by the household's owner, for what the whole household shares (ADR 0044).</summary>
     Task<IReadOnlyList<string>> DisabledUsagesOfOwnerAsync(Guid householdId, CancellationToken cancellationToken = default);
 
     /// <summary>The account to change, tracked.</summary>

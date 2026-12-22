@@ -100,7 +100,7 @@ describe('navigation', () => {
     for (const block of NAVIGATION_BLOCKS) assert.ok(phoneTabs().some(tab => tab.blocks.includes(block.id)), block.id)
   })
 
-  it('gives the phone tabs to the first three domains left on, the others to « Plus » (ADR 0043)', () => {
+  it('gives the phone tabs to the first three domains left on, the others to « Plus » (ADR 0044)', () => {
     const tabs = phoneTabs(new Set(['planning', 'sport']))
     assert.deepEqual(tabs.map(tab => tab.label), ['Maintenant', 'Tâches', 'Alimentation', 'Santé', 'Plus'])
     assert.equal(phoneTabOf('/foods/12', tabs), 'food')

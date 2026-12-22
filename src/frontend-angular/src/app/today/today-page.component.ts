@@ -134,7 +134,7 @@ interface TodayGarmin { state: string, stateLabel: string, waitsForCode: boolean
 export class TodayPageComponent implements OnInit {
   private readonly api = inject(LifeosApiService)
   private readonly usages = inject(UsagesService)
-  /** What the account uses (ADR 0043). */
+  /** What the account uses (ADR 0044). */
   readonly health = computed(() => !this.usages.off().has('health'))
   readonly sport = computed(() => !this.usages.off().has('sport'))
   readonly tasksOn = computed(() => !this.usages.off().has('tasks'))

@@ -72,7 +72,7 @@ public sealed class BudgetLibrary(LifeOSDbContext db, HealthReadContract health,
         return new BudgetOwner(household.HouseholdId, household.UserId, profile);
     }
 
-    // Health switched off (ADR 0043): the supplements cost nothing here, their lines stay.
+    // Health switched off (ADR 0044): the supplements cost nothing here, their lines stay.
     private async Task<decimal> SupplementsCostAsync(HouseholdContext household, CancellationToken ct) =>
         (await usages.OffAsync(household.UserId, ct)).Contains(Usages.Health)
             ? 0

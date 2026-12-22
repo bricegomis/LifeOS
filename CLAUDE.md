@@ -146,13 +146,17 @@ code, identifiers and code comments are English.
   profile's under each date, days away from the office tinted; Claude reads, sets and clears them (`get_workdays`, `set_workday`,
   `clear_workday`) and sees `workday` on planned meals and sessions; the app infers nothing and removes nothing, Claude proposes
   removing a « Vélo taf » on a remote day; no recurrence, nothing in Outlook, the .ics feed or the home page).
+- Backups (accepted 2026-12-22, delivered in two PRs, the compose service last): ADR 0043 (external `lifeos-backup` service: every
+  night one encrypted restic snapshot, off the server, of a `pg_dump` and all the named volumes mounted read-only; every week the last
+  snapshot is restored into a throwaway PostgreSQL; a late or failed copy makes the container unhealthy; `HEALTH_FILES_KEY` is never
+  in it; idle until configured).
 - Library norm and video games (accepted 2026-12-21, mockup validated, code delivered by lots): ADR 0041 (every household library — books, films and series,
   board games, video games — follows one norm: state families, Claude's suggestions as an item in « Suggéré », ratings per profile,
   public source rules, library page and sheet, image volume, MCP tool names, tests; the existing modules are aligned one PR at a time
   after the video games) and ADR 0042 (video games: household library with platforms, modes, PEGI, play time, progress, a note per
   profile, IGDB data and rating, Claude's suggestions; menu « Loisirs »; new volume `lifeos_video_game_images`; delivered by lots — lot 1
   2026-12-21: library API and screens; lot 2: IGDB; lot 3: Claude's tools, all delivered 2026-12-21).
-- Usages per account (ADR 0043, accepted and delivered 2026-12-22, mockup validated): each account switches the ten usages
+- Usages per account (ADR 0044, accepted and delivered 2026-12-22, mockup validated): each account switches the ten usages
   on or off (first connection screen, then Paramètres › Usages); a switched-off usage is hidden everywhere, including
   reminders, calendars and Claude's proposal tools, and deletes nothing. A new module is on by default and adds its usage
   (`Domain/Households/Usages`, `core/usages/usages.ts`).
@@ -180,6 +184,8 @@ code, identifiers and code comments are English.
   Infrastructure / Api, plus `tests/`. See its `CLAUDE.md`.
 - `src/garmin-sync` — Python service copying Garmin Connect into LifeOS through the import
   endpoints (ADR 0019); its own image `lifeos-garmin-sync`. Tests: `python -m unittest discover -s tests`.
+- `src/backup` — Python service backing PostgreSQL and the volumes up with restic (ADR 0043); its own image `lifeos-backup`. Tests:
+  `python3 -m unittest discover -s tests`, then `tests/end_to_end.sh IMAGE` (Docker).
 - `docs/` — product docs (French) and `docs/architecture/decisions/` ADRs.
 - `docker-compose.yaml` — production compose (VPS, images from GHCR). On the VPS the stack is a
   **Portainer Git stack** deploying this file from the repository (not editable in Portainer), and
@@ -252,8 +258,8 @@ code, identifiers and code comments are English.
 - Commit messages: Conventional Commits with a scope, in English,
   e.g. `feat(foods): add optional food images`, `fix(reviews): ...`.
 - Work on a branch and open a PR to `main`; never push to `main` directly. Every merge
-  to `main` publishes Docker images (`ghcr.io/bricegomis/lifeos-{api,web,garmin-sync}:latest`)
-  that watchtower picks up, and deploys GitHub Pages: it is a deploy. While the project is
+  to `main` publishes Docker images (`ghcr.io/bricegomis/lifeos-{api,web,garmin-sync,backup}:latest`)
+  that watchtower picks up (each build keeps its `build-<number>` tag too: `docs/exploitation.md`), and deploys GitHub Pages: it is a deploy. While the project is
   in test (user decision, 2026-11-28; losing data is acceptable), merge your own PR as soon as
   its CI is green, without asking and without waiting for a backup, migrations included. There
   is no integration environment for now (single user, little data); it will come back once the

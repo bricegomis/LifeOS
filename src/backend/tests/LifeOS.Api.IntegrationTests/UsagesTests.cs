@@ -9,7 +9,7 @@ using ModelContextProtocol.Protocol;
 
 namespace LifeOS.Api.IntegrationTests;
 
-/// <summary>ADR 0043: each account switches off the domains it does not use.</summary>
+/// <summary>ADR 0044: each account switches off the domains it does not use.</summary>
 [Collection(PostgresCollection.Name)]
 public sealed class UsagesTests(PostgresContainerFixture postgres)
 {

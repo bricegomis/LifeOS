@@ -122,7 +122,7 @@ export const NAVIGATION_BLOCKS: NavigationBlock[] = [
   },
 ]
 
-/** The menu of an account: the blocks and pages of the usages that are on (ADR 0043). */
+/** The menu of an account: the blocks and pages of the usages that are on (ADR 0044). */
 export function navigationBlocks(off: ReadonlySet<string>): NavigationBlock[] {
   return NAVIGATION_BLOCKS
     // A domain goes as a whole (Garmin, reachable from Sommeil, does not keep the Sport block).
@@ -145,7 +145,7 @@ const TAB_CANDIDATES: PhoneTab[] = [
   { id: 'budget', label: 'Budget', icon: 'account_balance_wallet', path: '/budget', blocks: ['budget'] },
 ]
 
-/** « Maintenant », three domains, « Plus » with the rest (ADR 0023, ADR 0043). */
+/** « Maintenant », three domains, « Plus » with the rest (ADR 0023, ADR 0044). */
 export function phoneTabs(off: ReadonlySet<string> = new Set()): PhoneTab[] {
   const domains = TAB_CANDIDATES.filter(tab => !off.has(tab.id)).slice(0, 3)
   const taken = new Set(domains.flatMap(tab => tab.blocks))

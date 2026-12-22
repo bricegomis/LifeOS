@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { effectiveOff, enabledCount, isPageOn, toggled, USAGES, usagesOfPage } from './usages.ts'
 
-describe('usages (ADR 0043)', () => {
+describe('usages (ADR 0044)', () => {
   it('switches the planner off with food and sport together only', () => {
     assert.ok(!effectiveOff(['food']).has('planning'))
     assert.ok(effectiveOff(['food', 'sport']).has('planning'))

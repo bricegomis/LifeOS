@@ -1,7 +1,7 @@
 namespace LifeOS.Domain.Households;
 
 /// <summary>
-/// The domains an account may switch off (ADR 0043). An account stores what it switched off, so a new
+/// The domains an account may switch off (ADR 0044). An account stores what it switched off, so a new
 /// domain is on by default.
 /// </summary>
 public static class Usages

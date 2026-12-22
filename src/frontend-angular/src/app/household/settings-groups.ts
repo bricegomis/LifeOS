@@ -43,7 +43,7 @@ export interface SettingsFacts {
   feedActive: boolean | null
   assistants: { clientName: string }[] | null
   tipsEnabled: boolean
-  /** The usages switched off (ADR 0043). */
+  /** The usages switched off (ADR 0044). */
   disabledUsages: readonly string[]
   email: string | null
 }

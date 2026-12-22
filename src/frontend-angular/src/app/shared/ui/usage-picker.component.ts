@@ -3,7 +3,7 @@ import { MatIconModule } from '@angular/material/icon'
 import { MatSlideToggleModule } from '@angular/material/slide-toggle'
 import { effectiveOff, toggled, USAGE_GROUPS, USAGES, type Usage } from '@/app/core/usages/usages'
 
-/** One switch per usage, by group (ADR 0043): the first connection and Paramètres › Usages. */
+/** One switch per usage, by group (ADR 0044): the first connection and Paramètres › Usages. */
 @Component({
   selector: 'app-usage-picker',
   standalone: true,

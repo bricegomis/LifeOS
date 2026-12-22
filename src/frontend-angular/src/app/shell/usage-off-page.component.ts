@@ -6,7 +6,7 @@ import { apiErrorMessage } from '@/app/core/api/lifeos-api.service'
 import { USAGES, usagesOfPage } from '@/app/core/usages/usages'
 import { UsagesService } from '@/app/core/usages/usages.service'
 
-/** An address of a switched-off usage (ADR 0043): say so, and offer to switch it on again. */
+/** An address of a switched-off usage (ADR 0044): say so, and offer to switch it on again. */
 @Component({
   selector: 'app-usage-off-page',
   standalone: true,

@@ -130,7 +130,7 @@ export class TodayAgendaComponent implements OnInit {
   private readonly api = inject(LifeosApiService)
   private readonly dialog = inject(MatDialog)
   private readonly snack = inject(MatSnackBar)
-  /** A switched-off usage (ADR 0043) is neither read nor shown. */
+  /** A switched-off usage (ADR 0044) is neither read nor shown. */
   private readonly usages = inject(UsagesService)
 
   readonly tasks = signal<TodayTasks | null>(null)

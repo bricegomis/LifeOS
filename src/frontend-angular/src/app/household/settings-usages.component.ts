@@ -3,7 +3,7 @@ import { apiErrorMessage } from '@/app/core/api/lifeos-api.service'
 import { UsagesService } from '@/app/core/usages/usages.service'
 import { UsagePickerComponent } from '@/app/shared/ui/usage-picker.component'
 
-/** Paramètres › Usages (ADR 0043): each switch is saved at once. */
+/** Paramètres › Usages (ADR 0044): each switch is saved at once. */
 @Component({
   selector: 'app-settings-usages',
   standalone: true,

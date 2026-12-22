@@ -29,3 +29,5 @@ COPY nginx-security-headers.conf /etc/nginx/lifeos-security-headers.conf
 COPY --chmod=755 docker-entrypoint.d/ /docker-entrypoint.d/
 
 EXPOSE 80
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --start-interval=2s --retries=3 \
+    CMD wget -q -O /dev/null http://127.0.0.1/config.js || exit 1

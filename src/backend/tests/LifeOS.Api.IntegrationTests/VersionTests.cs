@@ -60,6 +60,16 @@ public sealed class VersionTests
         }
     }
 
+    [Fact]
+    public async Task The_health_check_fails_while_the_database_cannot_be_reached()
+    {
+        await using var factory = new VersionApiFactory(new Dictionary<string, string?>());
+        using var client = factory.CreateClient();
+        var response = await client.GetAsync("/healthz");
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        Assert.Equal("{\"status\":\"database\"}", await response.Content.ReadAsStringAsync());
+    }
+
     private sealed class VersionApiFactory(Dictionary<string, string?> metadata) : WebApplicationFactory<Program>
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -68,7 +78,7 @@ public sealed class VersionTests
             builder.ConfigureAppConfiguration((_, config) =>
             {
                 metadata["SkipDatabaseMigration"] = "true";
-                metadata["ConnectionStrings:Postgres"] = "Host=localhost;Database=unused;Username=unused;Password=unused";
+                metadata["ConnectionStrings:Postgres"] = "Host=127.0.0.1;Port=1;Database=unused;Username=unused;Password=unused";
                 config.AddInMemoryCollection(metadata);
             });
         }

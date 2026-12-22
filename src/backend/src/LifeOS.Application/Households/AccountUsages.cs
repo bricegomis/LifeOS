@@ -8,7 +8,7 @@ namespace LifeOS.Application.Households;
 public sealed record UsagesDto(IReadOnlyList<string> Disabled, bool Chosen);
 
 /// <summary>
-/// The domains an account uses (ADR 0043). Domain modules never read it: the screens, the reminders, the
+/// The domains an account uses (ADR 0044). Domain modules never read it: the screens, the reminders, the
 /// calendar outputs and the assistant apply it at their edge.
 /// </summary>
 public sealed class AccountUsages(IUserAccountRepository accounts, TimeProvider clock)

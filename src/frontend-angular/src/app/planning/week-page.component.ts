@@ -80,7 +80,7 @@ export class WeekPageComponent implements OnInit, OnDestroy {
   private readonly api = inject(PlanningApiService)
   private readonly dialog = inject(MatDialog)
   private readonly usages = inject(UsagesService)
-  /** The planner holds meals and sessions: each part goes with its usage (ADR 0043). */
+  /** The planner holds meals and sessions: each part goes with its usage (ADR 0044). */
   readonly food = computed(() => !this.usages.off().has('food'))
   readonly sport = computed(() => !this.usages.off().has('sport'))
   private readonly snack = inject(MatSnackBar)

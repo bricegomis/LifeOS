@@ -2,7 +2,7 @@ using LifeOS.Domain.Households;
 
 namespace LifeOS.Domain.Tests.Households;
 
-/// <summary>ADR 0043: the domains an account switches off.</summary>
+/// <summary>ADR 0044: the domains an account switches off.</summary>
 public sealed class UsagesTests
 {
     private static readonly DateTimeOffset Now = new(2026, 12, 22, 8, 0, 0, TimeSpan.Zero);

@@ -105,7 +105,7 @@ export interface LineDialogResult { line: BudgetLineDto | null, message: string 
   styles: [`.short { max-width: 220px; } .lo-form-row { align-items: center; }`],
 })
 export class LineDialogComponent {
-  /** The supplements' cost comes from Health: not offered without it (ADR 0043). */
+  /** The supplements' cost comes from Health: not offered without it (ADR 0044). */
   readonly healthOn = !inject(UsagesService).off().has('health')
   private readonly api = inject(BudgetApiService)
   private readonly ref = inject<MatDialogRef<LineDialogComponent, LineDialogResult>>(MatDialogRef)

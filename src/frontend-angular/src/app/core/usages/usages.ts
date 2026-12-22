@@ -1,5 +1,5 @@
 /**
- * The domains an account may switch off (ADR 0043), and which pages belong to each. The API stores what is
+ * The domains an account may switch off (ADR 0044), and which pages belong to each. The API stores what is
  * off; this module decides what the screens show.
  */
 export type UsageId = 'planning' | 'tasks' | 'budget' | 'food' | 'sport' | 'health' | 'reading' | 'screen' | 'games' | 'video-games'

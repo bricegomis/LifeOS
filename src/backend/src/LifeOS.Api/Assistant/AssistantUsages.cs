@@ -6,7 +6,7 @@ using ModelContextProtocol;
 namespace LifeOS.Api.Assistant;
 
 /// <summary>
-/// The tools by which Claude proposes or suggests are refused when their usage is switched off (ADR 0043);
+/// The tools by which Claude proposes or suggests are refused when their usage is switched off (ADR 0044);
 /// reading and writing at the user's request stay possible.
 /// </summary>
 public static class AssistantUsages
