@@ -1,0 +1,60 @@
+# ADR 0043 — Usages choisis par compte
+
+Statut : proposé, 2026-12-22. Cadrage fait le même jour ; maquette cliquable
+[« Maquette choix des usages LifeOS »](https://claude.ai/artifact/TbK61h28QtwEJksRsGgo1m) à valider avant tout code.
+À l'acceptation, modifie l'[ADR 0023](0023-navigation-and-day.md) (onglets du téléphone).
+
+## Contexte
+
+LifeOS a dix domaines, tous affichés. Une personne qui n'en utilise qu'une partie doit pouvoir masquer les autres, et
+choisir dès sa première connexion.
+
+## Décision
+
+### Les usages
+
+- Dix usages, activables un par un : Semainier, Tâches, Budget, Alimentation, Sport, Santé, Livres et BD,
+  Films et séries, Jeux de société, Jeux vidéo. Aujourd'hui, Maintenant, Notifications et Paramètres restent toujours.
+- Le Semainier ne contient que des repas et des séances : il est indisponible si l'Alimentation **et** le Sport sont
+  désactivés. Avec un seul des deux, il ne montre que sa part.
+- Au moins un usage reste activé.
+- Le réglage est **propre à chaque compte**. Les profils du foyer (enfants) ne sont pas concernés.
+- On enregistre les usages **désactivés** : un nouveau module est donc activé par défaut.
+
+### Choix à la première connexion
+
+- L'écran « Que veux-tu faire avec LifeOS ? » s'affiche tant que le compte n'a pas choisi, tout coché.
+- Les comptes existants le voient une fois, à leur prochaine ouverture.
+- Le choix se change ensuite dans Paramètres, nouveau groupe **Usages**.
+
+### Effet d'un usage désactivé
+
+Rien n'est supprimé ; réactiver retrouve tout.
+
+- **Navigation** : menu, onglets, feuille « Plus », puces, palette Ctrl K, saisie rapide, astuces de l'assistant.
+  Une adresse directe affiche « Cet usage est désactivé » avec un bouton « Activer ».
+- **Journée** : accueil, « Maintenant », notifications et résumés, « À traiter », la cloche.
+- **Liens entre modules** : le Semainier, le flux .ics et le calendrier Outlook n'affichent plus sa part ; le Budget
+  n'affiche plus le coût des compléments si la Santé est désactivée. Le flux et Outlook, partagés par le foyer,
+  suivent le compte propriétaire.
+- **Claude** : `get_household` donne les usages désactivés, et les outils de proposition et de suggestion d'un usage
+  désactivé refusent avec un message qui le dit.
+- **Imports** : la synchronisation Garmin continue (elle nourrit le Sport et le sommeil de la Santé). Sport désactivé
+  et Santé activée, la page Garmin reste accessible depuis la page Sommeil.
+
+### Onglets du téléphone
+
+« Maintenant », puis les trois premiers usages activés parmi Semainier, Tâches, Sport, Alimentation, Santé, Budget,
+puis « Plus » avec le reste. Tout activé, la barre est celle d'aujourd'hui.
+
+### Architecture
+
+Le réglage appartient aux foyers et comptes (`/api/households/...`, ADR 0031), pas aux modules. Aucun module métier ne
+le lit : la navigation, les Rappels, le flux de calendrier et le serveur MCP l'appliquent en bordure (ADR 0009).
+
+## Livraison
+
+1. Enregistrement et API, groupe Paramètres › Usages, navigation.
+2. Écran de première connexion.
+3. Journée, notifications, liens entre modules, calendriers.
+4. Outils de l'assistant.
