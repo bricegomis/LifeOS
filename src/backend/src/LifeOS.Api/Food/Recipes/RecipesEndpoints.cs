@@ -100,7 +100,7 @@ public static class RecipesEndpoints
     private static async Task<IResult> UploadImage(Guid recipeId, HttpRequest request, HouseholdContext household,
         RecipeLibrary recipes, CancellationToken ct)
     {
-        var file = await request.ReadFileAsync("image", "Sélectionnez une image.", ct);
+        var file = await request.ReadFileAsync("image", "Sélectionne une image.", ct);
         await using var content = file.OpenReadStream();
         return await Named(await recipes.ReplaceImageAsync(household.HouseholdId, recipeId, content, file.Length, file.ContentType, ct), household.HouseholdId, recipes, ct);
     }

@@ -237,7 +237,7 @@ export class SessionDialogComponent {
 
   readonly heading = this.session
     ? `${this.session.routineName ?? this.session.templateName ?? this.session.sportLabel} · ${calendarDay(this.session.date).label}`
-    : 'Nouvelle séance'
+    : 'Ajouter une séance'
   readonly stateText = this.stateTextOf()
   readonly tookOver = this.session?.state === 'done' && !!this.session.doneSession && this.session.doneSession.sport !== this.session.sport
   readonly doneTitle = {

@@ -27,7 +27,7 @@ export interface SupplementDialogResult { supplement: SupplementDto, message: st
   standalone: true,
   imports: [EditorFrameComponent, FormsModule, HealthImageComponent, MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatIconModule, MatInputModule],
   template: `
-    <app-editor-frame [heading]="supplement ? 'Modifier le complément' : 'Nouveau complément'" formId="supplement-form"
+    <app-editor-frame [heading]="supplement ? 'Modifier le complément' : 'Ajouter un complément'" formId="supplement-form"
       [saveLabel]="supplement ? 'Enregistrer' : 'Ajouter'" [busy]="busy()" [dirty]="dirty()" [error]="error()"
       [dangerLabel]="supplement && !supplement.isStopped ? 'Arrêter le complément' : ''" dangerIcon="block" (danger)="stop()">
       <form id="supplement-form" class="lo-form" (ngSubmit)="save()">

@@ -1,21 +1,23 @@
 import { BreakpointObserver } from '@angular/cdk/layout'
-import { Component, inject, input, model, output } from '@angular/core'
+import { Component, computed, inject, input, model, output } from '@angular/core'
 import { toSignal } from '@angular/core/rxjs-interop'
 import { MatButtonModule } from '@angular/material/button'
 import { MatIconModule } from '@angular/material/icon'
 import { map } from 'rxjs'
+import { AddButtonComponent, type AddAction } from './add-button.component'
 import { HANDSET_QUERY } from './breakpoints'
 import { SearchFieldComponent } from './search-field.component'
 
 /**
  * Library page (ADR 0016): title and add button on the computer (the phone's top bar holds the title
  * and a floating + adds), a search field, an optional "show archived" filter, then the projected list.
- * Secondary page actions (e.g. "Relever un prix") are projected with the `pageActions` attribute.
+ * Secondary page actions are projected with the `pageActions` attribute; one that also adds something (« Relever un prix ») is
+ * given in `moreAdds` too, so that the phone's + offers it, and keeps its page button for the computer (`lo-desktop-only`).
  */
 @Component({
   selector: 'app-list-page',
   standalone: true,
-  imports: [MatButtonModule, MatIconModule, SearchFieldComponent],
+  imports: [AddButtonComponent, MatButtonModule, MatIconModule, SearchFieldComponent],
   template: `
     <div class="lo-page">
       <header class="lo-page-head" [class.is-phone]="handset()">
@@ -40,11 +42,7 @@ import { SearchFieldComponent } from './search-field.component'
         }
       </div>
       <ng-content />
-      @if (handset()) {
-        <button mat-fab type="button" class="lo-fab" (click)="add.emit()" [attr.aria-label]="addLabel()" [attr.title]="addLabel()">
-          <mat-icon svgIcon="add" />
-        </button>
-      }
+      <app-add-button [actions]="addActions()" />
     </div>
   `,
 })
@@ -57,6 +55,9 @@ export class ListPageComponent {
   readonly query = model('')
   readonly showArchived = model(false)
   readonly add = output<void>()
+  /** Other things the page adds, offered by the phone's + after the main one. */
+  readonly moreAdds = input<AddAction[]>([])
+  readonly addActions = computed<AddAction[]>(() => [{ label: this.addLabel(), icon: 'add', run: () => this.add.emit() }, ...this.moreAdds()])
   readonly handset = toSignal(inject(BreakpointObserver).observe(HANDSET_QUERY).pipe(map(state => state.matches)),
     { initialValue: globalThis.matchMedia?.(HANDSET_QUERY).matches ?? false })
 }

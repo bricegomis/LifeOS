@@ -165,7 +165,7 @@ interface Action { label: string, icon: string, main: boolean, pressed?: boolean
             <section class="lo-section" aria-labelledby="vg-notes">
               <h2 id="vg-notes">Notes</h2>
               @if (g.notes) { <p class="notes">{{ g.notes }}</p> }
-              @else { <p class="lo-help">Où vous en êtes, astuces, DLC… <button mat-button type="button" (click)="edit(g)">Ajouter</button></p> }
+              @else { <p class="lo-help">Où tu en es, astuces, DLC… <button mat-button type="button" (click)="edit(g)">Ajouter</button></p> }
             </section>
           </div>
         </div>

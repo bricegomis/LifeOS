@@ -31,8 +31,10 @@ coche immédiate, chargement, tutoiement) est livré ; ce plan traite la navigat
 - **Plus** ouvre une feuille avec Santé, Budget, Lecture et Paramètres, chacun avec ce qui
   l'attend (prises du jour, opérations à ranger, livres en cours).
 - Dans un module, les pages sont des **puces** en haut de page (Sport : Aujourd'hui, Séances,
-  Routines, Défis, Progrès, puis « Plus… » pour le reste). Chaque onglet garde sa position de
-  défilement.
+  Routines, Défis, Progrès, puis « Plus… » pour le reste). La puce de la page ouverte est toujours amenée à l'écran.
+  Chaque onglet garde sa position de défilement.
+- Le menu, la palette et les titres disent « Tâches du jour », « Sport du jour » et « Santé du jour » : « Aujourd'hui » seul est
+  l'accueil (et la puce, à l'intérieur d'un domaine).
 - Sur ordinateur, le menu latéral reste (un seul domaine ouvert, ADR 0016).
 
 ### Une seule ligne à cocher
@@ -43,7 +45,7 @@ coche immédiate, chargement, tutoiement) est livré ; ce plan traite la navigat
 - Sans photo, plus de pastille d'initiale : le point de couleur suffit.
 - Sur téléphone, **glisser une ligne vers la gauche** la coche (comme sur iOS), ou décoche une ligne
   faite ; un **appui long** reporte un todo (demain, lundi prochain, dans une semaine, sans date) ou
-  saute une routine du foyer cette fois. La case reste pour l'accessibilité et pour la souris.
+  saute une routine du foyer cette fois ; un bouton au bout de la ligne fait la même chose, car rien n'annonce un geste. La case reste pour l'accessibilité et pour la souris.
 - Au clavier, ↑ ↓ passent d'une ligne à l'autre et Espace coche la ligne choisie.
 - **Défi compact** : « +n » refait la dernière série ; « ⋯ » ouvre les autres valeurs et le retrait.
   La carte complète reste sur la page du défi.

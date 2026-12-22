@@ -54,7 +54,7 @@ public static class FoodsEndpoints
     private static async Task<IResult> UploadImage(Guid id, HttpRequest request, HouseholdContext household,
         FoodLibrary foods, CancellationToken ct)
     {
-        var file = await request.ReadFileAsync("image", "Sélectionnez une image.", ct);
+        var file = await request.ReadFileAsync("image", "Sélectionne une image.", ct);
         await using var content = file.OpenReadStream();
         return await foods.ReplaceImageAsync(household.HouseholdId, id, content, file.Length, file.ContentType, ct) is { } food
             ? Results.Ok(FoodItemDto.From(food)) : Results.NotFound();

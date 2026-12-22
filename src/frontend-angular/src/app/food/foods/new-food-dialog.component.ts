@@ -17,7 +17,7 @@ import { familyOptions } from '../shared/classification'
   standalone: true,
   imports: [EditorFrameComponent, FormsModule, MatFormFieldModule, MatInputModule, MatSelectModule],
   template: `
-    <app-editor-frame heading="Nouvel aliment" formId="new-food-form" saveLabel="Créer" [busy]="busy()" [dirty]="!!name.trim() || !!family" [error]="error()">
+    <app-editor-frame heading="Ajouter un aliment" formId="new-food-form" saveLabel="Ajouter" [busy]="busy()" [dirty]="!!name.trim() || !!family" [error]="error()">
       <form id="new-food-form" class="lo-form" (ngSubmit)="create()">
         <mat-form-field appearance="outline">
           <mat-label>Nom</mat-label>

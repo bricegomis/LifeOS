@@ -1,4 +1,4 @@
-import { Component, effect, inject, OnInit, signal } from '@angular/core'
+import { Component, computed, effect, ElementRef, inject, OnInit, signal, viewChild } from '@angular/core'
 import { MatButtonModule } from '@angular/material/button'
 import { MatDialog } from '@angular/material/dialog'
 import { MatIconModule } from '@angular/material/icon'
@@ -6,6 +6,7 @@ import { MatSnackBar } from '@angular/material/snack-bar'
 import { ActivatedRoute } from '@angular/router'
 import { firstValueFrom } from 'rxjs'
 import { apiErrorMessage } from '@/app/core/api/lifeos-api.service'
+import { AddButtonComponent, type AddAction } from '@/app/shared/ui/add-button.component'
 import { openEditor } from '@/app/shared/ui/editor-dialog'
 import { SearchFieldComponent } from '@/app/shared/ui/search-field.component'
 import { matchesQuery } from '@/app/shared/ui/list-page.component'
@@ -24,17 +25,18 @@ type Filter = 'all' | 'unclassified' | 'spread'
 @Component({
   selector: 'app-budget-operations-page',
   standalone: true,
-  imports: [MatButtonModule, MatIconModule, MonthSwitchComponent, SearchFieldComponent],
+  imports: [AddButtonComponent, MatButtonModule, MatIconModule, MonthSwitchComponent, SearchFieldComponent],
   template: `
     <div class="lo-page">
       <header class="lo-page-head">
         <div class="lo-page-title"><h1 class="lo-bar-title">Opérations</h1></div>
-        <div class="lo-actions">
+        <input #picker class="sr-only" type="file" accept=".ofx,.qfx,application/x-ofx" tabindex="-1" aria-hidden="true" (change)="importFile($event)" />
+        <div class="lo-actions lo-desktop-only">
           <button mat-flat-button type="button" [disabled]="importing()" (click)="picker.click()"><mat-icon svgIcon="upload_file" />Importer un relevé OFX</button>
-          <input #picker class="sr-only" type="file" accept=".ofx,.qfx,application/x-ofx" (change)="importFile($event)" />
-          <button mat-stroked-button type="button" (click)="addManual()"><mat-icon svgIcon="add" />Saisir une opération</button>
+          <button mat-stroked-button type="button" (click)="addManual()"><mat-icon svgIcon="add" />Ajouter une opération</button>
         </div>
       </header>
+      <app-add-button [actions]="addActions()" />
       @if (imported(); as i) {
         <div class="lo-notice import" role="status">
           <mat-icon svgIcon="check_circle" />
@@ -116,6 +118,13 @@ export class BudgetOperationsPageComponent implements OnInit {
     if (f === 'unclassified' || f === 'spread') this.filter.set(f)
     try { this.lines = (await firstValueFrom(this.api.lines(true))).lines } catch { this.lines = [] }
   }
+
+  private readonly picker = viewChild.required<ElementRef<HTMLInputElement>>('picker')
+  /** The phone's + menu. */
+  readonly addActions = computed<AddAction[]>(() => [
+    { label: 'Importer un relevé OFX', icon: 'upload_file', disabled: this.importing(), run: () => this.picker().nativeElement.click() },
+    { label: 'Ajouter une opération', icon: 'add', run: () => void this.addManual() },
+  ])
 
   shown(): BudgetOperationDto[] { return (this.list()?.operations ?? []).filter(o => matchesQuery(o.label, this.query())) }
   total(): number { return this.shown().reduce((t, o) => t + o.amount, 0) }

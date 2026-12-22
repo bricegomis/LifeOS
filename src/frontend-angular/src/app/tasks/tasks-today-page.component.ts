@@ -34,11 +34,11 @@ import { DayService } from '@/app/core/navigation/day.service'
     <div class="lo-page">
       <header class="lo-page-head" [class.is-phone]="handset()">
         <div class="lo-page-title">
-          <h1 class="lo-bar-title">Aujourd’hui</h1>
+          <h1 class="lo-bar-title">Tâches du jour</h1>
           @if (page(); as p) { <p class="lo-intro">{{ subtitle() }}</p> }
         </div>
         @if (!handset()) {
-          <div class="lo-actions"><button mat-flat-button type="button" (click)="add()"><mat-icon svgIcon="add" />Nouveau todo</button></div>
+          <div class="lo-actions"><button mat-flat-button type="button" (click)="add()"><mat-icon svgIcon="add" />Ajouter un todo</button></div>
         }
       </header>
       @if (tags().length) {
@@ -93,7 +93,7 @@ import { DayService } from '@/app/core/navigation/day.service'
         }
       </ng-template>
       @if (handset()) {
-        <button mat-fab type="button" class="lo-fab" (click)="add()" aria-label="Nouveau todo" title="Nouveau todo"><mat-icon svgIcon="add" /></button>
+        <button mat-fab type="button" class="lo-fab" (click)="add()" aria-label="Ajouter un todo" title="Ajouter un todo"><mat-icon svgIcon="add" /></button>
       }
     </div>
   `,

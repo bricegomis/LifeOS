@@ -33,8 +33,8 @@ export interface ProductEditorData {
   standalone: true,
   imports: [EditorFrameComponent, FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule],
   template: `
-    <app-editor-frame [heading]="product() ? 'Modifier le produit' : 'Nouveau produit'" formId="product-form"
-      [saveLabel]="product() ? 'Enregistrer' : 'Créer'" [busy]="busy()" [dirty]="dirty()" [error]="error()"
+    <app-editor-frame [heading]="product() ? 'Modifier le produit' : 'Ajouter un produit'" formId="product-form"
+      [saveLabel]="product() ? 'Enregistrer' : 'Ajouter'" [busy]="busy()" [dirty]="dirty()" [error]="error()"
       [dangerLabel]="product() ? 'Archiver' : ''" (danger)="archive()">
       <form id="product-form" class="lo-form" (ngSubmit)="save()">
         <p class="lo-help">Un produit n’existe que complet : aliment, nom et contenance sont obligatoires.</p>

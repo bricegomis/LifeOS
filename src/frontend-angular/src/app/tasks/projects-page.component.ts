@@ -22,7 +22,7 @@ import { parisToday } from '@/app/core/paris-day'
   standalone: true,
   imports: [ListPageComponent, ProjectCardComponent],
   template: `
-    <app-list-page heading="Projets" intro="Des todos regroupés, avec leur avancement. Un projet peut contenir des sous-projets." addLabel="Nouveau projet"
+    <app-list-page heading="Projets" intro="Des todos regroupés, avec leur avancement. Un projet peut contenir des sous-projets." addLabel="Ajouter un projet"
       archivedLabel="Afficher les projets terminés et abandonnés" [(query)]="query" [(showArchived)]="showClosed" (add)="add()">
       @if (error()) { <p class="lo-empty" role="alert">{{ error() }}</p> }
       @if (loaded()) {

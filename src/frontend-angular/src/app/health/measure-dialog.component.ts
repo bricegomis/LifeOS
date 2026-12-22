@@ -29,7 +29,7 @@ export interface MeasureDialogData { types: MeasureTypeDto[], today: string, typ
               <button type="button" class="lo-filter-chip" [class.is-on]="typeId === t.id" [attr.aria-pressed]="typeId === t.id" (click)="typeId = t.id">
                 @if (typeId === t.id) { <mat-icon svgIcon="check" /> }{{ t.name }}</button>
             }
-            <button type="button" class="lo-filter-chip" [class.is-on]="typeId === ''" [attr.aria-pressed]="typeId === ''" (click)="typeId = ''"><mat-icon svgIcon="add" />Nouvelle mesure</button>
+            <button type="button" class="lo-filter-chip" [class.is-on]="typeId === ''" [attr.aria-pressed]="typeId === ''" (click)="typeId = ''"><mat-icon svgIcon="add" />Autre mesure</button>
           </div>
         </div>
         @if (typeId === '') {

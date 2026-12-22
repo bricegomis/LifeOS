@@ -13,14 +13,14 @@ describe('navigation', () => {
     assert.deepEqual(NAVIGATION_BLOCKS[1]!.items.map(item => item.path), ['/planning'])
     assert.deepEqual(NAVIGATION_BLOCKS[2]!.items.map(item => item.path), ['/recipes', '/foods', '/needs', '/products', '/stores', '/tickets'])
     assert.deepEqual(NAVIGATION_BLOCKS[3]!.items.map(item => item.label),
-      ['Aujourd’hui', 'Où j’en suis', 'Séances', 'Progression', 'VO2max', 'Routines', 'Exercices', 'Défis', 'Objectifs', 'Séances types', 'Garmin'])
+      ['Sport du jour', 'Où j’en suis', 'Séances', 'Progression', 'VO2max', 'Routines', 'Exercices', 'Défis', 'Objectifs', 'Séances types', 'Garmin'])
     assert.equal(NAVIGATION_BLOCKS[3]!.items[0]!.exact, true)
     assert.deepEqual(NAVIGATION_BLOCKS[4]!.items.map(item => item.path), ['/tasks', '/tasks/all', '/tasks/routines', '/tasks/projects'])
   })
 
   it('finds the block and page of a URL for the open block and the phone title', () => {
     assert.equal(currentEntry('/sports/routines')?.item?.label, 'Routines')
-    assert.equal(currentEntry('/sports')?.item?.label, 'Aujourd’hui')
+    assert.equal(currentEntry('/sports')?.item?.label, 'Sport du jour')
     assert.equal(currentEntry('/recipes/12?tab=steps')?.block.id, 'food')
     assert.equal(currentEntry('/sports/routine/42')?.item, null)
     assert.equal(currentEntry('/sports/routine/42')?.block.id, 'sport')

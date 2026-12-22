@@ -25,7 +25,7 @@ export interface DocumentDialogData { document: HealthDocumentDto | null, today:
   standalone: true,
   imports: [EditorFrameComponent, FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule],
   template: `
-    <app-editor-frame [heading]="data.document ? 'Modifier le document' : 'Nouveau document'" formId="document-form" [busy]="busy()" [dirty]="dirty()"
+    <app-editor-frame [heading]="data.document ? 'Modifier le document' : 'Ajouter un document'" formId="document-form" [busy]="busy()" [dirty]="dirty()"
       [busyLabel]="busyLabel()" [progress]="progress()"
       [error]="error()" [dangerLabel]="data.document ? 'Supprimer le document' : ''" dangerIcon="delete" (danger)="remove()">
       <form id="document-form" class="lo-form" (ngSubmit)="save()" (input)="dirty.set(true)">

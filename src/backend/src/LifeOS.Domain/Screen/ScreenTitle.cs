@@ -220,7 +220,7 @@ public sealed class ScreenTitle : Entity
         RequireSeries();
         if (season is < 1 or > MaxSeasons) throw new ArgumentException($"Numéro de saison : de 1 à {MaxSeasons}.");
         var items = episodes.ToList();
-        if (items.Count == 0) throw new ArgumentException("Donnez au moins un épisode.");
+        if (items.Count == 0) throw new ArgumentException("Donne au moins un épisode.");
         if (items.Select(e => e.Number).Distinct().Count() != items.Count) throw new ArgumentException("Un numéro d'épisode figure deux fois.");
         CheckEpisodeRoom(items.Count(i => !_episodes.Any(e => e.Season == season && e.Number == i.Number)));
         foreach (var info in items)

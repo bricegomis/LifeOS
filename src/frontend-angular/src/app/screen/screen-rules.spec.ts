@@ -47,14 +47,22 @@ describe('screen library', () => {
   ]
 
   it('splits titles by tab, « Tous » without suggestions nor « pas pour moi », « En cours » with « À jour »', () => {
-    const filter = { query: '', kind: null, cancelled: false, genre: null }
+    const filter = { query: '', kind: null, cancelled: false, genre: null, loved: false }
     assert.deepEqual(filterTitles(titles, { ...filter, tab: 'all' }).map(t => t.title), ['Severance', 'The Bear', '1899', 'Dune'])
     assert.deepEqual(filterTitles(titles, { ...filter, tab: 'inprogress' }).map(t => t.title), ['Severance', 'The Bear'])
     assert.deepEqual(tabCounts(titles, filter), { all: 4, suggested: 1, inprogress: 2, towatch: 0, kids: 0, watched: 2, abandoned: 0, notwanted: 1 })
   })
 
+  it('sorts by the last rating or viewing, and keeps only the loved ones', () => {
+    const seen = [title({ title: 'A', lastRating: 6, lastFinishedOn: '2026-02-01' }), title({ title: 'B' }), title({ title: 'C', lastRating: 8, lastFinishedOn: '2026-01-01' })]
+    const all = { tab: 'all' as const, query: '', kind: null, cancelled: false, genre: null, loved: false }
+    assert.deepEqual(filterTitles(seen, all, 'rating').map(t => t.title), ['C', 'A', 'B'])
+    assert.deepEqual(filterTitles(seen, all, 'recent').map(t => t.title), ['A', 'C', 'B'])
+    assert.deepEqual(filterTitles(seen, { ...all, loved: true }).map(t => t.title), ['C'])
+  })
+
   it('filters by kind, cancelled series, genre and accent-free text', () => {
-    const base = { tab: 'all' as const, query: '', kind: null, cancelled: false, genre: null }
+    const base = { tab: 'all' as const, query: '', kind: null, cancelled: false, genre: null, loved: false }
     assert.deepEqual(filterTitles(titles, { ...base, kind: 'film' }).map(t => t.title), ['Dune'])
     assert.deepEqual(filterTitles(titles, { ...base, cancelled: true }).map(t => t.title), ['1899'])
     assert.deepEqual(filterTitles(titles, { ...base, genre: 'sf' }).map(t => t.title), ['Severance', '1899', 'Dune'])
@@ -70,7 +78,7 @@ describe('screen library', () => {
 describe('screen labels', () => {
   it('describes a card, a list row and the title page', () => {
     assert.equal(cardMeta(series()), 'Prochain S1 É3')
-    assert.equal(cardMeta(title({ state: 'watched', lastRating: 0 })), '2023 · 0/10')
+    assert.equal(cardMeta(title({ state: 'watched', lastRating: 0 })), '2023 · 2 h 04')
     assert.equal(cardMeta(title()), '2023 · 2 h 04')
     assert.equal(cardMeta(series({ state: 'uptodate', nextEpisode: null })), '2 saisons')
     assert.equal(listMeta(series({ production: 'cancelled' })), 'Série · 2022 · Annulée · SF, Thriller')
@@ -176,7 +184,7 @@ describe('profiles of the household', () => {
       family({ title: 'Bluey', kind: 'series' }),
       family({ title: 'Brave' }),
     ]
-    const shown = filterTitles(titles, { tab: 'kids', query: '', kind: null, cancelled: false, genre: null })
+    const shown = filterTitles(titles, { tab: 'kids', query: '', kind: null, cancelled: false, genre: null, loved: false })
     assert.deepEqual(shown.map(t => t.title), ['Brave', 'Coco'])
     assert.deepEqual(tabsFor(titles).map(t => t.value).slice(3, 6), ['towatch', 'kids', 'watched'])
     assert.equal(tabsFor([title()]).some(t => t.value === 'kids'), false)

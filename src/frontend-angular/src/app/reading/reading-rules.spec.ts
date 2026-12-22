@@ -27,15 +27,23 @@ const library = [
 
 describe('reading rules', () => {
   it('sorts by state then title and leaves « pas envie » out of « Tous »', () => {
-    const all = { tab: 'all' as const, query: '', format: null, genre: null }
+    const all = { tab: 'all' as const, query: '', format: null, genre: null, loved: false }
     assert.deepEqual(filterBooks(library, all).map(b => b.title), ['Les Enfants de Dune', 'L’Étranger', 'Dune', 'Sapiens'])
     assert.deepEqual(filterBooks(library, { ...all, tab: 'notwanted' }).map(b => b.title), ['Da Vinci Code'])
     assert.deepEqual(filterBooks(library, { ...all, query: 'etranger camus' }).map(b => b.title), ['L’Étranger'])
     assert.deepEqual(filterBooks(library, { ...all, query: 'HERBERT', format: 'ereader' }).map(b => b.title), ['Les Enfants de Dune'])
     assert.deepEqual(filterBooks(library, { ...all, genre: 'SF' }).map(b => b.title), ['Les Enfants de Dune', 'Dune'])
-    const counts = tabCounts(library, { query: '', format: null, genre: null })
+    const counts = tabCounts(library, { query: '', format: null, genre: null, loved: false })
     assert.deepEqual([counts.all, counts.reading, counts.toread, counts.read, counts.stopped, counts.notwanted], [4, 1, 1, 1, 1, 1])
     assert.deepEqual(genresOf(library), ['Essai', 'SF'])
+  })
+
+  it('sorts by last rating or last reading, unknown last, and keeps only the loved ones', () => {
+    const books = [book({ title: 'A', lastRating: 0 }), book({ title: 'B' }), book({ title: 'C', lastRating: 7, lastFinishedOn: '2026-01-02' }), book({ title: 'D', lastRating: 9, lastFinishedOn: '2025-01-02' })]
+    const all = { tab: 'all' as const, query: '', format: null, genre: null, loved: false }
+    assert.deepEqual(filterBooks(books, all, 'rating').map(b => b.title), ['D', 'C', 'A', 'B'])
+    assert.deepEqual(filterBooks(books, all, 'recent').map(b => b.title), ['C', 'D', 'A', 'B'])
+    assert.deepEqual(filterBooks(books, { ...all, loved: true }).map(b => b.title), ['C', 'D'])
   })
 
   it('labels dates, readings, series and cards', () => {
@@ -48,7 +56,7 @@ describe('reading rules', () => {
     assert.equal(readingTitle(reading({}), 0, 1), 'Lu')
     assert.equal(seriesLabel(library[1]!, 6), 'Dune · tome 1 sur 6')
     assert.equal(seriesLabel(book({ seriesName: 'Blacksad', tome: 2.5 })), 'Blacksad · tome 2,5')
-    assert.equal(cardMeta(library[1]!), '9/10 · Papier')
+    assert.equal(cardMeta(library[1]!), 'Papier')
     assert.equal(stateDetail(book({ state: 'read', readCount: 2 })), 'Lu 2 fois')
     assert.equal(stateDetail(book({ state: 'notwanted' })), 'Claude ne le proposera plus')
   })

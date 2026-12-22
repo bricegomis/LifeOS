@@ -1,4 +1,4 @@
-import { Component, HostListener, OnDestroy, OnInit, computed, inject, signal } from '@angular/core'
+import { Component, ElementRef, HostListener, OnDestroy, OnInit, computed, inject, signal, viewChild } from '@angular/core'
 import { FormsModule } from '@angular/forms'
 import { MatButtonModule } from '@angular/material/button'
 import { MatDialog } from '@angular/material/dialog'
@@ -9,6 +9,7 @@ import { MatSelectModule } from '@angular/material/select'
 import { MatSnackBar } from '@angular/material/snack-bar'
 import { firstValueFrom } from 'rxjs'
 import { apiErrorMessage, LifeosApiService } from '@/app/core/api/lifeos-api.service'
+import { AddButtonComponent, type AddAction } from '@/app/shared/ui/add-button.component'
 import { openEditor } from '@/app/shared/ui/editor-dialog'
 import { FoodApiService } from '../food-api.service'
 import type { FoodDto, ProductDto, ReceiptDto, StoreDto, UpdateReceiptRequest } from '../food.models'
@@ -27,7 +28,7 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
 @Component({
   selector: 'app-tickets-page',
   standalone: true,
-  imports: [SkeletonComponent, FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, PriceFormComponent],
+  imports: [AddButtonComponent, SkeletonComponent, FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, PriceFormComponent],
   template: `
     <div class="lo-page is-wide">
       <header class="lo-page-head">
@@ -35,19 +36,23 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
           <h1 class="lo-bar-title">Tickets</h1>
           <p class="lo-intro">La photo est allégée avant l’envoi, sans perdre la lisibilité ; rien n’est lu automatiquement. Les prix se saisissent sur ordinateur, à côté de la photo.</p>
         </div>
-        <div class="lo-actions">
-          <input #camera class="sr-only" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" tabindex="-1" aria-hidden="true" (change)="choosePhoto($event)" />
-          <input #library class="sr-only" type="file" accept="image/jpeg,image/png,image/webp" tabindex="-1" aria-hidden="true" (change)="choosePhoto($event)" />
+        <input #camera class="sr-only" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" tabindex="-1" aria-hidden="true" (change)="choosePhoto($event)" />
+        <input #library class="sr-only" type="file" accept="image/jpeg,image/png,image/webp" tabindex="-1" aria-hidden="true" (change)="choosePhoto($event)" />
+        <div class="lo-actions lo-desktop-only">
           <button mat-flat-button type="button" [disabled]="busy()" (click)="camera.click()"><mat-icon svgIcon="photo_camera" />Photographier un ticket</button>
           <button mat-stroked-button type="button" [disabled]="busy()" (click)="library.click()"><mat-icon svgIcon="photo_library" />Choisir une photo</button>
         </div>
       </header>
 
+      <!-- While a photo waits to be saved, its own buttons are the ones to use. -->
+      @if (!draftFile()) {
+        <app-add-button [actions]="addActions()" />
+      }
       @if (error()) { <p class="lo-error" role="alert">{{ error() }}</p> }
 
       @if (draftFile()) {
         <section class="lo-panel" aria-labelledby="new-ticket">
-          <h2 id="new-ticket">Nouveau ticket</h2>
+          <h2 id="new-ticket">Ajouter un ticket</h2>
           <form class="lo-form" (ngSubmit)="saveDraft()">
             @if (draftPreview(); as preview) { <img class="receipt-preview" [src]="preview" alt="Aperçu de la photo du ticket" /> }
             <div class="lo-form-row">
@@ -141,7 +146,7 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
                 <h3>Relever un prix</h3>
                 <app-price-form [products]="products()" [foods]="foods()" [stores]="stores()"
                   [storeId]="receipt.storeId" [observedOn]="receipt.purchaseDate ?? uploadDate(receipt)" (recorded)="priceRecorded($event)">
-                  <button mat-button type="button" (click)="createProduct()"><mat-icon svgIcon="add" />Nouveau produit</button>
+                  <button mat-button type="button" (click)="createProduct()"><mat-icon svgIcon="add" />Ajouter un produit</button>
                 </app-price-form>
               </div>
             </div>
@@ -196,6 +201,13 @@ export class TicketsPageComponent implements OnInit, OnDestroy {
   storeId = ''
   purchaseDate = ''
   private photoVersion = 0
+  private readonly camera = viewChild.required<ElementRef<HTMLInputElement>>('camera')
+  private readonly library = viewChild.required<ElementRef<HTMLInputElement>>('library')
+  /** The phone's + menu. */
+  readonly addActions = computed<AddAction[]>(() => [
+    { label: 'Photographier un ticket', icon: 'photo_camera', disabled: this.busy(), run: () => this.camera().nativeElement.click() },
+    { label: 'Choisir une photo', icon: 'photo_library', disabled: this.busy(), run: () => this.library().nativeElement.click() },
+  ])
 
   ngOnInit(): void { void this.load() }
 

@@ -19,7 +19,7 @@ import { parisToday } from '@/app/core/paris-day'
   standalone: true,
   imports: [ListPageComponent, SupplementCardComponent],
   template: `
-    <app-list-page heading="Compléments" addLabel="Nouveau complément" archivedLabel="Afficher les arrêtés"
+    <app-list-page heading="Compléments" addLabel="Ajouter un complément" archivedLabel="Afficher les arrêtés"
       [(query)]="query" [(showArchived)]="showStopped" (add)="add()">
       @if (error()) { <p class="lo-empty" role="alert">{{ error() }}</p> }
       @if (list(); as l) {

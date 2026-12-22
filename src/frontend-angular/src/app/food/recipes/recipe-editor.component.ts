@@ -19,8 +19,8 @@ import { RecipesApiService } from './recipes-api.service'
   standalone: true,
   imports: [EditorFrameComponent, FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule],
   template: `
-    <app-editor-frame [heading]="recipe ? 'Modifier la recette' : 'Nouvelle recette'" formId="recipe-form"
-      [saveLabel]="recipe ? 'Enregistrer' : 'Créer'" [busy]="busy()" [dirty]="dirty()" [error]="error()">
+    <app-editor-frame [heading]="recipe ? 'Modifier la recette' : 'Ajouter une recette'" formId="recipe-form"
+      [saveLabel]="recipe ? 'Enregistrer' : 'Ajouter'" [busy]="busy()" [dirty]="dirty()" [error]="error()">
       <form id="recipe-form" class="lo-form" (ngSubmit)="save()">
         <mat-form-field appearance="outline">
           <mat-label>Nom</mat-label>

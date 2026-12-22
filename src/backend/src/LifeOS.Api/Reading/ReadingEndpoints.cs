@@ -85,7 +85,7 @@ public static class ReadingModule
         });
         books.MapPut("/{id:guid}/image", async (Guid id, HttpRequest request, HouseholdContext household, BookLibrary library, CancellationToken ct) =>
         {
-            var file = await request.ReadFileAsync("image", "Sélectionnez une image.", ct);
+            var file = await request.ReadFileAsync("image", "Sélectionne une image.", ct);
             await using var content = file.OpenReadStream();
             return Found(await library.ReplaceImageAsync(household.HouseholdId, id, content, file.Length, file.ContentType, ct));
         }).WithUploadLimit().Produces<BookDto>().ProducesProblem(StatusCodes.Status404NotFound);
@@ -119,7 +119,7 @@ public static class ReadingModule
         });
         series.MapPut("/{id:guid}/image", async (Guid id, HttpRequest request, HouseholdContext household, BookSeriesLibrary library, CancellationToken ct) =>
         {
-            var file = await request.ReadFileAsync("image", "Sélectionnez une image.", ct);
+            var file = await request.ReadFileAsync("image", "Sélectionne une image.", ct);
             await using var content = file.OpenReadStream();
             return Found(await library.ReplaceImageAsync(household.HouseholdId, id, content, file.Length, file.ContentType, ct));
         }).WithUploadLimit().Produces<BookSeriesDetailDto>().ProducesProblem(StatusCodes.Status404NotFound);

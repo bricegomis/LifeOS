@@ -81,7 +81,7 @@ avant de créer et ne suggère que des jeux jouables sur une plateforme du foyer
 
 ### Écrans (menu : domaine « Loisirs », entrée « Jeux vidéo », après « Jeux de société »)
 
-- **Bibliothèque** : onglets À jouer (par défaut), En cours, Envies, Suggérés (avec leur nombre), Terminés, Abandonnés, Pas envie ;
+- **Bibliothèque** : onglets Tous (par défaut), À jouer, En cours, Envies, Suggérés (avec leur nombre), Terminés, Abandonnés, Pas envie ;
   recherche texte (titre, développeur, genres) ; filtres plateforme, genre, mode (« coop »), PEGI, « Aimé de tous » ; tri par titre,
   moyenne du foyer, note d'un profil, note IGDB, temps de jeu ; **grille de jaquettes** (titre, plateformes, moyenne, avancement)
   et **tableau** comparant les notes (une colonne par profil, moyenne, IGDB ; sur téléphone, pastilles sous le titre).

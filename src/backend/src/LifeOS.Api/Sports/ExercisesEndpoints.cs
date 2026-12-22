@@ -116,7 +116,7 @@ public static class ExercisesEndpoints
             ServePhoto(context, await exercises.PhotoAsync(household.HouseholdId, id, photoId, ct), storage, catalog));
         g.MapPost("/{id:guid}/photos", async (Guid id, HttpRequest request, HouseholdContext household, ExerciseLibrary exercises, CancellationToken ct) =>
         {
-            var file = await request.ReadFileAsync("image", "Sélectionnez une image.", ct);
+            var file = await request.ReadFileAsync("image", "Sélectionne une image.", ct);
             var caption = request.Form["caption"].ToString();
             await using var content = file.OpenReadStream();
             return await exercises.AddPhotoAsync(household.HouseholdId, id, content, file.Length, file.ContentType, caption, ct) is { } exercise
@@ -214,7 +214,7 @@ public sealed class ExerciseLibrary(LifeOSDbContext db, SportImageStorage images
         var today = SportClock.Today(clock);
         var running = await db.Routines.Where(r => r.HouseholdId == householdId).ToListAsync(ct);
         if (running.FirstOrDefault(r => r.VersionOn(today).Lines.Any(line => line.ExerciseId == id)) is { } routine)
-            throw new ArgumentException($"Cet exercice fait partie de la routine « {routine.Name} » ; retirez-le d'abord.");
+            throw new ArgumentException($"Cet exercice fait partie de la routine « {routine.Name} » ; retire-le d'abord.");
         exercise.Archive();
         await db.SaveChangesAsync(ct);
         return true;
@@ -314,7 +314,7 @@ public sealed class ExerciseLibrary(LifeOSDbContext db, SportImageStorage images
     {
         var log = await db.ExerciseCompletions.SingleOrDefaultAsync(c => c.Id == completionId && c.ExerciseId == id && c.HouseholdId == householdId, ct);
         if (log is null) return false;
-        if (log.InRoutine) throw new ArgumentException("Cet exercice a été coché dans un passage : décochez-le depuis sa routine.");
+        if (log.InRoutine) throw new ArgumentException("Cet exercice a été coché dans un passage : décoche-le depuis sa routine.");
         db.ExerciseCompletions.Remove(log);
         await db.SaveChangesAsync(ct);
         return true;

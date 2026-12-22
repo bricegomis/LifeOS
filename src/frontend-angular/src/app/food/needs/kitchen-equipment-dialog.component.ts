@@ -18,7 +18,7 @@ import { clean } from './needs-rules'
   standalone: true,
   imports: [EditorFrameComponent, FormsModule, MatButtonToggleModule, MatFormFieldModule, MatIconModule, MatInputModule],
   template: `
-    <app-editor-frame [heading]="equipment ? 'Modifier le matériel' : 'Nouveau matériel'" formId="equipment-form"
+    <app-editor-frame [heading]="equipment ? 'Modifier le matériel' : 'Ajouter du matériel'" formId="equipment-form"
       [saveLabel]="equipment ? 'Enregistrer' : 'Ajouter'" [busy]="busy()" [dirty]="dirty()" [error]="error()"
       [dangerLabel]="equipment ? 'Retirer' : ''" dangerIcon="delete" (danger)="remove()">
       <form id="equipment-form" class="lo-form" (ngSubmit)="save()">

@@ -50,7 +50,7 @@ const IMPORTS = [EditorFrameComponent, FormsModule, MatButtonToggleModule, MatFo
   standalone: true,
   imports: IMPORTS,
   template: `
-    <app-editor-frame [heading]="challenge ? 'Modifier le défi' : 'Nouveau défi'" formId="challenge-form" [saveLabel]="challenge ? 'Enregistrer' : 'Ajouter'"
+    <app-editor-frame [heading]="challenge ? 'Modifier le défi' : 'Ajouter un défi'" formId="challenge-form" [saveLabel]="challenge ? 'Enregistrer' : 'Ajouter'"
       [busy]="busy()" [dirty]="dirty()" [error]="error()" [dangerLabel]="challenge?.isActive ? 'Arrêter' : ''" (danger)="stop()">
       <form id="challenge-form" class="lo-form" (ngSubmit)="save()">
         <mat-form-field appearance="outline">
@@ -133,7 +133,7 @@ export const GOAL_KINDS: { id: GoalKind, label: string }[] = [
   standalone: true,
   imports: [...IMPORTS, MatSlideToggleModule],
   template: `
-    <app-editor-frame [heading]="goal ? 'Modifier l’objectif' : 'Nouvel objectif'" formId="goal-form" [saveLabel]="goal ? 'Enregistrer' : 'Ajouter'"
+    <app-editor-frame [heading]="goal ? 'Modifier l’objectif' : 'Ajouter un objectif'" formId="goal-form" [saveLabel]="goal ? 'Enregistrer' : 'Ajouter'"
       [busy]="busy()" [dirty]="dirty()" [error]="error()" [dangerLabel]="goal ? 'Arrêter' : ''" (danger)="stop()">
       <form id="goal-form" class="lo-form" (ngSubmit)="save()">
         @if (goal) {
@@ -290,7 +290,7 @@ export interface TemplateDialogData { template: SportTemplateDto | null, sports:
   standalone: true,
   imports: IMPORTS,
   template: `
-    <app-editor-frame [heading]="template ? 'Modifier la séance type' : 'Nouvelle séance type'" formId="template-form" [saveLabel]="template ? 'Enregistrer' : 'Ajouter'"
+    <app-editor-frame [heading]="template ? 'Modifier la séance type' : 'Ajouter une séance type'" formId="template-form" [saveLabel]="template ? 'Enregistrer' : 'Ajouter'"
       [busy]="busy()" [dirty]="dirty()" [error]="error()" [dangerLabel]="template && !template.isArchived ? 'Archiver' : ''" (danger)="archive()">
       <form id="template-form" class="lo-form" (ngSubmit)="save()">
         <mat-form-field appearance="outline">

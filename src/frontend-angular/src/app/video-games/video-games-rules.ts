@@ -15,8 +15,12 @@ export const STATES: Record<VideoGameState, StateInfo> = {
   notwanted: { label: 'Pas envie', icon: 'do_not_disturb_on', tag: 'is-off' },
 }
 
-/** The library's tabs, in order; « À jouer » first. */
-export const TABS: { value: VideoGameState, label: string }[] = [
+/** A tab of the library: the games of a state, or « Tous », which leaves the suggestions and « Pas envie » out. */
+export type VideoGameTab = 'all' | VideoGameState
+
+/** The library's tabs, in order; « Tous » first, as in every library (ADR 0041). */
+export const TABS: { value: VideoGameTab, label: string }[] = [
+  { value: 'all', label: 'Tous' },
   { value: 'toplay', label: 'À jouer' },
   { value: 'playing', label: 'En cours' },
   { value: 'wanted', label: 'Envies' },
@@ -25,6 +29,17 @@ export const TABS: { value: VideoGameState, label: string }[] = [
   { value: 'dropped', label: 'Abandonnés' },
   { value: 'notwanted', label: 'Pas envie' },
 ]
+
+/** The tab named in the address (`?tab=suggested`), « Tous » otherwise. */
+export function tabOf(value: string | null): VideoGameTab {
+  return TABS.find(t => t.value === value)?.value ?? 'all'
+}
+
+const STATE_ORDER: Record<VideoGameState, number> = { suggested: 0, playing: 1, toplay: 2, wanted: 3, done: 4, dropped: 5, notwanted: 6 }
+
+function inTab(game: VideoGameDto, tab: VideoGameTab): boolean {
+  return tab === 'all' ? game.state !== 'suggested' && game.state !== 'notwanted' : game.state === tab
+}
 
 /** The fixed platforms (same codes as the API), in their order. */
 export const PLATFORMS: { code: string, label: string }[] = [
@@ -48,11 +63,12 @@ export type VideoGameSort = 'title' | 'mean' | 'igdb' | { profileId: string }
 export interface VideoGameFilter {
   query: string
   platform: string | null
+  genre: string | null
   coop: boolean
   loved: boolean
 }
 
-export const NO_FILTER: VideoGameFilter = { query: '', platform: null, coop: false, loved: false }
+export const NO_FILTER: VideoGameFilter = { query: '', platform: null, genre: null, coop: false, loved: false }
 
 /** Lower case, without accents nor punctuation. */
 export function normalize(text: string): string {
@@ -63,6 +79,7 @@ export function isCoop(game: Pick<VideoGameDto, 'modes'>): boolean { return game
 
 export function matches(game: VideoGameDto, filter: VideoGameFilter): boolean {
   if (filter.platform && !game.platforms.includes(filter.platform)) return false
+  if (filter.genre && !game.genres.some(g => g.toLocaleLowerCase('fr') === filter.genre!.toLocaleLowerCase('fr'))) return false
   if (filter.coop && !isCoop(game)) return false
   if (filter.loved && !game.lovedByAll) return false
   const words = normalize(filter.query).split(' ').filter(Boolean)
@@ -71,7 +88,7 @@ export function matches(game: VideoGameDto, filter: VideoGameFilter): boolean {
   return words.every(w => text.includes(w))
 }
 
-/** Very wanted first, then the sort; unknown ratings last; ties by title. */
+/** By state (in progress first) then title, or by rating, highest first and unknown last; very wanted games lead their state. */
 export function sortGames(games: VideoGameDto[], sort: VideoGameSort): VideoGameDto[] {
   const value = (game: VideoGameDto): number | null => {
     if (sort === 'mean') return game.mean
@@ -80,7 +97,8 @@ export function sortGames(games: VideoGameDto[], sort: VideoGameSort): VideoGame
     return game.ratings.find(r => r.memberProfileId === sort.profileId)?.rating ?? null
   }
   return [...games].sort((a, b) => {
-    if (a.veryWanted !== b.veryWanted) return a.veryWanted ? -1 : 1
+    if (sort === 'title' && a.state !== b.state) return STATE_ORDER[a.state] - STATE_ORDER[b.state]
+    if (a.state === b.state && a.veryWanted !== b.veryWanted) return a.veryWanted ? -1 : 1
     if (sort !== 'title') {
       const va = value(a), vb = value(b)
       if (va !== vb) {
@@ -94,19 +112,30 @@ export function sortGames(games: VideoGameDto[], sort: VideoGameSort): VideoGame
 }
 
 /** The suggestions are only searched by text, like the other libraries. */
-export function filterGames(games: VideoGameDto[], tab: VideoGameState, filter: VideoGameFilter, sort: VideoGameSort): VideoGameDto[] {
-  return sortGames(games.filter(g => g.state === tab && matches(g, tab === 'suggested' ? { ...NO_FILTER, query: filter.query } : filter)), sort)
+export function filterGames(games: VideoGameDto[], tab: VideoGameTab, filter: VideoGameFilter, sort: VideoGameSort): VideoGameDto[] {
+  return sortGames(games.filter(g => inTab(g, tab) && matches(g, tab === 'suggested' ? { ...NO_FILTER, query: filter.query } : filter)), sort)
 }
 
-export function tabCounts(games: VideoGameDto[], filter: VideoGameFilter): Record<VideoGameState, number> {
-  const counts: Record<VideoGameState, number> = { suggested: 0, wanted: 0, toplay: 0, playing: 0, done: 0, dropped: 0, notwanted: 0 }
-  for (const g of games) if (matches(g, g.state === 'suggested' ? { ...NO_FILTER, query: filter.query } : filter)) counts[g.state]++
+export function tabCounts(games: VideoGameDto[], filter: VideoGameFilter): Record<VideoGameTab, number> {
+  const counts: Record<VideoGameTab, number> = { all: 0, suggested: 0, wanted: 0, toplay: 0, playing: 0, done: 0, dropped: 0, notwanted: 0 }
+  for (const g of games) {
+    if (!matches(g, g.state === 'suggested' ? { ...NO_FILTER, query: filter.query } : filter)) continue
+    counts[g.state]++
+    if (inTab(g, 'all')) counts.all++
+  }
   return counts
 }
 
 /** The household's profiles, read on the games (each game lists every profile). */
 export function profilesOf(games: VideoGameDto[]): { id: string, name: string }[] {
   return games[0]?.ratings.map(r => ({ id: r.memberProfileId, name: r.profileName })) ?? []
+}
+
+/** Every genre used, in alphabetical order, case ignored. */
+export function genresOf(games: VideoGameDto[]): string[] {
+  const seen = new Map<string, string>()
+  for (const g of games.flatMap(game => game.genres)) if (!seen.has(g.toLocaleLowerCase('fr'))) seen.set(g.toLocaleLowerCase('fr'), g)
+  return [...seen.values()].sort((a, b) => a.localeCompare(b, 'fr'))
 }
 
 /** The platforms used by the games, in the fixed order. */

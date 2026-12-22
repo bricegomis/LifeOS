@@ -126,7 +126,7 @@ voir »), et commencer un visionnage d'un titre écarté le retire aussi.
 - **Bibliothèque** : en tête, les séries en cours avec leur épisode suivant et une coche ; onglets par
   état de l'utilisateur (Tous, Suggérés avec leur nombre, En cours, À voir, **À voir enfants**, Vus, Abandonnés,
   Pas pour moi ; « Tous » ne montre ni les suggérés ni les « Pas pour moi »), recherche texte sans accents ni
-  majuscules (titre, genres), filtres par type, séries annulées et genre ; grille d'affiches ou liste ; bouton
+  majuscules (titre, genres), filtres par type, séries annulées, « Aimé » (7 ou plus) et genre, tri par titre, note ou dernier vu ; grille d'affiches ou liste ; bouton
   d'ajout. Sous chaque film d'un foyer à plusieurs profils, une ligne dit qui l'a vu (« Vu par Mia et Léo »,
   « Vu par tous »).
 - **« À voir enfants »** (seulement quand le foyer a d'autres profils) : les films qu'au moins un des autres

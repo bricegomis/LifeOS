@@ -97,7 +97,7 @@ parmi À la maison, Envie et Pas envie.
 
 ### Écrans (menu : domaine « Loisirs », entrée « Jeux de société », après « Films et séries »)
 
-- **Ludothèque** : onglets À la maison (par défaut), Envies, Suggérés (avec leur nombre), Plus à la maison, Pas envie ;
+- **Ludothèque** : onglets Tous (par défaut), À la maison, Envies, Suggérés (avec leur nombre), Plus à la maison, Pas envie ;
   recherche texte sans accents ni majuscules (nom, auteurs, catégories, noms des extensions) ; filtres « Joueurs »
   (2, 3, 4, 5, 6 et plus : jouable à ce nombre), « Durée » (30 min ou moins, 1 h ou moins), « Âge » (dès 6, 8, 10 ans :
   âge minimum au plus celui-là), catégories et « Aimé de tous » ; tri par nom, moyenne du foyer, note d'un profil ou

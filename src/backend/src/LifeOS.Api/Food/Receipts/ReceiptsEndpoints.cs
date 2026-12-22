@@ -38,7 +38,7 @@ public static class ReceiptsEndpoints
         ReceiptUseCases receipts, CancellationToken ct)
     {
         var form = await request.ReadFormAsync(ct);
-        var photo = form.Files.GetFile("photo") ?? throw new ArgumentException("Sélectionnez une photo de ticket.");
+        var photo = form.Files.GetFile("photo") ?? throw new ArgumentException("Sélectionne une photo de ticket.");
         await using var content = photo.OpenReadStream();
         var result = await receipts.UploadAsync(household.HouseholdId, content, photo.Length, photo.ContentType,
             ParseStore(form["storeId"]), ParseDate(form["purchaseDate"]), ct);
@@ -68,5 +68,5 @@ public static class ReceiptsEndpoints
     private static DateOnly? ParseDate(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null
         : DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date) ? date
-        : throw new ArgumentException("Date d'achat invalide : utilisez aaaa-MM-jj.");
+        : throw new ArgumentException("Date d'achat invalide : utilise aaaa-MM-jj.");
 }

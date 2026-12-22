@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import type { VideoGameDto } from './video-games.models.ts'
 import {
-  filterGames, hoursLabel, igdbSummary, infoLine, normalize, parseIgdb, parseGenres, parseHours, parseWhole, platformsOf, tabCounts, withRating,
+  filterGames, genresOf, hoursLabel, igdbSummary, infoLine, normalize, parseIgdb, parseGenres, parseHours, parseWhole, platformsOf, tabCounts, tabOf, withRating,
 } from './video-games-rules.ts'
 
 function game(over: Partial<VideoGameDto> = {}): VideoGameDto {
@@ -23,24 +23,32 @@ describe('video games rules', () => {
   ]
 
   it('lists a tab sorted by title, and counts every tab', () => {
-    const none = { query: '', platform: null, coop: false, loved: false }
+    const none = { query: '', platform: null, genre: null, coop: false, loved: false }
     assert.deepEqual(filterGames(games, 'toplay', none, 'title').map(g => g.title), ['Overcooked', 'Zelda'])
     assert.deepEqual(filterGames(games, 'toplay', none, 'mean').map(g => g.title), ['Overcooked', 'Zelda'])
-    assert.deepEqual(tabCounts(games, none), { suggested: 1, wanted: 0, toplay: 2, playing: 1, done: 0, dropped: 0, notwanted: 0 })
+    assert.deepEqual(tabCounts(games, none), { all: 3, suggested: 1, wanted: 0, toplay: 2, playing: 1, done: 0, dropped: 0, notwanted: 0 })
+  })
+
+  it('opens on « Tous », games in progress first, without the suggestions', () => {
+    const none = { query: '', platform: null, genre: null, coop: false, loved: false }
+    assert.deepEqual(filterGames(games, tabOf(null), none, 'title').map(g => g.title), ['Hades', 'Overcooked', 'Zelda'])
+    assert.equal(tabOf('suggested'), 'suggested')
   })
 
   it('filters by platform, coop and text ignoring accents; suggestions only by text', () => {
-    assert.deepEqual(filterGames(games, 'toplay', { query: '', platform: 'pc', coop: false, loved: false }, 'title').map(g => g.id), ['g2'])
-    assert.deepEqual(filterGames(games, 'toplay', { query: '', platform: null, coop: true, loved: false }, 'title').map(g => g.id), ['g2'])
-    assert.deepEqual(filterGames(games, 'toplay', { query: 'cuisiné zelda', platform: null, coop: false, loved: false }, 'title'), [])
-    assert.deepEqual(filterGames(games, 'suggested', { query: 'celeste', platform: 'pc', coop: true, loved: true }, 'title').map(g => g.id), ['g4'])
+    assert.deepEqual(filterGames(games, 'toplay', { query: '', platform: 'pc', genre: null, coop: false, loved: false }, 'title').map(g => g.id), ['g2'])
+    assert.deepEqual(filterGames(games, 'toplay', { query: '', platform: null, genre: null, coop: true, loved: false }, 'title').map(g => g.id), ['g2'])
+    assert.deepEqual(filterGames(games, 'toplay', { query: 'cuisiné zelda', platform: null, genre: null, coop: false, loved: false }, 'title'), [])
+    assert.deepEqual(filterGames(games, 'suggested', { query: 'celeste', platform: 'pc', genre: null, coop: true, loved: true }, 'title').map(g => g.id), ['g4'])
+    assert.deepEqual(filterGames(games, 'all', { query: '', platform: null, genre: 'cuisine', coop: false, loved: false }, 'title').map(g => g.id), ['g2'])
+    assert.deepEqual(genresOf(games), ['Aventure', 'Cuisine'])
     assert.equal(normalize('Pokémon : Épée'), 'pokemon epee')
   })
 
   it('puts very wanted games first and unrated ones last when sorting by a profile', () => {
     const list = [game({ id: 'a', title: 'A' }), game({ id: 'b', title: 'B', veryWanted: true }),
       game({ id: 'c', title: 'C', ratings: [{ memberProfileId: 'a', profileName: 'Moi', rating: 9, comment: null }] })]
-    assert.deepEqual(filterGames(list, 'toplay', { query: '', platform: null, coop: false, loved: false }, { profileId: 'a' }).map(g => g.id), ['b', 'c', 'a'])
+    assert.deepEqual(filterGames(list, 'toplay', { query: '', platform: null, genre: null, coop: false, loved: false }, { profileId: 'a' }).map(g => g.id), ['b', 'c', 'a'])
   })
 
   it('recomputes the mean and « aimé de tous » on an optimistic rating', () => {
@@ -71,6 +79,6 @@ describe('video games rules', () => {
     assert.deepEqual(parseIgdb('113112'), { id: 113112, slug: null })
     assert.equal(parseIgdb('pas une adresse'), null)
     const byIgdb = [game({ id: 'a', title: 'A' }), game({ id: 'b', title: 'B', igdb: { ...none, rating: 90 } })]
-    assert.deepEqual(filterGames(byIgdb, 'toplay', { query: '', platform: null, coop: false, loved: false }, 'igdb').map(g => g.id), ['b', 'a'])
+    assert.deepEqual(filterGames(byIgdb, 'toplay', { query: '', platform: null, genre: null, coop: false, loved: false }, 'igdb').map(g => g.id), ['b', 'a'])
   })
 })

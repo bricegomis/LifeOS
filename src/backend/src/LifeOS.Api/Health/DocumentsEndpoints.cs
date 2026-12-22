@@ -61,7 +61,7 @@ public static class DocumentsEndpoints
         docs.MapPost("/{id:guid}/files", async (Guid id, HttpRequest request, HouseholdContext household, HealthDocumentLibrary library, CancellationToken ct) =>
         {
             var form = await request.ReadFormAsync(ct);
-            var file = form.Files.GetFile("file") ?? throw new ArgumentException("Sélectionnez un fichier.");
+            var file = form.Files.GetFile("file") ?? throw new ArgumentException("Sélectionne un fichier.");
             await using var content = file.OpenReadStream();
             return await library.AddFileAsync(household, id, content, file.Length, file.ContentType, file.FileName, ct) is { } doc ? Results.Ok(doc) : Results.NotFound();
         }).WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(MaxUploadBytes),

@@ -19,7 +19,7 @@ describe('palette', () => {
     assert.deepEqual(entries.map(e => [e.group, e.label, e.link]), [
       ['Éléments', 'École : réunion', '/tasks/todo/2'],
       ['Éléments', 'Appeler l’école', '/tasks/todo/1'],
-      ['Actions', 'Nouveau todo « ecole »', '/tasks?new=ecole'],
+      ['Actions', 'Ajouter un todo « ecole »', '/tasks?new=ecole'],
     ])
     assert.deepEqual(paletteEntries('pates', sources).filter(e => e.group === 'Éléments').map(e => e.link), ['/recipes/r'])
     assert.deepEqual(paletteEntries('routines', sources).filter(e => e.group === 'Aller à').map(e => e.link), ['/sports/routines', '/tasks/routines'])

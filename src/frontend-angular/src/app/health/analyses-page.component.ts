@@ -28,7 +28,7 @@ type Tab = 'analyses' | 'panels' | 'genotype'
     <div class="lo-page">
       <header class="lo-page-head" [class.is-phone]="handset()">
         <div class="lo-page-title"><h1 class="lo-bar-title">Analyses</h1><p class="lo-intro">Tes prises de sang et tes bilans.</p></div>
-        @if (!handset()) { <div class="lo-actions"><button mat-flat-button type="button" (click)="addAnalysis()"><mat-icon svgIcon="add" />Saisir une analyse</button></div> }
+        @if (!handset()) { <div class="lo-actions"><button mat-flat-button type="button" (click)="addAnalysis()"><mat-icon svgIcon="add" />Ajouter une analyse</button></div> }
       </header>
       <div class="tabs" role="tablist">
         @for (t of tabs; track t.value) {
@@ -62,7 +62,7 @@ type Tab = 'analyses' | 'panels' | 'genotype'
         }
       }
       @if (handset()) {
-        <button mat-fab type="button" class="lo-fab" (click)="addAnalysis()" aria-label="Saisir une analyse" title="Saisir une analyse"><mat-icon svgIcon="add" /></button>
+        <button mat-fab type="button" class="lo-fab" (click)="addAnalysis()" aria-label="Ajouter une analyse" title="Ajouter une analyse"><mat-icon svgIcon="add" /></button>
       }
     </div>
   `,

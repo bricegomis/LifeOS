@@ -214,7 +214,7 @@ public sealed class BudgetLibrary(LifeOSDbContext db, HealthReadContract health,
     {
         var operation = await Operations(household).SingleOrDefaultAsync(o => o.Id == id, ct);
         if (operation is null) return null;
-        if (operation.Source != "manual") throw new ArgumentException("Une opération importée ne se supprime pas : rangez-la en hors budget si elle ne doit pas compter.");
+        if (operation.Source != "manual") throw new ArgumentException("Une opération importée ne se supprime pas : range-la en hors budget si elle ne doit pas compter.");
         db.BudgetOperations.Remove(operation);
         await db.SaveChangesAsync(ct);
         return true;

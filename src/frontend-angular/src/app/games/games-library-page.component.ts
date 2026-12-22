@@ -1,6 +1,5 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core'
 import { MatButtonModule } from '@angular/material/button'
-import { MatButtonToggleModule } from '@angular/material/button-toggle'
 import { MatDialog } from '@angular/material/dialog'
 import { MatIconModule } from '@angular/material/icon'
 import { MatSnackBar } from '@angular/material/snack-bar'
@@ -8,6 +7,8 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router'
 import { firstValueFrom } from 'rxjs'
 import { apiErrorMessage } from '@/app/core/api/lifeos-api.service'
 import { openEditor } from '@/app/shared/ui/editor-dialog'
+import { LibraryFiltersComponent } from '@/app/shared/ui/library-filters.component'
+import { LibraryTabsComponent } from '@/app/shared/ui/library-tabs.component'
 import { ListPageComponent } from '@/app/shared/ui/list-page.component'
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
 import { GameBoxComponent } from './game-box.component'
@@ -16,8 +17,8 @@ import { GameStateDialogComponent, type GameStateDialogData, type GameStateDialo
 import { GamesApiService } from './games-api.service'
 import type { BoardGameDto, GameState } from './games.models'
 import {
-  AGE_CHIPS, cardMeta, categoriesOf, DURATION_CHIPS, filterGames, infoLine, PLAYER_CHIPS, profilesOf, ratingLabel, STATES, TABS, tabCounts,
-  type GameFilter, type GameSort,
+  AGE_CHIPS, cardMeta, categoriesOf, DURATION_CHIPS, filterGames, infoLine, PLAYER_CHIPS, profilesOf, ratingLabel, STATES, TABS, tabCounts, tabOf,
+  type GameFilter, type GameSort, type GameTab,
 } from './games-rules'
 
 const VIEW_KEY = 'lifeos.games.view'
@@ -30,75 +31,52 @@ const VIEW_KEY = 'lifeos.games.view'
 @Component({
   selector: 'app-games-library-page',
   standalone: true,
-  imports: [GameBoxComponent, ListPageComponent, MatButtonModule, MatButtonToggleModule, MatIconModule, RouterLink, SkeletonComponent],
+  imports: [GameBoxComponent, LibraryFiltersComponent, LibraryTabsComponent, ListPageComponent, MatButtonModule, MatIconModule, RouterLink, SkeletonComponent],
   template: `
     <app-list-page heading="Jeux de société" intro="La ludothèque de la maison, notée par chacun." addLabel="Ajouter un jeu"
       [(query)]="query" (add)="add()">
 
-      <div class="tabs" role="group" aria-label="État">
-        @for (t of tabs; track t.value) {
-          <button type="button" class="tab" [class.is-on]="tab() === t.value" [attr.aria-pressed]="tab() === t.value" (click)="tab.set(t.value)">
-            {{ t.label }}
-            @if (t.value === 'suggested' && counts().suggested) { <span class="badge-count">{{ counts().suggested }}</span> }
-            @else { <span class="tab-count">{{ counts()[t.value] }}</span> }
-          </button>
-        }
-      </div>
+      <app-library-tabs [tabs]="tabs" [counts]="counts()" [tab]="tab()" (tabChange)="setTab($event)" />
 
       @if (tab() !== 'suggested') {
-        <div class="filters">
-          <button type="button" class="lo-filter-chip filters-toggle lo-phone-only" [class.is-on]="activeFilters() > 0"
-            [attr.aria-expanded]="filtersOpen()" (click)="filtersOpen.set(!filtersOpen())">
-            <mat-icon svgIcon="tune" />Filtres et tri{{ activeFilters() ? ' · ' + activeFilters() : '' }}</button>
-          <div class="filter-groups" [class.is-open]="filtersOpen()">
-            <div class="lo-chips" role="group" aria-label="Joueurs">
-              <mat-icon svgIcon="groups" class="group-icon" title="Joueurs" aria-hidden="true" />
-              @for (n of playerChips; track n) {
-                <button type="button" class="lo-filter-chip" [class.is-on]="players() === n" [attr.aria-pressed]="players() === n"
-                  [attr.aria-label]="n === 6 ? 'Jouable à 6 et plus' : 'Jouable à ' + n" (click)="players.set(players() === n ? null : n)">{{ n === 6 ? '6+' : n }}</button>
-              }
-            </div>
-            <div class="lo-chips" role="group" aria-label="Durée">
-              <mat-icon svgIcon="schedule" class="group-icon" title="Durée" aria-hidden="true" />
-              @for (d of durationChips; track d.value) {
-                <button type="button" class="lo-filter-chip" [class.is-on]="maxMinutes() === d.value" [attr.aria-pressed]="maxMinutes() === d.value"
-                  (click)="maxMinutes.set(maxMinutes() === d.value ? null : d.value)">{{ d.label }}</button>
-              }
-            </div>
-            <div class="lo-chips" role="group" aria-label="Âge">
-              <mat-icon svgIcon="child_care" class="group-icon" title="Âge" aria-hidden="true" />
-              @for (a of ageChips; track a) {
-                <button type="button" class="lo-filter-chip" [class.is-on]="age() === a" [attr.aria-pressed]="age() === a"
-                  (click)="age.set(age() === a ? null : a)">Dès {{ a }} ans</button>
-              }
-            </div>
-            <div class="lo-chips" role="group" aria-label="Catégories">
-              <button type="button" class="lo-filter-chip" [class.is-on]="loved()" [attr.aria-pressed]="loved()" (click)="loved.set(!loved())">
-                <mat-icon svgIcon="favorite" />Aimé de tous</button>
-              @for (c of categories(); track c) {
-                <button type="button" class="lo-filter-chip" [class.is-on]="category() === c" [attr.aria-pressed]="category() === c"
-                  (click)="category.set(category() === c ? null : c)">{{ c }}</button>
-              }
-            </div>
-            <div class="lo-chips" role="group" aria-label="Trier par">
-              <mat-icon svgIcon="sort" class="group-icon" title="Trier par" aria-hidden="true" />
-              @for (s of sorts(); track s.key) {
-                <button type="button" class="lo-filter-chip" [class.is-on]="sortKey() === s.key" [attr.aria-pressed]="sortKey() === s.key"
-                  (click)="sortKey.set(s.key)">{{ s.label }}</button>
-              }
-            </div>
+        <app-library-filters [active]="activeFilters()" [sorts]="sorts()" [(sort)]="sortKey" [view]="view()" (viewChange)="setView($event)"
+          gridLabel="Grille de boîtes" listLabel="Tableau des notes" listView="table">
+          <div class="lo-chips" role="group" aria-label="Joueurs">
+            <mat-icon svgIcon="groups" class="lo-group-icon" title="Joueurs" aria-hidden="true" />
+            @for (n of playerChips; track n) {
+              <button type="button" class="lo-filter-chip" [class.is-on]="players() === n" [attr.aria-pressed]="players() === n"
+                [attr.aria-label]="n === 6 ? 'Jouable à 6 et plus' : 'Jouable à ' + n" (click)="players.set(players() === n ? null : n)">{{ n === 6 ? '6+' : n }}</button>
+            }
           </div>
-          <mat-button-toggle-group class="view" [value]="view()" (change)="setView($event.value)" aria-label="Affichage" hideSingleSelectionIndicator>
-            <mat-button-toggle value="grid" aria-label="Grille de boîtes" title="Grille de boîtes"><mat-icon svgIcon="grid_view" /></mat-button-toggle>
-            <mat-button-toggle value="table" aria-label="Tableau des notes" title="Tableau des notes"><mat-icon svgIcon="table_rows" /></mat-button-toggle>
-          </mat-button-toggle-group>
-        </div>
+          <div class="lo-chips" role="group" aria-label="Durée">
+            <mat-icon svgIcon="schedule" class="lo-group-icon" title="Durée" aria-hidden="true" />
+            @for (d of durationChips; track d.value) {
+              <button type="button" class="lo-filter-chip" [class.is-on]="maxMinutes() === d.value" [attr.aria-pressed]="maxMinutes() === d.value"
+                (click)="maxMinutes.set(maxMinutes() === d.value ? null : d.value)">{{ d.label }}</button>
+            }
+          </div>
+          <div class="lo-chips" role="group" aria-label="Âge">
+            <mat-icon svgIcon="child_care" class="lo-group-icon" title="Âge" aria-hidden="true" />
+            @for (a of ageChips; track a) {
+              <button type="button" class="lo-filter-chip" [class.is-on]="age() === a" [attr.aria-pressed]="age() === a"
+                (click)="age.set(age() === a ? null : a)">Dès {{ a }} ans</button>
+            }
+          </div>
+          <div class="lo-chips" role="group" aria-label="Catégories">
+            <button type="button" class="lo-filter-chip" [class.is-on]="loved()" [attr.aria-pressed]="loved()" (click)="loved.set(!loved())">
+              <mat-icon svgIcon="favorite" />Aimé de tous</button>
+            @for (c of categories(); track c) {
+              <button type="button" class="lo-filter-chip" [class.is-on]="category() === c" [attr.aria-pressed]="category() === c"
+                (click)="category.set(category() === c ? null : c)">{{ c }}</button>
+            }
+          </div>
+        </app-library-filters>
       }
 
       @if (error()) { <p class="lo-empty" role="alert">{{ error() }}</p> }
       @if (loaded() && !error()) {
         @if (tab() === 'suggested') {
-          <p class="lo-help sugg-intro">Claude propose ces jeux à partir des notes de chacun et de ce que vous avez écarté. « Accepter » range le jeu dans
+          <p class="lo-help sugg-intro">Claude propose ces jeux à partir des notes de chacun et de ce que le foyer a écarté. « Accepter » range le jeu dans
             les envies ; « Pas envie » l’écarte et Claude ne le reproposera pas.</p>
           @if (!shown().length) {
             <p class="lo-empty">Aucune suggestion en attente. Demande à Claude un jeu pour la famille : ses idées arriveront ici.</p>
@@ -131,8 +109,9 @@ const VIEW_KEY = 'lifeos.games.view'
               <a class="tile" [routerLink]="['/games/game', g.id]" [attr.aria-label]="tileLabel(g)">
                 <span class="tile-box">
                   <app-game-box [gameId]="g.id" [hasImage]="g.hasImage" [name]="g.name" [version]="g.updatedAt" />
-                  @if (g.mean !== null) { <span class="tile-mean">{{ rating(g.mean) }}</span> }
+                  @if (g.mean !== null) { <span class="lo-tile-rating">★ {{ rating(g.mean) }}</span> }
                   @if (g.veryWanted) { <span class="lo-tag badge">Très envie</span> }
+                  @else if (tab() === 'all' && g.state !== 'home') { <span [class]="'lo-tag badge ' + state(g.state).tag">{{ state(g.state).label }}</span> }
                   @else if (g.lovedByAll) { <span class="lo-tag is-ok badge"><mat-icon svgIcon="favorite" />Aimé de tous</span> }
                 </span>
                 <span class="tile-name">{{ g.name }}</span>
@@ -191,36 +170,11 @@ const VIEW_KEY = 'lifeos.games.view'
     </app-list-page>
   `,
   styles: [`
-    .tabs { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--mat-sys-outline-variant); scrollbar-width: none; }
-    .tab {
-      display: inline-flex; flex: 0 0 auto; align-items: center; gap: 6px; min-height: 48px; padding: 0 14px; border: 0;
-      border-bottom: 3px solid transparent; background: transparent; color: var(--mat-sys-on-surface); font: var(--mat-sys-title-small);
-      cursor: pointer; white-space: nowrap;
-    }
-    .tab.is-on { border-bottom-color: var(--mat-sys-primary); color: var(--mat-sys-primary); }
-    .tab:focus-visible { outline: 3px solid var(--mat-sys-primary); outline-offset: -3px; }
-    .tab-count { color: var(--mat-sys-on-surface-variant); font-weight: 400; }
-    .badge-count {
-      display: inline-flex; min-width: 20px; height: 20px; box-sizing: border-box; align-items: center; justify-content: center; padding: 0 6px;
-      border-radius: 10px; background: var(--mat-sys-primary); color: var(--mat-sys-on-primary); font: var(--mat-sys-label-small); font-weight: 700;
-    }
-    .filters { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 16px; }
-    .filter-groups { display: flex; min-width: 0; flex: 1 1 auto; flex-wrap: wrap; gap: 8px 20px; }
-    .filter-groups .lo-chips { align-items: center; }
-    .group-icon { width: 20px; height: 20px; color: var(--mat-sys-on-surface-variant); }
-    .lo-filter-chip { white-space: nowrap; cursor: pointer; }
-    .lo-filter-chip mat-icon { width: 18px; height: 18px; }
-    .view { flex: 0 0 auto; margin-left: auto; }
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 20px 16px; }
     .tile { display: flex; min-width: 0; flex-direction: column; gap: 4px; color: inherit; text-decoration: none; border-radius: 8px; }
     .tile:focus-visible { outline: 3px solid var(--mat-sys-primary); outline-offset: 3px; }
     .tile:hover .tile-name { text-decoration: underline; }
     .tile-box { position: relative; display: block; }
-    .tile-mean {
-      position: absolute; right: 6px; bottom: 6px; display: inline-flex; min-width: 36px; height: 28px; align-items: center; justify-content: center;
-      padding: 0 6px; border-radius: 14px; background: var(--mat-sys-surface); color: var(--mat-sys-on-surface); font: var(--mat-sys-label-large);
-      font-weight: 700; box-shadow: var(--mat-sys-level1);
-    }
     .badge { position: absolute; top: 6px; left: 6px; display: inline-flex; max-width: calc(100% - 12px); align-items: center; overflow: hidden; text-overflow: ellipsis; }
     .badge mat-icon { width: 14px; height: 14px; margin-right: 4px; }
     .tile-name { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font: var(--mat-sys-title-small); }
@@ -264,10 +218,6 @@ const VIEW_KEY = 'lifeos.games.view'
     .sugg-actions { display: flex; flex-wrap: wrap; align-self: end; gap: 8px; }
     .sugg-actions button { white-space: nowrap; }
     @media (max-width: 760px) {
-      .filters { align-items: center; }
-      .filter-groups { display: none; order: 3; flex-basis: 100%; flex-direction: column; gap: 10px; }
-      .filter-groups.is-open { display: flex; }
-      .filter-groups .lo-chips { flex-wrap: wrap; }
       .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; }
       .suggestions { grid-template-columns: minmax(0, 1fr); }
       .sugg { grid-template-columns: 72px minmax(0, 1fr); grid-template-rows: auto auto; }
@@ -282,13 +232,14 @@ export class GamesLibraryPageComponent implements OnInit {
   private readonly dialog = inject(MatDialog)
   private readonly snack = inject(MatSnackBar)
   private readonly router = inject(Router)
+  private readonly route = inject(ActivatedRoute)
   readonly tabs = TABS
   readonly playerChips = PLAYER_CHIPS
   readonly durationChips = DURATION_CHIPS
   readonly ageChips = AGE_CHIPS
   readonly query = signal('')
   /** ?tab=suggested opens Claude's suggestions (the bell's « À traiter », ADR 0034). */
-  readonly tab = signal<GameState>(inject(ActivatedRoute).snapshot.queryParamMap.get('tab') === 'suggested' ? 'suggested' : 'home')
+  readonly tab = signal<GameTab>(tabOf(this.route.snapshot.queryParamMap.get('tab')))
   readonly players = signal<number | null>(null)
   readonly maxMinutes = signal<number | null>(null)
   readonly age = signal<number | null>(null)
@@ -296,7 +247,6 @@ export class GamesLibraryPageComponent implements OnInit {
   readonly loved = signal(false)
   /** name, mean, bgg, or a profile id. */
   readonly sortKey = signal('name')
-  readonly filtersOpen = signal(false)
   readonly view = signal<'grid' | 'table'>(readView())
   readonly games = signal<BoardGameDto[]>([])
   readonly loaded = signal(false)
@@ -327,6 +277,7 @@ export class GamesLibraryPageComponent implements OnInit {
     finally { this.loaded.set(true) }
   }
 
+  state(state: GameState) { return STATES[state] }
   meta(game: BoardGameDto): string { return cardMeta(game) }
   info(game: BoardGameDto): string { return infoLine(game) }
   rating(value: number | null): string { return ratingLabel(value) }
@@ -334,6 +285,12 @@ export class GamesLibraryPageComponent implements OnInit {
   tileLabel(game: BoardGameDto): string {
     return [game.name, STATES[game.state].label, game.mean !== null ? `moyenne ${ratingLabel(game.mean)} sur 10` : '', this.meta(game)]
       .filter(Boolean).join(', ')
+  }
+
+  /** The tab is kept in the address, so coming back from a card lands on it. */
+  setTab(tab: GameTab): void {
+    this.tab.set(tab)
+    void this.router.navigate([], { relativeTo: this.route, queryParams: { tab: tab === 'all' ? null : tab }, replaceUrl: true })
   }
 
   setView(view: 'grid' | 'table'): void {

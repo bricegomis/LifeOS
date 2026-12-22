@@ -42,7 +42,7 @@ const ROUTINE_STATE: Record<TodoStateFilter, RoutineStateFilter | null> = { open
   standalone: true,
   imports: [ListPageComponent, MatIconModule, RoutineCardComponent, TodoCardComponent],
   template: `
-    <app-list-page heading="Toutes les tâches" addLabel="Nouveau todo" [(query)]="query" (add)="add()">
+    <app-list-page heading="Toutes les tâches" addLabel="Ajouter un todo" [(query)]="query" (add)="add()">
       <div class="lo-chips" role="group" aria-label="Type">
         @for (k of kinds; track k.value) {
           <button type="button" class="lo-filter-chip" [class.is-on]="kind() === k.value" [attr.aria-pressed]="kind() === k.value" (click)="kind.set(k.value)">

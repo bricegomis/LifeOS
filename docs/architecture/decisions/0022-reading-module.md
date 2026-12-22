@@ -69,7 +69,7 @@ apparaissent comme **manquants**.
 
 - **Bibliothèque « Livres et BD »** : onglets Tous, Séries, En cours, À lire, Lus, Arrêtés, Pas envie
   (l'onglet est gardé dans l'adresse, `?tab=series`) ; recherche texte sans accents ni majuscules
-  (titre, auteur, série ; nom pour les séries), filtres par format et genre pour les livres ; grille
+  (titre, auteur, série ; nom pour les séries), filtres par format, « Aimé » (7 ou plus) et genre, tri par titre, note ou dernière lecture pour les livres ; grille
   de couvertures ou liste ; bouton d'ajout d'un livre, ou d'une série sur l'onglet Séries.
 - **Onglet Séries** : les séries du foyer avec leur jaquette, les tomes lus sur le total et les
   manquants ; il remplace l'ancienne page Séries (`/reading/series` y renvoie).

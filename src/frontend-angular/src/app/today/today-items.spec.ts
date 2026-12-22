@@ -24,8 +24,8 @@ describe('today: tasks', () => {
       todo({ id: 'f', state: 'done', doneOn: '2026-11-25' }),
     ] })
     assert.deepEqual(items.map(i => [i.id, i.section, i.done]), [['a', 'late', false], ['b', 'journee', false], ['e', 'journee', true]])
-    assert.equal(items[0]!.sub, 'Tâche · en retard de 2 jours · 30 min')
-    assert.equal(items[1]!.sub, 'Tâche · checklist 1/2 · Chambre')
+    assert.equal(items[0]!.sub, 'Todo · en retard de 2 jours · 30 min')
+    assert.equal(items[1]!.sub, 'Todo · checklist 1/2 · Chambre')
   })
 
   it('keeps household routines due today, late or done today', () => {

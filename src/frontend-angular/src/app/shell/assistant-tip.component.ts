@@ -16,7 +16,7 @@ const AUTO_OPEN_DELAY_MS = 900
  * Assistant tips (ADR 0032): a small floating sparkle on the pages where Claude can act through the MCP
  * connector. Its bubble lists example requests, each opening Claude with the request already typed. The
  * bubble opens by itself once per page; « Ne plus montrer ici » and the settings hide the sparkle.
- * Fixed to the screen's bottom: bottom right on the computer, bottom left on the phone (the + is on the right).
+ * Computer: fixed bottom right. Phone: a button of the top bar, beside the bell, where it never covers a button of the page.
  */
 @Component({
   selector: 'app-assistant-tip',
@@ -25,7 +25,7 @@ const AUTO_OPEN_DELAY_MS = 900
   template: `
     @if (tip(); as t) {
       <div class="tip" [class.is-phone]="handset()" [class.beside-panel]="panelOpen()">
-        <button #sparkle type="button" class="sparkle" [class.is-new]="auto()" (click)="toggle()" [attr.aria-expanded]="open()"
+        <button #sparkle type="button" class="sparkle" [class.is-new]="auto() && !handset()" (click)="toggle()" [attr.aria-expanded]="open()"
           aria-controls="assistant-tip" aria-label="Demander à Claude : exemples pour cette page" title="Demander à Claude">
           <mat-icon [svgIcon]="open() ? 'close' : 'star_shine'" />
         </button>
@@ -72,14 +72,14 @@ const AUTO_OPEN_DELAY_MS = 900
     .tip { position: fixed; z-index: 6; right: 24px; bottom: calc(24px + env(safe-area-inset-bottom)); }
     /* Computer: the side panel (ADR 0023) takes the right edge; the sparkle stays left of it. */
     .tip.beside-panel { right: calc(min(440px, 40vw) + 24px); }
-    /* Phone: bottom left, level with the floating + above the tab bar. */
-    .tip.is-phone { right: auto; left: 16px; bottom: calc(94px + env(safe-area-inset-bottom)); }
+    /* Phone: a button of the top bar like its neighbours, its bubble under the bar. */
+    .tip.is-phone { position: relative; right: auto; bottom: auto; flex: 0 0 auto; }
     .sparkle {
       display: grid; width: 48px; height: 48px; padding: 0; place-items: center; border: 1px solid var(--mat-sys-tertiary-fixed-dim);
       border-radius: 50%; background: var(--mat-sys-tertiary-container); color: var(--mat-sys-on-tertiary-container);
       box-shadow: var(--mat-sys-level2); cursor: pointer;
     }
-    .is-phone .sparkle { width: 44px; height: 44px; }
+    .is-phone .sparkle { width: 48px; height: 48px; border: 0; background: transparent; box-shadow: none; color: var(--mat-sys-tertiary); }
     .sparkle:hover { background: color-mix(in srgb, var(--mat-sys-on-tertiary-container) 10%, var(--mat-sys-tertiary-container)); }
     .sparkle:focus-visible { outline: 3px solid var(--mat-sys-tertiary); outline-offset: 2px; }
     .bubble {
@@ -92,8 +92,12 @@ const AUTO_OPEN_DELAY_MS = 900
       position: absolute; right: 18px; bottom: -7px; width: 12px; height: 12px; border-right: 1px solid var(--mat-sys-tertiary-fixed-dim);
       border-bottom: 1px solid var(--mat-sys-tertiary-fixed-dim); background: inherit; content: ''; transform: rotate(45deg);
     }
-    .is-phone .bubble { right: auto; left: -4px; width: min(420px, calc(100vw - 24px)); transform-origin: bottom left; }
-    .is-phone .bubble::after { right: auto; left: 20px; }
+    .is-phone .bubble {
+      position: fixed; top: calc(64px + env(safe-area-inset-top)); right: 12px; bottom: auto; width: min(420px, calc(100vw - 24px)); white-space: normal;
+      transform-origin: top right;
+    }
+    /* No pointer: the sparkle's place depends on the bell and the search beside it. */
+    .is-phone .bubble::after { display: none; }
     .head { display: flex; align-items: flex-start; gap: 10px; }
     .head-icon { flex: 0 0 auto; margin-top: 2px; color: var(--mat-sys-tertiary); }
     .head-text { display: flex; min-width: 0; flex: 1 1 auto; flex-direction: column; gap: 2px; }
@@ -122,8 +126,8 @@ const AUTO_OPEN_DELAY_MS = 900
     .timer { position: absolute; right: 16px; bottom: 0; left: 16px; height: 2px; overflow: hidden; border-radius: 1px; }
     .timer::after { display: block; height: 100%; background: var(--mat-sys-tertiary); content: ''; }
     @media (prefers-reduced-motion: no-preference) {
-      .sparkle { animation: lo-tip-float 4s ease-in-out infinite; }
-      .sparkle.is-new { animation: lo-tip-float 4s ease-in-out infinite, lo-tip-ring 1.6s ease-out 3; }
+      .tip:not(.is-phone) .sparkle { animation: lo-tip-float 4s ease-in-out infinite; }
+      .tip:not(.is-phone) .sparkle.is-new { animation: lo-tip-float 4s ease-in-out infinite, lo-tip-ring 1.6s ease-out 3; }
       .bubble { animation: lo-tip-pop 200ms ease-out; }
       .timer::after { animation: lo-tip-shrink 9s linear forwards; }
     }

@@ -9,6 +9,7 @@ import { RouterLink } from '@angular/router'
 import { firstValueFrom } from 'rxjs'
 import { apiErrorMessage } from '@/app/core/api/lifeos-api.service'
 import { openEditor } from '@/app/shared/ui/editor-dialog'
+import type { AddAction } from '@/app/shared/ui/add-button.component'
 import { ListPageComponent } from '@/app/shared/ui/list-page.component'
 import { FoodApiService } from '../food-api.service'
 import type { FoodDto, ProductDto, StoreDto } from '../food.models'
@@ -23,8 +24,8 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
   standalone: true,
   imports: [SkeletonComponent, FormsModule, ListPageComponent, MatButtonModule, MatFormFieldModule, MatIconModule, MatSelectModule, RouterLink],
   template: `
-    <app-list-page heading="Produits et prix" addLabel="Ajouter un produit" [(query)]="search" (add)="edit(null)">
-      <button pageActions mat-stroked-button type="button" [disabled]="!products().length || !stores().length" (click)="recordPrice()">
+    <app-list-page heading="Produits et prix" addLabel="Ajouter un produit" [(query)]="search" [moreAdds]="moreAdds()" (add)="edit(null)">
+      <button pageActions mat-stroked-button type="button" class="lo-desktop-only" [disabled]="!products().length || !stores().length" (click)="recordPrice()">
         <mat-icon svgIcon="sell" />Relever un prix</button>
       @if (stores().length) {
         <mat-form-field appearance="outline" subscriptSizing="dynamic" class="store-filter">
@@ -89,6 +90,11 @@ export class ProductsPageComponent implements OnInit {
   readonly rows = computed(() => productRows(this.products(), this.foods(), this.stores(), this.search(), this.storeId()))
   readonly gridColumns = computed(() => `1fr 1.5fr 1.1fr repeat(${this.stores().length}, 1fr)`)
   readonly minWidth = computed(() => `${540 + this.stores().length * 160}px`)
+
+  /** The phone's + also offers a price. */
+  readonly moreAdds = computed<AddAction[]>(() => [
+    { label: 'Relever un prix', icon: 'sell', disabled: !this.products().length || !this.stores().length, run: () => void this.recordPrice() },
+  ])
 
   async ngOnInit(): Promise<void> {
     try {

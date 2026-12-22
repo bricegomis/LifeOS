@@ -13,14 +13,25 @@ export const STATES: Record<GameState, StateInfo> = {
   notwanted: { label: 'Pas envie', icon: 'do_not_disturb_on', tag: 'is-off' },
 }
 
-/** The library's tabs, in order; « À la maison » first. */
-export const TABS: { value: GameState, label: string }[] = [
+/** A tab of the library: the games of a state, or « Tous », which leaves the suggestions and « Pas envie » out. */
+export type GameTab = 'all' | GameState
+
+/** The library's tabs, in order; « Tous » first, as in every library (ADR 0041). */
+export const TABS: { value: GameTab, label: string }[] = [
+  { value: 'all', label: 'Tous' },
   { value: 'home', label: 'À la maison' },
   { value: 'wanted', label: 'Envies' },
   { value: 'suggested', label: 'Suggérés' },
   { value: 'gone', label: 'Plus à la maison' },
   { value: 'notwanted', label: 'Pas envie' },
 ]
+
+/** The tab named in the address (`?tab=suggested`), « Tous » otherwise. */
+export function tabOf(value: string | null): GameTab {
+  return TABS.find(t => t.value === value)?.value ?? 'all'
+}
+
+const STATE_ORDER: Record<GameState, number> = { suggested: 0, home: 1, wanted: 2, gone: 3, notwanted: 4 }
 
 /** The players chips: playable at this number, 6 = « 6 et plus ». */
 export const PLAYER_CHIPS = [2, 3, 4, 5, 6]
@@ -50,10 +61,10 @@ export function normalize(text: string): string {
  * The games of a tab: the games of that state, but an extension of the same state as its base game is only on its base
  * game's card (an extension « Envie » of a game at home is in the wanted tab).
  */
-export function inTab(game: BoardGameDto, tab: GameState, byId: ReadonlyMap<string, BoardGameDto>): boolean {
-  if (game.state !== tab) return false
+export function inTab(game: BoardGameDto, tab: GameTab, byId: ReadonlyMap<string, BoardGameDto>): boolean {
+  if (tab === 'all' ? game.state === 'suggested' || game.state === 'notwanted' : game.state !== tab) return false
   const baseGame = game.baseGameId ? byId.get(game.baseGameId) : undefined
-  return !baseGame || baseGame.state !== tab
+  return !baseGame || baseGame.state !== game.state
 }
 
 /** Playable at `players`; 6 means « 6 et plus ». An unknown player count matches nothing. */
@@ -80,7 +91,7 @@ export function matches(game: BoardGameDto, filter: GameFilter): boolean {
   return words.every(w => text.includes(w))
 }
 
-/** Highest first, unknown last, then by name; very wanted games always first. */
+/** By state (at home first) then name, or by rating, highest first and unknown last; very wanted games lead their state. */
 export function sortGames(games: BoardGameDto[], sort: GameSort): BoardGameDto[] {
   const value = (game: BoardGameDto): number | null => {
     if (sort === 'mean') return game.mean
@@ -89,7 +100,8 @@ export function sortGames(games: BoardGameDto[], sort: GameSort): BoardGameDto[]
     return game.ratings.find(r => r.memberProfileId === sort.profileId)?.rating ?? null
   }
   return [...games].sort((a, b) => {
-    if (a.veryWanted !== b.veryWanted) return a.veryWanted ? -1 : 1
+    if (sort === 'name' && a.state !== b.state) return STATE_ORDER[a.state] - STATE_ORDER[b.state]
+    if (a.state === b.state && a.veryWanted !== b.veryWanted) return a.veryWanted ? -1 : 1
     if (sort !== 'name') {
       const va = value(a), vb = value(b)
       if (va !== vb) {
@@ -102,15 +114,15 @@ export function sortGames(games: BoardGameDto[], sort: GameSort): BoardGameDto[]
   })
 }
 
-export function filterGames(games: BoardGameDto[], tab: GameState, filter: GameFilter, sort: GameSort): BoardGameDto[] {
+export function filterGames(games: BoardGameDto[], tab: GameTab, filter: GameFilter, sort: GameSort): BoardGameDto[] {
   const byId = new Map(games.map(g => [g.id, g]))
   return sortGames(games.filter(g => inTab(g, tab, byId) && (tab === 'suggested' ? matches(g, { ...NO_FILTER, query: filter.query }) : matches(g, filter))), sort)
 }
 
 /** Games per tab, with the filter (the suggestions only with the text). */
-export function tabCounts(games: BoardGameDto[], filter: GameFilter): Record<GameState, number> {
+export function tabCounts(games: BoardGameDto[], filter: GameFilter): Record<GameTab, number> {
   const byId = new Map(games.map(g => [g.id, g]))
-  const counts = { suggested: 0, home: 0, wanted: 0, gone: 0, notwanted: 0 }
+  const counts = { all: 0, suggested: 0, home: 0, wanted: 0, gone: 0, notwanted: 0 }
   for (const g of games) {
     for (const tab of TABS) {
       if (!inTab(g, tab.value, byId)) continue

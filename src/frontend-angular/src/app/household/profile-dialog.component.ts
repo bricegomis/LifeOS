@@ -19,7 +19,7 @@ export interface ProfileDialogData { profile: MemberProfileDto | null }
   standalone: true,
   imports: [EditorFrameComponent, FormsModule, MatFormFieldModule, MatInputModule, MatSelectModule],
   template: `
-    <app-editor-frame [heading]="profile ? 'Modifier le profil' : 'Nouveau profil'" formId="profile-form" [saveLabel]="profile ? 'Enregistrer' : 'Ajouter'"
+    <app-editor-frame [heading]="profile ? 'Modifier le profil' : 'Ajouter un profil'" formId="profile-form" [saveLabel]="profile ? 'Enregistrer' : 'Ajouter'"
       [busy]="busy()" [dirty]="dirty()" [error]="error()">
       <form id="profile-form" class="lo-form" (ngSubmit)="save()">
         <mat-form-field appearance="outline">

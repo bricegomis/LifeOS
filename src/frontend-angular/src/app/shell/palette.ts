@@ -30,7 +30,7 @@ const PAGES: PaletteEntry[] = [
   { key: 'page-/settings', group: 'Aller à', label: 'Paramètres', sub: 'Foyer, notifications, calendrier, assistant', icon: 'settings', link: '/settings' },
 ]
 
-/** Entries for a query: pages, then items (8 at most), then « Nouveau todo ». Without a query, the pages only. */
+/** Entries for a query: pages, then items (8 at most), then « Ajouter un todo ». Without a query, the pages only. */
 export function paletteEntries(query: string, sources: PaletteSource[], off: ReadonlySet<string> = new Set()): PaletteEntry[] {
   const open = PAGES.filter(page => isPageOn(page.link, off))
   const wanted = normalize(query)
@@ -45,7 +45,7 @@ export function paletteEntries(query: string, sources: PaletteSource[], off: Rea
     .slice(0, 8)
   const title = query.trim()
   const create: PaletteEntry = {
-    key: 'action-todo', group: 'Actions', label: `Nouveau todo « ${title} »`, sub: 'Tâches', icon: 'add',
+    key: 'action-todo', group: 'Actions', label: `Ajouter un todo « ${title} »`, sub: 'Tâches', icon: 'add',
     link: `/tasks?new=${encodeURIComponent(title)}`,
   }
   return off.has('tasks') ? [...pages, ...items] : [...pages, ...items, create]

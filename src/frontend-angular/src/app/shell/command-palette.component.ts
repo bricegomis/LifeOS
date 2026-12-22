@@ -26,7 +26,7 @@ const SOURCES: { kind: string, label: string, icon: string, path: string, query?
 ]
 
 /**
- * Ctrl K palette (ADR 0023): a search field, then pages, items and « Nouveau todo ». ↑ ↓ choose, Entrée
+ * Ctrl K palette (ADR 0023): a search field, then pages, items and « Ajouter un todo ». ↑ ↓ choose, Entrée
  * opens, Échap closes. Closes with the link to open.
  */
 @Component({

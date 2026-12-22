@@ -29,7 +29,7 @@ export interface LineDialogResult { line: BudgetLineDto | null, message: string 
   standalone: true,
   imports: [EditorFrameComponent, FormsModule, MatAutocompleteModule, MatButtonModule, MatButtonToggleModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatInputModule],
   template: `
-    <app-editor-frame [heading]="line ? 'Modifier la ligne' : 'Nouvelle ligne'" formId="line-form" [saveLabel]="line ? 'Enregistrer' : 'Ajouter'"
+    <app-editor-frame [heading]="line ? 'Modifier la ligne' : 'Ajouter une ligne'" formId="line-form" [saveLabel]="line ? 'Enregistrer' : 'Ajouter'"
       [busy]="busy()" [dirty]="dirty()" [error]="error()" [dangerLabel]="line ? (line.active ? 'Arrêter la ligne' : 'Supprimer la ligne') : ''"
       [dangerIcon]="line?.active ? 'block' : 'delete'" (danger)="line?.active ? stop() : remove()">
       <form id="line-form" class="lo-form" (ngSubmit)="save()">

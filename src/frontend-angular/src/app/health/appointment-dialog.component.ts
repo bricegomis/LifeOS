@@ -20,7 +20,7 @@ export interface AppointmentDialogData { appointment: AppointmentDto | null, tod
   standalone: true,
   imports: [EditorFrameComponent, FormsModule, MatFormFieldModule, MatInputModule, MatSelectModule],
   template: `
-    <app-editor-frame [heading]="data.appointment ? 'Modifier le rendez-vous' : 'Nouveau rendez-vous'" formId="appointment-form" [busy]="busy()" [dirty]="dirty()"
+    <app-editor-frame [heading]="data.appointment ? 'Modifier le rendez-vous' : 'Ajouter un rendez-vous'" formId="appointment-form" [busy]="busy()" [dirty]="dirty()"
       [error]="error()" [dangerLabel]="data.appointment ? 'Supprimer le rendez-vous' : ''" dangerIcon="delete" (danger)="remove()">
       <form id="appointment-form" class="lo-form" (ngSubmit)="save()" (input)="dirty.set(true)">
         <mat-form-field appearance="outline" subscriptSizing="dynamic"><mat-label>Médecin ou spécialité</mat-label>

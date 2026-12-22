@@ -8,7 +8,7 @@ export interface NavigationItem {
   receiptsBadge?: boolean
   /** Active only on this exact path (a module home whose sub-pages have their own entries). */
   exact?: boolean
-  /** Title of the phone's top bar when the label alone is too vague (« Aujourd'hui » of a module). */
+  /** Title of the phone's top bar when the label alone is too long (« Sport » for « Sport du jour »). */
   title?: string
   /** Shorter label for the phone's page chips (« Sommeil » for « Sommeil et récupération »). */
   short?: string
@@ -58,7 +58,7 @@ export const NAVIGATION_BLOCKS: NavigationBlock[] = [
     title: 'Sport',
     icon: 'fitness_center',
     items: [
-      { path: '/sports', label: 'Aujourd’hui', exact: true, title: 'Sport' },
+      { path: '/sports', label: 'Sport du jour', short: 'Aujourd’hui', exact: true, title: 'Sport' },
       { path: '/sports/standing', label: 'Où j’en suis' },
       { path: '/sports/sessions', label: 'Séances' },
       { path: '/sports/progress', label: 'Progression' },
@@ -76,7 +76,7 @@ export const NAVIGATION_BLOCKS: NavigationBlock[] = [
     title: 'Tâches',
     icon: 'task_alt',
     items: [
-      { path: '/tasks', label: 'Aujourd’hui', exact: true, title: 'Tâches' },
+      { path: '/tasks', label: 'Tâches du jour', short: 'Aujourd’hui', exact: true, title: 'Tâches' },
       { path: '/tasks/all', label: 'Toutes les tâches', short: 'Toutes' },
       { path: '/tasks/routines', label: 'Routines' },
       { path: '/tasks/projects', label: 'Projets' },
@@ -87,8 +87,8 @@ export const NAVIGATION_BLOCKS: NavigationBlock[] = [
     title: 'Santé',
     icon: 'favorite',
     items: [
-      { path: '/health', label: 'Aujourd’hui', exact: true, title: 'Santé' },
-      { path: '/health/sleep', label: 'Sommeil et récupération', short: 'Sommeil' },
+      { path: '/health', label: 'Santé du jour', short: 'Aujourd’hui', exact: true, title: 'Santé' },
+      { path: '/health/sleep', label: 'Sommeil et récupération', short: 'Sommeil', title: 'Sommeil' },
       { path: '/health/supplements', label: 'Compléments' },
       { path: '/health/symptoms', label: 'Symptômes' },
       { path: '/health/markers', label: 'Marqueurs' },

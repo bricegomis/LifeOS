@@ -11,7 +11,7 @@ import { MatListModule } from '@angular/material/list'
 import { MatMenuModule } from '@angular/material/menu'
 import { MatSidenavContent, MatSidenavModule } from '@angular/material/sidenav'
 import { MatToolbarModule } from '@angular/material/toolbar'
-import { NavigationEnd, NavigationStart, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router'
+import { type IsActiveMatchOptions, NavigationEnd, NavigationStart, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router'
 import { filter, firstValueFrom, map } from 'rxjs'
 import { AuthService } from '@/app/core/auth/auth.service'
 import { SignOutService } from '@/app/core/auth/sign-out.service'
@@ -22,6 +22,7 @@ import { readSeenRelease, RELEASES, unseenReleases, writeSeenRelease } from '@/a
 import { badgeCount } from '@/app/core/notifications/notification-rules'
 import { NotificationsService } from '@/app/core/notifications/notifications.service'
 import { SwPush } from '@angular/service-worker'
+import { ActiveInViewDirective } from '@/app/shared/ui/active-in-view.directive'
 import { HANDSET_QUERY } from '@/app/shared/ui/breakpoints'
 import { MatDialog } from '@angular/material/dialog'
 import { openReleaseNotes } from '@/app/shared/release-notes/release-notes-dialog.component'
@@ -41,7 +42,7 @@ import {
 @Component({
   selector: 'app-layout',
   standalone: true,
-  imports: [AssistantTipComponent, MatBadgeModule, MatButtonModule, NgTemplateOutlet, MatIconModule, MatListModule, MatMenuModule, MatSidenavModule, MatToolbarModule, RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [ActiveInViewDirective, AssistantTipComponent, MatBadgeModule, MatButtonModule, NgTemplateOutlet, MatIconModule, MatListModule, MatMenuModule, MatSidenavModule, MatToolbarModule, RouterLink, RouterLinkActive, RouterOutlet],
   templateUrl: './app-layout.component.html',
   styleUrl: './app-layout.component.css',
 })
@@ -87,6 +88,9 @@ export class AppLayoutComponent implements OnInit {
       waiting ? `${waiting} coche${waiting > 1 ? 's' : ''} en attente` : '',
     ].filter(Boolean).join(' · ')
   })
+  /** Menu links: what follows « ? » (a library's tab, a search) never makes a page inactive. */
+  readonly exactPath: IsActiveMatchOptions = { paths: 'exact', queryParams: 'ignored', matrixParams: 'ignored', fragment: 'ignored' }
+  readonly withSubPages: IsActiveMatchOptions = { ...this.exactPath, paths: 'subset' }
   /** Phone: the pages of the current domain as chips; none on a detail page. */
   readonly chips = computed(() => this.handset() ? phoneChips(this.url()) : null)
   /** Last page opened in each tab, so a tab reopens where it was left. */

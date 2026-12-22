@@ -23,7 +23,7 @@ import { filterMarkers, FOLLOW_UP_FILTERS, type MarkerFilter, type MarkerFollowU
   standalone: true,
   imports: [ListPageComponent, MarkerCardComponent, MatIconModule, RouterLink],
   template: `
-    <app-list-page heading="Marqueurs" intro="Les marqueurs du catalogue commun et les tiens, filtrés par position et par suivi." addLabel="Nouveau marqueur"
+    <app-list-page heading="Marqueurs" intro="Les marqueurs du catalogue commun et les tiens, filtrés par position et par suivi." addLabel="Ajouter un marqueur"
       archivedLabel="Afficher les archivés" [(query)]="query" [(showArchived)]="showArchived" (add)="add()">
       <div class="lo-chips" role="group" aria-label="Position de la dernière valeur">
         @for (p of positions; track p.value) {

@@ -65,11 +65,13 @@ qui renvoie à la source.
 
 ### 5. Écrans
 
-- **Page de bibliothèque** : en-tête avec bouton d'ajout (`lo-list-page`), **onglets par état** avec compteurs (« Suggérés »
-  porte les cartes de suggestion avec « Accepter » et « Pas envie »), **recherche** sans accents ni majuscules (titre,
-  auteurs ou studios, genres), **puces de filtre** propres au domaine, un **tri**, et **deux vues** : grille de vignettes et
+- **Page de bibliothèque** : en-tête avec bouton d'ajout (`lo-list-page`), **onglets par état** avec compteurs, « Tous » d'abord et
+  à l'arrivée (tout sauf les suggestions et les écartés ; l'onglet est gardé dans l'adresse, `?tab=`), « Suggérés » portant les
+  cartes de suggestion avec « Accepter » et « Pas envie », **recherche** sans accents ni majuscules (titre,
+  auteurs ou studios, genres), **puces de filtre** propres au domaine, un **tri**
+  (par état puis titre d'abord), repliés derrière « Filtres et tri » sur téléphone, la note en pastille « ★ 8,5 » sur la vignette, et **deux vues** : grille de vignettes et
   liste ; le **tableau comparant les notes de chaque profil** est la liste des bibliothèques du foyer. Le choix de vue est retenu sur
-  l'appareil (`lifeos.<module>.view`).
+  l'appareil (`lifeos.<module>.view`). Composants communs : `app-library-tabs`, `app-library-filters`, `lo-tile-rating`.
 - **Fiche** : vignette, état et actions selon l'état, infos, pastille de la source publique, **notes du foyer** (une ligne
   par profil, dix étoiles, re-toucher la même étoile retire la note, 0 et le commentaire en popup), description, notes libres.
   Modifications en popups, plein écran sur téléphone, un seul bouton de création par page.

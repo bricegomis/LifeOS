@@ -165,7 +165,7 @@ public sealed class RoutineLibrary(LifeOSDbContext db, SportProfiles profiles, S
         {
             if (tick is not null)
             {
-                if (finished) throw new ArgumentException("Ce passage est terminé ; supprimez-le pour le refaire.");
+                if (finished) throw new ArgumentException("Ce passage est terminé ; supprime-le pour le refaire.");
                 db.ExerciseCompletions.Remove(tick);
             }
         }

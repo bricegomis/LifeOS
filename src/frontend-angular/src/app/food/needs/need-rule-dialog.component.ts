@@ -20,7 +20,7 @@ export interface NeedRuleDialogData { profileId: string, profileName: string, ru
   standalone: true,
   imports: [EditorFrameComponent, FormsModule, MatButtonToggleModule, MatFormFieldModule, MatIconModule, MatInputModule],
   template: `
-    <app-editor-frame [heading]="rule ? 'Modifier la règle' : 'Nouvelle règle pour ' + data.profileName" formId="need-rule-form"
+    <app-editor-frame [heading]="rule ? 'Modifier la règle' : 'Ajouter une règle pour ' + data.profileName" formId="need-rule-form"
       [saveLabel]="rule ? 'Enregistrer' : 'Ajouter'" [busy]="busy()" [dirty]="dirty()" [error]="error()"
       [dangerLabel]="rule ? 'Supprimer' : ''" dangerIcon="delete" (danger)="remove()">
       <form id="need-rule-form" class="lo-form" (ngSubmit)="save()">

@@ -21,7 +21,7 @@ export interface MarkerDialogData { marker: MarkerDto | null, panels: string[] }
   standalone: true,
   imports: [EditorFrameComponent, FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule],
   template: `
-    <app-editor-frame [heading]="data.marker ? 'Modifier le marqueur' : 'Nouveau marqueur'" formId="marker-form" [saveLabel]="data.marker ? 'Enregistrer' : 'Ajouter'"
+    <app-editor-frame [heading]="data.marker ? 'Modifier le marqueur' : 'Ajouter un marqueur'" formId="marker-form" [saveLabel]="data.marker ? 'Enregistrer' : 'Ajouter'"
       [busy]="busy()" [dirty]="dirty()" [error]="error()" [dangerLabel]="data.marker && !data.marker.isArchived ? 'Archiver' : ''" (danger)="archive()">
       <form id="marker-form" class="lo-form" (ngSubmit)="save()">
         <div class="lo-form-row">
