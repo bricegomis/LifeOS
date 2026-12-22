@@ -16,6 +16,7 @@ import { HealthApiService } from './health-api.service'
 import type { AnalysisDto, MarkerListDto } from './health.models'
 import { MarkerCardComponent } from './marker-card.component'
 import { dateLabel, isOffTarget } from './marker-rules'
+import { plural } from '@/app/shared/plural'
 
 type Tab = 'analyses' | 'panels' | 'genotype'
 
@@ -54,7 +55,7 @@ type Tab = 'analyses' | 'panels' | 'genotype'
           @case ('panels') {
             <p class="lo-muted">Des groupes de marqueurs, pour savoir quoi demander au médecin.</p>
             @for (p of l.panels; track p) {
-              <section class="lo-section"><div class="lo-section-head"><h2>{{ p }}</h2><span class="lo-muted">{{ inPanel(p).length }} marqueurs</span></div>
+              <section class="lo-section"><div class="lo-section-head"><h2>{{ p }}</h2><span class="lo-muted">{{ plural(inPanel(p).length, 'marqueur') }}</span></div>
                 <div class="cards">@for (m of inPanel(p); track m.id) { <app-marker-card [marker]="m" /> }</div></section>
             } @empty { <p class="lo-empty">Aucun bilan : ajoute-les dans la fenêtre d’un marqueur.</p> }
           }
@@ -80,6 +81,7 @@ type Tab = 'analyses' | 'panels' | 'genotype'
   `],
 })
 export class AnalysesPageComponent implements OnInit {
+  protected readonly plural = plural
   private readonly api = inject(HealthApiService)
   private readonly dialog = inject(MatDialog)
   private readonly snack = inject(MatSnackBar)

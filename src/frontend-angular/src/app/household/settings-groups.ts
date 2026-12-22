@@ -1,6 +1,7 @@
 import { outlookView, type OutlookConnectionDto } from './outlook-sync-rules.ts'
 import { enabledCount, USAGES } from '../core/usages/usages.ts'
 import { timeField, type ReminderSettings } from './reminder-rules.ts'
+import { plural } from '../shared/plural.ts'
 
 /** The groups of Paramètres (2026-12-15): a summary of six lines, each opening its own page `/settings/{path}`. */
 export type SettingsGroupPath = 'household' | 'usages' | 'notifications' | 'calendar' | 'assistant' | 'account'
@@ -94,7 +95,7 @@ export function settingsLines(facts: SettingsFacts, now: Date = new Date()): Rec
         : `${profiles.length} profil${profiles.length > 1 ? 's' : ''} · ${profiles.map(profile => profile.displayName).join(', ')}`,
       alert: false,
     },
-    usages: { sub: `${enabledCount(facts.disabledUsages)} activés sur ${USAGES.length}`, alert: false },
+    usages: { sub: `${plural(enabledCount(facts.disabledUsages), 'activé')} sur ${USAGES.length}`, alert: false },
     notifications: { sub: facts.reminders ? remindersLine(facts.reminders) : '', alert: false },
     calendar: calendarLine(facts.outlook, facts.feedActive, now),
     assistant: { sub: assistantLine(facts.assistants, facts.tipsEnabled), alert: false },

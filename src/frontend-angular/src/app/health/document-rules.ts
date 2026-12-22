@@ -1,5 +1,6 @@
 import type { AppointmentDto, AppointmentRequest, HealthDocumentFileDto, HealthDocumentType } from './health.models'
 import { dateLabel } from './marker-rules.ts'
+import { plural } from '../shared/plural.ts'
 
 export const DOCUMENT_TYPES: { code: HealthDocumentType, label: string }[] = [
   { code: 'ordonnance', label: 'Ordonnance' }, { code: 'compte_rendu', label: 'Compte rendu' }, { code: 'resultat', label: 'Résultat d’analyse' },
@@ -61,7 +62,7 @@ export function inDays(day: string, today: string): string {
   const diff = Math.round((Date.parse(`${day}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000)
   if (diff === 0) return 'Aujourd’hui'
   if (diff === 1) return 'Demain'
-  return diff > 1 ? `Dans ${diff} jours` : `Il y a ${-diff} jours`
+  return diff > 1 ? `Dans ${diff} jours` : `Il y a ${plural(-diff, 'jour')}`
 }
 
 export interface AppointmentDraft { day: string, time: string, who: string, reason: string, place: string, notes: string, bookingUrl: string, reportDocumentId: string }

@@ -36,3 +36,9 @@ describe('documents and appointments', () => {
     assert.equal(appointmentRequest({ ...draft, who: '' }), 'Le médecin ou la spécialité est obligatoire.')
   })
 })
+
+describe('inDays in the past', () => {
+  it('says one day in the singular', () => {
+    assert.equal(inDays('2026-12-21', '2026-12-22'), 'Il y a 1 jour')
+  })
+})

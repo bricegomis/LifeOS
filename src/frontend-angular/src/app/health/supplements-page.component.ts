@@ -12,6 +12,7 @@ import { SupplementDialogComponent, type SupplementDialogData, type SupplementDi
 import { euro } from './supplement-rules'
 import { PanelEvents } from '@/app/shared/ui/panel-events'
 import { parisToday } from '@/app/core/paris-day'
+import { pluralWords } from '@/app/shared/plural'
 
 /** The supplements (ADR 0018) with their monthly cost; the stopped ones on demand. */
 @Component({
@@ -26,7 +27,7 @@ import { parisToday } from '@/app/core/paris-day'
         <div class="lo-stats">
           <div class="lo-stat"><span class="lo-stat-value">{{ euro(l.monthlyTotal) }}</span><span class="lo-stat-label">par mois (cures lissées)</span></div>
           <div class="lo-stat"><span class="lo-stat-value">{{ euro(l.monthlyTotal * 12) }}</span><span class="lo-stat-label">par an</span></div>
-          <div class="lo-stat"><span class="lo-stat-value">{{ activeCount() }}</span><span class="lo-stat-label">compléments suivis</span></div>
+          <div class="lo-stat"><span class="lo-stat-value">{{ activeCount() }}</span><span class="lo-stat-label">{{ pluralWords(activeCount(), 'complément suivi') }}</span></div>
         </div>
         <p class="lo-help">Coût par mois = prix × dose par jour × 30 ÷ contenu du conditionnement ; une cure qui se répète compte pour ses jours de cure.</p>
         @if (shown().length) {
@@ -42,6 +43,7 @@ import { parisToday } from '@/app/core/paris-day'
   `],
 })
 export class SupplementsPageComponent implements OnInit {
+  protected readonly pluralWords = pluralWords
   /** Reloads when the computer's side panel closes after changing an item (ADR 0023). */
   private readonly panelEvents = inject(PanelEvents)
   private readonly reloadAfterPanel = effect(() => { if (this.panelEvents.changed()) untracked(() => void this.load()) })
