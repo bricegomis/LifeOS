@@ -2,6 +2,8 @@ using System.ComponentModel.DataAnnotations;
 using LifeOS.Api.Households;
 using LifeOS.Application.Budget;
 using LifeOS.Application.Health.Contracts;
+using LifeOS.Application.Households;
+using LifeOS.Domain.Households;
 using LifeOS.Domain.Budget;
 using LifeOS.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -54,7 +56,7 @@ public sealed record BudgetOwner(Guid HouseholdId, Guid UserId, Guid ProfileId);
 /// and the account. The monthly cost of supplements comes from the Health read contract, never from health tables.
 /// A null result means "not one of the caller's rows".
 /// </summary>
-public sealed class BudgetLibrary(LifeOSDbContext db, HealthReadContract health, TimeProvider clock)
+public sealed class BudgetLibrary(LifeOSDbContext db, HealthReadContract health, AccountUsages usages, TimeProvider clock)
 {
     private const int HistoryMonths = 12;
     private static readonly DateOnly Beginning = new(2000, 1, 1);
@@ -70,8 +72,11 @@ public sealed class BudgetLibrary(LifeOSDbContext db, HealthReadContract health,
         return new BudgetOwner(household.HouseholdId, household.UserId, profile);
     }
 
-    private Task<decimal> SupplementsCostAsync(HouseholdContext household, CancellationToken ct) =>
-        health.SupplementsMonthlyCostAsync(household.HouseholdId, household.UserId, ct);
+    // Health switched off (ADR 0043): the supplements cost nothing here, their lines stay.
+    private async Task<decimal> SupplementsCostAsync(HouseholdContext household, CancellationToken ct) =>
+        (await usages.OffAsync(household.UserId, ct)).Contains(Usages.Health)
+            ? 0
+            : await health.SupplementsMonthlyCostAsync(household.HouseholdId, household.UserId, ct);
 
     private IQueryable<BudgetLine> Lines(HouseholdContext h) => db.BudgetLines.Where(l => l.HouseholdId == h.HouseholdId && l.OwnerUserId == h.UserId);
     private IQueryable<BudgetOperation> Operations(HouseholdContext h) => db.BudgetOperations.Where(o => o.HouseholdId == h.HouseholdId && o.OwnerUserId == h.UserId);

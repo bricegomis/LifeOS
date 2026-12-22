@@ -115,10 +115,10 @@ public sealed class ReminderSender(IServiceScopeFactory scopes, IConfiguration c
                 await db.SaveChangesAsync(ct);
             }
             if (settings.StreakAt is { } streakAt && ReminderSettings.IsDue(streakAt, time)
-                && await library.StreaksAtStakeAsync(settings.HouseholdId, ct) is { } streaks)
+                && await library.StreaksAtStakeAsync(settings.HouseholdId, settings.OwnerUserId, ct) is { } streaks)
                 await library.NotifyAsync(settings.HouseholdId, settings.OwnerUserId, "streak", $"streak:{day:yyyy-MM-dd}", streaks, ct);
             if (settings.TimedTasks)
-                foreach (var due in TimedTaskReminders.Due(await library.TimedTasksAsync(settings.HouseholdId, ct), day, time))
+                foreach (var due in TimedTaskReminders.Due(await library.TimedTasksAsync(settings.HouseholdId, settings.OwnerUserId, ct), day, time))
                     await library.NotifyAsync(settings.HouseholdId, settings.OwnerUserId, "task", due.Key, due.Message, ct);
         }
     }

@@ -24,7 +24,7 @@ function outlook(patch: Partial<OutlookConnectionDto> = {}): OutlookConnectionDt
 function facts(patch: Partial<SettingsFacts> = {}): SettingsFacts {
   return {
     profiles: [{ displayName: 'Moi' }, { displayName: 'Mia' }], reminders: reminders(), outlook: outlook(), feedActive: false,
-    assistants: [{ clientName: 'Claude' }], tipsEnabled: true, email: 'moi@exemple.fr', ...patch,
+    assistants: [{ clientName: 'Claude' }], tipsEnabled: true, disabledUsages: [], email: 'moi@exemple.fr', ...patch,
   }
 }
 
@@ -54,6 +54,7 @@ describe('Settings groups', () => {
     assert.equal(lines.household.sub, '2 profils · Moi, Mia')
     assert.equal(lines.calendar.sub, 'Outlook à jour · .ics inactive')
     assert.equal(lines.calendar.alert, false)
+    assert.equal(lines.usages.sub, '10 activés sur 10')
     assert.equal(lines.assistant.sub, 'Claude connecté · astuces activées')
     assert.equal(lines.account.sub, 'moi@exemple.fr · versions')
   })

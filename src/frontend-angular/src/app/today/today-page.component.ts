@@ -8,6 +8,7 @@ import { MatIconModule } from '@angular/material/icon'
 import { Router, RouterLink } from '@angular/router'
 import { firstValueFrom } from 'rxjs'
 import { apiErrorMessage, LifeosApiService } from '@/app/core/api/lifeos-api.service'
+import { UsagesService } from '@/app/core/usages/usages.service'
 import { HANDSET_QUERY } from '@/app/shared/ui/breakpoints'
 import { QuickCaptureComponent, type QuickCaptureResult } from './quick-capture.component'
 import { TodayAgendaComponent } from './today-agenda.component'
@@ -30,16 +31,17 @@ interface TodayGarmin { state: string, stateLabel: string, waitsForCode: boolean
   template: `
     <div class="lo-page is-wide">
       <header class="lo-page-head"><div class="lo-page-title"><h1 class="lo-bar-title">Aujourd’hui</h1>
-        @if (nightLine()) { <p class="lo-intro"><a class="night" routerLink="/health/sleep">{{ nightLine() }}</a></p> }</div>
-        <button mat-stroked-button type="button" class="lo-desktop-only" (click)="capture()"><mat-icon svgIcon="add" />Noter…</button></header>
+        @if (health() && nightLine()) { <p class="lo-intro"><a class="night" routerLink="/health/sleep">{{ nightLine() }}</a></p> }</div>
+        @if (canNote()) { <button mat-stroked-button type="button" class="lo-desktop-only" (click)="capture()"><mat-icon svgIcon="add" />Noter…</button> }</header>
       @if (error()) { <p class="lo-error" role="alert">{{ error() }}</p> }
-      @if (garminWarning(); as warning) {
+      @if ((sport() || health()) && garminWarning(); as warning) {
         <p class="lo-notice warn" role="status"><mat-icon svgIcon="mark_email_unread" /><span>{{ warning }}</span>
           <a mat-flat-button routerLink="/sports/garmin">{{ garmin()?.waitsForCode ? 'Saisir le code' : 'Voir' }}</a></p>
       }
       <div class="columns">
       <app-today-agenda #agenda class="todo-column" />
       <div class="well-column">
+      @if (health()) {
       <section class="lo-section lo-desktop-only" aria-labelledby="today-night">
         <div class="lo-section-head"><h2 id="today-night">Cette nuit</h2><a mat-button routerLink="/health/sleep"><mat-icon svgIcon="bedtime" />Sommeil</a></div>
         <div class="lo-stats">
@@ -50,6 +52,8 @@ interface TodayGarmin { state: string, stateLabel: string, waitsForCode: boolean
         </div>
       </section>
 
+      }
+      @if (sport()) {
       <section class="lo-section" aria-labelledby="today-sessions">
         <div class="lo-section-head"><h2 id="today-sessions">Séances du jour</h2><a mat-button routerLink="/sports/sessions"><mat-icon svgIcon="history" />Séances</a></div>
         @if (sessions().length) {
@@ -66,8 +70,9 @@ interface TodayGarmin { state: string, stateLabel: string, waitsForCode: boolean
           <p class="lo-empty">Aucune séance faite aujourd’hui. Celles de la montre arrivent à la prochaine synchro Garmin.</p>
         }
       </section>
+      }
 
-      @if (week(); as w) {
+      @if (sport() && week(); as w) {
         <section class="lo-section" aria-labelledby="today-goals">
           <div class="lo-section-head"><h2 id="today-goals">Objectifs de la semaine</h2><a mat-button routerLink="/sports/goals"><mat-icon svgIcon="flag" />Objectifs</a></div>
           @if (w.goals.length) {
@@ -83,6 +88,7 @@ interface TodayGarmin { state: string, stateLabel: string, waitsForCode: boolean
         </section>
       }
 
+      @if (health()) {
       <section class="lo-section" aria-labelledby="today-day">
         <h2 id="today-day">Journée</h2>
         <div class="lo-stats">
@@ -91,10 +97,13 @@ interface TodayGarmin { state: string, stateLabel: string, waitsForCode: boolean
         </div>
         @if (garmin(); as g) { <p class="lo-help">Synchro Garmin : {{ g.stateLabel.toLowerCase() }}{{ g.lastSuccessAt ? ', dernière réussie à ' + time(g.lastSuccessAt) : '' }}.</p> }
       </section>
+      }
       </div>
       </div>
+      @if (canNote()) {
       <button type="button" class="capture-bar lo-phone-only" (click)="capture()">
-        <span class="plus"><mat-icon svgIcon="add" /></span>Noter un todo, un symptôme…</button>
+        <span class="plus"><mat-icon svgIcon="add" /></span>{{ !health() ? 'Noter un todo…' : !tasksOn() ? 'Noter un symptôme…' : 'Noter un todo, un symptôme…' }}</button>
+      }
     </div>
   `,
   styles: [`
@@ -122,6 +131,12 @@ interface TodayGarmin { state: string, stateLabel: string, waitsForCode: boolean
 })
 export class TodayPageComponent implements OnInit {
   private readonly api = inject(LifeosApiService)
+  private readonly usages = inject(UsagesService)
+  /** What the account uses (ADR 0043). */
+  readonly health = computed(() => !this.usages.off().has('health'))
+  readonly sport = computed(() => !this.usages.off().has('sport'))
+  readonly tasksOn = computed(() => !this.usages.off().has('tasks'))
+  readonly canNote = computed(() => this.health() || this.tasksOn())
   private readonly sheet = inject(MatBottomSheet)
   private readonly dialog = inject(MatDialog)
   private readonly snack = inject(MatSnackBar)
@@ -189,10 +204,10 @@ export class TodayPageComponent implements OnInit {
       try { set(await call()) } catch (error) { this.error.set(apiErrorMessage(error)) }
     }
     await Promise.all([
-      load(() => firstValueFrom(this.api.get<TodayWellness[]>('/health/wellness', { from: yesterday, to: this.today })), value => this.wellness.set(value)),
-      load(() => firstValueFrom(this.api.get<TodaySession[]>('/sport/sessions', { from: this.today, to: this.today })), value => this.sessions.set(value)),
-      load(() => firstValueFrom(this.api.get<TodayWeek[]>('/sport/weeks', { count: 1 })), value => this.week.set(value.at(-1) ?? null)),
-      load(() => firstValueFrom(this.api.get<TodayGarmin>('/account/garmin')), value => this.garmin.set(value)),
+      this.health() ? load(() => firstValueFrom(this.api.get<TodayWellness[]>('/health/wellness', { from: yesterday, to: this.today })), value => this.wellness.set(value)) : null,
+      this.sport() ? load(() => firstValueFrom(this.api.get<TodaySession[]>('/sport/sessions', { from: this.today, to: this.today })), value => this.sessions.set(value)) : null,
+      this.sport() ? load(() => firstValueFrom(this.api.get<TodayWeek[]>('/sport/weeks', { count: 1 })), value => this.week.set(value.at(-1) ?? null)) : null,
+      this.sport() || this.health() ? load(() => firstValueFrom(this.api.get<TodayGarmin>('/account/garmin')), value => this.garmin.set(value)) : null,
     ])
   }
 }

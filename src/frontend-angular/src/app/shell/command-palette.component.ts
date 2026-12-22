@@ -3,6 +3,8 @@ import { MatDialogRef } from '@angular/material/dialog'
 import { MatIconModule } from '@angular/material/icon'
 import { firstValueFrom } from 'rxjs'
 import { LifeosApiService } from '@/app/core/api/lifeos-api.service'
+import { isPageOn } from '@/app/core/usages/usages'
+import { UsagesService } from '@/app/core/usages/usages.service'
 import { paletteEntries, type PaletteEntry, type PaletteItem, type PaletteSource } from './palette'
 
 interface Named { id: string, name?: string, title?: string, isArchived?: boolean }
@@ -70,13 +72,14 @@ const SOURCES: { kind: string, label: string, icon: string, path: string, query?
 export class CommandPaletteComponent implements OnInit {
   readonly ref = inject<MatDialogRef<CommandPaletteComponent, string>>(MatDialogRef)
   private readonly api = inject(LifeosApiService)
+  private readonly usages = inject(UsagesService)
   readonly query = signal('')
   readonly active = signal(0)
   private readonly sources = signal<PaletteSource[]>([])
-  readonly entries = computed<PaletteEntry[]>(() => paletteEntries(this.query(), this.sources()))
+  readonly entries = computed<PaletteEntry[]>(() => paletteEntries(this.query(), this.sources(), this.usages.off()))
 
   async ngOnInit(): Promise<void> {
-    const lists = await Promise.all(SOURCES.map(async source => {
+    const lists = await Promise.all(SOURCES.filter(source => isPageOn(source.link(''), this.usages.off())).map(async source => {
       try {
         const body = await firstValueFrom(this.api.get<unknown>(source.path, source.query))
         const named = (source.pick ? source.pick(body) : body as Named[]).filter(item => !item.isArchived)

@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core'
+import { Component, computed, inject, OnInit, signal } from '@angular/core'
 import { FormsModule } from '@angular/forms'
 import { MatButtonModule } from '@angular/material/button'
 import { MatFormFieldModule } from '@angular/material/form-field'
@@ -13,6 +13,7 @@ import { apiErrorMessage, LifeosApiService } from '@/app/core/api/lifeos-api.ser
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
 import { SettingsSummaryService } from './settings-summary.service'
 import { pushBlocker, timeField, timesInOrder, timeValue, type ReminderSettings } from './reminder-rules'
+import { UsagesService } from '@/app/core/usages/usages.service'
 
 /**
  * Paramètres › Notifications (ADR 0024, ADR 0034): the times of the three summaries, chosen by the user (none, no summary),
@@ -49,13 +50,14 @@ import { pushBlocker, timeField, timesInOrder, timeValue, type ReminderSettings 
             </mat-form-field>
           </div>
           <h3>Dans les résumés</h3>
-          <mat-slide-toggle name="supplements" [(ngModel)]="supplements">Compléments du moment</mat-slide-toggle>
-          <mat-slide-toggle name="sport" [(ngModel)]="sportRoutines">Routines sportives prévues</mat-slide-toggle>
-          <mat-slide-toggle name="tasks" [(ngModel)]="tasks">Tâches du jour (le matin)</mat-slide-toggle>
+          @if (health()) { <mat-slide-toggle name="supplements" [(ngModel)]="supplements">Compléments du moment</mat-slide-toggle> }
+          @if (sport()) { <mat-slide-toggle name="sport" [(ngModel)]="sportRoutines">Routines sportives prévues</mat-slide-toggle> }
+          @if (tasksOn()) { <mat-slide-toggle name="tasks" [(ngModel)]="tasks">Tâches du jour (le matin)</mat-slide-toggle> }
           <mat-slide-toggle name="recap" [(ngModel)]="eveningRecap">Bilan du soir</mat-slide-toggle>
-          <mat-slide-toggle name="goals" [(ngModel)]="goals">Objectifs de la semaine en danger (le soir)</mat-slide-toggle>
+          @if (sport()) { <mat-slide-toggle name="goals" [(ngModel)]="goals">Objectifs de la semaine en danger (le soir)</mat-slide-toggle> }
           <h3>Seules, à leur heure</h3>
           <mat-slide-toggle name="timed" [(ngModel)]="timedTasks">Tâches et séances avec une heure (todos, routines du foyer et séances du semainier, selon « Me prévenir »)</mat-slide-toggle>
+          @if (sport()) {
           <div class="streak">
             <mat-slide-toggle name="streakOn" [(ngModel)]="streakOn">Série en jeu (défis et routines sportives pas encore faits)</mat-slide-toggle>
             @if (streakOn) {
@@ -64,11 +66,12 @@ import { pushBlocker, timeField, timesInOrder, timeValue, type ReminderSettings 
               </mat-form-field>
             }
           </div>
+          }
           <h3>À traiter, compté dans le résumé du matin</h3>
           <p class="lo-muted">Ces éléments restent en tête de la cloche tant qu’ils ne sont pas traités, même coupés ici.</p>
           <mat-slide-toggle name="proposals" [(ngModel)]="pendingProposals">Propositions de Claude (recettes, exercices, films et séries, jeux)</mat-slide-toggle>
           <mat-slide-toggle name="garmin" [(ngModel)]="pendingGarmin">Garmin sans synchronisation depuis 24 h, Outlook pas mis à jour depuis 1 h, séances du semainier à valider</mat-slide-toggle>
-          <mat-slide-toggle name="bank" [(ngModel)]="pendingBank">Relevé bancaire du mois passé, à partir du 5</mat-slide-toggle>
+          @if (budget()) { <mat-slide-toggle name="bank" [(ngModel)]="pendingBank">Relevé bancaire du mois passé, à partir du 5</mat-slide-toggle> }
           <h3>Claude</h3>
           <mat-slide-toggle name="claude" [(ngModel)]="claudeMessages">Messages de Claude (par exemple le point du soir sur demain, 5 par jour au plus)</mat-slide-toggle>
           <div class="lo-actions">
@@ -108,6 +111,12 @@ import { pushBlocker, timeField, timesInOrder, timeValue, type ReminderSettings 
   `],
 })
 export class RemindersSettingsComponent implements OnInit {
+  private readonly usages = inject(UsagesService)
+  /** Only the switches of what the account uses are shown (ADR 0043); the hidden ones keep their value. */
+  readonly health = computed(() => !this.usages.off().has('health'))
+  readonly sport = computed(() => !this.usages.off().has('sport'))
+  readonly tasksOn = computed(() => !this.usages.off().has('tasks'))
+  readonly budget = computed(() => !this.usages.off().has('budget'))
   private readonly api = inject(LifeosApiService)
   private readonly push = inject(SwPush)
   private readonly snack = inject(MatSnackBar)

@@ -22,13 +22,14 @@ import { SwPush } from '@angular/service-worker'
 import { HANDSET_QUERY } from '@/app/shared/ui/breakpoints'
 import { MatDialog } from '@angular/material/dialog'
 import { PanelEvents } from '@/app/shared/ui/panel-events'
+import { UsagesService } from '@/app/core/usages/usages.service'
 import { OfflineService } from '@/app/core/offline/offline.service'
 import { MatSnackBar } from '@angular/material/snack-bar'
 import { AssistantTipComponent } from './assistant-tip.component'
 import { CommandPaletteComponent } from './command-palette.component'
 import { MoreSheetComponent, type MoreSheetData, type MoreSheetResult } from './more-sheet.component'
 import {
-  assistantTipPage, fallbackBackPath, isDetailPage, NAVIGATION_BLOCKS, openBlocksAfterNavigation, pageTitle, panelFullPage, panelOf, PHONE_TABS, phoneChips, phoneTabOf, readMenuOpen,
+  assistantTipPage, fallbackBackPath, isDetailPage, navigationBlocks, openBlocksAfterNavigation, pageTitle, panelFullPage, panelOf, phoneChips, phoneTabs, phoneTabOf, readMenuOpen,
   type PhoneTab, writeMenuOpen,
 } from './navigation'
 
@@ -46,13 +47,14 @@ export class AppLayoutComponent implements OnInit {
   private readonly location = inject(Location)
   private readonly api = inject(LifeosApiService)
   private readonly nativeSync = inject(NativeSyncService)
-  readonly blocks = NAVIGATION_BLOCKS
+  private readonly usages = inject(UsagesService)
+  readonly blocks = computed(() => navigationBlocks(this.usages.off()))
   readonly handset = toSignal(inject(BreakpointObserver).observe(HANDSET_QUERY).pipe(map(state => state.matches)),
     { initialValue: globalThis.matchMedia?.(HANDSET_QUERY).matches ?? false })
   /** Desktop menu shown or hidden (remembered). The phone has no side menu: a tab bar and the « Plus » sheet (ADR 0023). */
   readonly desktopOpen = signal(readMenuOpen())
   readonly menuOpened = computed(() => !this.handset() && this.desktopOpen())
-  readonly tabs = PHONE_TABS
+  readonly tabs = computed(() => phoneTabs(this.usages.off()))
   private readonly sheet = inject(MatBottomSheet)
   private readonly url = signal(this.router.url)
   /** The only scrolling area of the app; brought back to the top when the page changes. */
@@ -60,7 +62,7 @@ export class AppLayoutComponent implements OnInit {
   readonly title = computed(() => pageTitle(this.url()))
   /** Phone: a detail page shows a back arrow in the top bar instead of the menu button. */
   readonly detail = computed(() => this.handset() && isDetailPage(this.url()))
-  readonly activeTab = computed(() => phoneTabOf(this.url()))
+  readonly activeTab = computed(() => phoneTabOf(this.url(), this.tabs()))
   /** The computer's side panel (ADR 0023): `todo/7` while open. */
   readonly panel = computed(() => this.handset() ? null : panelOf(this.url()))
   readonly fullPage = computed(() => panelFullPage(this.panel() ?? ''))
@@ -114,7 +116,7 @@ export class AppLayoutComponent implements OnInit {
         this.openBlocks.set(openBlocksAfterNavigation(this.router.url))
         this.pagesSeen++
       }
-      this.lastByTab.set(phoneTabOf(this.router.url), this.router.url)
+      this.lastByTab.set(phoneTabOf(this.router.url, this.tabs()), this.router.url)
       void this.refreshPendingReceipts()
       void this.bell.refresh()
     })
@@ -190,7 +192,7 @@ export class AppLayoutComponent implements OnInit {
   private openMore(): void {
     const today = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' }).format(new Date())
     const ref = this.sheet.open<MoreSheetComponent, MoreSheetData, MoreSheetResult>(MoreSheetComponent, {
-      data: { today, month: today.slice(0, 7) }, ariaLabel: 'Plus',
+      data: { today, month: today.slice(0, 7), tabs: this.tabs().map(tab => tab.id) }, ariaLabel: 'Plus',
     })
     ref.afterDismissed().subscribe(result => { if (result === 'sign-out') void this.signOut() })
   }
@@ -216,6 +218,7 @@ export class AppLayoutComponent implements OnInit {
 
   /** Badge of the Tickets entry: receipts still waiting for their prices. */
   private async refreshPendingReceipts(): Promise<void> {
+    if (this.usages.off().has('food')) return
     try {
       const receipts = await firstValueFrom(this.api.get<{ status: string }[]>('/food/receipts'))
       this.pendingReceipts.set(receipts.filter(receipt => receipt.status === 'pending').length)

@@ -6,6 +6,7 @@ import { MatSnackBar } from '@angular/material/snack-bar'
 import { RouterLink } from '@angular/router'
 import { defer, firstValueFrom, type Observable } from 'rxjs'
 import { apiErrorMessage, LifeosApiService } from '@/app/core/api/lifeos-api.service'
+import { UsagesService } from '@/app/core/usages/usages.service'
 import {
   challengeAmount, challengeItems, daySummary, mealItems, quickSetAmount, doneItems, openSections, sessionItems, sportRoutineItems, supplementItems, taskItems,
   VALIDATE_DAYS, withMarks, type TodayChallenge, type TodayMeal, type TodaySession, type TodaySectionKey, type TodayItem, type TodaySportRoutine, type TodaySupplement, type TodayTasks,
@@ -127,6 +128,8 @@ export class TodayAgendaComponent implements OnInit {
   private readonly api = inject(LifeosApiService)
   private readonly dialog = inject(MatDialog)
   private readonly snack = inject(MatSnackBar)
+  /** A switched-off usage (ADR 0043) is neither read nor shown. */
+  private readonly usages = inject(UsagesService)
 
   readonly tasks = signal<TodayTasks | null>(null)
   readonly sportRoutines = signal<TodaySportRoutine[]>([])
@@ -378,13 +381,16 @@ export class TodayAgendaComponent implements OnInit {
     const load = async <T>(request: Observable<T>, set: (value: T) => void) => {
       try { set(await firstValueFrom(request)) } catch (error) { errors.push(apiErrorMessage(error)) }
     }
+    const off = this.usages.off()
+    const meals = !off.has('food') && !off.has('planning')
+    const sessions = !off.has('sport') && !off.has('planning')
     await Promise.all([
-      load(this.api.get<TodayTasks>('/tasks/today'), value => this.tasks.set(value)),
-      load(this.api.get<TodaySportRoutine[]>('/sport/routines', { calendarWeeks: 1 }), value => this.sportRoutines.set(value)),
-      load(this.api.get<TodayChallenge[]>('/sport/challenges', { calendarWeeks: 1, includeStopped: false }), value => this.challenges.set(value)),
-      load(this.api.get<{ supplements: TodaySupplement[] }>('/health/supplements', { includeStopped: false }), value => this.supplements.set(value.supplements)),
-      load(this.mealsOfToday(), value => this.meals.set(value)),
-      load(this.sessionsToShow(), value => this.sessions.set(value)),
+      off.has('tasks') ? null : load(this.api.get<TodayTasks>('/tasks/today'), value => this.tasks.set(value)),
+      off.has('sport') ? null : load(this.api.get<TodaySportRoutine[]>('/sport/routines', { calendarWeeks: 1 }), value => this.sportRoutines.set(value)),
+      off.has('sport') ? null : load(this.api.get<TodayChallenge[]>('/sport/challenges', { calendarWeeks: 1, includeStopped: false }), value => this.challenges.set(value)),
+      off.has('health') ? null : load(this.api.get<{ supplements: TodaySupplement[] }>('/health/supplements', { includeStopped: false }), value => this.supplements.set(value.supplements)),
+      meals ? load(this.mealsOfToday(), value => this.meals.set(value)) : null,
+      sessions ? load(this.sessionsToShow(), value => this.sessions.set(value)) : null,
     ])
     this.dateLabel.set(this.formatDate(this.tasks() ? new Date(`${this.tasks()!.today}T12:00:00Z`) : new Date()))
     this.loaded.set(true)

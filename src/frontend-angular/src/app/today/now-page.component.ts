@@ -4,6 +4,7 @@ import { MatIconModule } from '@angular/material/icon'
 import { RouterLink } from '@angular/router'
 import { firstValueFrom } from 'rxjs'
 import { LifeosApiService } from '@/app/core/api/lifeos-api.service'
+import { UsagesService } from '@/app/core/usages/usages.service'
 import { sportIcon } from '@/app/shared/ui/sport-icons'
 import { MOMENT_GREETING, momentAt, nowSections, nowTiles } from './now-rules'
 import { TodayAgendaComponent } from './today-agenda.component'
@@ -22,7 +23,7 @@ import { nightLine, type TodayNight } from './today-rules'
     <div class="lo-page now">
       <header class="lo-page-head">
         <div class="lo-page-title"><h1>{{ greeting() }}</h1>
-          @if (night()) { <p class="lo-intro">{{ night() }}</p> }</div>
+          @if (health() && night()) { <p class="lo-intro">{{ night() }}</p> }</div>
       </header>
 
       <div class="tiles">
@@ -55,8 +56,10 @@ import { nightLine, type TodayNight } from './today-rules'
             <span>{{ tiles().supplements.left ? tiles().supplements.left + ' à prendre sur ' + tiles().supplements.total : 'Toutes prises' }}</span>
           </div>
         }
-        <a class="tile" routerLink="/health/sleep">
-          <mat-icon svgIcon="bedtime" /><strong>Nuit</strong><span>{{ night() || 'Pas de données' }}</span></a>
+        @if (health()) {
+          <a class="tile" routerLink="/health/sleep">
+            <mat-icon svgIcon="bedtime" /><strong>Nuit</strong><span>{{ night() || 'Pas de données' }}</span></a>
+        }
       </div>
 
       <app-today-agenda [only]="sections()" />
@@ -81,6 +84,8 @@ import { nightLine, type TodayNight } from './today-rules'
 })
 export class NowPageComponent implements OnInit {
   private readonly api = inject(LifeosApiService)
+  private readonly usages = inject(UsagesService)
+  readonly health = computed(() => !this.usages.off().has('health'))
   private readonly destroyRef = inject(DestroyRef)
   readonly agenda = viewChild(TodayAgendaComponent)
   private readonly now = signal(new Date())
@@ -98,6 +103,7 @@ export class NowPageComponent implements OnInit {
     // The moment moves on while the page stays open.
     const timer = setInterval(() => this.now.set(new Date()), 60_000)
     this.destroyRef.onDestroy(() => clearInterval(timer))
+    if (!this.health()) return
     try { this.wellness.set(await firstValueFrom(this.api.get<(TodayNight & { date: string })[]>('/health/wellness', { from: this.today, to: this.today }))) }
     catch { /* the night tile says there is no data */ }
   }

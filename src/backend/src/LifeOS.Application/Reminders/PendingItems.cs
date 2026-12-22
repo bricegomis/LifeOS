@@ -1,3 +1,5 @@
+using LifeOS.Domain.Households;
+
 namespace LifeOS.Application.Reminders;
 
 /// <summary>What waits for the user, read from the contracts (ADR 0034): Claude's proposals per module, Garmin, statements.</summary>
@@ -6,7 +8,22 @@ namespace LifeOS.Application.Reminders;
 /// <param name="SessionsToValidate">Planned sport sessions whose day passed with nothing to validate them (ADR 0036).</param>
 /// <param name="OutlookFailingSince">Since when the planner's Outlook sync fails (ADR 0038); null when it goes through.</param>
 public sealed record PendingFacts(int Recipes, int Exercises, int Screen, int Games, DateTimeOffset? GarminLastSuccess,
-    IReadOnlyList<string> MissingStatements, int SessionsToValidate = 0, DateTimeOffset? OutlookFailingSince = null);
+    IReadOnlyList<string> MissingStatements, int SessionsToValidate = 0, DateTimeOffset? OutlookFailingSince = null)
+{
+    /// <summary>What still waits once the account's switched-off usages (ADR 0043) are left out.</summary>
+    public PendingFacts Without(IReadOnlySet<string> off) => this with
+    {
+        Recipes = off.Contains(Usages.Food) ? 0 : Recipes,
+        Exercises = off.Contains(Usages.Sport) ? 0 : Exercises,
+        Screen = off.Contains(Usages.Screen) ? 0 : Screen,
+        Games = off.Contains(Usages.Games) ? 0 : Games,
+        // Garmin feeds Sport and the sleep of Health: its alert stays while one of them is on.
+        GarminLastSuccess = off.Contains(Usages.Sport) && off.Contains(Usages.Health) ? null : GarminLastSuccess,
+        MissingStatements = off.Contains(Usages.Budget) ? [] : MissingStatements,
+        SessionsToValidate = off.Contains(Usages.Sport) || off.Contains(Usages.Planning) ? 0 : SessionsToValidate,
+        OutlookFailingSince = off.Contains(Usages.Planning) ? null : OutlookFailingSince,
+    };
+}
 
 /// <param name="Group">proposals, garmin (the syncs, Garmin and Outlook, and the sessions Garmin did not validate) or bank: the switch of the morning line.</param>
 /// <param name="Url">The page that treats it, as a hash route.</param>

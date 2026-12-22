@@ -56,6 +56,7 @@ public static class DependencyInjection
         services.AddScoped<IUserAccountRepository, EfUserAccountRepository>();
         services.AddScoped<SignInWithGoogle>();
         services.AddScoped<GetActiveAccount>();
+        services.AddScoped<AccountUsages>();
 
         // Household core
         services.AddScoped<IHouseholdRepository, EfHouseholdRepository>();

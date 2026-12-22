@@ -5,14 +5,19 @@ import { MatIconModule } from '@angular/material/icon'
 import { RouterLink } from '@angular/router'
 import { firstValueFrom } from 'rxjs'
 import { LifeosApiService } from '@/app/core/api/lifeos-api.service'
+import { isPageOn } from '@/app/core/usages/usages'
+import { UsagesService } from '@/app/core/usages/usages.service'
 import { moreSummaries, type MoreSummaries } from './more-summaries'
 
-export interface MoreSheetData { today: string, month: string }
+export interface MoreSheetData { today: string, month: string, tabs: string[] }
 export type MoreSheetResult = 'sign-out' | undefined
 
-interface MoreEntry { key: keyof MoreSummaries | 'food' | 'videogames' | 'settings', path: string, label: string, icon: string }
+interface MoreEntry { key: keyof MoreSummaries | 'food' | 'videogames' | 'planning' | 'tasks' | 'sport' | 'settings', path: string, label: string, icon: string }
 
 const ENTRIES: MoreEntry[] = [
+  { key: 'planning', path: '/planning', label: 'Semainier', icon: 'calendar_month' },
+  { key: 'tasks', path: '/tasks', label: 'Tâches', icon: 'task_alt' },
+  { key: 'sport', path: '/sports', label: 'Sport', icon: 'fitness_center' },
   { key: 'food', path: '/recipes', label: 'Alimentation', icon: 'restaurant' },
   { key: 'health', path: '/health', label: 'Santé', icon: 'favorite' },
   { key: 'budget', path: '/budget', label: 'Budget', icon: 'account_balance_wallet' },
@@ -61,11 +66,22 @@ export class MoreSheetComponent implements OnInit {
   readonly ref = inject<MatBottomSheetRef<MoreSheetComponent, MoreSheetResult>>(MatBottomSheetRef)
   private readonly data = inject<MoreSheetData>(MAT_BOTTOM_SHEET_DATA)
   private readonly api = inject(LifeosApiService)
-  readonly entries = ENTRIES
+  private readonly usages = inject(UsagesService)
+  /** The domains that are on (ADR 0043) and have no tab of their own. */
+  readonly entries = ENTRIES.filter(entry => entry.key === 'settings'
+    || (isPageOn(entry.path, this.usages.off()) && !this.data.tabs.includes(entry.key)))
   readonly summaries = signal<MoreSummaries>({ health: '', budget: '', reading: '', screen: '', games: '' })
 
   sub(entry: MoreEntry): string {
-    return entry.key === 'settings' ? 'Profils, Garmin, accès' : entry.key === 'food' ? 'Recettes, aliments, besoins' : entry.key === 'videogames' ? 'Bibliothèque' : this.summaries()[entry.key]
+    const fixed: Partial<Record<MoreEntry['key'], string>> = {
+      settings: 'Profils, Garmin, accès', food: 'Recettes, aliments, besoins', videogames: 'Bibliothèque',
+      planning: 'Repas et séances', tasks: 'Todos et routines', sport: 'Séances et routines',
+    }
+    return fixed[entry.key] ?? this.summaries()[entry.key as keyof MoreSummaries]
+  }
+
+  private shows<T>(usage: string, read: () => Promise<T | null>): Promise<T | null> {
+    return this.usages.off().has(usage) ? Promise.resolve(null) : read()
   }
 
   async ngOnInit(): Promise<void> {
@@ -73,11 +89,11 @@ export class MoreSheetComponent implements OnInit {
       try { return await firstValueFrom(this.api.get<T>(path, params)) } catch { return null }
     }
     const [supplements, operations, books, series, suggestions] = await Promise.all([
-      read<{ supplements: { isStopped: boolean, status: { active: boolean }, takenToday: boolean }[] }>('/health/supplements', { includeStopped: false }),
-      read<{ unclassifiedCount: number }>('/budget/operations', { month: this.data.month, filter: 'unclassified' }),
-      read<unknown[]>('/reading/books', { state: 'reading' }),
-      read<{ kind: string }[]>('/screen/titles', { state: 'inprogress', kind: 'series' }),
-      read<unknown[]>('/games/board-games', { state: 'suggested' }),
+      this.shows('health', () => read<{ supplements: { isStopped: boolean, status: { active: boolean }, takenToday: boolean }[] }>('/health/supplements', { includeStopped: false })),
+      this.shows('budget', () => read<{ unclassifiedCount: number }>('/budget/operations', { month: this.data.month, filter: 'unclassified' })),
+      this.shows('reading', () => read<unknown[]>('/reading/books', { state: 'reading' })),
+      this.shows('screen', () => read<{ kind: string }[]>('/screen/titles', { state: 'inprogress', kind: 'series' })),
+      this.shows('games', () => read<unknown[]>('/games/board-games', { state: 'suggested' })),
     ])
     this.summaries.set(moreSummaries(supplements?.supplements ?? null, operations?.unclassifiedCount ?? null, books?.length ?? null, series?.length ?? null,
       suggestions?.length ?? null))

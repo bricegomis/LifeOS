@@ -18,5 +18,6 @@ internal sealed class UserAccountConfiguration : IEntityTypeConfiguration<UserAc
         builder.Property(user => user.DisplayName).HasMaxLength(UserAccount.MaxDisplayNameLength);
         builder.Property(user => user.CreatedAt).IsRequired();
         builder.Property(user => user.LastSignInAt).IsRequired();
+        builder.Property(user => user.DisabledUsages).HasDefaultValueSql("'{}'").IsRequired();
     }
 }

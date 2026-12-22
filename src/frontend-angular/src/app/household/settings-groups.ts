@@ -1,13 +1,15 @@
 import { outlookView, type OutlookConnectionDto } from './outlook-sync-rules.ts'
+import { enabledCount, USAGES } from '../core/usages/usages.ts'
 import { timeField, type ReminderSettings } from './reminder-rules.ts'
 
-/** The groups of Paramètres (2026-12-15): a summary of five lines, each opening its own page `/settings/{path}`. */
-export type SettingsGroupPath = 'household' | 'notifications' | 'calendar' | 'assistant' | 'account'
+/** The groups of Paramètres (2026-12-15): a summary of six lines, each opening its own page `/settings/{path}`. */
+export type SettingsGroupPath = 'household' | 'usages' | 'notifications' | 'calendar' | 'assistant' | 'account'
 
 export interface SettingsGroup { path: SettingsGroupPath, title: string, icon: string }
 
 export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
   { path: 'household', title: 'Foyer', icon: 'groups' },
+  { path: 'usages', title: 'Usages', icon: 'tune' },
   { path: 'notifications', title: 'Notifications', icon: 'notifications' },
   { path: 'calendar', title: 'Calendrier', icon: 'event_repeat' },
   { path: 'assistant', title: 'Assistant', icon: 'star_shine' },
@@ -41,6 +43,8 @@ export interface SettingsFacts {
   feedActive: boolean | null
   assistants: { clientName: string }[] | null
   tipsEnabled: boolean
+  /** The usages switched off (ADR 0043). */
+  disabledUsages: readonly string[]
   email: string | null
 }
 
@@ -90,6 +94,7 @@ export function settingsLines(facts: SettingsFacts, now: Date = new Date()): Rec
         : `${profiles.length} profil${profiles.length > 1 ? 's' : ''} · ${profiles.map(profile => profile.displayName).join(', ')}`,
       alert: false,
     },
+    usages: { sub: `${enabledCount(facts.disabledUsages)} activés sur ${USAGES.length}`, alert: false },
     notifications: { sub: facts.reminders ? remindersLine(facts.reminders) : '', alert: false },
     calendar: calendarLine(facts.outlook, facts.feedActive, now),
     assistant: { sub: assistantLine(facts.assistants, facts.tipsEnabled), alert: false },
