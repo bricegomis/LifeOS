@@ -1,0 +1,51 @@
+/**
+ * « Nouveautés » (ADR 0024): what each delivery changes for the user, shown once per device when the
+ * app opens on a new version. A delivery with a visible change adds an entry at the top of `RELEASES`,
+ * with the next `id`, in French and in the user's words; a technical delivery adds nothing.
+ */
+export interface Release {
+  /** Grows with each entry; the device remembers the last one it was shown. */
+  id: number
+  /** Delivery day, `YYYY-MM-DD`. */
+  date: string
+  items: string[]
+}
+
+/** Newest first. */
+export const RELEASES: Release[] = [
+  { id: 3, date: '2026-12-22', items: [
+    'Après une mise à jour, cette fenêtre te dit ce qui a changé. Tu la retrouves dans Paramètres › Compte et appareil.',
+  ] },
+  { id: 2, date: '2026-12-21', items: [
+    'Jeux vidéo, dans Loisirs : la bibliothèque du foyer, avec la note de chacun, les fiches et la note IGDB, et les suggestions de Claude.',
+    'Les propositions de Claude sortent de « À traiter » dès que tu les as vues.',
+  ] },
+  { id: 1, date: '2026-12-20', items: [
+    'Semainier : un statut par jour (au bureau, télétravail, en déplacement, congé).',
+    'Sport : le WOD d’une séance de CrossFit, avec son score et la comparaison avec la dernière fois.',
+    'Sport : la fiche des mouvements CrossFit, leurs acronymes et un glossaire.',
+  ] },
+]
+
+/** A device that never saw the window gets this many releases. */
+export const FIRST_SHOWN = 3
+/** A device back after a long time gets the latest ones only; Paramètres keeps the whole list. */
+export const MAX_SHOWN = 5
+
+const KEY = 'lifeos.release-notes.seen'
+
+export function unseenReleases(releases: Release[], seen: number | null): Release[] {
+  if (seen === null) return releases.slice(0, FIRST_SHOWN)
+  return releases.filter(release => release.id > seen).slice(0, MAX_SHOWN)
+}
+
+export function readSeenRelease(storage: Pick<Storage, 'getItem'> | undefined = globalThis.localStorage): number | null {
+  try {
+    const value = Number(storage?.getItem(KEY) ?? '')
+    return Number.isInteger(value) && value > 0 ? value : null
+  } catch { return null }
+}
+
+export function writeSeenRelease(id: number, storage: Pick<Storage, 'setItem'> | undefined = globalThis.localStorage): void {
+  try { storage?.setItem(KEY, String(id)) } catch { /* private mode: the window comes back at the next start */ }
+}

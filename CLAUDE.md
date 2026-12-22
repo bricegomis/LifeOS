@@ -265,6 +265,9 @@ code, identifiers and code comments are English.
   (harmless for the running image), merged, then the user runs « Pull and redeploy » in Portainer; only
   after the user confirms, the PR with the code. Merged together, watchtower may start the new image
   before the stack is redeployed (e.g. the API refusing to start without a mount).
+- A delivery the user can see adds an entry at the top of `RELEASES` in
+  `src/frontend-angular/src/app/core/release-notes/release-notes.ts` (next `id`, delivery day, one short French
+  sentence per change, « tu »): the app shows it in the « Nouveautés » window after the update.
 - When behaviour changes, update the directly affected docs (ADR status/extension,
   `docs/PROJECT.md`, `docs/02-core-model.md`, the relevant README). Replace stale
   text instead of stacking "superseded" notes; don't keep history in the docs.
