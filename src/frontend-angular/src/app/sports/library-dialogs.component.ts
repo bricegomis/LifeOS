@@ -7,12 +7,13 @@ import { MatIconModule } from '@angular/material/icon'
 import { MatInputModule } from '@angular/material/input'
 import { MatSelectModule } from '@angular/material/select'
 import { MatSlideToggleModule } from '@angular/material/slide-toggle'
-import { firstValueFrom, type Observable } from 'rxjs'
+import { firstValueFrom, of, switchMap, type Observable } from 'rxjs'
 import { apiErrorMessage } from '@/app/core/api/lifeos-api.service'
 import { formSnapshot, hasChanges } from '@/app/shared/dialog/dialog-guard'
 import { EditorFrameComponent } from '@/app/shared/ui/editor-frame.component'
 import { addDays, growthPreview, mondayOf } from './session-follow-up'
 import { dayMonth } from './sport-format'
+import { parseLevels } from './challenge-levels'
 import { SportsApiService } from './sports-api.service'
 import type {
   DailyChallengeDto, DailyChallengeRequest, GoalKind, SportOption, SportTemplateDto, SportTemplateRequest, WeeklyGoalDto, WeeklyGoalRequest,
@@ -77,6 +78,11 @@ const IMPORTS = [EditorFrameComponent, FormsModule, MatButtonToggleModule, MatFo
           </mat-button-toggle-group>
           <p class="lo-help">Un joker couvre un jour manqué sans casser la série.</p>
         </div>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Niveaux de la semaine</mat-label>
+          <input matInput name="levels" maxlength="120" placeholder="Ex. 35, 45, 55, 70" [(ngModel)]="levels" />
+          <mat-hint>Des totaux par semaine, à gagner un par un. Le niveau en cours fixe la cible du jour. Vide : pas de niveaux.</mat-hint>
+        </mat-form-field>
       </form>
     </app-editor-frame>
   `,
@@ -87,16 +93,21 @@ export class ChallengeDialogComponent extends LibraryDialog {
   readonly draft: DailyChallengeRequest = this.challenge
     ? { name: this.challenge.name, unit: this.challenge.unit, dailyTarget: this.challenge.dailyTarget, jokersPerWeek: this.challenge.jokersPerWeek }
     : { name: '', unit: 'reps', dailyTarget: 100, jokersPerWeek: 1 }
-  private readonly initial = formSnapshot(this.draft)
+  levels = this.challenge?.weeklyLevels.join(', ') ?? ''
+  private readonly initial = formSnapshot({ ...this.draft, levels: this.levels })
 
-  dirty(): boolean { return hasChanges(this.initial, this.draft) }
+  dirty(): boolean { return hasChanges(this.initial, { ...this.draft, levels: this.levels }) }
 
   save(): Promise<void> {
+    const levels = parseLevels(this.levels)
+    if (!levels) { this.error.set('Les niveaux sont des nombres entiers séparés par des virgules, 12 au plus.'); return Promise.resolve() }
     const name = this.draft.name.trim(), target = Number(this.draft.dailyTarget)
     if (!name) { this.error.set('Donne un nom au défi.'); return Promise.resolve() }
     if (!Number.isInteger(target) || target < 1) { this.error.set('La cible est un nombre entier d’au moins 1.'); return Promise.resolve() }
     const request = { ...this.draft, name, dailyTarget: target }
-    return this.run(() => this.challenge ? this.api.updateChallenge(this.challenge.id, request) : this.api.createChallenge(request),
+    const changed = levels.join() !== (this.challenge?.weeklyLevels ?? []).join()
+    return this.run(() => (this.challenge ? this.api.updateChallenge(this.challenge.id, request) : this.api.createChallenge(request))
+      .pipe(switchMap(saved => changed ? this.api.setChallengeLevels(saved.id, levels) : of(null))),
       this.challenge ? 'Défi enregistré' : 'Défi ajouté : il compte dès aujourd’hui')
   }
 

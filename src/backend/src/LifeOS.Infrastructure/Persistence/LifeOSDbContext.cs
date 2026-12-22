@@ -57,6 +57,7 @@ public sealed class LifeOSDbContext(DbContextOptions<LifeOSDbContext> options) :
     public DbSet<WeeklyGoal> WeeklyGoals => Set<WeeklyGoal>();
     public DbSet<SportGuidelines> SportGuidelines => Set<SportGuidelines>();
     public DbSet<DailyChallenge> DailyChallenges => Set<DailyChallenge>();
+    public DbSet<ChallengePause> ChallengePauses => Set<ChallengePause>();
     public DbSet<ChallengeEntry> ChallengeEntries => Set<ChallengeEntry>();
     public DbSet<Exercise> Exercises => Set<Exercise>();
     public DbSet<Routine> Routines => Set<Routine>();

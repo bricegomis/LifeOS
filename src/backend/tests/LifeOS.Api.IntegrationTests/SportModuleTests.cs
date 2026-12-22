@@ -77,6 +77,50 @@ public sealed class SportModuleTests(PostgresContainerFixture postgres)
     }
 
     [Fact]
+    public async Task Weekly_levels_are_proposed_one_by_one_and_a_pause_counts_nothing()
+    {
+        await using var factory = new LifeOSApiFactory(postgres.ConnectionString);
+        using var client = factory.CreateClient().AsUser(Guid.NewGuid());
+        using var other = factory.CreateClient().AsUser(Guid.NewGuid());
+        var challenge = (await (await client.PostAsJsonAsync("/api/sport/challenges", new DailyChallengeRequest(null, "Tractions", "reps", 10, 1)))
+            .Content.ReadFromJsonAsync<DailyChallengeDto>())!;
+        var url = $"/api/sport/challenges/{challenge.Id}";
+        async Task<ChallengeReportDto> Read(Task<HttpResponseMessage> call)
+        {
+            var response = await call;
+            response.EnsureSuccessStatusCode();
+            return (await response.Content.ReadFromJsonAsync<ChallengeReportDto>())!;
+        }
+
+        Assert.Equal(HttpStatusCode.NotFound, (await other.PutAsJsonAsync($"{url}/levels", new ChallengeLevelsRequest([35]))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync($"{url}/levels", new ChallengeLevelsRequest([0]))).StatusCode);
+        var report = await Read(client.PutAsJsonAsync($"{url}/levels", new ChallengeLevelsRequest([35, 45])));
+        Assert.Equal((35, 5, (int?)null), (report.Week!.Target, report.TodayTarget, report.Week.ProposedTarget));
+        Assert.Equal([35, 45], report.Challenge.WeeklyLevels);
+
+        report = await Read(client.PostAsJsonAsync($"{url}/entries", new ChallengeEntryRequest(36, null)));
+        Assert.Equal((true, 45), (report.Week!.Reached, report.Week.ProposedTarget));
+        report = await Read(client.PostAsync($"{url}/keep-level", null));
+        Assert.Null(report.Week!.ProposedTarget);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.PutAsJsonAsync($"{url}/level", new ChallengeLevelRequest(45))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync($"{url}/level", new ChallengeLevelRequest(50))).StatusCode);
+        report = await Read(client.PutAsJsonAsync($"{url}/level", new ChallengeLevelRequest(45)));
+        Assert.Equal((35, 45), (report.Week!.Target, report.Week.NextWeekTarget));
+
+        (await client.PutAsync("/api/sport/challenge-pause", null)).EnsureSuccessStatusCode();
+        (await client.PutAsync("/api/sport/challenge-pause", null)).EnsureSuccessStatusCode();
+        (await other.DeleteAsync("/api/sport/challenge-pause")).EnsureSuccessStatusCode();
+        report = Assert.Single((await client.GetFromJsonAsync<List<ChallengeReportDto>>("/api/sport/challenges"))!);
+        Assert.Equal(report.Today, report.PausedSince);
+        (await client.DeleteAsync("/api/sport/challenge-pause")).EnsureSuccessStatusCode();
+        report = Assert.Single((await client.GetFromJsonAsync<List<ChallengeReportDto>>("/api/sport/challenges"))!);
+        Assert.Null(report.PausedSince);
+
+        report = await Read(client.PutAsJsonAsync($"{url}/levels", new ChallengeLevelsRequest([])));
+        Assert.Null(report.Week);
+    }
+
+    [Fact]
     public async Task Another_household_sees_and_changes_none_of_it_and_cannot_point_to_it()
     {
         await using var factory = new LifeOSApiFactory(postgres.ConnectionString);

@@ -105,6 +105,17 @@ export class SportsApiService {
     return this.api.put<DailyChallengeDto>(`/sport/challenges/${id(challengeId)}`, request)
   }
   stopChallenge(challengeId: string): Observable<void> { return this.api.delete(`/sport/challenges/${id(challengeId)}`) }
+  setChallengeLevels(challengeId: string, levels: number[]): Observable<ChallengeReportDto> {
+    return this.api.put<ChallengeReportDto>(`/sport/challenges/${id(challengeId)}/levels`, { levels })
+  }
+  changeChallengeLevel(challengeId: string, target: number): Observable<ChallengeReportDto> {
+    return this.api.put<ChallengeReportDto>(`/sport/challenges/${id(challengeId)}/level`, { target })
+  }
+  keepChallengeLevel(challengeId: string): Observable<ChallengeReportDto> {
+    return this.api.post<ChallengeReportDto>(`/sport/challenges/${id(challengeId)}/keep-level`, {})
+  }
+  pauseChallenges(): Observable<void> { return this.api.put<void>('/sport/challenge-pause', {}) }
+  resumeChallenges(): Observable<void> { return this.api.delete('/sport/challenge-pause') }
   addEntry(challengeId: string, quantity: number): Observable<ChallengeReportDto> {
     return this.api.post<ChallengeReportDto>(`/sport/challenges/${id(challengeId)}/entries`, { quantity })
   }

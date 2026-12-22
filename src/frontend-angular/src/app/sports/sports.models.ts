@@ -242,9 +242,24 @@ export interface DailyChallengeDto extends DailyChallengeRequest {
   startedOn: string
   stoppedOn: string | null
   isActive: boolean
+  /** Totals per week, smallest first (ADR 0043); empty without levels. */
+  weeklyLevels: number[]
 }
 
-export type ChallengeDayStatus = 'not_counted' | 'reached' | 'joker' | 'missed' | 'in_progress'
+export type ChallengeDayStatus = 'not_counted' | 'reached' | 'joker' | 'missed' | 'in_progress' | 'paused'
+
+/** The weekly level of a challenge (ADR 0043). `nextWeekTarget`: chosen, starts on Monday. `proposedTarget`: to accept or not. */
+export interface ChallengeWeekDto {
+  monday: string
+  total: number
+  target: number
+  reached: boolean
+  level: number
+  levels: { target: number, won: boolean }[]
+  weeksWon: number
+  nextWeekTarget: number | null
+  proposedTarget: number | null
+}
 
 export interface ChallengeDayDto { date: string, total: number, target: number, percent: number, status: ChallengeDayStatus }
 export interface ChallengeEntryDto { id: string, date: string, quantity: number, loggedAt: string }
@@ -265,6 +280,9 @@ export interface ChallengeReportDto {
   milestones: number[]
   todayEntries: ChallengeEntryDto[]
   calendar: ChallengeDayDto[]
+  /** First day of the pause in progress. */
+  pausedSince: string | null
+  week: ChallengeWeekDto | null
 }
 
 /** Routines, their passes and exercises (ADR 0014, ADR 0015). */

@@ -124,10 +124,12 @@ export function quickSteps(unit: ChallengeUnit, target: number): number[] {
   if (target >= 20) return [5, 10]
   return [1, 5]
 }
-/** Details of a challenge's compact row (ADR 0023): today's total, then the streak. */
+/** Details of a challenge's compact row (ADR 0023): today's total, then the week with levels (ADR 0043), else the streak. */
 export function challengeRowLine(report: ChallengeReportDto): string {
   const unit = report.challenge.unit === 'minutes' ? 'min' : 'rép.'
-  const streak = report.streak > 0 ? `série ${report.streak} j` : ''
+  if (report.pausedSince) return 'En pause'
+  const { week } = report
+  const streak = week ? `semaine ${integer(week.total)} / ${integer(week.target)}` : report.streak > 0 ? `série ${report.streak} j` : ''
   return [`${integer(report.todayTotal)} / ${integer(report.todayTarget)} ${unit}`, report.reachedToday ? 'atteint' : '', streak].filter(Boolean).join(' · ')
 }
 /** Amount of the « +n » button: the day's last set again, else the middle proposed amount. */
@@ -167,7 +169,7 @@ export function celebration(before: ChallengeReportDto, after: ChallengeReportDt
 
 /** Calendar cell level, from the day's percentage of its target. */
 export function dayLevel(status: ChallengeDayStatus, percent: number): string {
-  if (status === 'not_counted') return 'none'
+  if (status === 'not_counted' || status === 'paused') return 'none'
   if (status === 'joker') return 'joker'
   if (percent >= 100) return 'full'
   if (percent >= 50) return 'high'

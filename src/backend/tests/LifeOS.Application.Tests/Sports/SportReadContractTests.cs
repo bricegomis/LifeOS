@@ -41,6 +41,8 @@ public sealed class SportReadContractTests
                 .GroupBy(e => e.ChallengeId).ToDictionary(g => g.Key, g => g.GroupBy(e => e.Date).ToDictionary(d => d.Key, d => d.Sum(e => e.Quantity))));
         public Task<IReadOnlyList<ChallengeEntry>> EntriesAsync(Guid householdId, IReadOnlyCollection<Guid> challengeIds, DateOnly day, CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<ChallengeEntry>>(Entries.Where(e => challengeIds.Contains(e.ChallengeId) && e.Date == day).ToList());
+        public Task<IReadOnlyList<ChallengePause>> ChallengePausesAsync(Guid householdId, Guid profileId, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<ChallengePause>>([]);
         public Task<IReadOnlyList<Routine>> RoutinesAsync(Guid householdId, Guid profileId, CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<Routine>>(Routines.Where(r => r.MemberProfileId == profileId).ToList());
         public Task<IReadOnlyDictionary<Guid, Exercise>> ExercisesAsync(Guid householdId, IReadOnlyCollection<Guid> ids, CancellationToken ct) =>

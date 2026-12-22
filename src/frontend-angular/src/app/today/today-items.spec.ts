@@ -63,6 +63,8 @@ describe('today: sport', () => {
     const challenge = (over: Partial<TodayChallenge>): TodayChallenge => ({
       challenge: { id: 'c', name: 'Pompes', unit: 'reps', isActive: true }, todayTotal: 40, todayTarget: 100, reachedToday: false, streak: 12, todayEntries: [], ...over,
     })
+    assert.deepEqual(challengeItems([challenge({ pausedSince: '2026-11-20' })]), [])
+    assert.match(challengeItems([challenge({ week: { total: 12, target: 35 } })])[0]!.sub!, /semaine 12 \/ 35$/)
     const items = challengeItems([challenge({}), challenge({ challenge: { id: 'm', name: 'Planche', unit: 'minutes', isActive: true }, todayTotal: 6, todayTarget: 5, reachedToday: true, streak: 0 })])
     assert.equal(items[0]!.sub, '40 / 100 rép. aujourd’hui · série 12 j')
     assert.equal(items[0]!.percent, 40)

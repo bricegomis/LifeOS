@@ -29,6 +29,18 @@ public sealed class AssistantSportToolsTests(PostgresContainerFixture postgres)
         var challenge = await Call(mcp, "create_daily_challenge", new() { ["name"] = "Pompes", ["unit"] = "reps", ["dailyTarget"] = 100, ["jokersPerWeek"] = 1 });
         var report = await Call(mcp, "add_challenge_entry", new() { ["challengeId"] = challenge.GetProperty("id").GetString(), ["quantity"] = 30 });
         Assert.Equal(30, report.GetProperty("todayTotal").GetInt32());
+        var id = challenge.GetProperty("id").GetString();
+        report = await Call(mcp, "set_challenge_levels", new() { ["challengeId"] = id, ["levels"] = new[] { 140, 170 } });
+        Assert.Equal(140, report.GetProperty("week").GetProperty("target").GetInt32());
+        report = await Call(mcp, "change_challenge_level", new() { ["challengeId"] = id, ["target"] = 170 });
+        Assert.Equal(25, report.GetProperty("todayTarget").GetInt32());
+        Assert.Contains("introuvable", await Error(neighbour, "change_challenge_level", new() { ["challengeId"] = id, ["target"] = 140 }));
+        await mcp.CallToolAsync("pause_daily_challenges", new Dictionary<string, object?>());
+        report = Assert.Single((await Call(mcp, "list_daily_challenges", new())).EnumerateArray());
+        Assert.Equal(JsonValueKind.String, report.GetProperty("pausedSince").ValueKind);
+        await mcp.CallToolAsync("resume_daily_challenges", new Dictionary<string, object?>());
+        report = Assert.Single((await Call(mcp, "list_daily_challenges", new())).EnumerateArray());
+        Assert.False(report.TryGetProperty("pausedSince", out var since) && since.ValueKind != JsonValueKind.Null);
 
         Assert.Contains("Sport inconnu", await Error(mcp, "log_sport_session", new() { ["sport"] = "yoga", ["startTime"] = "08:00", ["endTime"] = "08:30" }));
         Assert.Contains("introuvable", await Error(neighbour, "add_challenge_entry", new() { ["challengeId"] = challenge.GetProperty("id").GetString(), ["quantity"] = 30 }));

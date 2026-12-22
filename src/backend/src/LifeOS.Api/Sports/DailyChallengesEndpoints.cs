@@ -21,6 +21,12 @@ public sealed record DailyChallengeRequest(
 /// <param name="Date">Day of the set; today when omitted.</param>
 public sealed record ChallengeEntryRequest([property: Range(1, 10000)] int Quantity, DateOnly? Date);
 
+/// <param name="Levels">Weekly totals; an empty list removes the levels.</param>
+public sealed record ChallengeLevelsRequest([property: Required, MaxLength(DailyChallenge.MaxWeeklyLevels)] IReadOnlyList<int> Levels);
+
+/// <param name="Target">One of the challenge's levels.</param>
+public sealed record ChallengeLevelRequest([property: Range(1, 100000)] int Target);
+
 public static class DailyChallengesEndpoints
 {
     public static IEndpointRouteBuilder MapDailyChallengesEndpoints(this IEndpointRouteBuilder app)
@@ -42,6 +48,26 @@ public static class DailyChallengesEndpoints
         g.MapDelete("/{id:guid}", async (Guid id, HouseholdContext household, DailyChallengeLibrary challenges, CancellationToken ct) =>
             await challenges.StopAsync(household.HouseholdId, id, ct) ? Results.NoContent() : Results.NotFound())
             .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status404NotFound);
+        g.MapPut("/{id:guid}/levels", async (Guid id, ChallengeLevelsRequest request, HouseholdContext household, DailyChallengeLibrary challenges, CancellationToken ct) =>
+            await challenges.SetLevelsAsync(household.HouseholdId, id, request.Levels, ct) is { } report ? Results.Ok(report) : Results.NotFound())
+            .Produces<ChallengeReportDto>().ProducesValidationProblem().ProducesProblem(StatusCodes.Status404NotFound);
+        g.MapPut("/{id:guid}/level", async (Guid id, ChallengeLevelRequest request, HouseholdContext household, DailyChallengeLibrary challenges, CancellationToken ct) =>
+            await challenges.ChangeLevelAsync(household.HouseholdId, id, request.Target, ct) is { } report ? Results.Ok(report) : Results.NotFound())
+            .Produces<ChallengeReportDto>().ProducesValidationProblem().ProducesProblem(StatusCodes.Status404NotFound);
+        g.MapPost("/{id:guid}/keep-level", async (Guid id, HouseholdContext household, DailyChallengeLibrary challenges, CancellationToken ct) =>
+            await challenges.KeepLevelAsync(household.HouseholdId, id, ct) is { } report ? Results.Ok(report) : Results.NotFound())
+            .Produces<ChallengeReportDto>().ProducesProblem(StatusCodes.Status404NotFound);
+        var pause = app.MapGroup("/api/sport/challenge-pause").RequireAuthorization().WithTags("Sport");
+        pause.MapPut("/", async (Guid? profileId, HouseholdContext household, SportProfiles profiles, DailyChallengeLibrary challenges, CancellationToken ct) =>
+        {
+            await challenges.PauseAsync(household.HouseholdId, await profiles.ResolveAsync(household.HouseholdId, profileId, ct), ct);
+            return Results.NoContent();
+        }).Produces(StatusCodes.Status204NoContent);
+        pause.MapDelete("/", async (Guid? profileId, HouseholdContext household, SportProfiles profiles, DailyChallengeLibrary challenges, CancellationToken ct) =>
+        {
+            await challenges.ResumeAsync(household.HouseholdId, await profiles.ResolveAsync(household.HouseholdId, profileId, ct), ct);
+            return Results.NoContent();
+        }).Produces(StatusCodes.Status204NoContent);
         g.MapPost("/{id:guid}/entries", async (Guid id, ChallengeEntryRequest request, HouseholdContext household, DailyChallengeLibrary challenges, CancellationToken ct) =>
             await challenges.LogAsync(household.HouseholdId, id, request, ct) is { } report ? Results.Ok(report) : Results.NotFound())
             .Produces<ChallengeReportDto>().ProducesValidationProblem().ProducesProblem(StatusCodes.Status404NotFound);
@@ -108,6 +134,60 @@ public sealed class DailyChallengeLibrary(LifeOSDbContext db, SportProfiles prof
         await db.SaveChangesAsync(ct);
         return await ReportAsync(challenge, ct);
     }
+
+    /// <summary>Replaces the weekly levels (ADR 0043); null when the challenge is not in the household.</summary>
+    public async Task<ChallengeReportDto?> SetLevelsAsync(Guid householdId, Guid id, IReadOnlyList<int> levels, CancellationToken ct)
+    {
+        var challenge = await FindAsync(householdId, id, ct);
+        if (challenge is null) return null;
+        challenge.SetWeeklyLevels(levels, SportClock.Today(clock));
+        await db.SaveChangesAsync(ct);
+        return await ReportAsync(challenge, ct);
+    }
+
+    /// <summary>Accepts the proposed level or goes to any other one of the list.</summary>
+    public async Task<ChallengeReportDto?> ChangeLevelAsync(Guid householdId, Guid id, int target, CancellationToken ct)
+    {
+        var challenge = await FindAsync(householdId, id, ct);
+        if (challenge is null) return null;
+        var today = SportClock.Today(clock);
+        var monday = SportWeek.Monday(today);
+        var total = await db.ChallengeEntries.Where(e => e.HouseholdId == householdId && e.ChallengeId == id && e.Date >= monday).SumAsync(e => e.Quantity, ct);
+        challenge.ChangeWeeklyLevel(target, total, today);
+        await db.SaveChangesAsync(ct);
+        return await ReportAsync(challenge, ct);
+    }
+
+    /// <summary>Stays at the current level until another week is won.</summary>
+    public async Task<ChallengeReportDto?> KeepLevelAsync(Guid householdId, Guid id, CancellationToken ct)
+    {
+        var challenge = await FindAsync(householdId, id, ct);
+        if (challenge is null) return null;
+        var totals = await db.ChallengeEntries.Where(e => e.HouseholdId == householdId && e.ChallengeId == id)
+            .GroupBy(e => e.Date).ToDictionaryAsync(g => g.Key, g => g.Sum(e => e.Quantity), ct);
+        challenge.KeepWeeklyLevel(totals, SportClock.Today(clock));
+        await db.SaveChangesAsync(ct);
+        return await ReportAsync(challenge, ct);
+    }
+
+    /// <summary>Pauses every challenge of a profile from today; does nothing when they already are.</summary>
+    public async Task PauseAsync(Guid householdId, Guid profileId, CancellationToken ct)
+    {
+        if (await OpenPauseAsync(householdId, profileId, ct) is not null) return;
+        db.ChallengePauses.Add(ChallengePause.Start(householdId, profileId, SportClock.Today(clock)));
+        await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>Counts again from today; a pause started today leaves no trace.</summary>
+    public async Task ResumeAsync(Guid householdId, Guid profileId, CancellationToken ct)
+    {
+        if (await OpenPauseAsync(householdId, profileId, ct) is not { } pause) return;
+        if (!pause.End(SportClock.Today(clock))) db.ChallengePauses.Remove(pause);
+        await db.SaveChangesAsync(ct);
+    }
+
+    private Task<ChallengePause?> OpenPauseAsync(Guid householdId, Guid profileId, CancellationToken ct) =>
+        db.ChallengePauses.SingleOrDefaultAsync(p => p.HouseholdId == householdId && p.MemberProfileId == profileId && p.Until == null, ct);
 
     private Task<DailyChallenge?> FindAsync(Guid householdId, Guid id, CancellationToken ct) =>
         db.DailyChallenges.SingleOrDefaultAsync(c => c.Id == id && c.HouseholdId == householdId, ct);

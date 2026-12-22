@@ -89,6 +89,9 @@ describe('sport formatting', () => {
   it('sums up a challenge on one row and offers the day’s last set again', () => {
     assert.equal(challengeRowLine(report({})), '10 / 30 rép. · série 9 j')
     assert.equal(challengeRowLine(report({ todayTotal: 30, reachedToday: true, streak: 0 })), '30 / 30 rép. · atteint')
+    const week = { total: 12, target: 35 } as ChallengeReportDto['week']
+    assert.equal(challengeRowLine(report({ week })), '10 / 30 rép. · semaine 12 / 35')
+    assert.equal(challengeRowLine(report({ week, pausedSince: '2026-11-12' })), 'En pause')
     assert.equal(quickSetQuantity(report({})), 5)
     assert.equal(quickSetQuantity(report({ todayEntries: [{ id: 'a', quantity: 8, loggedAt: '2026-11-13T07:00:00Z' }, { id: 'b', quantity: 6, loggedAt: '2026-11-13T09:00:00Z' }] })), 6)
   })

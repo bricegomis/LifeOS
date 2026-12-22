@@ -363,7 +363,9 @@ public sealed class SportHabitAssistantTools
 
     [McpServerTool(Name = "list_daily_challenges", ReadOnly = true, Title = "Défis du jour")]
     [Description("Défis du jour d'un profil avec le total du jour, la cible, la série en cours, le record, les jokers restants " +
-        "cette semaine, les totaux et le prochain palier. Un jour manqué consomme un joker de sa semaine s'il en reste.")]
+        "cette semaine, les totaux et le prochain palier. Un jour manqué consomme un joker de sa semaine s'il en reste. week : le niveau " +
+        "de la semaine (total demandé du lundi au dimanche), les niveaux gagnés et proposedTarget, le niveau suivant à proposer. " +
+        "pausedSince : défis en pause, rien n'est compté.")]
     public static async Task<IReadOnlyList<ChallengeReportDto>> ListDailyChallenges(IHttpContextAccessor accessor, SportProfiles profiles,
         SportReadContract contract,
         [Description("Semaines de calendrier jour par jour à joindre (0 à 53).")] int calendarWeeks = 0,
@@ -398,6 +400,49 @@ public sealed class SportHabitAssistantTools
         var household = await AssistantRequest.HouseholdAsync(accessor);
         var request = AssistantRequest.Validated(new DailyChallengeRequest(null, name, unit, dailyTarget, jokersPerWeek));
         return (await challenges.UpdateAsync(household.HouseholdId, challengeId, request, ct)).OrNotFound("Défi");
+    }
+
+    [McpServerTool(Name = "set_challenge_levels", Idempotent = true, Title = "Niveaux d'un défi")]
+    [Description("Remplace les niveaux d'un défi : des totaux par semaine, du plus petit au plus grand (35, 45, 55). Le premier niveau vaut " +
+        "dès cette semaine, et la cible du jour devient le septième du niveau. Une liste vide retire les niveaux.")]
+    public static async Task<ChallengeReportDto> SetChallengeLevels(IHttpContextAccessor accessor, DailyChallengeLibrary challenges,
+        Guid challengeId, [Description("Totaux par semaine, 12 au plus.")] int[] levels, CancellationToken ct = default)
+    {
+        var household = await AssistantRequest.HouseholdAsync(accessor);
+        var request = AssistantRequest.Validated(new ChallengeLevelsRequest(levels));
+        return (await challenges.SetLevelsAsync(household.HouseholdId, challengeId, request.Levels, ct)).OrNotFound("Défi");
+    }
+
+    [McpServerTool(Name = "change_challenge_level", Idempotent = true, Title = "Changer de niveau")]
+    [Description("Passe un défi à un autre niveau de sa liste, plus haut ou plus bas, à la demande de l'utilisateur. Vaut dès cette semaine, " +
+        "ou lundi prochain pour un niveau plus haut quand la semaine est déjà réussie. La cible du jour suit.")]
+    public static async Task<ChallengeReportDto> ChangeChallengeLevel(IHttpContextAccessor accessor, DailyChallengeLibrary challenges,
+        Guid challengeId, [Description("Total par semaine du niveau voulu.")] int target, CancellationToken ct = default)
+    {
+        var household = await AssistantRequest.HouseholdAsync(accessor);
+        var request = AssistantRequest.Validated(new ChallengeLevelRequest(target));
+        return (await challenges.ChangeLevelAsync(household.HouseholdId, challengeId, request.Target, ct)).OrNotFound("Défi");
+    }
+
+    [McpServerTool(Name = "pause_daily_challenges", Idempotent = true, Title = "Mettre les défis en pause")]
+    [Description("Met en pause tous les défis d'un profil dès aujourd'hui (douleur, maladie, voyage) : ni série cassée, ni joker utilisé, ni " +
+        "rappel, niveaux gardés. Seulement à la demande de l'utilisateur.")]
+    public static async Task<string> PauseDailyChallenges(IHttpContextAccessor accessor, SportProfiles profiles, DailyChallengeLibrary challenges,
+        [Description(SportAssistantTools.ProfileHelp)] Guid? profileId = null, CancellationToken ct = default)
+    {
+        var household = await AssistantRequest.HouseholdAsync(accessor);
+        await challenges.PauseAsync(household.HouseholdId, await profiles.ResolveAsync(household.HouseholdId, profileId, ct), ct);
+        return "Défis en pause.";
+    }
+
+    [McpServerTool(Name = "resume_daily_challenges", Idempotent = true, Title = "Reprendre les défis")]
+    [Description("Reprend les défis d'un profil dès aujourd'hui, au même niveau. Pour repartir plus bas, utilisez ensuite change_challenge_level.")]
+    public static async Task<string> ResumeDailyChallenges(IHttpContextAccessor accessor, SportProfiles profiles, DailyChallengeLibrary challenges,
+        [Description(SportAssistantTools.ProfileHelp)] Guid? profileId = null, CancellationToken ct = default)
+    {
+        var household = await AssistantRequest.HouseholdAsync(accessor);
+        await challenges.ResumeAsync(household.HouseholdId, await profiles.ResolveAsync(household.HouseholdId, profileId, ct), ct);
+        return "Défis repris.";
     }
 
     [McpServerTool(Name = "stop_daily_challenge", Destructive = true, Title = "Arrêter un défi")]

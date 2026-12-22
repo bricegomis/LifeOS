@@ -65,7 +65,7 @@
   with the API client, without importing their modules; rules in `today/today-items.ts`; « Maintenant » `/now`, the phone's first tab and start page,
   ADR 0024, tiles from `today/now-rules.ts` (the meal of now and « Ensuite », the session of now or next, among them) over the agenda filtered with `only`; quick capture of a todo or a symptom
   `today/quick-capture*.ts`, ADR 0023, whose « Détails… » opens `/tasks?new=<title>&due=<day>`). Garmin (ADR 0019):
-  `sports/standing` (« Où j'en suis », ADR 0043: texts and drawings in `sports/standing-rules.ts`),
+  `sports/standing` (« Où j'en suis », ADR 0043: texts and drawings in `sports/standing-rules.ts`, « Défis de la semaine » `?vue=defis` in `sports/challenge-levels.ts`),
   `sports/session/:id` (with its notes, photos, loads and « Suites de la séance », ADR 0036, windows in
   `sports/session-follow-up-dialogs.component.ts`, rules in `sports/session-follow-up.ts`; the goals page is « Objectifs et
   consignes » with growing volume goals and the guidelines for Claude), `sports/vo2max`, `sports/garmin` (connection, MFA code, import token) and `health/sleep`;

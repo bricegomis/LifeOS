@@ -1,8 +1,8 @@
 # ADR 0043 — « Où j'en suis » : paliers de sport sans se blesser, défis à la semaine
 
 Statut : accepté, 2026-12-22. Cadrage mené avec l'utilisateur et maquette validée le même jour (canevas « LifeOS — Maquettes »,
-planches « Où j'en suis » ordinateur et téléphone). Lot 1 (page Course et Tous les sports) livré en code le 2026-12-22 ; lot 2
-(défis à la semaine) à livrer. Complète l'[ADR 0013](0013-sport-module.md) (séances, défis) et
+planches « Où j'en suis » ordinateur et téléphone). Livré le 2026-12-22 en deux lots : la page Course et Tous les sports, puis les
+défis à la semaine. Complète l'[ADR 0013](0013-sport-module.md) (séances, défis) et
 l'[ADR 0019](0019-garmin-import.md) (séances et VO2max de la montre).
 
 ## Contexte
@@ -60,15 +60,26 @@ solide n'y entre pas : la page dit « Pas de chiffre fiable » (15 km).
 
 Les parts mondiales entendues dans un podcast ne sont pas reprises, faute de source.
 
-### Lot 2 : défis à la semaine
+### Lot 2 : onglet « Défis de la semaine »
 
-Posés sur les défis du jour existants et leurs séries, sans double saisie :
+Posé sur les défis du jour existants et leurs séries, sans double saisie :
 
-- un défi peut avoir une suite de **niveaux**, des totaux par semaine. Une semaine qui atteint le total est réussie ; l'appli
-  propose alors le niveau suivant, que l'utilisateur accepte ou non. Une semaine manquée ne remet rien à zéro, un niveau gagné
-  reste gagné, et un niveau peut être baissé à la main ;
-- une **pause** (« Mal quelque part ? ») arrête le compte sans rien perdre : ni série cassée, ni joker utilisé, ni rappel ;
-- Claude peut lire et changer niveaux et pause à la demande de l'utilisateur.
+- un défi peut avoir jusqu'à 12 **niveaux**, des totaux par semaine (lundi à dimanche). Le niveau en cours fixe aussi la cible du
+  jour : un septième de la semaine, arrondi au-dessus ;
+- une semaine qui atteint le total est réussie, et l'appli **propose** le niveau suivant. L'utilisateur accepte, ou reste : la
+  proposition revient alors après une autre semaine réussie. Un niveau accepté vaut dès cette semaine, ou lundi prochain si la
+  semaine est déjà réussie. On peut descendre d'un niveau à tout moment ;
+- une semaine manquée ne remet rien à zéro, et un niveau gagné reste gagné ;
+- une **pause** (« Mal quelque part ? ») concerne tous les défis du profil, pas les routines, qui peuvent être celles du kiné :
+  aucun jour manqué, aucun joker utilisé, aucun rappel « Série en jeu », rien sur l'accueil. Elle dure jusqu'à « Reprendre » ;
+- avec des niveaux, l'accueil et la page Sport montrent le total de la semaine plutôt que la série de jours.
+
+Données : les niveaux et la dernière semaine où l'utilisateur a choisi de rester (`sports.daily_challenges`), le niveau demandé à
+partir de chaque lundi (`sports.daily_challenge_weekly_targets`) et les pauses (`sports.challenge_pauses`, une seule ouverte par
+profil). Semaines réussies, niveaux gagnés et proposition se calculent à la lecture (`ChallengeWeek`).
+
+API : `PUT /api/sport/challenges/{id}/levels`, `PUT …/level`, `POST …/keep-level`, `PUT` et `DELETE /api/sport/challenge-pause`.
+Outils de Claude : `set_challenge_levels`, `change_challenge_level`, `pause_daily_challenges`, `resume_daily_challenges`.
 
 ## Conséquences
 

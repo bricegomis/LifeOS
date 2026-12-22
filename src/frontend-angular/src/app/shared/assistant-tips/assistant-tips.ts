@@ -44,6 +44,7 @@ export const ASSISTANT_TIPS: Record<string, AssistantTip> = {
   '/sports/standing': { label: 'Où j’en suis', examples: [
     'Où j’en suis en course, et quelle distance pour ma prochaine sortie longue ?',
     'Mon arrêt de novembre était une blessure, note-le',
+    'J’ai mal au dos, mets mes défis en pause',
   ] },
   '/sports/sessions': { label: 'Séances', examples: [
     'Ajoute ma séance d’escalade d’hier soir, 1 h 30',

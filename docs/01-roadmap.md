@@ -205,7 +205,7 @@ publie son contrat de lecture (séances réalisées, calories par jour et par pr
 avancement des objectifs et des défis).
 
 **Suite (2026-12-22).** Paliers et motivation sans se blesser ([ADR 0043](architecture/decisions/0043-sport-standing.md)) :
-page « Où j'en suis » livrée ; défis à la semaine avec niveaux et pause à livrer.
+page « Où j'en suis », puis défis à la semaine avec niveaux et pause, livrés.
 
 ## Étape 3 — Tâches
 

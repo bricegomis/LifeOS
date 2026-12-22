@@ -163,14 +163,14 @@ public sealed class ReminderLibrary(LifeOSDbContext db, TaskReadContract tasks, 
             .OrderBy(p => p.CreatedAt).ThenBy(p => p.Id).Select(p => (Guid?)p.Id).FirstOrDefaultAsync(ct);
 
     /// <summary>
-    /// « Série en jeu » (ADR 0034): the main profile's active challenges not reached today and sport routines planned today
+    /// « Série en jeu » (ADR 0034): the main profile's active challenges not reached today (none during a pause, ADR 0043) and sport routines planned today
     /// and not done, with a streak of 3 days or more.
     /// </summary>
     public async Task<ReminderMessage?> StreaksAtStakeAsync(Guid householdId, CancellationToken ct)
     {
         if (await MainProfileAsync(householdId, ct) is not { } profileId) return null;
         var challenges = (await sport.ChallengesAsync(householdId, profileId, 0, false, ct))
-            .Where(c => c.Challenge.IsActive && !c.ReachedToday)
+            .Where(c => c.Challenge.IsActive && !c.ReachedToday && c.PausedSince is null)
             .Select(c => new RunningStreak(c.Challenge.Name, c.Streak, c.JokersLeftThisWeek));
         var routines = (await sport.RoutinesAsync(householdId, profileId, 0, ct))
             .Where(r => r.PlannedToday && !r.CompletedToday)
