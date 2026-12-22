@@ -105,6 +105,11 @@ public sealed class AssistantSportToolsTests(PostgresContainerFixture postgres)
         var band = found.Single(e => e.GetProperty("shared").GetBoolean());
         Assert.Equal("Rotation externe à l'élastique", (await Call(mcp, "get_exercise", new() { ["exerciseId"] = band.GetProperty("id").GetString() }))
             .GetProperty("name").GetString());
+        await mcp.CallToolAsync("set_exercise_favorite", Json(new() { ["exerciseId"] = band.GetProperty("id").GetString() }));
+        var favorite = Assert.Single((await Call(mcp, "search_exercises", new() { ["favoritesOnly"] = true })).EnumerateArray());
+        Assert.True(favorite.GetProperty("favorite").GetBoolean());
+        await mcp.CallToolAsync("set_exercise_favorite", Json(new() { ["exerciseId"] = band.GetProperty("id").GetString(), ["favorite"] = false }));
+        Assert.Empty((await Call(mcp, "search_exercises", new() { ["favoritesOnly"] = true })).EnumerateArray());
         Assert.Contains("commun", await Error(mcp, "describe_exercise", new() { ["exerciseId"] = band.GetProperty("id").GetString(), ["kind"] = "core" }));
     }
 

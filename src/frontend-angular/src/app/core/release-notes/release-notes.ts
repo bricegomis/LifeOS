@@ -13,6 +13,9 @@ export interface Release {
 
 /** Newest first. */
 export const RELEASES: Release[] = [
+  { id: 10, date: '2026-12-22', items: [
+    'Sport : demande à Claude de mettre un exercice en favori, ou de te lister tes favoris.',
+  ] },
   { id: 9, date: '2026-12-22', items: [
     'Sport : mets un exercice en favori avec l’étoile, et retrouve-le dans l’onglet « Favoris » des exercices.',
   ] },
