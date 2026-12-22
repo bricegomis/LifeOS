@@ -23,7 +23,7 @@ public sealed record StandingReference(IReadOnlyList<DistanceShare> Distances, i
     Vo2MaxTable Vo2Max, StandingSource Vo2MaxSource);
 
 /// <summary>
-/// The published figures « Où j'en suis » compares with (ADR 0043), read once from <c>Sports/Catalog/standing.json</c>, shipped
+/// The published figures « Où j'en suis » compares with (ADR 0044), read once from <c>Sports/Catalog/standing.json</c>, shipped
 /// with the API and changed by a PR. The API never fetches them; a figure without a solid source is left out of the file.
 /// </summary>
 public sealed class StandingReferenceData

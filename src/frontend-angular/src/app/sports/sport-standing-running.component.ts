@@ -14,7 +14,7 @@ import {
 import { SportsApiService } from './sports-api.service'
 import type { RunningStopDto, RunningStopReason, SportStandingDto } from './sports.models'
 
-/** Running part of « Où j'en suis » (ADR 0043). */
+/** Running part of « Où j'en suis » (ADR 0044). */
 @Component({
   selector: 'app-sport-standing-running',
   standalone: true,

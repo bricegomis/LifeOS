@@ -242,13 +242,13 @@ export interface DailyChallengeDto extends DailyChallengeRequest {
   startedOn: string
   stoppedOn: string | null
   isActive: boolean
-  /** Totals per week, smallest first (ADR 0043); empty without levels. */
+  /** Totals per week, smallest first (ADR 0044); empty without levels. */
   weeklyLevels: number[]
 }
 
 export type ChallengeDayStatus = 'not_counted' | 'reached' | 'joker' | 'missed' | 'in_progress' | 'paused'
 
-/** The weekly level of a challenge (ADR 0043). `nextWeekTarget`: chosen, starts on Monday. `proposedTarget`: to accept or not. */
+/** The weekly level of a challenge (ADR 0044). `nextWeekTarget`: chosen, starts on Monday. `proposedTarget`: to accept or not. */
 export interface ChallengeWeekDto {
   monday: string
   total: number
@@ -472,7 +472,7 @@ export interface ExerciseProgressDto {
 }
 
 
-/** « Où j'en suis » (ADR 0043): everything computed on read from the sessions, but the reason of a stop. */
+/** « Où j'en suis » (ADR 0044): everything computed on read from the sessions, but the reason of a stop. */
 export interface StandingSource { title: string, url: string, note: string }
 export interface RunningStretch { from: string, to: string, days: number }
 export interface RunningStep { days: number, reached: boolean, expectedOn: string | null }

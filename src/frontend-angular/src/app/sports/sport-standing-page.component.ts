@@ -11,7 +11,7 @@ import type { SportStandingDto } from './sports.models'
 
 type View = 'running' | 'activity' | 'challenges'
 
-/** « Où j'en suis » (ADR 0043): running without stopping, distances and stops; every sport by week; the challenges' weekly levels. */
+/** « Où j'en suis » (ADR 0044): running without stopping, distances and stops; every sport by week; the challenges' weekly levels. */
 @Component({
   selector: 'app-sport-standing-page',
   standalone: true,

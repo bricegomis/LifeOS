@@ -3,7 +3,7 @@ import { dayMonth, duration, integer } from './sport-format'
 import { activityBars } from './standing-rules'
 import type { SportStandingDto } from './sports.models'
 
-/** Every sport together, in « Où j'en suis » (ADR 0043): hours per week and per discipline. */
+/** Every sport together, in « Où j'en suis » (ADR 0044): hours per week and per discipline. */
 @Component({
   selector: 'app-sport-standing-activity',
   standalone: true,

@@ -30,7 +30,7 @@ public sealed class EndpointAuthorizationTests(PostgresContainerFixture postgres
     }
 
     [Fact]
-    public async Task Only_sign_in_discovery_version_and_calendar_feed_routes_are_public()
+    public async Task Only_sign_in_discovery_version_health_check_and_calendar_feed_routes_are_public()
     {
         await using var factory = new LifeOSApiFactory(postgres.ConnectionString, enableOpenApiUi: false);
         using var _ = factory.CreateClient();
@@ -42,7 +42,7 @@ public sealed class EndpointAuthorizationTests(PostgresContainerFixture postgres
             .Order()
             .ToList();
         Assert.All(anonymous, route => Assert.True(
-            route == "/api/version" || route == "/api/planning/calendar-feeds/{token}" || route.StartsWith("/connect/", StringComparison.Ordinal)
+            route is "/api/version" or "/healthz" || route == "/api/planning/calendar-feeds/{token}" || route.StartsWith("/connect/", StringComparison.Ordinal)
                 || route.StartsWith("/.well-known/", StringComparison.Ordinal),
             $"Unexpected public route {route}"));
     }

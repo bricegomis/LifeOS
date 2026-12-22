@@ -124,7 +124,7 @@ export function quickSteps(unit: ChallengeUnit, target: number): number[] {
   if (target >= 20) return [5, 10]
   return [1, 5]
 }
-/** Details of a challenge's compact row (ADR 0023): today's total, then the week with levels (ADR 0043), else the streak. */
+/** Details of a challenge's compact row (ADR 0023): today's total, then the week with levels (ADR 0044), else the streak. */
 export function challengeRowLine(report: ChallengeReportDto): string {
   const unit = report.challenge.unit === 'minutes' ? 'min' : 'rép.'
   if (report.pausedSince) return 'En pause'

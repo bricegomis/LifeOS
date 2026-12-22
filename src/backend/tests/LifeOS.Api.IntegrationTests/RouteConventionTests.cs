@@ -18,9 +18,9 @@ public sealed partial class RouteConventionTests(PostgresContainerFixture postgr
     private static readonly HashSet<string> Modules =
         ["account", "households", "food", "sport", "tasks", "health", "reading", "screen", "games", "video-games", "planning", "budget", "reminders"];
 
-    /// <summary>Routes outside the pattern: sign-in (OAuth), the assistant (MCP), discovery and the public version.</summary>
+    /// <summary>Routes outside the pattern: sign-in (OAuth), the assistant (MCP), discovery, the public version and the container's health check.</summary>
     private static readonly string[] Exceptions =
-        ["/api/version", "/mcp", "/connect/authorize", "/connect/token", "/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/mcp"];
+        ["/api/version", "/healthz", "/mcp", "/connect/authorize", "/connect/token", "/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/mcp"];
 
     /// <summary>CRUD is said by the HTTP method, never by the path.</summary>
     private static readonly HashSet<string> CrudVerbs = ["create", "add", "get", "list", "update", "edit", "save", "delete", "remove"];
@@ -36,6 +36,14 @@ public sealed partial class RouteConventionTests(PostgresContainerFixture postgr
     {
         var problems = (await Routes()).Select(route => Problem(route.Pattern)).OfType<string>().Distinct().Order().ToList();
         Assert.Empty(problems);
+    }
+
+    [Fact]
+    public async Task The_health_check_answers_without_an_account_once_the_database_is_reached()
+    {
+        await using var factory = new LifeOSApiFactory(postgres.ConnectionString);
+        using var client = factory.CreateClient();
+        Assert.True((await client.GetAsync("/healthz")).IsSuccessStatusCode);
     }
 
     [Fact]

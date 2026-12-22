@@ -133,6 +133,18 @@ app.MapGet("/api/version", (HttpContext context, IConfiguration configuration) =
     });
 }).AllowAnonymous();
 
+// Read every 30 s by the container's health check (Dockerfile): the API answers and reaches PostgreSQL. Says nothing more.
+app.MapGet("/healthz", async (HttpContext context, LifeOSDbContext db, CancellationToken ct) =>
+{
+    context.Response.Headers.CacheControl = "no-store";
+    using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
+    limit.CancelAfter(TimeSpan.FromSeconds(4));
+    var reached = false;
+    try { reached = await db.Database.CanConnectAsync(limit.Token); }
+    catch (OperationCanceledException) when (!ct.IsCancellationRequested) { }
+    return reached ? Results.Ok(new { status = "ok" }) : Results.Json(new { status = "database" }, statusCode: StatusCodes.Status503ServiceUnavailable);
+}).AllowAnonymous().ExcludeFromDescription();
+
 app.UseLifeOSForwardedHeaders();
 app.UseLifeOSSecurityHeaders();
 app.UseExceptionHandler();

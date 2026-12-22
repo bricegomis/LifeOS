@@ -15,7 +15,7 @@ import { dayMonth } from './sport-format'
 import { SportsApiService } from './sports-api.service'
 import type { ChallengeReportDto } from './sports.models'
 
-/** « Défis de la semaine » (ADR 0043): the level of the week of each challenge, the next one to accept, and the pause. */
+/** « Défis de la semaine » (ADR 0044): the level of the week of each challenge, the next one to accept, and the pause. */
 @Component({
   selector: 'app-sport-standing-challenges',
   standalone: true,

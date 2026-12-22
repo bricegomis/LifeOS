@@ -44,7 +44,7 @@ export interface TodayChallenge {
   reachedToday: boolean
   streak: number
   todayEntries: { id: string, quantity: number, loggedAt: string }[]
-  /** Paused challenges and weekly levels (ADR 0043); absent from a copy kept on the device before them. */
+  /** Paused challenges and weekly levels (ADR 0044); absent from a copy kept on the device before them. */
   pausedSince?: string | null
   week?: { total: number, target: number } | null
 }

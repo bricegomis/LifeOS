@@ -3,7 +3,7 @@ namespace LifeOS.Domain.Sports;
 /// <summary>One run: its day and its distance, when it has one.</summary>
 public sealed record RunDay(DateOnly Date, decimal? DistanceKm);
 
-/// <summary>A run clearly longer than the longest one of the 30 days before it (ADR 0043).</summary>
+/// <summary>A run clearly longer than the longest one of the 30 days before it (ADR 0044).</summary>
 public sealed record RunningSpike(DateOnly Date, decimal DistanceKm, decimal LongestBeforeKm, int Percent);
 
 /// <summary>
@@ -25,7 +25,7 @@ public sealed record RunningDistance(string Code, decimal Km, int Runs, DateOnly
 public sealed record RunningWeek(DateOnly Monday, decimal Km, int Runs);
 
 /// <summary>
-/// « Où j'en suis » for running (ADR 0043), computed on read from the logged sessions: how long the profile has run without
+/// « Où j'en suis » for running (ADR 0044), computed on read from the logged sessions: how long the profile has run without
 /// stopping, the distances already covered, the longest next run to stay under the 10 % mark, the weeks and the stops.
 /// </summary>
 public sealed record RunningStanding(RunningStretch? Current, RunningStretch? Record, IReadOnlyList<RunningStep> Steps,

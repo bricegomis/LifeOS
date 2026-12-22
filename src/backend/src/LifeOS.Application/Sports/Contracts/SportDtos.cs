@@ -121,7 +121,7 @@ public sealed record ChallengeEntryDto(Guid Id, DateOnly Date, int Quantity, Dat
 /// <param name="Status">not_counted, reached, joker, missed, paused or in_progress.</param>
 public sealed record ChallengeDayDto(DateOnly Date, int Total, int Target, int Percent, string Status);
 
-/// <summary>The weekly level of a challenge (ADR 0043).</summary>
+/// <summary>The weekly level of a challenge (ADR 0044).</summary>
 /// <param name="Level">Rank of this week's target among the levels, from 1; 0 when it is no longer in the list.</param>
 /// <param name="NextWeekTarget">A level already chosen that starts next Monday.</param>
 /// <param name="ProposedTarget">The next level, once a week is won at the current one: the user accepts it or stays.</param>

@@ -14,7 +14,7 @@ import { SportStandingPageComponent } from './sport-standing-page.component'
 import { SportTodayPageComponent } from './sport-today-page.component'
 import { SportVo2MaxPageComponent } from './sport-vo2max-page.component'
 
-/** Sport module pages (ADR 0013, ADR 0014, ADR 0015, ADR 0019, ADR 0028, ADR 0043): one page per element, loaded on demand from app.routes.ts. */
+/** Sport module pages (ADR 0013, ADR 0014, ADR 0015, ADR 0019, ADR 0028, ADR 0044): one page per element, loaded on demand from app.routes.ts. */
 export const SPORT_ROUTES: Routes = [
   { path: '', component: SportTodayPageComponent },
   { path: 'standing', component: SportStandingPageComponent },

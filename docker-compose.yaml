@@ -1,6 +1,7 @@
+# LIFEOS_TAG=build-<number> runs that build instead of the latest one, to go back after a bad update (docs/exploitation.md).
 services:
   api:
-    image: ghcr.io/bricegomis/lifeos-api:latest
+    image: ghcr.io/bricegomis/lifeos-api:${LIFEOS_TAG:-latest}
     container_name: lifeos-api
     restart: unless-stopped
     networks:
@@ -87,7 +88,7 @@ services:
       - health_files:/data/health
       - dataprotection_keys:/data/dataprotection
   web:
-    image: ghcr.io/bricegomis/lifeos-web:latest
+    image: ghcr.io/bricegomis/lifeos-web:${LIFEOS_TAG:-latest}
     container_name: lifeos-web
     restart: unless-stopped
     networks:
@@ -100,7 +101,7 @@ services:
   # LIFEOS_IMPORT_TOKEN (created in LifeOS: Sport > Garmin) are set. Garmin tokens and the sync
   # progress live in the volume, backed up with the others.
   garmin-sync:
-    image: ghcr.io/bricegomis/lifeos-garmin-sync:latest
+    image: ghcr.io/bricegomis/lifeos-garmin-sync:${LIFEOS_TAG:-latest}
     container_name: lifeos-garmin-sync
     restart: unless-stopped
     networks:

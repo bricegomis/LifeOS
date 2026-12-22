@@ -1,7 +1,7 @@
 import type { ActivityStandingDto, RunningDistanceCode, RunningDistanceDto, RunningSpike, RunningStandingDto, RunningStopReason, RunningWeek, Vo2MaxPosition } from './sports.models.ts'
 import { dayMonth, decimal, duration, longDay, monthYear } from './sport-format.ts'
 
-/** « Où j'en suis » (ADR 0043): the texts and the drawings, from what the API computed. */
+/** « Où j'en suis » (ADR 0044): the texts and the drawings, from what the API computed. */
 
 export const DISTANCE_LABELS: Record<RunningDistanceCode, string> = {
   '5k': '5 km', '10k': '10 km', '15k': '15 km', 'half': 'Semi, 21,1 km', 'marathon': 'Marathon',

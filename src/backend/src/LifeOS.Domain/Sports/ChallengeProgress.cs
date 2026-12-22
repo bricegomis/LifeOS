@@ -10,7 +10,7 @@ public enum ChallengeDayStatus
     Missed,
     /// <summary>Today, not reached yet: it never breaks the streak before midnight.</summary>
     InProgress,
-    /// <summary>Not reached during a pause: neither counted nor covered by a joker (ADR 0043).</summary>
+    /// <summary>Not reached during a pause: neither counted nor covered by a joker (ADR 0044).</summary>
     Paused,
 }
 

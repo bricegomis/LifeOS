@@ -2,7 +2,7 @@ using LifeOS.Domain.Sports;
 
 namespace LifeOS.Domain.Tests.Sports;
 
-/// <summary>ADR 0043: a stop is 14 days or more without running; a step reached stays reached.</summary>
+/// <summary>ADR 0044: a stop is 14 days or more without running; a step reached stays reached.</summary>
 public sealed class RunningStandingTests
 {
     // A Tuesday.

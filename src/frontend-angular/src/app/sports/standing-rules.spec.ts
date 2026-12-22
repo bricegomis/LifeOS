@@ -24,7 +24,7 @@ const stop = (spike: boolean, reason: RunningStopDto['reason'] = null): RunningS
   spike: spike ? { date: '2026-11-01', distanceKm: 10.206, longestBeforeKm: 7.042, percent: 45 } : null,
 })
 
-describe('« Où j’en suis » (ADR 0043)', () => {
+describe('« Où j’en suis » (ADR 0044)', () => {
   it('fills the step in progress and keeps the steps already reached', () => {
     assert.deepEqual(stepBars({ current, steps }).map(s => [s.label, s.sub, s.percent]), [
       ['4 sem.', 'déjà atteint', 92], ['8 sem.', 'déjà atteint', 0], ['12 sem.', 'déjà atteint', 0], ['26 sem.', 'jamais', 0], ['1 an', 'jamais', 0]])

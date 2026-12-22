@@ -4,7 +4,7 @@ using ModelContextProtocol.Server;
 
 namespace LifeOS.Api.Sports;
 
-/// <summary>« Où j'en suis » for the assistant (ADR 0043), through the same library as the endpoints.</summary>
+/// <summary>« Où j'en suis » for the assistant (ADR 0044), through the same library as the endpoints.</summary>
 [McpServerToolType]
 public sealed class SportStandingAssistantTools
 {
