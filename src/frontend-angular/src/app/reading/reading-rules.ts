@@ -1,6 +1,5 @@
+import { compareRatings, dateLabel, hasLabel, LOVED, matchesText, usedLabels, type StateInfo } from '../shared/ui/library-rules.ts'
 import type { BookDto, BookFormat, BookReadingDto, BookSeriesDto, BookState } from './reading.models.ts'
-
-const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.']
 
 export const FORMATS: { value: BookFormat, label: string, icon: string }[] = [
   { value: 'paper', label: 'Papier', icon: 'menu_book' },
@@ -9,10 +8,9 @@ export const FORMATS: { value: BookFormat, label: string, icon: string }[] = [
   { value: 'comic', label: 'BD / manga', icon: 'auto_stories' },
 ]
 
-export interface StateInfo { label: string, icon: string, tag: string }
-
 /** Label, icon and `lo-tag` modifier of each state (ADR 0022). */
 export const STATES: Record<BookState, StateInfo> = {
+  suggested: { label: 'Suggéré', icon: 'smart_toy', tag: 'is-done' },
   reading: { label: 'En cours', icon: 'auto_stories', tag: 'is-warn' },
   toread: { label: 'À lire', icon: 'bookmark', tag: '' },
   read: { label: 'Lu', icon: 'check_circle', tag: 'is-ok' },
@@ -23,12 +21,13 @@ export const STATES: Record<BookState, StateInfo> = {
 /** A tab of the library: books by state, or the series. */
 export type LibraryTab = 'all' | BookState | 'series'
 
-/** The library's tabs, in order; « Tous » leaves « Pas envie » out; « Séries » lists the series instead of books. */
+/** The library's tabs, in order; « Tous » leaves the suggestions and « Pas envie » out; « Séries » lists the series instead of books. */
 export const TABS: { value: LibraryTab, label: string }[] = [
   { value: 'all', label: 'Tous' },
   { value: 'series', label: 'Séries' },
   { value: 'reading', label: 'En cours' },
   { value: 'toread', label: 'À lire' },
+  { value: 'suggested', label: 'Suggérés' },
   { value: 'read', label: 'Lus' },
   { value: 'stopped', label: 'Arrêtés' },
   { value: 'notwanted', label: 'Pas envie' },
@@ -39,7 +38,7 @@ export function tabOf(value: string | null): LibraryTab {
   return TABS.find(t => t.value === value)?.value ?? 'all'
 }
 
-const STATE_ORDER: Record<BookState, number> = { reading: 0, toread: 1, read: 2, stopped: 3, notwanted: 4 }
+const STATE_ORDER: Record<BookState, number> = { suggested: 0, reading: 1, toread: 2, read: 3, stopped: 4, notwanted: 5 }
 
 /** The sorts of the library: by state then title, by the last rating, or the last one read first. */
 export type BookSort = 'title' | 'rating' | 'recent'
@@ -47,16 +46,8 @@ export const SORTS: { key: BookSort, label: string }[] = [
   { key: 'title', label: 'Titre' }, { key: 'rating', label: 'Ma note' }, { key: 'recent', label: 'Dernière lecture' },
 ]
 
-/** « Aimé »: a last rating of 7 or more, as « Aimé de tous » counts it for the games (ADR 0041). */
-const LOVED = 7
-
 export function formatInfo(format: BookFormat): { label: string, icon: string } {
   return FORMATS.find(f => f.value === format) ?? FORMATS[0]!
-}
-
-/** Lower case, without accents nor punctuation. */
-export function normalize(text: string): string {
-  return text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('fr').replace(/[^\p{L}\p{N}]+/gu, ' ')
 }
 
 export interface LibraryFilter { tab: 'all' | BookState, query: string, format: BookFormat | null, genre: string | null, loved: boolean }
@@ -64,40 +55,41 @@ export interface LibraryFilter { tab: 'all' | BookState, query: string, format: 
 function matches(book: BookDto, filter: Omit<LibraryFilter, 'tab'>): boolean {
   if (filter.loved && (book.lastRating === null || book.lastRating < LOVED)) return false
   if (filter.format && book.format !== filter.format) return false
-  if (filter.genre && !book.genres.some(g => g.toLocaleLowerCase('fr') === filter.genre!.toLocaleLowerCase('fr'))) return false
-  const words = normalize(filter.query).split(' ').filter(Boolean)
-  if (!words.length) return true
-  const text = normalize([book.title, book.authors, book.seriesName ?? '', ...book.genres].join(' '))
-  return words.every(w => text.includes(w))
+  if (filter.genre && !hasLabel(book.genres, filter.genre)) return false
+  return matchesText(filter.query, [book.title, book.authors, book.seriesName, ...book.genres])
+}
+
+/** The chips are hidden on « Suggérés »: they do not filter the suggestions. */
+function onlyText(book: BookDto, filter: Omit<LibraryFilter, 'tab'>): Omit<LibraryFilter, 'tab'> {
+  return book.state === 'suggested' ? { query: filter.query, format: null, genre: null, loved: false } : filter
 }
 
 function inTab(book: BookDto, tab: 'all' | BookState): boolean {
-  return tab === 'all' ? book.state !== 'notwanted' : book.state === tab
+  return tab === 'all' ? book.state !== 'suggested' && book.state !== 'notwanted' : book.state === tab
 }
 
-/** In progress first, then to read, read, stopped, not wanted; by title within a state. By rating or last reading, unknown last. */
+/** Suggested first, then in progress, to read, read, stopped, not wanted; by title within a state. By rating or last reading, unknown last. */
 export function sortBooks(books: BookDto[], sort: BookSort = 'title'): BookDto[] {
-  return [...books].sort((a, b) => (sort === 'rating' ? (b.lastRating ?? -1) - (a.lastRating ?? -1) : 0)
+  return [...books].sort((a, b) => (sort === 'rating' ? compareRatings(a.lastRating, b.lastRating) : 0)
     || (sort === 'recent' ? (b.lastFinishedOn ?? '').localeCompare(a.lastFinishedOn ?? '') : 0)
     || STATE_ORDER[a.state] - STATE_ORDER[b.state] || a.title.localeCompare(b.title, 'fr'))
 }
 
-/** The books of the tab that match the search and the chips. */
+/** The books of the tab that match the search and the chips; the suggestions are only searched by text, as in every library. */
 export function filterBooks(books: BookDto[], filter: LibraryFilter, sort: BookSort = 'title'): BookDto[] {
-  return sortBooks(books.filter(b => inTab(b, filter.tab) && matches(b, filter)), sort)
+  return sortBooks(books.filter(b => inTab(b, filter.tab) && matches(b, onlyText(b, filter))), sort)
 }
 
 /** How many books each state tab holds with the current search and chips. */
 export function tabCounts(books: BookDto[], filter: Omit<LibraryFilter, 'tab'>): Record<'all' | BookState, number> {
-  const shown = books.filter(b => matches(b, filter))
+  const shown = books.filter(b => matches(b, onlyText(b, filter)))
   return Object.fromEntries(TABS.filter(t => t.value !== 'series').map(t => [t.value, shown.filter(b => inTab(b, t.value as 'all' | BookState)).length])) as
     Record<'all' | BookState, number>
 }
 
 /** The series whose name holds every word searched, ignoring case and accents. */
 export function filterSeries(series: BookSeriesDto[], query: string): BookSeriesDto[] {
-  const words = normalize(query).split(' ').filter(Boolean)
-  return series.filter(s => { const name = normalize(s.name); return words.every(w => name.includes(w)) })
+  return series.filter(s => matchesText(query, [s.name]))
 }
 
 /** Short line under a series cover: "2/6 lus · 3 manquants", or "3 livres · 1 lu" when the total is unknown. */
@@ -118,15 +110,7 @@ export function seriesSummary(s: BookSeriesDto): string {
 
 /** Every genre used, in alphabetical order, case ignored. */
 export function genresOf(books: BookDto[]): string[] {
-  const seen = new Map<string, string>()
-  for (const g of books.flatMap(b => b.genres)) if (!seen.has(g.toLocaleLowerCase('fr'))) seen.set(g.toLocaleLowerCase('fr'), g)
-  return [...seen.values()].sort((a, b) => a.localeCompare(b, 'fr'))
-}
-
-/** "28 nov. 2026". */
-export function dateLabel(iso: string): string {
-  const [y, m, d] = iso.split('-').map(Number)
-  return `${d} ${MONTHS[(m ?? 1) - 1]} ${y}`
+  return usedLabels(books.flatMap(b => b.genres))
 }
 
 /** "2,5" for a tome number. */
@@ -150,6 +134,7 @@ export function cardMeta(book: BookDto): string {
 export function stateDetail(book: BookDto): string {
   const last = book.readings.at(-1)
   switch (book.state) {
+    case 'suggested': return book.suggestedOn ? `Suggéré le ${dateLabel(book.suggestedOn)}` : ''
     case 'toread': return 'Dans la bibliothèque, pas encore commencé'
     case 'reading': return book.startedOn ? `Depuis le ${dateLabel(book.startedOn)}` : 'En cours'
     case 'read':
@@ -177,21 +162,9 @@ export function readingDates(reading: BookReadingDto): string {
   return 'Dates inconnues'
 }
 
-/** Genres typed as "SF, Polar ; Essai": trimmed, without duplicates (case ignored), 10 at most. */
-export function parseGenres(text: string): string[] {
-  const seen = new Map<string, string>()
-  for (const part of text.split(/[,;]/).map(p => p.trim()).filter(Boolean)) if (!seen.has(part.toLocaleLowerCase('fr'))) seen.set(part.toLocaleLowerCase('fr'), part)
-  return [...seen.values()].slice(0, 10)
-}
-
 /** A tome typed with a comma or a dot; empty or invalid = none. */
 export function parseTome(text: string | number | null): number | null {
   if (text === null || text === '') return null
   const value = typeof text === 'number' ? text : Number(String(text).trim().replace(',', '.'))
   return Number.isFinite(value) && value > 0 ? Math.round(value * 100) / 100 : null
-}
-
-/** First letter of the title, for a book without a cover. */
-export function initial(title: string): string {
-  return (title.trim().match(/\p{L}|\p{N}/u)?.[0] ?? '?').toLocaleUpperCase('fr')
 }

@@ -42,6 +42,9 @@ export class ReadingApiService {
   }
   clearNotWanted(bookId: string): Observable<BookDto> { return this.api.delete<BookDto>(`/reading/books/${id(bookId)}/not-wanted`) }
 
+  /** Claude's suggestion goes to « À lire »; `notWanted` refuses it. */
+  accept(bookId: string): Observable<BookDto> { return this.api.post<BookDto>(`/reading/books/${id(bookId)}/accept`, {}) }
+
   addQuote(bookId: string, request: BookQuoteRequest): Observable<BookDto> { return this.api.post<BookDto>(`/reading/books/${id(bookId)}/quotes`, request) }
   updateQuote(bookId: string, quoteId: string, request: BookQuoteRequest): Observable<BookDto> {
     return this.api.put<BookDto>(`/reading/books/${id(bookId)}/quotes/${id(quoteId)}`, request)

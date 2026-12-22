@@ -23,8 +23,8 @@ import { parisToday } from '@/app/core/paris-day'
 interface Action { label: string, icon: string, main: boolean, run: () => void }
 
 /**
- * One book (ADR 0022): cover, authors, format, series, genres; its state with the actions it allows (Commencer,
- * Terminé, Arrêter, Relire, Reprendre, Pas envie); its readings, most recent first, each with its rating and
+ * One book (ADR 0022): cover, authors, format, series, genres; its state with the actions it allows (Accepter, Commencer,
+ * Terminé, Arrêter, Relire, Reprendre, Pas envie) and why Claude suggested it; its readings, most recent first, each with its rating and
  * review, the last one's rating under the state; quotes; remarks. Everything is changed through windows.
  */
 @Component({
@@ -64,6 +64,10 @@ interface Action { label: string, icon: string, main: boolean, run: () => void }
                 <span class="lo-tag" [class]="'lo-tag ' + state().tag"><mat-icon [svgIcon]="state().icon" />{{ state().label }}</span>
                 <span class="lo-muted">{{ detail() }}</span>
               </div>
+              @if (b.suggestionReason) {
+                <p class="reason"><mat-icon svgIcon="smart_toy" />
+                  <span><strong>{{ b.state === 'suggested' ? 'Pourquoi Claude le propose' : 'Proposé par Claude' }} :</strong> {{ b.suggestionReason }}</span></p>
+              }
               @if (lastRead(); as r) {
                 <div class="my-rating">
                   <span class="lo-muted">Ma note</span>
@@ -150,6 +154,9 @@ interface Action { label: string, icon: string, main: boolean, run: () => void }
     .facts a { color: var(--mat-sys-primary); font: var(--mat-sys-title-small); }
     .state { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .state .lo-tag mat-icon { width: 16px; height: 16px; margin-right: 4px; vertical-align: -3px; }
+    .reason { display: flex; gap: 8px; margin: 0; padding: 12px; border-radius: 12px; background: var(--mat-sys-surface); }
+    .reason mat-icon { flex: 0 0 auto; width: 20px; height: 20px; color: var(--mat-sys-primary); }
+    .reason strong { font-weight: 600; }
     .my-rating { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
     .actions { display: flex; flex-wrap: wrap; gap: 8px; }
     .head-add { margin-left: auto; }
@@ -205,6 +212,10 @@ export class BookPageComponent implements OnInit {
     if (!b) return []
     const start = (label: string, icon: string, main = true): Action => ({ label, icon, main, run: () => void this.start(label) })
     switch (b.state) {
+      case 'suggested': return [
+        { label: 'Accepter', icon: 'bookmark_add', main: true, run: () => void this.run(this.api.accept(b.id), 'Rangé dans « À lire »') },
+        { label: 'Pas envie', icon: 'do_not_disturb_on', main: false, run: () => void this.openReading('notwanted') },
+      ]
       case 'toread': return [start('Commencer', 'play_arrow'), { label: 'Pas envie', icon: 'do_not_disturb_on', main: false, run: () => void this.openReading('notwanted') }]
       case 'reading': return [
         { label: 'Terminé', icon: 'check', main: true, run: () => void this.openReading('finish') },

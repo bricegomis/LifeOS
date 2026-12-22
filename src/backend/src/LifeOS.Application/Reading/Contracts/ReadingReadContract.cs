@@ -15,14 +15,18 @@ public sealed record ReadingInProgressDto(Guid BookId, Guid MemberProfileId, str
 public sealed record ReadingEndedDto(DateOnly Date, Guid MemberProfileId, Guid BookId, string Title, string Outcome, int? Rating);
 
 /// <summary>
-/// Published read contract of the Reading module (ADR 0009, ADR 0022), for the future planner: books being read and
-/// readings finished or stopped per day and per profile, computed on read.
+/// Published read contract of the Reading module (ADR 0009, ADR 0022), for the planner and the notifications: the pending
+/// suggestions, books being read and readings finished or stopped per day and per profile, computed on read.
 /// </summary>
 public sealed class ReadingReadContract(IReadingReadData data, TimeProvider clock)
 {
     private const int MaxDays = 366;
 
     public DateOnly Today() => ReadingClock.Today(clock);
+
+    /// <summary>How many books Claude suggested wait for an answer.</summary>
+    public async Task<int> SuggestionCountAsync(Guid householdId, CancellationToken ct) =>
+        (await data.BooksAsync(householdId, ct)).Count(b => b.State == "suggested");
 
     /// <summary>Books with a reading in progress, the oldest started first.</summary>
     public async Task<IReadOnlyList<ReadingInProgressDto>> InProgressAsync(Guid householdId, CancellationToken ct) =>

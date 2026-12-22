@@ -147,7 +147,7 @@ export const ASSISTANT_TIPS: Record<string, AssistantTip> = {
   ] },
   '/reading': { label: 'Livres et BD', examples: [
     'Voici ma liste Babelio, ajoute ces livres comme lus avec leur note : [colle la liste]',
-    'J’ai fini Dune hier, 8/10',
+    'Suggère-moi trois livres d’après mes notes',
     'Quels tomes me manquent dans mes séries ? Trouve aussi leurs jaquettes',
   ] },
   '/screen': { label: 'Films et séries', examples: [

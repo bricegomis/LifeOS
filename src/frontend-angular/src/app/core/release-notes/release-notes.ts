@@ -13,6 +13,10 @@ export interface Release {
 
 /** Newest first. */
 export const RELEASES: Release[] = [
+  { id: 8, date: '2026-12-22', items: [
+    'Livres et BD : Claude peut te suggérer des lectures, avec sa raison. Tu les acceptes ou les écartes dans l’onglet « Suggérés ».',
+    'Les livres suggérés s’affichent aussi dans « À traiter ».',
+  ] },
   { id: 7, date: '2026-12-22', items: [
     'Sur téléphone, l’étincelle de Claude passe dans la barre du haut : elle ne cache plus de boutons.',
     'La cloche affiche le nombre de notifications à voir, et la page ouverte reste visible dans les puces du haut.',

@@ -189,13 +189,14 @@
 - Reading (ADR 0022): a `Book` belongs to a household profile (`HouseholdProfilesReader`, main profile by default), with free
   genres, an optional `BookSeries` (composite FK in the household) and tome (decimal), notes, owned `BookReading`s and
   `BookQuote`s. Its state is never stored: the last reading decides (`reading`, `read`, `stopped`), else `notwanted` (only a
-  book never read) or `toread`. One reading in progress per book (filtered unique index); a past reading may have no
+  book never read), `suggested` (`SuggestedOn` and `SuggestionReason`, `suggest_book`, `/accept`; left out of `all` and of its
+  series' tomes) or `toread`. One reading in progress per book (filtered unique index); a past reading may have no
   dates; a rating 0..10 and a review belong to a finished reading, a reason to a stopped one. Missing tomes (whole numbers
   1..TotalTomes without a book) are computed on read; deleting a series keeps its books. A series may have its own cover
   (`ImagePath`, same `BookImageStorage`, `/api/reading/series/{id}/image`, tools `set_book_series_cover_from_url` and
   `remove_book_series_cover`); without it, `BookSeriesDto.CoverBookId` names the first tome with a cover. Search runs in memory, ignoring case
   and accents. Management code: `BookLibrary`, `BookSeriesLibrary` (`Api/Reading`, endpoints `/api/reading/*`, tools in
-  `ReadingAssistantTools`); read contract `Application/Reading/Contracts/ReadingReadContract` (books in progress, readings
+  `ReadingAssistantTools`); read contract `Application/Reading/Contracts/ReadingReadContract` (pending suggestions, books in progress, readings
   ended per day and profile). The API calls no book database.
 - Films and series (ADR 0025, module `Screen`): a `ScreenTitle` (kind `film` or `series`, fixed) belongs to the household (no
   profile; « à voir », « pas pour moi » and suggestions are the household's), with year, free genres, notes, a film's duration or a series' production status

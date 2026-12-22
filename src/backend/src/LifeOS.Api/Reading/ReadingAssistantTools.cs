@@ -20,23 +20,24 @@ public sealed record BookListItemDto(Guid Id, string Title, string Authors, stri
 [McpServerToolType]
 public sealed class ReadingAssistantTools
 {
-    public const string StateHelp = "États : toread (à lire), reading (en cours), read (lu), stopped (arrêté), notwanted (pas envie : " +
-        "connu et écarté exprès, à ne plus proposer). L'état se déduit des lectures : la dernière décide.";
+    public const string StateHelp = "États : suggested (suggéré par Claude, en attente de réponse), toread (à lire), reading (en cours), read (lu), stopped (arrêté), notwanted (pas envie : " +
+        "connu et écarté exprès, à ne plus proposer ; tenir compte de sa raison). L'état se déduit des lectures : la dernière décide.";
     public const string FormatHelp = "Format : paper (papier, par défaut), ereader (liseuse), audio ou comic (BD / manga).";
     public const string GenresHelp = "Genres libres du foyer (SF, Polar, Essai…), 10 au plus ; réutilisez l'orthographe de list_book_genres.";
     public const string DuplicateHelp = "Avant de créer un livre, cherchez-le avec search_books (titre ou auteur) : en cas de doute sur un " +
         "doublon, demandez à l'utilisateur plutôt que de créer.";
+    public const string CoverHelp = "Adresse https de la couverture (JPEG, PNG ou WebP, 10 Mo maximum) ; l'image elle-même, pas la page qui la contient.";
     public const string RatingHelp = "Note entière de 0 à 10 (0 est une note) ; vide = non noté.";
 
     [McpServerTool(Name = "search_books", ReadOnly = true, Title = "Chercher des livres")]
     [Description("Cherche dans la bibliothèque de lecture du foyer (titre, auteurs, série, genres, sans tenir compte des accents ni " +
-        "des majuscules ; chaque mot doit être trouvé). En cours d'abord, puis à lire, lus, arrêtés, pas envie. Par défaut (detail = list), " +
+        "des majuscules ; chaque mot doit être trouvé). Suggérés d'abord, puis en cours, à lire, lus, arrêtés, pas envie. Par défaut (detail = list), " +
         "une ligne légère par livre : id, title, authors, format, state, genres, série et tome, lastRating, readCount, hasImage ; " +
         "detail = full ajoute les lectures (dates, note, avis), les citations et les notes (50 livres au plus par page), get_book lit un livre. " +
         AssistantPage.PagingHelp + " " + StateHelp)]
     public static async Task<object> SearchBooks(IHttpContextAccessor accessor, BookLibrary books,
         [Description("Texte cherché ; vide = tous.")] string? query = null,
-        [Description("all (par défaut : tous sauf pas envie), any (tous), toread, reading, read, stopped ou notwanted.")] string? state = null,
+        [Description("all (par défaut : tous sauf suggérés et pas envie), any (tous), suggested, toread, reading, read, stopped ou notwanted.")] string? state = null,
         [Description(FormatHelp)] string? format = null,
         string? genre = null, Guid? seriesId = null,
         [Description("list (par défaut, lignes légères) ou full (avec lectures et citations).")] string? detail = null,
@@ -69,7 +70,7 @@ public sealed class ReadingAssistantTools
     [McpServerTool(Name = "create_book", Title = "Ajouter un livre")]
     [Description("Ajoute un livre à la bibliothèque du profil principal. Pour un livre déjà lu, donnez state = read avec, si vous " +
         "les connaissez, finishedOn, rating et review (« lu en 2020, 9/10 » : finishedOn = 2020-01-01). Pour importer une liste collée " +
-        "par l'utilisateur, appelez cet outil une fois par livre. " + DuplicateHelp + " " + FormatHelp)]
+        "par l'utilisateur, appelez cet outil une fois par livre. Pour proposer un livre, utilisez plutôt suggest_book. " + DuplicateHelp + " " + FormatHelp)]
     public static async Task<BookDto> CreateBook(IHttpContextAccessor accessor, BookLibrary books,
         string title,
         [Description("Auteurs, séparés par des virgules.")] string? authors = null,
@@ -82,11 +83,12 @@ public sealed class ReadingAssistantTools
         [Description("Pour state = read : jour de fin (aaaa-mm-jj), jamais dans le futur.")] DateOnly? finishedOn = null,
         [Description("Pour state = read : " + RatingHelp)] int? rating = null,
         [Description("Pour state = read : l'avis de l'utilisateur.")] string? review = null,
-        [Description("Adresse https de la couverture (JPEG, PNG ou WebP, 10 Mo maximum) ; l'image elle-même.")] string? coverUrl = null,
+        [Description(CoverHelp)] string? coverUrl = null,
         CancellationToken ct = default)
     {
         var household = await AssistantRequest.HouseholdAsync(accessor);
         var code = string.IsNullOrWhiteSpace(state) ? "toread" : state.Trim();
+        if (code == "suggested") throw new ArgumentException("Pour proposer un livre, utilisez suggest_book.");
         var pastRead = code == "read" && (finishedOn is not null || rating is not null || !string.IsNullOrWhiteSpace(review));
         var book = await books.CreateAsync(household.HouseholdId, AssistantRequest.Validated(
             new BookCreateRequest(title, authors, format, genres, notes, seriesId, tome, pastRead ? "toread" : code)), ct);
@@ -189,6 +191,47 @@ public sealed class ReadingAssistantTools
         return book.OrNotFound("Livre");
     }
 
+    [McpServerTool(Name = "suggest_book", Title = "Suggérer un livre")]
+    [Description("Range une suggestion dans la liste « Suggérés » de la bibliothèque, avec sa raison, que l'utilisateur accepte (le livre passe " +
+        "dans « À lire ») ou refuse (pas envie). Lisez d'abord la bibliothèque (notes et avis des lectures, livres arrêtés et « pas envie » avec leur " +
+        "raison) : ne suggérez jamais un livre déjà présent, ni un livre écarté. Donnez bookId pour suggérer un livre déjà à lire ; sinon title " +
+        "crée le livre suggéré. " + DuplicateHelp)]
+    public static async Task<BookDto> SuggestBook(IHttpContextAccessor accessor, BookLibrary books,
+        [Description("Pourquoi ce livre, en une ou deux phrases adressées à l'utilisateur (tutoiement), à partir de ses notes et de ses avis.")] string reason,
+        [Description("Un livre à lire de la bibliothèque ; vide = créer le livre suggéré.")] Guid? bookId = null,
+        [Description("Le titre (création).")] string? title = null,
+        [Description("Auteurs, séparés par des virgules.")] string? authors = null,
+        [Description(FormatHelp)] string? format = null, [Description(GenresHelp)] List<string>? genres = null, string? notes = null,
+        [Description("Série du foyer (list_book_series, create_book_series).")] Guid? seriesId = null,
+        [Description("Numéro du tome dans la série (2.5 permis).")] decimal? tome = null,
+        [Description(CoverHelp)] string? coverUrl = null, CancellationToken ct = default)
+    {
+        var household = await AssistantRequest.HouseholdAsync(accessor);
+        BookDto suggested;
+        if (bookId is { } id)
+        {
+            suggested = (await books.SuggestAsync(household.HouseholdId, id,
+                AssistantRequest.Validated(new BookSuggestionRequest(reason)).Reason, ct)).OrNotFound("Livre");
+        }
+        else
+        {
+            if (string.IsNullOrWhiteSpace(title)) throw new ArgumentException("Donnez bookId, ou title pour créer le livre suggéré.");
+            suggested = await books.CreateAsync(household.HouseholdId, AssistantRequest.Validated(
+                new BookCreateRequest(title, authors, format, genres, notes, seriesId, tome, "suggested", SuggestionReason: reason)), ct);
+        }
+        if (string.IsNullOrWhiteSpace(coverUrl)) return suggested;
+        return (await books.ReplaceImageFromUrlAsync(household.HouseholdId, suggested.Id, coverUrl, ct)).OrNotFound("Livre");
+    }
+
+    [McpServerTool(Name = "accept_book_suggestion", Title = "Accepter une suggestion de livre")]
+    [Description("Accepte une suggestion en attente quand l'utilisateur le demande : le livre passe dans « À lire » (la raison reste sur la fiche). " +
+        "Pour la refuser : set_book_not_wanted avec sa raison.")]
+    public static async Task<BookDto> AcceptBookSuggestion(IHttpContextAccessor accessor, BookLibrary books, Guid bookId, CancellationToken ct = default)
+    {
+        var household = await AssistantRequest.HouseholdAsync(accessor);
+        return (await books.AcceptSuggestionAsync(household.HouseholdId, bookId, ct)).OrNotFound("Livre");
+    }
+
     [McpServerTool(Name = "add_book_quote", Title = "Ajouter une citation")]
     [Description("Garde une citation d'un livre, avec son emplacement facultatif (« p. 42 », « chap. 3 »).")]
     public static async Task<BookDto> AddBookQuote(IHttpContextAccessor accessor, BookLibrary books, Guid bookId, string text,
@@ -208,19 +251,19 @@ public sealed class ReadingAssistantTools
         return (await books.RemoveQuoteAsync(household.HouseholdId, bookId, quoteId, ct)).OrNotFound("Livre");
     }
 
-    [McpServerTool(Name = "set_book_cover_from_url", Title = "Couverture d'un livre")]
+    [McpServerTool(Name = "set_book_image_from_url", Title = "Couverture d'un livre")]
     [Description("Télécharge la couverture d'un livre depuis une adresse https (JPEG, PNG ou WebP, 10 Mo maximum ; l'image elle-même, " +
         "pas la page qui la contient) et remplace l'ancienne.")]
-    public static async Task<BookDto> SetBookCoverFromUrl(IHttpContextAccessor accessor, BookLibrary books, Guid bookId, string url,
+    public static async Task<BookDto> SetBookImageFromUrl(IHttpContextAccessor accessor, BookLibrary books, Guid bookId, string url,
         CancellationToken ct = default)
     {
         var household = await AssistantRequest.HouseholdAsync(accessor);
         return (await books.ReplaceImageFromUrlAsync(household.HouseholdId, bookId, url, ct)).OrNotFound("Livre");
     }
 
-    [McpServerTool(Name = "remove_book_cover", Destructive = true, Title = "Retirer une couverture")]
+    [McpServerTool(Name = "remove_book_image", Destructive = true, Title = "Retirer une couverture")]
     [Description("Retire la couverture d'un livre.")]
-    public static async Task<BookDto> RemoveBookCover(IHttpContextAccessor accessor, BookLibrary books, Guid bookId, CancellationToken ct = default)
+    public static async Task<BookDto> RemoveBookImage(IHttpContextAccessor accessor, BookLibrary books, Guid bookId, CancellationToken ct = default)
     {
         var household = await AssistantRequest.HouseholdAsync(accessor);
         return (await books.RemoveImageAsync(household.HouseholdId, bookId, ct)).OrNotFound("Livre");

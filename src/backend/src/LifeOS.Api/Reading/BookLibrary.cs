@@ -24,7 +24,7 @@ public sealed record BookRequest(
     decimal? Tome = null);
 
 /// <param name="State">How the book enters the library: toread (default), reading (started today), read (already read,
-/// without dates) or notwanted.</param>
+/// without dates), notwanted or suggested, which needs <paramref name="SuggestionReason"/>.</param>
 public sealed record BookCreateRequest(
     [property: Required, StringLength(Book.MaxTitleLength)] string Title,
     [property: StringLength(Book.MaxAuthorsLength)] string? Authors,
@@ -34,7 +34,8 @@ public sealed record BookCreateRequest(
     Guid? SeriesId = null,
     decimal? Tome = null,
     string? State = null,
-    Guid? MemberProfileId = null);
+    Guid? MemberProfileId = null,
+    [property: StringLength(Book.MaxSuggestionLength)] string? SuggestionReason = null);
 
 public sealed record BookStartRequest(DateOnly? Day);
 
@@ -59,6 +60,9 @@ public sealed record BookReadingUpdateRequest(
     [property: StringLength(BookReading.MaxReviewLength)] string? Review,
     [property: StringLength(Book.MaxReasonLength)] string? Reason);
 
+/// <param name="Reason">Why this book, said to the user.</param>
+public sealed record BookSuggestionRequest([property: Required, StringLength(Book.MaxSuggestionLength)] string Reason);
+
 public sealed record BookNotWantedRequest([property: StringLength(Book.MaxReasonLength)] string? Reason);
 
 public sealed record BookQuoteRequest(
@@ -70,7 +74,8 @@ public sealed record BookReadingDto(Guid Id, string Outcome, DateOnly? StartedOn
 
 public sealed record BookQuoteDto(Guid Id, string Text, string? Place);
 
-/// <param name="State">toread, reading, read, stopped or notwanted, computed from the readings.</param>
+/// <param name="State">suggested, toread, reading, read, stopped or notwanted, computed from the readings.</param>
+/// <param name="SuggestedOn">The day of the pending suggestion; its reason stays once accepted.</param>
 /// <param name="LastRating">The rating of the latest reading that has one.</param>
 /// <param name="ReadCount">Readings finished (read).</param>
 /// <param name="Readings">Oldest first.</param>
@@ -87,6 +92,8 @@ public sealed record BookDto(
     string? Notes,
     string State,
     string? NotWantedReason,
+    DateOnly? SuggestedOn,
+    string? SuggestionReason,
     int? LastRating,
     int ReadCount,
     DateOnly? StartedOn,
@@ -98,7 +105,7 @@ public sealed record BookDto(
 {
     public static BookDto From(Book b, string? seriesName) => new(
         b.Id, b.MemberProfileId, b.Title, b.Authors, b.Format, b.Genres.ToList(), b.SeriesId, seriesName, b.Tome, b.Notes, b.State,
-        b.NotWantedReason, b.LastRating, b.Readings.Count(r => r.Outcome == "read"), b.CurrentReading?.StartedOn,
+        b.NotWantedReason, b.SuggestedOn, b.SuggestionReason, b.LastRating, b.Readings.Count(r => r.Outcome == "read"), b.CurrentReading?.StartedOn,
         b.Readings.Where(r => r.Outcome == "read").Max(r => r.FinishedOn), b.HasImage,
         b.OrderedReadings.Select(r => new BookReadingDto(r.Id, r.Outcome, r.StartedOn, r.FinishedOn, r.Rating, r.Review, r.StopReason)).ToList(),
         b.OrderedQuotes.Select(q => new BookQuoteDto(q.Id, q.Text, q.Place)).ToList(),
@@ -113,7 +120,7 @@ public sealed class BookLibrary(LifeOSDbContext db, BookImageStorage images, IRe
     TimeProvider clock, ILogger<BookLibrary> logger)
 {
     /// <summary>
-    /// Books filtered by state (all = every state but notwanted; any = every book), text (title, authors, series, genres,
+    /// Books filtered by state (all = every state but suggested and notwanted; any = every book), text (title, authors, series, genres,
     /// ignoring case and accents, every word found), format, genre and series; in progress first, then by title.
     /// </summary>
     public async Task<List<BookDto>> SearchAsync(Guid householdId, string? state, string? query, string? format, string? genre,
@@ -121,12 +128,12 @@ public sealed class BookLibrary(LifeOSDbContext db, BookImageStorage images, IRe
     {
         var code = string.IsNullOrWhiteSpace(state) ? "all" : state.Trim();
         if (code is not ("all" or "any") && !Book.States.ContainsKey(code))
-            throw new ArgumentException("État : all, any, toread, reading, read, stopped ou notwanted.");
+            throw new ArgumentException("État : all, any, suggested, toread, reading, read, stopped ou notwanted.");
         var books = await db.Books.Where(b => b.HouseholdId == householdId
             && (format == null || b.Format == format) && (seriesId == null || b.SeriesId == seriesId)).ToListAsync(ct);
         var series = await SeriesNamesAsync(householdId, ct);
         return Ordered(books
-                .Where(b => code switch { "any" => true, "all" => b.State != "notwanted", _ => b.State == code })
+                .Where(b => code switch { "any" => true, "all" => b.State is not ("suggested" or "notwanted"), _ => b.State == code })
                 .Where(b => string.IsNullOrWhiteSpace(genre) || b.Genres.Contains(genre.Trim(), StringComparer.OrdinalIgnoreCase))
                 .Where(b => SearchText.Matches(query, [b.Title, b.Authors, SeriesName(series, b), .. b.Genres])))
             .Select(b => BookDto.From(b, SeriesName(series, b))).ToList();
@@ -144,16 +151,19 @@ public sealed class BookLibrary(LifeOSDbContext db, BookImageStorage images, IRe
     {
         var now = clock.GetUtcNow();
         var profileId = (await profiles.AllAsync(householdId, ct)).One(r.MemberProfileId);
-        var book = Book.Create(householdId, profileId, r.Title, r.Authors, r.Format ?? "paper", r.Genres, r.Notes, now);
-        book.SetSeries(await SeriesAsync(householdId, r.SeriesId, ct), r.Tome, now);
         var today = ReadingClock.Today(clock);
-        switch (string.IsNullOrWhiteSpace(r.State) ? "toread" : r.State.Trim())
+        var state = string.IsNullOrWhiteSpace(r.State) ? "toread" : r.State.Trim();
+        var book = state == "suggested"
+            ? Book.CreateSuggested(householdId, profileId, r.Title, r.Authors, r.Format ?? "paper", r.Genres, r.Notes, r.SuggestionReason ?? "", today, now)
+            : Book.Create(householdId, profileId, r.Title, r.Authors, r.Format ?? "paper", r.Genres, r.Notes, now);
+        book.SetSeries(await SeriesAsync(householdId, r.SeriesId, ct), r.Tome, now);
+        switch (state)
         {
-            case "toread": break;
+            case "toread" or "suggested": break;
             case "reading": book.Start(null, today, now); break;
             case "read": book.AddPastReading("read", null, null, null, null, null, today, now); break;
             case "notwanted": book.MarkNotWanted(null, now); break;
-            default: throw new ArgumentException("État de départ : toread, reading, read ou notwanted.");
+            default: throw new ArgumentException("État de départ : toread, reading, read, notwanted ou suggested.");
         }
         db.Books.Add(book);
         await db.SaveChangesAsync(ct);
@@ -205,6 +215,13 @@ public sealed class BookLibrary(LifeOSDbContext db, BookImageStorage images, IRe
     public Task<BookDto?> ClearNotWantedAsync(Guid householdId, Guid id, CancellationToken ct) =>
         ChangeAsync(householdId, id, b => b.ClearNotWanted(clock.GetUtcNow()), ct);
 
+    /// <summary>Claude suggests a book already to read, with the reason.</summary>
+    public Task<BookDto?> SuggestAsync(Guid householdId, Guid id, string reason, CancellationToken ct) =>
+        ChangeAsync(householdId, id, b => b.Suggest(reason, ReadingClock.Today(clock), clock.GetUtcNow()), ct);
+
+    public Task<BookDto?> AcceptSuggestionAsync(Guid householdId, Guid id, CancellationToken ct) =>
+        ChangeAsync(householdId, id, b => b.AcceptSuggestion(clock.GetUtcNow()), ct);
+
     public Task<BookDto?> AddQuoteAsync(Guid householdId, Guid id, BookQuoteRequest r, CancellationToken ct) =>
         ChangeAsync(householdId, id, b => b.AddQuote(r.Text, r.Place, clock.GetUtcNow()), ct);
 
@@ -250,9 +267,9 @@ public sealed class BookLibrary(LifeOSDbContext db, BookImageStorage images, IRe
         return await DtoAsync(book, ct);
     }
 
-    /// <summary>In progress first, then to read, read, stopped and not wanted; by title within a state.</summary>
+    /// <summary>Suggested first, then in progress, to read, read, stopped and not wanted; by title within a state.</summary>
     public static IEnumerable<Book> Ordered(IEnumerable<Book> books) => books
-        .OrderBy(b => b.State switch { "reading" => 0, "toread" => 1, "read" => 2, "stopped" => 3, _ => 4 })
+        .OrderBy(b => b.State switch { "suggested" => 0, "reading" => 1, "toread" => 2, "read" => 3, "stopped" => 4, _ => 5 })
         .ThenBy(b => b.Title, StringComparer.CurrentCultureIgnoreCase);
 
     internal async Task<BookDto> DtoAsync(Book book, CancellationToken ct)

@@ -9,7 +9,7 @@ namespace LifeOS.Application.Reminders;
 /// <param name="OutlookFailingSince">Since when the planner's Outlook sync fails (ADR 0038); null when it goes through.</param>
 public sealed record PendingFacts(int Recipes, int Exercises, int Screen, int Games, DateTimeOffset? GarminLastSuccess,
     IReadOnlyList<string> MissingStatements, int SessionsToValidate = 0, DateTimeOffset? OutlookFailingSince = null,
-    int VideoGames = 0)
+    int VideoGames = 0, int Books = 0)
 {
     /// <summary>What still waits once the account's switched-off usages (ADR 0044) are left out.</summary>
     public PendingFacts Without(IReadOnlySet<string> off) => this with
@@ -19,6 +19,7 @@ public sealed record PendingFacts(int Recipes, int Exercises, int Screen, int Ga
         Screen = off.Contains(Usages.Screen) ? 0 : Screen,
         Games = off.Contains(Usages.Games) ? 0 : Games,
         VideoGames = off.Contains(Usages.VideoGames) ? 0 : VideoGames,
+        Books = off.Contains(Usages.Reading) ? 0 : Books,
         // Garmin feeds Sport and the sleep of Health: its alert stays while one of them is on.
         GarminLastSuccess = off.Contains(Usages.Sport) && off.Contains(Usages.Health) ? null : GarminLastSuccess,
         MissingStatements = off.Contains(Usages.Budget) ? [] : MissingStatements,
@@ -33,7 +34,7 @@ public sealed record PendingItem(string Key, string Group, string Title, string 
 
 /// <summary>
 /// « À traiter » (ADR 0034): items that stay until treated, computed on read. Claude's proposals (recipes, exercises, films
-/// and series, board and video games), Garmin with no successful sync for 24 hours, the Outlook sync failing for an hour (ADR 0038), planned
+/// and series, books, board and video games), Garmin with no successful sync for 24 hours, the Outlook sync failing for an hour (ADR 0038), planned
 /// sport sessions left « à valider » (ADR 0036), last month's statement missing from the 5th.
 /// </summary>
 public static class PendingItems
@@ -52,6 +53,7 @@ public static class PendingItems
         Proposal("recipes", facts.Recipes, "recette suggérée", "recettes suggérées", "#/recipes?tab=suggested");
         Proposal("exercises", facts.Exercises, "proposition d'exercices", "propositions d'exercices", "#/sports/exercises?tab=proposals");
         Proposal("screen", facts.Screen, "film ou série suggéré", "films et séries suggérés", "#/screen?tab=suggested");
+        Proposal("books", facts.Books, "livre suggéré", "livres suggérés", "#/reading?tab=suggested");
         Proposal("games", facts.Games, "jeu de société suggéré", "jeux de société suggérés", "#/games?tab=suggested");
         Proposal("video-games", facts.VideoGames, "jeu vidéo suggéré", "jeux vidéo suggérés", "#/video-games?tab=suggested");
         if (facts.GarminLastSuccess is { } last && now - last >= GarminLate)

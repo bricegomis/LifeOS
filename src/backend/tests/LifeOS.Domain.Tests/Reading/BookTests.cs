@@ -20,6 +20,37 @@ public sealed class BookTests
     }
 
     [Fact]
+    public void A_suggestion_waits_with_its_reason_until_accepted_or_refused()
+    {
+        var book = Book.CreateSuggested(Guid.NewGuid(), Guid.NewGuid(), "Hypérion", "Dan Simmons", "paper", ["SF"], null, " Tu as aimé Dune. ", Today, Now);
+        Assert.Equal(("suggested", Today, "Tu as aimé Dune."), (book.State, book.SuggestedOn!.Value, book.SuggestionReason));
+        book.AcceptSuggestion(Now);
+        Assert.Equal(("toread", (DateOnly?)null, "Tu as aimé Dune."), (book.State, book.SuggestedOn, book.SuggestionReason));
+        Assert.Throws<ArgumentException>(() => book.AcceptSuggestion(Now));
+
+        book.Suggest("Un classique.", Today, Now);
+        book.MarkNotWanted("Trop long", Now);
+        Assert.Equal(("notwanted", "Trop long", (DateOnly?)null), (book.State, book.NotWantedReason, book.SuggestedOn));
+        Assert.Throws<ArgumentException>(() => book.Suggest("Encore ?", Today, Now));
+        book.ClearNotWanted(Now);
+        Assert.Equal("toread", book.State);
+    }
+
+    [Fact]
+    public void Starting_a_suggested_book_answers_the_suggestion()
+    {
+        var book = NewBook();
+        Assert.Throws<ArgumentException>(() => book.Suggest(" ", Today, Now));
+        Assert.Equal("toread", book.State);
+        book.Suggest("Un classique.", Today, Now);
+        var reading = book.Start(null, Today, Now);
+        Assert.Equal(("reading", (DateOnly?)null), (book.State, book.SuggestedOn));
+        Assert.Throws<ArgumentException>(() => book.Suggest("Encore ?", Today, Now));
+        book.RemoveReading(reading.Id, Now);
+        Assert.Equal("toread", book.State);
+    }
+
+    [Fact]
     public void The_state_follows_the_last_reading_and_a_re_read_keeps_the_history()
     {
         var book = NewBook();

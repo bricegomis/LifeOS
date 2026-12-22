@@ -492,7 +492,7 @@ pense, et laisser Claude recommander la suite à partir de ce qui a plu.
 4. **Jeux, états, notes du foyer, temps de jeu.**
 5. **IGDB et suggestions.**
 6. **Outils de l'assistant** et contrat de lecture pour le semainier.
-7. **Socle commun et alignement** des trois autres bibliothèques (ADR 0041) : jeux de société, puis livres, puis films et séries,
+7. **Socle commun et alignement** des trois autres bibliothèques (ADR 0041) : jeux de société (fait), puis livres (fait), puis films et séries,
    une PR chacun, après la livraison de ce module.
 
 **Terminé quand.** La bibliothèque est remplie (avec l'aide de Claude), chacun a noté les jeux qu'il connaît, Claude suggère

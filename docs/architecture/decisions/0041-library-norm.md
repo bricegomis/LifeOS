@@ -26,7 +26,7 @@ nouvelle bibliothèque suit les règles ci-dessous ; un écart est écrit et jus
 
 | Famille | Sens | Livres | Films et séries | Jeux de société | Jeux vidéo |
 | --- | --- | --- | --- | --- | --- |
-| Suggéré | proposé par Claude, avec sa raison | — | Suggéré | Suggéré | Suggéré |
+| Suggéré | proposé par Claude, avec sa raison | Suggéré | Suggéré | Suggéré | Suggéré |
 | Envie | on le voudrait | À lire | À voir | Envie | Envie |
 | En possession ou à faire | dans la bibliothèque, pas commencé | À lire | À voir | À la maison | À jouer |
 | En cours | commencé | En cours | En cours | — | En cours |
@@ -123,7 +123,7 @@ tous, il met d'abord en commun ce qui est identique.
 
 - Le socle commun est extrait de ce qui sert **au moins deux fois**, jamais avant.
 - **Alignement un module à la fois, en PR séparées**, sans changer le comportement visible sans l'accord de l'utilisateur :
-  1. jeux de société (aligné le 2026-12-22), 2. livres, 3. films et séries. Chaque PR garde ses tests au vert et met
+  1. jeux de société (aligné le 2026-12-22), 2. livres (alignés le 2026-12-22, avec les suggestions de Claude), 3. films et séries. Chaque PR garde ses tests au vert et met
   à jour son ADR et `docs/PROJECT.md`.
 - Un nouveau module bibliothèque ajoute son préfixe à `RouteConventionTests`, son volume à `StorageVolumes.cs` et suit la
   checklist ci-dessus ; une exception passe par un ADR.

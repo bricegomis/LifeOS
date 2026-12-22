@@ -1,8 +1,8 @@
 /** Reading module (ADR 0022): what the API returns and accepts. */
 
 export type BookFormat = 'paper' | 'ereader' | 'audio' | 'comic'
-export type BookState = 'toread' | 'reading' | 'read' | 'stopped' | 'notwanted'
-/** `all`: every state but « pas envie »; `any`: every book. */
+export type BookState = 'suggested' | 'toread' | 'reading' | 'read' | 'stopped' | 'notwanted'
+/** `all`: every state but suggested and « pas envie »; `any`: every book. */
 export type BookStateFilter = 'all' | 'any' | BookState
 export type ReadingOutcome = 'reading' | 'read' | 'stopped'
 
@@ -31,6 +31,9 @@ export interface BookDto {
   notes: string | null
   state: BookState
   notWantedReason: string | null
+  /** The day of the pending suggestion of Claude; its reason stays once accepted. */
+  suggestedOn: string | null
+  suggestionReason: string | null
   lastRating: number | null
   readCount: number
   startedOn: string | null
