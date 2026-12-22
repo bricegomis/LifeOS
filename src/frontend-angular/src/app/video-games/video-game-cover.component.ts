@@ -1,7 +1,7 @@
 import { Component, computed, input } from '@angular/core'
 import { authenticatedImageUrl } from '@/app/shared/ui/authenticated-image'
 import { ImageZoomDirective } from '@/app/shared/ui/image-zoom'
-import { initial } from './video-games-rules'
+import { initial } from '@/app/shared/ui/library-rules'
 
 /**
  * A video game cover served by the API (authenticated, so loaded as a blob), in portrait, like a game case; without one, the name on a

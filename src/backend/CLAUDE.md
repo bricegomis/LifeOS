@@ -183,7 +183,10 @@
   SelfDecode export (tab-separated, `#` comments) and interprets nothing; copies and `ApoE.From` (rs429358 + rs7412, null when
   ambiguous) are computed on read. Management code: `SupplementLibrary`, `SymptomLibrary`,
   `AnalysisLibrary`, `HealthDocumentLibrary`, `AppointmentLibrary`, `GenotypeLibrary` (registered in `Api/Health/HealthModule.cs`; genotype tools in `GenotypeAssistantTools`).
-- Reading (ADR 0022): a `Book` belongs to a household profile (`ReadingProfiles`, main profile by default), with free
+- Household libraries (ADR 0041) share `Domain/Common/SearchText` (every text search: accents, case and punctuation ignored),
+  `Api/Households/HouseholdProfilesReader`, `ImageFileEndpoints.TryStoreFromSourceAsync` (a public source's picture) and
+  `Files/ImageFileStorage`; `LibraryNormTests` checks each library's tools, volume, read contract and suggestion.
+- Reading (ADR 0022): a `Book` belongs to a household profile (`HouseholdProfilesReader`, main profile by default), with free
   genres, an optional `BookSeries` (composite FK in the household) and tome (decimal), notes, owned `BookReading`s and
   `BookQuote`s. Its state is never stored: the last reading decides (`reading`, `read`, `stopped`), else `notwanted` (only a
   book never read) or `toread`. One reading in progress per book (filtered unique index); a past reading may have no
@@ -203,7 +206,7 @@
   review only when watched; composite FK to the profile, cascade; at least one, one only for a series). The state is never
   stored and is per profile (`StateFor`): the profile's last viewing decides (`uptodate` = in progress, every known episode
   ticked, production `running`), else `suggested` (`SuggestedOn`, `SuggestedFor` profiles), `notwanted` or `towatch`;
-  `SeenBy`, `LastRatingOf`. `ScreenProfiles.AllAsync` gives `HouseholdProfiles` (main = first profile; the DTO's `State`,
+  `SeenBy`, `LastRatingOf`. `HouseholdProfilesReader.AllAsync` (`Api/Households`, shared by the libraries) gives `HouseholdProfiles` (main = first profile; the DTO's `State`,
   `LastRating`, `WatchCount` are the main profile's, `Profiles` lists each one with its name). A series is followed by the
   main profile. A film's quick « Vu » is `MarkSeen` (`POST /seen`, profiles who never saw it) and `UnmarkSeen` (`POST /unseen`,
   each leaves their last watched viewing, an empty viewing goes). Search state `kids` = films « à voir » for another profile. Ticking starts a viewing;

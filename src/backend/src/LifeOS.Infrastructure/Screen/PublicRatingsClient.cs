@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Net.Http.Headers;
-using System.Text;
 using System.Text.Json;
+using LifeOS.Domain.Common;
 using LifeOS.Application.Screen;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -100,8 +100,8 @@ public sealed class PublicRatingsClient(HttpClient http, IOptions<PublicRatingsO
                 .Where(r => r.Year is { } ry && Math.Abs(ry - y) <= 1).ToList();
         }
         if (results.Count == 0) return null;
-        var wanted = Normalize(query.Title);
-        return (results.FirstOrDefault(r => r.Titles.Any(t => Normalize(t) == wanted)) ?? results[0]).Id;
+        var wanted = SearchText.Compact(query.Title);
+        return (results.FirstOrDefault(r => r.Titles.Any(t => SearchText.Compact(t) == wanted)) ?? results[0]).Id;
     }
 
     private sealed record TmdbResult(int Id, string[] Titles, int? Year);
@@ -207,16 +207,4 @@ public sealed class PublicRatingsClient(HttpClient http, IOptions<PublicRatingsO
         int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var i) && i >= 0 ? i : null;
 
     private static bool IsImdb(string id) => LifeOS.Domain.Screen.ScreenTitle.IsImdbId(id);
-
-    /// <summary>Lower case, without accents, punctuation and spaces: « L'Été dernier » = « l ete dernier ».</summary>
-    public static string Normalize(string text)
-    {
-        var builder = new StringBuilder(text.Length);
-        foreach (var c in text.Normalize(NormalizationForm.FormD))
-        {
-            if (CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark) continue;
-            if (char.IsLetterOrDigit(c)) builder.Append(char.ToLowerInvariant(c));
-        }
-        return builder.ToString();
-    }
 }

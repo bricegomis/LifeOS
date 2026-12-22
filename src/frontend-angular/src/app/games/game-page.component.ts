@@ -9,16 +9,18 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router'
 import { firstValueFrom, type Observable } from 'rxjs'
 import { apiErrorMessage } from '@/app/core/api/lifeos-api.service'
 import { openEditor } from '@/app/shared/ui/editor-dialog'
-import { RatingStarsComponent } from '@/app/shared/ui/rating-stars.component'
+import { playersLabel, ratingLabel, withRating, type ProfileRating } from '@/app/shared/ui/library-rules'
+import { ProfileRatingsComponent } from '@/app/shared/ui/profile-ratings.component'
+import { RatingDialogComponent, type RatingDialogData, type RatingDialogResult } from '@/app/shared/ui/rating-dialog.component'
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
+import { SourcePillComponent } from '@/app/shared/ui/source-pill.component'
 import { BggDialogComponent, type BggDialogData, type BggDialogResult } from './bgg-dialog.component'
 import { GameBoxComponent } from './game-box.component'
 import { GameDialogComponent, type GameDialogData, type GameDialogResult } from './game-dialog.component'
 import { GameStateDialogComponent, type GameStateDialogData, type GameStateDialogResult } from './game-state-dialog.component'
 import { GamesApiService } from './games-api.service'
-import type { BoardGameDto, GameRatingDto } from './games.models'
-import { ageLabel, bggSummary, durationLabel, playersLabel, ratingLabel, stateDetail, STATES, withRating } from './games-rules'
-import { RatingDialogComponent, type RatingDialogData, type RatingDialogResult } from './rating-dialog.component'
+import type { BoardGameDto } from './games.models'
+import { ageLabel, bggSummary, durationLabel, stateDetail, STATES } from './games-rules'
 
 interface Action { label: string, icon: string, main: boolean, pressed?: boolean, run: () => void }
 
@@ -30,7 +32,7 @@ interface Action { label: string, icon: string, main: boolean, pressed?: boolean
 @Component({
   selector: 'app-game-page',
   standalone: true,
-  imports: [GameBoxComponent, MatButtonModule, MatIconModule, RatingStarsComponent, RouterLink, SkeletonComponent],
+  imports: [GameBoxComponent, MatButtonModule, MatIconModule, ProfileRatingsComponent, RouterLink, SkeletonComponent, SourcePillComponent],
   template: `
     <div class="lo-page game-page">
       @if (error()) { <p class="lo-empty" role="alert">{{ error() }}</p> }
@@ -57,22 +59,8 @@ interface Action { label: string, icon: string, main: boolean, pressed?: boolean
               @if (g.categories.length) {
                 <span class="lo-chips">@for (c of g.categories; track c) { <span class="lo-chip">{{ c }}</span> }</span>
               }
-              <div class="bgg">
-                @if (g.bgg.url) {
-                  <a class="bgg-pill" [href]="g.bgg.url" target="_blank" rel="noopener" [attr.aria-label]="'BoardGameGeek : ' + bgg().value + ' sur 10, ' + bgg().detail + ' (ouvre le site)'">
-                    <span class="bgg-value">{{ bgg().value }}</span>
-                    <span class="bgg-text"><span class="bgg-site">BoardGameGeek</span><span class="bgg-detail">{{ bgg().detail }}</span></span>
-                    <mat-icon svgIcon="open_in_new" aria-hidden="true" />
-                  </a>
-                } @else {
-                  <span class="bgg-pill">
-                    <span class="bgg-value">{{ bgg().value }}</span>
-                    <span class="bgg-text"><span class="bgg-site">BoardGameGeek</span><span class="bgg-detail">{{ bgg().detail }}</span></span>
-                  </span>
-                }
-                <button mat-icon-button type="button" class="bgg-edit" (click)="openBgg(g)"
-                  aria-label="Mettre à jour la note BoardGameGeek ou corriger le jeu trouvé" title="Mettre à jour ou corriger"><mat-icon svgIcon="sync" /></button>
-              </div>
+              <app-source-pill site="BoardGameGeek" [value]="bgg().value" [detail]="bgg().detail" [scale]="10" [url]="g.bgg.url"
+                refreshLabel="Mettre à jour la note BoardGameGeek ou corriger le jeu trouvé" (refresh)="openBgg(g)" />
             </div>
           </div>
 
@@ -112,38 +100,8 @@ interface Action { label: string, icon: string, main: boolean, pressed?: boolean
               @else { <p class="lo-help">Thème, but du jeu, déroulement d’une partie… <button mat-button type="button" (click)="edit(g)">Ajouter</button></p> }
             </section>
 
-            <section class="lo-section" aria-labelledby="game-ratings">
-              <div class="lo-section-head">
-                <h2 id="game-ratings">Notes du foyer</h2>
-                @if (g.mean !== null) {
-                  <span class="mean">Moyenne <strong>{{ ratingLabel(g.mean) }}</strong>/10
-                    @if (g.lovedByAll) { <span class="lo-tag is-ok loved"><mat-icon svgIcon="favorite" />Aimé de tous</span> }</span>
-                }
-              </div>
-              @if (g.state === 'suggested') {
-                <p class="lo-help">Accepte la suggestion pour noter le jeu.</p>
-              } @else {
-                <div class="lo-list">
-                  @for (r of g.ratings; track r.memberProfileId) {
-                    <div class="rate-row">
-                      <span class="rate-who">
-                        <span class="rate-name">{{ r.profileName }}</span>
-                        @if (r.comment) {
-                          <button mat-button type="button" class="rate-comment" (click)="openRating(g, r)"
-                            [attr.aria-label]="'Commentaire de ' + r.profileName + ' : ' + r.comment + '. Modifier'">
-                            <span class="comment-text">« {{ r.comment }} »</span></button>
-                        } @else {
-                          <button mat-button type="button" class="rate-comment" (click)="openRating(g, r)"
-                            [attr.aria-label]="'Commentaire et note de ' + r.profileName">
-                            <mat-icon svgIcon="rate_review" />{{ r.rating === 0 ? 'Noté 0 · commenter' : 'Commenter, noter 0' }}</button>
-                        }
-                      </span>
-                      <app-rating-stars [value]="r.rating" [disabled]="pending() === r.memberProfileId" (rate)="rate(g, r, $event)" />
-                    </div>
-                  }
-                </div>
-              }
-            </section>
+            <app-profile-ratings [item]="g" [closed]="g.state === 'suggested' ? 'Accepte la suggestion pour noter le jeu.' : ''" [pending]="pending()"
+              (rate)="rate(g, $event.rating, $event.value)" (comment)="openRating(g, $event)" />
 
             @if (!g.baseGameId) {
               <section class="lo-section" aria-labelledby="game-extensions">
@@ -197,22 +155,6 @@ interface Action { label: string, icon: string, main: boolean, pressed?: boolean
     .fact-list { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
     .fact-list li { display: flex; align-items: flex-start; gap: 8px; }
     .fact-list mat-icon { flex: 0 0 auto; width: 20px; height: 20px; color: var(--mat-sys-on-surface-variant); }
-    .bgg { display: flex; align-items: center; gap: 4px; }
-    .bgg-pill {
-      display: inline-flex; min-width: 0; align-items: center; gap: 10px; padding: 6px 12px 6px 8px; border: 1px solid var(--mat-sys-outline-variant);
-      border-radius: 12px; background: var(--mat-sys-surface-container); color: var(--mat-sys-on-surface); text-decoration: none;
-    }
-    a.bgg-pill:hover { background: var(--mat-sys-surface-container-high); }
-    a.bgg-pill:focus-visible { outline: 3px solid var(--mat-sys-primary); outline-offset: 2px; }
-    .bgg-pill mat-icon { flex: 0 0 auto; width: 18px; height: 18px; color: var(--mat-sys-on-surface-variant); }
-    .bgg-value {
-      display: inline-flex; min-width: 40px; height: 40px; align-items: center; justify-content: center; border-radius: 8px;
-      background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); font: var(--mat-sys-title-medium); font-weight: 700;
-    }
-    .bgg-text { display: flex; min-width: 0; flex-direction: column; }
-    .bgg-site { font: var(--mat-sys-label-large); }
-    .bgg-detail { color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-body-small); }
-    .bgg-edit { color: var(--mat-sys-on-surface-variant); }
     .lo-tag mat-icon { width: 16px; height: 16px; margin-right: 4px; }
     .state { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .reason { display: flex; gap: 8px; margin: 0; padding: 12px; border-radius: 12px; background: var(--mat-sys-surface); }
@@ -221,15 +163,6 @@ interface Action { label: string, icon: string, main: boolean, pressed?: boolean
     .actions { display: flex; flex-wrap: wrap; gap: 8px; }
     .actions button { white-space: nowrap; }
     .actions .is-pressed { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
-    .mean { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--mat-sys-on-surface-variant); }
-    .mean strong { color: var(--mat-sys-on-surface); font: var(--mat-sys-title-medium); font-weight: 700; }
-    .loved { display: inline-flex; align-items: center; }
-    .rate-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 8px 12px 8px 16px; }
-    .rate-row + .rate-row { border-top: 1px solid var(--mat-sys-outline-variant); }
-    .rate-who { display: flex; min-width: 0; flex: 1 1 140px; flex-direction: column; align-items: flex-start; }
-    .rate-name { font: var(--mat-sys-title-small); }
-    .rate-comment { max-width: 100%; height: auto; min-height: 32px; margin-left: -12px; color: var(--mat-sys-on-surface-variant); text-align: left; }
-    .comment-text { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-style: italic; white-space: normal; }
     .ext { color: inherit; text-decoration: none; }
     .ext:focus-visible { outline: 3px solid var(--mat-sys-primary); outline-offset: -3px; border-radius: 8px; }
     .notes { margin: 0; white-space: pre-line; }
@@ -237,7 +170,6 @@ interface Action { label: string, icon: string, main: boolean, pressed?: boolean
       .side { flex: 1 1 100%; flex-direction: row; align-items: flex-start; }
       .box { width: 112px; }
       .name { font: var(--mat-sys-title-large); }
-      .rate-row { padding-left: 12px; }
     }
   `],
 })
@@ -309,7 +241,7 @@ export class GamePageComponent implements OnInit {
   }
 
   /** One click on a star: shown at once, saved with the comment kept. */
-  async rate(game: BoardGameDto, rating: GameRatingDto, value: number | null): Promise<void> {
+  async rate(game: BoardGameDto, rating: ProfileRating, value: number | null): Promise<void> {
     if (this.pending()) return
     this.pending.set(rating.memberProfileId)
     this.game.set(withRating(game, rating.memberProfileId, value))
@@ -323,10 +255,13 @@ export class GamePageComponent implements OnInit {
     }
   }
 
-  async openRating(game: BoardGameDto, rating: GameRatingDto): Promise<void> {
-    const result = await firstValueFrom(openEditor<RatingDialogComponent, RatingDialogData, RatingDialogResult>(this.dialog, RatingDialogComponent,
-      { game, rating }).afterClosed())
-    this.apply(result)
+  async openRating(game: BoardGameDto, rating: ProfileRating): Promise<void> {
+    const result = await firstValueFrom(openEditor<RatingDialogComponent<BoardGameDto>, RatingDialogData<BoardGameDto>, RatingDialogResult<BoardGameDto>>(this.dialog,
+      RatingDialogComponent, {
+        name: game.name, rating, placeholder: 'Ex. Génial à deux, trop long à quatre',
+        save: (value, comment) => this.api.rate(game.id, rating.memberProfileId, value, comment),
+      }).afterClosed())
+    this.apply(result && { game: result.item, message: result.message })
   }
 
   async openBgg(game: BoardGameDto): Promise<void> {

@@ -4,6 +4,7 @@ using LifeOS.Api.Households;
 using LifeOS.Api.Validation;
 using LifeOS.Application.Tasks;
 using LifeOS.Application.Tasks.Contracts;
+using LifeOS.Domain.Common;
 using LifeOS.Domain.Tasks;
 using LifeOS.Infrastructure.Files;
 using LifeOS.Infrastructure.Persistence;
@@ -131,15 +132,7 @@ public sealed class TaskRoutineLibrary(LifeOSDbContext db, TaskImageStorage imag
         var routines = await query.ToListAsync(ct);
         if (!string.IsNullOrWhiteSpace(tag))
             routines = routines.Where(r => r.Tags.Contains(tag.Trim(), StringComparer.OrdinalIgnoreCase)).ToList();
-        var words = TodoLibrary.Normalize(q ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        if (words.Length > 0)
-        {
-            routines = routines.Where(r =>
-            {
-                var text = TodoLibrary.Normalize(string.Join(' ', new[] { r.Title, r.Notes ?? "" }.Concat(r.Tags)));
-                return words.All(text.Contains);
-            }).ToList();
-        }
+        routines = routines.Where(r => SearchText.Matches(q, [r.Title, r.Notes, .. r.Tags])).ToList();
         var today = Today;
         return Ordered(routines.Select(r => TaskRoutineDto.From(r, today))).ToList();
     }

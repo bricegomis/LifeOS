@@ -9,17 +9,19 @@ import { ActivatedRoute, Router } from '@angular/router'
 import { firstValueFrom, type Observable } from 'rxjs'
 import { apiErrorMessage } from '@/app/core/api/lifeos-api.service'
 import { openEditor } from '@/app/shared/ui/editor-dialog'
-import { RatingStarsComponent } from '@/app/shared/ui/rating-stars.component'
+import { dateLabel, playersLabel, ratingLabel, withRating, type ProfileRating } from '@/app/shared/ui/library-rules'
+import { ProfileRatingsComponent } from '@/app/shared/ui/profile-ratings.component'
+import { RatingDialogComponent, type RatingDialogData, type RatingDialogResult } from '@/app/shared/ui/rating-dialog.component'
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
+import { SourcePillComponent } from '@/app/shared/ui/source-pill.component'
 import { IgdbDialogComponent, type IgdbDialogData, type IgdbDialogResult } from './igdb-dialog.component'
 import { VideoGameCoverComponent } from './video-game-cover.component'
 import { VideoGameDialogComponent, type VideoGameDialogData, type VideoGameDialogResult } from './video-game-dialog.component'
 import { VideoGameProgressDialogComponent, type VideoGameProgressDialogData, type VideoGameProgressDialogResult } from './video-game-progress-dialog.component'
-import { VideoGameRatingDialogComponent, type VideoGameRatingDialogData, type VideoGameRatingDialogResult } from './video-game-rating-dialog.component'
 import { VideoGameStateDialogComponent, type VideoGameStateDialogData, type VideoGameStateDialogResult } from './video-game-state-dialog.component'
 import { VideoGamesApiService } from './video-games-api.service'
-import type { VideoGameDto, VideoGameRatingDto } from './video-games.models'
-import { dateLabel, hoursLabel, igdbSummary, modeLabel, platformLabel, playersLabel, ratingLabel, stateDetail, STATES, withRating } from './video-games-rules'
+import type { VideoGameDto } from './video-games.models'
+import { hoursLabel, igdbSummary, modeLabel, platformLabel, stateDetail, STATES } from './video-games-rules'
 
 interface Action { label: string, icon: string, main: boolean, pressed?: boolean, run: () => void }
 
@@ -31,7 +33,7 @@ interface Action { label: string, icon: string, main: boolean, pressed?: boolean
 @Component({
   selector: 'app-video-game-page',
   standalone: true,
-  imports: [MatButtonModule, MatIconModule, RatingStarsComponent, SkeletonComponent, VideoGameCoverComponent],
+  imports: [MatButtonModule, MatIconModule, ProfileRatingsComponent, SkeletonComponent, SourcePillComponent, VideoGameCoverComponent],
   template: `
     <div class="lo-page game-page">
       @if (error()) { <p class="lo-empty" role="alert">{{ error() }}</p> }
@@ -58,22 +60,8 @@ interface Action { label: string, icon: string, main: boolean, pressed?: boolean
               @if (g.genres.length) {
                 <span class="lo-chips">@for (c of g.genres; track c) { <span class="lo-chip">{{ c }}</span> }</span>
               }
-              <div class="igdb">
-                @if (g.igdb.url) {
-                  <a class="igdb-pill" [href]="g.igdb.url" target="_blank" rel="noopener" [attr.aria-label]="'IGDB : ' + igdb().value + ' sur 100, ' + igdb().detail + ' (ouvre le site)'">
-                    <span class="igdb-value">{{ igdb().value }}</span>
-                    <span class="igdb-text"><span class="igdb-site">IGDB</span><span class="igdb-detail">{{ igdb().detail }}</span></span>
-                    <mat-icon svgIcon="open_in_new" aria-hidden="true" />
-                  </a>
-                } @else {
-                  <span class="igdb-pill">
-                    <span class="igdb-value">{{ igdb().value }}</span>
-                    <span class="igdb-text"><span class="igdb-site">IGDB</span><span class="igdb-detail">{{ igdb().detail }}</span></span>
-                  </span>
-                }
-                <button mat-icon-button type="button" class="igdb-edit" (click)="openIgdb(g)"
-                  aria-label="Mettre à jour les données IGDB ou corriger le jeu trouvé" title="Mettre à jour ou corriger"><mat-icon svgIcon="sync" /></button>
-              </div>
+              <app-source-pill site="IGDB" [value]="igdb().value" [detail]="igdb().detail" [scale]="100" [url]="g.igdb.url"
+                refreshLabel="Mettre à jour les données IGDB ou corriger le jeu trouvé" (refresh)="openIgdb(g)" />
             </div>
           </div>
 
@@ -123,38 +111,8 @@ interface Action { label: string, icon: string, main: boolean, pressed?: boolean
               </section>
             }
 
-            <section class="lo-section" aria-labelledby="vg-ratings">
-              <div class="lo-section-head">
-                <h2 id="vg-ratings">Notes du foyer</h2>
-                @if (g.mean !== null) {
-                  <span class="mean">Moyenne <strong>{{ ratingLabel(g.mean) }}</strong>/10
-                    @if (g.lovedByAll) { <span class="lo-tag is-ok loved"><mat-icon svgIcon="favorite" />Aimé de tous</span> }</span>
-                }
-              </div>
-              @if (g.state === 'suggested') {
-                <p class="lo-help">Accepte la suggestion pour noter le jeu.</p>
-              } @else {
-                <div class="lo-list">
-                  @for (r of g.ratings; track r.memberProfileId) {
-                    <div class="rate-row">
-                      <span class="rate-who">
-                        <span class="rate-name">{{ r.profileName }}</span>
-                        @if (r.comment) {
-                          <button mat-button type="button" class="rate-comment" (click)="openRating(g, r)"
-                            [attr.aria-label]="'Commentaire de ' + r.profileName + ' : ' + r.comment + '. Modifier'">
-                            <span class="comment-text">« {{ r.comment }} »</span></button>
-                        } @else {
-                          <button mat-button type="button" class="rate-comment" (click)="openRating(g, r)"
-                            [attr.aria-label]="'Commentaire et note de ' + r.profileName">
-                            <mat-icon svgIcon="rate_review" />{{ r.rating === 0 ? 'Noté 0 · commenter' : 'Commenter, noter 0' }}</button>
-                        }
-                      </span>
-                      <app-rating-stars [value]="r.rating" [disabled]="pending() === r.memberProfileId" (rate)="rate(g, r, $event)" />
-                    </div>
-                  }
-                </div>
-              }
-            </section>
+            <app-profile-ratings [item]="g" [closed]="g.state === 'suggested' ? 'Accepte la suggestion pour noter le jeu.' : ''" [pending]="pending()"
+              (rate)="rate(g, $event.rating, $event.value)" (comment)="openRating(g, $event)" />
 
             <section class="lo-section" aria-labelledby="vg-description">
               <h2 id="vg-description">Description</h2>
@@ -187,22 +145,6 @@ interface Action { label: string, icon: string, main: boolean, pressed?: boolean
     .fact-list { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
     .fact-list li { display: flex; align-items: flex-start; gap: 8px; }
     .fact-list mat-icon { flex: 0 0 auto; width: 20px; height: 20px; color: var(--mat-sys-on-surface-variant); }
-    .igdb { display: flex; align-items: center; gap: 4px; }
-    .igdb-pill {
-      display: inline-flex; min-width: 0; align-items: center; gap: 10px; padding: 6px 12px 6px 8px; border: 1px solid var(--mat-sys-outline-variant);
-      border-radius: 12px; background: var(--mat-sys-surface-container); color: var(--mat-sys-on-surface); text-decoration: none;
-    }
-    a.igdb-pill:hover { background: var(--mat-sys-surface-container-high); }
-    a.igdb-pill:focus-visible { outline: 3px solid var(--mat-sys-primary); outline-offset: 2px; }
-    .igdb-pill mat-icon { flex: 0 0 auto; width: 18px; height: 18px; color: var(--mat-sys-on-surface-variant); }
-    .igdb-value {
-      display: inline-flex; min-width: 40px; height: 40px; align-items: center; justify-content: center; border-radius: 8px;
-      background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); font: var(--mat-sys-title-medium); font-weight: 700;
-    }
-    .igdb-text { display: flex; min-width: 0; flex-direction: column; }
-    .igdb-site { font: var(--mat-sys-label-large); }
-    .igdb-detail { color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-body-small); }
-    .igdb-edit { color: var(--mat-sys-on-surface-variant); }
     .lo-tag mat-icon { width: 16px; height: 16px; margin-right: 4px; }
     .state { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .reason { display: flex; gap: 8px; margin: 0; padding: 12px; border-radius: 12px; background: var(--mat-sys-surface); }
@@ -216,21 +158,11 @@ interface Action { label: string, icon: string, main: boolean, pressed?: boolean
     .stat strong { font: var(--mat-sys-title-large); font-weight: 700; }
     .meter { display: block; height: 8px; overflow: hidden; border-radius: 4px; background: var(--mat-sys-surface-container-highest); }
     .meter-fill { display: block; height: 100%; background: var(--mat-sys-primary); }
-    .mean { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--mat-sys-on-surface-variant); }
-    .mean strong { color: var(--mat-sys-on-surface); font: var(--mat-sys-title-medium); font-weight: 700; }
-    .loved { display: inline-flex; align-items: center; }
-    .rate-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 8px 12px 8px 16px; }
-    .rate-row + .rate-row { border-top: 1px solid var(--mat-sys-outline-variant); }
-    .rate-who { display: flex; min-width: 0; flex: 1 1 140px; flex-direction: column; align-items: flex-start; }
-    .rate-name { font: var(--mat-sys-title-small); }
-    .rate-comment { max-width: 100%; height: auto; min-height: 32px; margin-left: -12px; color: var(--mat-sys-on-surface-variant); text-align: left; }
-    .comment-text { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-style: italic; white-space: normal; }
     .notes { margin: 0; white-space: pre-line; }
     @media (max-width: 760px) {
       .side { flex: 1 1 100%; flex-direction: row; align-items: flex-start; }
       .cover { width: 96px; }
       .name { font: var(--mat-sys-title-large); }
-      .rate-row { padding-left: 12px; }
     }
   `],
 })
@@ -313,7 +245,7 @@ export class VideoGamePageComponent implements OnInit {
   }
 
   /** One click on a star: shown at once, saved with the comment kept. */
-  async rate(game: VideoGameDto, rating: VideoGameRatingDto, value: number | null): Promise<void> {
+  async rate(game: VideoGameDto, rating: ProfileRating, value: number | null): Promise<void> {
     if (this.pending()) return
     this.pending.set(rating.memberProfileId)
     this.game.set(withRating(game, rating.memberProfileId, value))
@@ -327,9 +259,13 @@ export class VideoGamePageComponent implements OnInit {
     }
   }
 
-  async openRating(game: VideoGameDto, rating: VideoGameRatingDto): Promise<void> {
-    this.apply(await firstValueFrom(openEditor<VideoGameRatingDialogComponent, VideoGameRatingDialogData, VideoGameRatingDialogResult>(this.dialog,
-      VideoGameRatingDialogComponent, { game, rating }).afterClosed()))
+  async openRating(game: VideoGameDto, rating: ProfileRating): Promise<void> {
+    const result = await firstValueFrom(openEditor<RatingDialogComponent<VideoGameDto>, RatingDialogData<VideoGameDto>, RatingDialogResult<VideoGameDto>>(this.dialog,
+      RatingDialogComponent, {
+        name: game.title, rating, placeholder: 'Ex. Très beau, un peu court',
+        save: (value, comment) => this.api.rate(game.id, rating.memberProfileId, value, comment),
+      }).afterClosed())
+    this.apply(result && { game: result.item, message: result.message })
   }
 
   async openIgdb(game: VideoGameDto): Promise<void> {

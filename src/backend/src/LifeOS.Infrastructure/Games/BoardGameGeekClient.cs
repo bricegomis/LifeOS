@@ -1,9 +1,9 @@
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
-using System.Text;
 using System.Xml;
 using System.Xml.Linq;
+using LifeOS.Domain.Common;
 using LifeOS.Application.Games;
 using LifeOS.Domain.Games;
 using Microsoft.Extensions.Logging;
@@ -81,8 +81,8 @@ public sealed class BoardGameGeekClient(HttpClient http, IOptions<BoardGameGeekO
                 Name: (string?)i.Element("name")?.Attribute("value")))
             .Where(r => r.Id is > 0 && (r.Type is null || r.Type == type)).ToList();
         if (results.Count == 0) return null;
-        var wanted = Normalize(query.Name);
-        return (results.FirstOrDefault(r => r.Name is not null && Normalize(r.Name) == wanted) is { Id: not null } exact ? exact : results[0]).Id;
+        var wanted = SearchText.Compact(query.Name);
+        return (results.FirstOrDefault(r => r.Name is not null && SearchText.Compact(r.Name) == wanted) is { Id: not null } exact ? exact : results[0]).Id;
     }
 
     private async Task<XDocument> GetXmlAsync(string path, (string Name, string Value)[] parameters, CancellationToken ct)
@@ -109,16 +109,4 @@ public sealed class BoardGameGeekClient(HttpClient http, IOptions<BoardGameGeekO
 
     private static decimal? Decimal(XElement? e) =>
         decimal.TryParse((string?)e?.Attribute("value"), NumberStyles.Number, CultureInfo.InvariantCulture, out var d) ? d : null;
-
-    /// <summary>Lower case, without accents, punctuation and spaces: « Les Aventuriers du Rail » = « les aventuriers du rail ».</summary>
-    public static string Normalize(string text)
-    {
-        var builder = new StringBuilder(text.Length);
-        foreach (var c in text.Normalize(NormalizationForm.FormD))
-        {
-            if (CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark) continue;
-            if (char.IsLetterOrDigit(c)) builder.Append(char.ToLowerInvariant(c));
-        }
-        return builder.ToString();
-    }
 }

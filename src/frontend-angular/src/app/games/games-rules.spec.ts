@@ -1,9 +1,10 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
+import { parseLabels, playersLabel, ratingLabel, withRating } from '../shared/ui/library-rules.ts'
 import type { BoardGameDto } from './games.models.ts'
 import {
-  bggSummary, durationLabel, filterGames, inTab, NO_FILTER, parseBggId, parseCategories, parseWhole, playableAt, playersLabel, ratingLabel,
-  sortGames, stateDetail, tabCounts, tabOf, withRating,
+  bggSummary, durationLabel, filterGames, inTab, NO_FILTER, parseBggId, parseWhole, playableAt,
+  sortGames, stateDetail, tabCounts, tabOf,
 } from './games-rules.ts'
 
 function game(over: Partial<BoardGameDto> = {}): BoardGameDto {
@@ -99,7 +100,7 @@ describe('games labels', () => {
     assert.equal(parseBggId('boardgamegeek.com/boardgameexpansion/2807'), 2807)
     assert.equal(parseBggId('42'), 42)
     assert.equal(parseBggId('https://example.com/boardgame/13'), null)
-    assert.deepEqual(parseCategories('Famille, famille ; Cartes'), ['Famille', 'Cartes'])
+    assert.deepEqual(parseLabels('Famille, famille ; Cartes'), ['Famille', 'Cartes'])
     assert.equal(parseWhole(''), null)
     assert.equal(parseWhole('4'), 4)
     assert.ok(Number.isNaN(parseWhole('4,5')))

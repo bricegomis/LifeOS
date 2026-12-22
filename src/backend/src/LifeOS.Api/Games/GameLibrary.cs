@@ -1,9 +1,10 @@
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
-using System.Text;
 using System.Text.RegularExpressions;
 using LifeOS.Api.Files;
+using LifeOS.Api.Households;
 using LifeOS.Application.Games;
+using LifeOS.Domain.Common;
 using LifeOS.Domain.Games;
 using LifeOS.Infrastructure.Files;
 using LifeOS.Infrastructure.Games;
@@ -112,8 +113,8 @@ public sealed record BoardGameDto(
 /// The household's board game library (ADR 0029), shared by the endpoints and the assistant tools; rules in
 /// <see cref="BoardGame"/>. A null result means "not in this household".
 /// </summary>
-public sealed class GameLibrary(LifeOSDbContext db, GameImageStorage images, IRemoteImageSource remoteImages, IBoardGameGeekSource bgg,
-    TimeProvider clock, ILogger<GameLibrary> logger)
+public sealed class GameLibrary(LifeOSDbContext db, GameImageStorage images, IRemoteImageSource remoteImages, HouseholdProfilesReader profiles,
+    IBoardGameGeekSource bgg, TimeProvider clock, ILogger<GameLibrary> logger)
 {
     public static readonly string[] SearchStates = ["home", "wanted", "suggested", "gone", "notwanted", "any"];
 
@@ -130,26 +131,19 @@ public sealed class GameLibrary(LifeOSDbContext db, GameImageStorage images, IRe
         var code = string.IsNullOrWhiteSpace(state) ? "home" : state.Trim();
         if (!SearchStates.Contains(code)) throw new ArgumentException("État : home, wanted, suggested, gone, notwanted ou any.");
         var games = await db.BoardGames.Where(g => g.HouseholdId == householdId).ToListAsync(ct);
-        var profiles = await ProfilesAsync(householdId, ct);
+        var household = await profiles.AllAsync(householdId, ct);
         var byId = games.ToDictionary(g => g.Id);
         var extensions = games.Where(g => g.BaseGameId is not null).ToLookup(g => g.BaseGameId!.Value);
-        var words = Normalize(query ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        var ids = profiles.Select(p => p.Id).ToList();
         return games
             .Where(g => code == "any" || g.State == code && (g.BaseGameId is not { } b || !byId.TryGetValue(b, out var bg) || bg.State != code))
-            .Where(g =>
-            {
-                if (words.Length == 0) return true;
-                var text = Normalize(string.Join(' ', [g.Name, g.Authors ?? "", .. g.Categories, .. extensions[g.Id].Select(e => e.Name)]));
-                return words.All(text.Contains);
-            })
+            .Where(g => SearchText.Matches(query, [g.Name, g.Authors, .. g.Categories, .. extensions[g.Id].Select(e => e.Name)]))
             .Where(g => players is not { } n || PlayableAt(g, n))
             .Where(g => maxMinutes is not { } m || (g.MaxMinutes ?? g.MinMinutes) is { } d && d <= m)
             .Where(g => age is not { } a || g.MinAge is { } min && min <= a)
             .Where(g => string.IsNullOrWhiteSpace(category) || g.Categories.Contains(category.Trim(), StringComparer.OrdinalIgnoreCase))
-            .Where(g => !loved || g.LovedBy(ids))
+            .Where(g => !loved || g.LovedBy(household.Ids))
             .OrderByDescending(g => g.VeryWanted).ThenBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase)
-            .Select(g => Dto(g, byId, extensions, profiles)).ToList();
+            .Select(g => Dto(g, byId, extensions, household)).ToList();
     }
 
     /// <summary>Playable at <paramref name="players"/>; 6 means « 6 et plus ». An unknown player count matches nothing.</summary>
@@ -251,8 +245,7 @@ public sealed class GameLibrary(LifeOSDbContext db, GameImageStorage images, IRe
     {
         var game = await FindAsync(householdId, id, ct);
         if (game is null) return null;
-        if (!await db.MemberProfiles.AnyAsync(p => p.Id == profileId && p.HouseholdId == householdId, ct))
-            throw new ArgumentException("Profil introuvable dans ton foyer.");
+        (await profiles.AllAsync(householdId, ct)).One(profileId);
         game.Rate(profileId, rating, comment, clock.GetUtcNow());
         await db.SaveChangesAsync(ct);
         return await DtoAsync(game, ct);
@@ -323,19 +316,9 @@ public sealed class GameLibrary(LifeOSDbContext db, GameImageStorage images, IRe
         game.ApplyBgg(answer.Facts);
         game.MarkBggChecked(clock.GetUtcNow());
         await db.SaveChangesAsync(ct);
-        if (game.HasImage || answer.ImageUrl is not { } url) return;
-        try
-        {
-            var image = await remoteImages.DownloadAsync(url, ct);
-            using var content = new MemoryStream(image.Bytes);
-            await images.ReplaceImageAsync(content, image.Bytes.Length, image.ContentType, null,
-                stored => game.SetImage(stored.FileName, stored.ContentType), () => db.SaveChangesAsync(ct), logger, ct);
-        }
-        catch (Exception e) when (e is ArgumentException or HttpRequestException or IOException
-            || (e is TaskCanceledException && !ct.IsCancellationRequested))
-        {
-            logger.LogWarning(e, "Boîte BoardGameGeek non récupérée pour le jeu {GameId}.", game.Id);
-        }
+        if (game.HasImage) return;
+        await images.TryStoreFromSourceAsync(remoteImages, answer.ImageUrl, stored => game.SetImage(stored.FileName, stored.ContentType),
+            () => db.SaveChangesAsync(ct), logger, ct);
     }
 
     // Box
@@ -376,24 +359,6 @@ public sealed class GameLibrary(LifeOSDbContext db, GameImageStorage images, IRe
         return await DtoAsync(game, ct);
     }
 
-    /// <summary>Lower case, without accents, punctuation as spaces.</summary>
-    public static string Normalize(string text)
-    {
-        var builder = new StringBuilder(text.Length);
-        foreach (var c in text.Normalize(NormalizationForm.FormD))
-        {
-            if (CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark) continue;
-            builder.Append(char.IsLetterOrDigit(c) ? char.ToLowerInvariant(c) : ' ');
-        }
-        return builder.ToString();
-    }
-
-    private sealed record Profile(Guid Id, string Name);
-
-    private Task<List<Profile>> ProfilesAsync(Guid householdId, CancellationToken ct) =>
-        db.MemberProfiles.Where(p => p.HouseholdId == householdId).OrderBy(p => p.CreatedAt).ThenBy(p => p.Id)
-            .Select(p => new Profile(p.Id, p.DisplayName)).ToListAsync(ct);
-
     private async Task<BoardGame> BaseGameAsync(Guid householdId, Guid baseId, CancellationToken ct) =>
         await FindAsync(householdId, baseId, ct) ?? throw new ArgumentException("Jeu de base introuvable dans ton foyer.");
 
@@ -403,20 +368,20 @@ public sealed class GameLibrary(LifeOSDbContext db, GameImageStorage images, IRe
             && (g.BaseGameId == game.Id || g.Id == game.BaseGameId)).ToListAsync(ct);
         var byId = related.Append(game).DistinctBy(g => g.Id).ToDictionary(g => g.Id);
         return Dto(game, byId, related.Where(g => g.BaseGameId is not null).ToLookup(g => g.BaseGameId!.Value),
-            await ProfilesAsync(game.HouseholdId, ct));
+            await profiles.AllAsync(game.HouseholdId, ct));
     }
 
     private static BoardGameDto Dto(BoardGame g, IReadOnlyDictionary<Guid, BoardGame> byId, ILookup<Guid, BoardGame> extensions,
-        List<Profile> profiles)
+        HouseholdProfiles household)
     {
-        var ratings = profiles.Select(p => g.Ratings.SingleOrDefault(r => r.MemberProfileId == p.Id) is { } r
-            ? new BoardGameRatingDto(p.Id, p.Name, r.Rating, r.Comment)
-            : new BoardGameRatingDto(p.Id, p.Name, null, null)).ToList();
+        var ratings = household.Ids.Select(id => g.Ratings.SingleOrDefault(r => r.MemberProfileId == id) is { } r
+            ? new BoardGameRatingDto(id, household.Names[id], r.Rating, r.Comment)
+            : new BoardGameRatingDto(id, household.Names[id], null, null)).ToList();
         var page = g.BggId is { } bggId ? $"https://boardgamegeek.com/{(g.IsExtension ? "boardgameexpansion" : "boardgame")}/{bggId}" : null;
         return new BoardGameDto(g.Id, g.BaseGameId, g.BaseGameId is { } b && byId.TryGetValue(b, out var baseGame) ? baseGame.Name : null,
             g.Name, g.MinPlayers, g.MaxPlayers, g.MinMinutes, g.MaxMinutes, g.MinAge, g.Year, g.Authors, g.Publisher, g.Categories.ToList(),
             g.Description, g.Notes, g.State, g.VeryWanted, g.GoneOn, g.GoneReason, g.NotWantedReason, g.SuggestedOn, g.SuggestionReason, g.HasImage,
-            g.Mean, g.LovedBy(profiles.Select(p => p.Id).ToList()), ratings,
+            g.Mean, g.LovedBy(household.Ids), ratings,
             extensions[g.Id].OrderBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase)
                 .Select(e => new BoardGameExtensionDto(e.Id, e.Name, e.State, e.VeryWanted, e.Mean, e.HasImage)).ToList(),
             new BoardGameBggDto(g.BggId, g.BggRating, g.BggVotes, g.BggRank, g.BggCheckedAt, page), g.UpdatedAt);

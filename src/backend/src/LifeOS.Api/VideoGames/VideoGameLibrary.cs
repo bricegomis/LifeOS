@@ -1,9 +1,10 @@
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
-using System.Text;
 using System.Text.RegularExpressions;
 using LifeOS.Api.Files;
+using LifeOS.Api.Households;
 using LifeOS.Application.VideoGames;
+using LifeOS.Domain.Common;
 using LifeOS.Domain.VideoGames;
 using LifeOS.Infrastructure.Files;
 using LifeOS.Infrastructure.Persistence;
@@ -112,8 +113,8 @@ public sealed record VideoGameDto(
 /// The household's video game library (ADR 0042), shared by the endpoints and the assistant tools; rules in
 /// <see cref="VideoGame"/>. A null result means "not in this household".
 /// </summary>
-public sealed class VideoGameLibrary(LifeOSDbContext db, VideoGameImageStorage images, IRemoteImageSource remoteImages, IIgdbSource igdb, TimeProvider clock,
-    ILogger<VideoGameLibrary> logger)
+public sealed class VideoGameLibrary(LifeOSDbContext db, VideoGameImageStorage images, IRemoteImageSource remoteImages, HouseholdProfilesReader profiles,
+    IIgdbSource igdb, TimeProvider clock, ILogger<VideoGameLibrary> logger)
 {
     public static readonly string[] SearchStates = ["toplay", "playing", "wanted", "suggested", "done", "dropped", "notwanted", "any"];
 
@@ -134,19 +135,17 @@ public sealed class VideoGameLibrary(LifeOSDbContext db, VideoGameImageStorage i
         if (wantedMode is not null && wantedMode != "coop" && !VideoGame.Modes.ContainsKey(wantedMode))
             throw new ArgumentException($"Mode : coop, {string.Join(", ", VideoGame.Modes.Keys)}.");
         var games = await db.VideoGames.Where(g => g.HouseholdId == householdId).ToListAsync(ct);
-        var profiles = await ProfilesAsync(householdId, ct);
-        var words = Normalize(query ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        var ids = profiles.Select(p => p.Id).ToList();
+        var household = await profiles.AllAsync(householdId, ct);
         return games
             .Where(g => code == "any" || g.State == code)
-            .Where(g => words.Length == 0 || words.All(Normalize(string.Join(' ', [g.Title, g.Developer ?? "", g.Publisher ?? "", .. g.Genres])).Contains))
+            .Where(g => SearchText.Matches(query, [g.Title, g.Developer, g.Publisher, .. g.Genres]))
             .Where(g => string.IsNullOrWhiteSpace(platform) || g.PlatformCodes.Contains(platform.Trim()))
             .Where(g => string.IsNullOrWhiteSpace(genre) || g.Genres.Contains(genre.Trim(), StringComparer.OrdinalIgnoreCase))
             .Where(g => wantedMode is null || (wantedMode == "coop" ? g.ModeCodes.Any(m => m.StartsWith("coop", StringComparison.Ordinal)) : g.ModeCodes.Contains(wantedMode)))
             .Where(g => pegi is not { } age || g.Pegi is { } p && p <= age)
-            .Where(g => !loved || g.LovedBy(ids))
+            .Where(g => !loved || g.LovedBy(household.Ids))
             .OrderByDescending(g => g.VeryWanted).ThenBy(g => g.Title, StringComparer.CurrentCultureIgnoreCase)
-            .Select(g => Dto(g, profiles)).ToList();
+            .Select(g => Dto(g, household)).ToList();
     }
 
     public async Task<VideoGameDto?> GetAsync(Guid householdId, Guid id, CancellationToken ct) =>
@@ -237,8 +236,7 @@ public sealed class VideoGameLibrary(LifeOSDbContext db, VideoGameImageStorage i
     {
         var game = await FindAsync(householdId, id, ct);
         if (game is null) return null;
-        if (!await db.MemberProfiles.AnyAsync(p => p.Id == profileId && p.HouseholdId == householdId, ct))
-            throw new ArgumentException("Profil introuvable dans ton foyer.");
+        (await profiles.AllAsync(householdId, ct)).One(profileId);
         game.Rate(profileId, rating, comment, clock.GetUtcNow());
         await db.SaveChangesAsync(ct);
         return await DtoAsync(game, ct);
@@ -347,50 +345,22 @@ public sealed class VideoGameLibrary(LifeOSDbContext db, VideoGameImageStorage i
         game.ApplyIgdb(answer.Facts);
         game.MarkIgdbChecked(clock.GetUtcNow());
         await db.SaveChangesAsync(ct);
-        if (game.HasImage || answer.CoverUrl is not { } url) return;
-        try
-        {
-            var image = await remoteImages.DownloadAsync(url, ct);
-            using var content = new MemoryStream(image.Bytes);
-            await images.ReplaceImageAsync(content, image.Bytes.Length, image.ContentType, null,
-                stored => game.SetImage(stored.FileName, stored.ContentType), () => db.SaveChangesAsync(ct), logger, ct);
-        }
-        catch (Exception e) when (e is ArgumentException or HttpRequestException or IOException
-            || (e is TaskCanceledException && !ct.IsCancellationRequested))
-        {
-            logger.LogWarning(e, "Jaquette IGDB non récupérée pour le jeu {GameId}.", game.Id);
-        }
+        if (game.HasImage) return;
+        await images.TryStoreFromSourceAsync(remoteImages, answer.CoverUrl, stored => game.SetImage(stored.FileName, stored.ContentType),
+            () => db.SaveChangesAsync(ct), logger, ct);
     }
 
-    /// <summary>Lower case, without accents, punctuation as spaces.</summary>
-    public static string Normalize(string text)
+    private async Task<VideoGameDto> DtoAsync(VideoGame game, CancellationToken ct) => Dto(game, await profiles.AllAsync(game.HouseholdId, ct));
+
+    private static VideoGameDto Dto(VideoGame g, HouseholdProfiles household)
     {
-        var builder = new StringBuilder(text.Length);
-        foreach (var c in text.Normalize(NormalizationForm.FormD))
-        {
-            if (CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark) continue;
-            builder.Append(char.IsLetterOrDigit(c) ? char.ToLowerInvariant(c) : ' ');
-        }
-        return builder.ToString();
-    }
-
-    private sealed record Profile(Guid Id, string Name);
-
-    private Task<List<Profile>> ProfilesAsync(Guid householdId, CancellationToken ct) =>
-        db.MemberProfiles.Where(p => p.HouseholdId == householdId).OrderBy(p => p.CreatedAt).ThenBy(p => p.Id)
-            .Select(p => new Profile(p.Id, p.DisplayName)).ToListAsync(ct);
-
-    private async Task<VideoGameDto> DtoAsync(VideoGame game, CancellationToken ct) => Dto(game, await ProfilesAsync(game.HouseholdId, ct));
-
-    private static VideoGameDto Dto(VideoGame g, List<Profile> profiles)
-    {
-        var ratings = profiles.Select(p => g.Ratings.SingleOrDefault(r => r.MemberProfileId == p.Id) is { } r
-            ? new VideoGameRatingDto(p.Id, p.Name, r.Rating, r.Comment)
-            : new VideoGameRatingDto(p.Id, p.Name, null, null)).ToList();
+        var ratings = household.Ids.Select(id => g.Ratings.SingleOrDefault(r => r.MemberProfileId == id) is { } r
+            ? new VideoGameRatingDto(id, household.Names[id], r.Rating, r.Comment)
+            : new VideoGameRatingDto(id, household.Names[id], null, null)).ToList();
         return new VideoGameDto(g.Id, g.Title, g.Year, g.Developer, g.Publisher, g.PlatformCodes.ToList(), g.Genres.ToList(), g.MinPlayers,
             g.MaxPlayers, g.ModeCodes.ToList(), g.Pegi, g.Description, g.Notes, g.State, g.VeryWanted, g.DroppedReason, g.NotWantedReason,
             g.SuggestedOn, g.SuggestionReason, g.HoursPlayed, g.Progress, g.LastPlayedOn, g.FinishedOn.ToList(), g.HasImage, g.Mean,
-            g.LovedBy(profiles.Select(p => p.Id).ToList()), ratings,
+            g.LovedBy(household.Ids), ratings,
             new VideoGameIgdbDto(g.IgdbId, g.IgdbRating, g.IgdbVotes, g.IgdbCriticRating, g.IgdbCheckedAt, g.IgdbUrl), g.UpdatedAt);
     }
 

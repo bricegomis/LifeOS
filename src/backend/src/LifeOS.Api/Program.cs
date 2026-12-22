@@ -39,6 +39,7 @@ builder.Services.AddSportLibraries();
 builder.Services.AddTaskLibraries();
 builder.Services.AddHealthLibraries();
 builder.Services.AddReadingLibraries();
+builder.Services.AddScoped<HouseholdProfilesReader>();
 builder.Services.AddScreenLibraries();
 builder.Services.AddGameLibraries();
 builder.Services.AddVideoGameLibraries();

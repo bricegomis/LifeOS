@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using LifeOS.Domain.Common;
 using LifeOS.Application.VideoGames;
 using LifeOS.Domain.VideoGames;
 using Microsoft.Extensions.Logging;
@@ -56,10 +57,10 @@ public sealed class IgdbClient(HttpClient http, IOptions<IgdbOptions> options, I
         using var document = await PostAsync("games", body, ct);
         var games = document.RootElement.ValueKind == JsonValueKind.Array ? document.RootElement.EnumerateArray().ToList() : [];
         if (games.Count == 0) return new IgdbAnswer(IgdbFacts.NotFound, null);
-        var wanted = Normalize(query.Title);
+        var wanted = SearchText.Compact(query.Title);
         var chosen = query.IgdbId is not null || query.Slug is not null
             ? games[0]
-            : games.FirstOrDefault(g => Str(g, "name") is { } n && Normalize(n) == wanted) is { ValueKind: JsonValueKind.Object } exact ? exact : games[0];
+            : games.FirstOrDefault(g => Str(g, "name") is { } n && SearchText.Compact(n) == wanted) is { ValueKind: JsonValueKind.Object } exact ? exact : games[0];
         return Read(chosen);
     }
 
@@ -160,16 +161,4 @@ public sealed class IgdbClient(HttpClient http, IOptions<IgdbOptions> options, I
     private static int? Rounded(JsonElement e, string name) =>
         e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number
             && v.TryGetDouble(out var d) && d is >= 0 and <= 100 ? (int)Math.Round(d, MidpointRounding.AwayFromZero) : null;
-
-    /// <summary>Lower case, without accents, punctuation and spaces.</summary>
-    public static string Normalize(string text)
-    {
-        var builder = new StringBuilder(text.Length);
-        foreach (var c in text.Normalize(NormalizationForm.FormD))
-        {
-            if (CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark) continue;
-            if (char.IsLetterOrDigit(c)) builder.Append(char.ToLowerInvariant(c));
-        }
-        return builder.ToString();
-    }
 }

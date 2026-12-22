@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
+import { normalize, parseLabels, withRating } from '../shared/ui/library-rules.ts'
 import type { VideoGameDto } from './video-games.models.ts'
 import {
-  filterGames, genresOf, hoursLabel, igdbSummary, infoLine, normalize, parseIgdb, parseGenres, parseHours, parseWhole, platformsOf, tabCounts, tabOf, withRating,
+  filterGames, genresOf, hoursLabel, igdbSummary, infoLine, parseIgdb, parseHours,
+  parseWhole, platformsOf, tabCounts, tabOf,
 } from './video-games-rules.ts'
 
 function game(over: Partial<VideoGameDto> = {}): VideoGameDto {
@@ -66,7 +68,7 @@ describe('video games rules', () => {
     assert.ok(Number.isNaN(parseHours('abc')))
     assert.equal(parseWhole(''), null)
     assert.ok(Number.isNaN(parseWhole('-1')))
-    assert.deepEqual(parseGenres('Aventure, aventure ; RPG'), ['Aventure', 'RPG'])
+    assert.deepEqual(parseLabels('Aventure, aventure ; RPG'), ['Aventure', 'RPG'])
     assert.deepEqual(platformsOf(games).map(p => p.code), ['pc', 'switch'])
   })
 
