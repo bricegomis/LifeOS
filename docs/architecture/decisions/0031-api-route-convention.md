@@ -29,7 +29,8 @@ quelques verbes dans l'URL (`/devices/remove`) et des routes que plus aucun clie
   (`/api/sport/import/garmin/activities/{activityId}`, `/api/health/import/garmin/wellness`,
   `/api/account/import/garmin/status`). Ces routes, et elles seules, acceptent le jeton d'import.
 - **Exceptions**, hors du motif et listées une à une : la connexion OAuth (`/connect/authorize`, `/connect/token`),
-  la découverte (`/.well-known/oauth-protected-resource`, `…/mcp`), l'assistant (`/mcp`) et `/api/version` (public).
+  la découverte (`/.well-known/oauth-protected-resource`, `…/mcp`), l'assistant (`/mcp`), `/api/version` (public) et `/healthz` (public,
+  contrôle de santé du conteneur : l'API répond et joint PostgreSQL, rien d'autre).
   Les noms des outils MCP ne sont pas des routes et ne suivent pas cette convention.
 
 `RouteConventionTests` (tests d'intégration) lit toutes les routes de l'application et échoue si l'une sort du motif,
