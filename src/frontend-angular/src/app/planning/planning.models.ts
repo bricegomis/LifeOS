@@ -68,6 +68,8 @@ export interface PlannedMealDto {
   state: MealState
   proposalId: string | null
   refuseReason: string | null
+  /** « Pas pris »; otherwise a planned meal counts as eaten. */
+  skipped: boolean
   /** Sport sessions of the plan overlapping this meal (ADR 0036): a warning, nothing moves. */
   sessionOverlaps: string[]
   /** The main profile's status of the day (ADR 0039), null when nothing is noted. */
@@ -271,6 +273,6 @@ export interface ReviewSleepDto {
 }
 export interface ReviewDto {
   monday: string, sunday: string, current: boolean, note: string, comment: string, commentedAt: string | null,
-  sport: ReviewSportDto | null, sleep: ReviewSleepDto | null, meals: { planned: number, eaten: number } | null,
+  sport: ReviewSportDto | null, sleep: ReviewSleepDto | null, meals: { planned: number, skipped: number } | null,
   tasks: { todos: number, routines: number, late: number | null, previousTodos: number, previousRoutines: number } | null,
 }

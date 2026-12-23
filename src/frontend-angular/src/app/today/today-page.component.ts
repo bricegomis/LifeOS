@@ -8,6 +8,7 @@ import { parisToday } from '@/app/core/paris-day'
 import { apiErrorMessage, LifeosApiService } from '@/app/core/api/lifeos-api.service'
 import { UsagesService } from '@/app/core/usages/usages.service'
 import { QuickCaptureService } from '@/app/shared/quick-capture/quick-capture.service'
+import { NextMealComponent } from './next-meal.component'
 import { TodayAgendaComponent } from './today-agenda.component'
 import { goalAmount, hrvText, nightLine, sleepText, stepsText, type TodayGoal, type TodayNight } from './today-rules'
 
@@ -17,14 +18,14 @@ interface TodayWeek { monday: string, sunday: string, goals: TodayGoal[] }
 interface TodayGarmin { state: string, stateLabel: string, waitsForCode: boolean, lastSuccessAt: string | null }
 
 /**
- * The day at a glance (ADR 0019, ADR 0021): what is left to tick today first, then last night, energy,
+ * The day at a glance (ADR 0019, ADR 0021): the next meal, what is left to tick today first, then last night, energy,
  * today's sessions and steps, the week's goals.
  * A shell page that reads the Tasks, Sport and Health endpoints; it becomes the planner's home (ADR 0009).
  */
 @Component({
   selector: 'app-today-page',
   standalone: true,
-  imports: [MatButtonModule, MatIconModule, RouterLink, TodayAgendaComponent],
+  imports: [MatButtonModule, MatIconModule, RouterLink, NextMealComponent, TodayAgendaComponent],
   template: `
     <div class="lo-page is-wide">
       <header class="lo-page-head"><div class="lo-page-title"><h1 class="lo-bar-title">Aujourd’hui</h1>
@@ -36,7 +37,7 @@ interface TodayGarmin { state: string, stateLabel: string, waitsForCode: boolean
           <a mat-flat-button routerLink="/sports/garmin">{{ garmin()?.waitsForCode ? 'Saisir le code' : 'Voir' }}</a></p>
       }
       <div class="columns">
-      <app-today-agenda #agenda class="todo-column" />
+      <div class="todo-column"><app-next-meal /><app-today-agenda #agenda /></div>
       <div class="well-column">
       @if (health()) {
       <section class="lo-section lo-desktop-only" aria-labelledby="today-night">

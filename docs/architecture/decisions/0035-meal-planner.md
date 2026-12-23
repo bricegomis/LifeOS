@@ -174,11 +174,12 @@ Fixés par la maquette validée :
   l'[ADR 0024](0024-iphone-web-app.md)) : Maintenant, **Semainier**, Tâches, Sport, Plus. L'Alimentation passe dans
   « Plus ».
 - **Ordinateur** : le Semainier est un domaine du menu latéral, en deuxième position après « Aujourd'hui ».
-- **Accueil « Aujourd'hui »** ([ADR 0021](0021-today-home.md)) : les repas du jour, chacun dans son moment (Matin,
-  Midi, Soir), à cocher comme les autres lignes : cocher dit que le repas a été mangé (un repas d'un jour à venir ne
-  se coche pas, un repas proposé non plus).
-- **Onglet « Maintenant »** et **hors ligne** ([ADR 0024](0024-iphone-web-app.md)) : le repas du moment a sa tuile
-  dans « Maintenant », suivie du repas suivant (« Ensuite »), et les repas du jour restent lisibles sans réseau, comme
+- **Accueil « Aujourd'hui »** ([ADR 0021](0021-today-home.md)) : une carte montre le prochain repas et celui d'après ;
+  un appui ouvre la popup du repas, sans passer par le Semainier.
+- **Pris ou pas** : rien à cocher, un repas du plan compte comme pris. La popup d'un repas du jour ou passé offre « Pas pris »
+  (et « Finalement pris ») ; déplacer le repas à un autre jour l'oublie. Un repas pas pris est rayé sur le Semainier.
+- **Onglet « Maintenant »** et **hors ligne** ([ADR 0024](0024-iphone-web-app.md)) : la même carte est en haut de
+  « Maintenant », et les repas du jour et du lendemain restent lisibles sans réseau, comme
   les autres lectures du jour.
 - Pas de nutrition affichée par défaut (le premier semainier montrait partout des avertissements « incomplet »).
 

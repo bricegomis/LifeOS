@@ -6,7 +6,7 @@ import { addDays, calendarDay, cookedOn, dishDraft, dishesLeft, dishOfRecipe, di
 
 const meal = (over: Partial<PlannedMealDto>): PlannedMealDto => ({
   id: 'm', date: '2026-12-14', moment: 'lunch', start: '12:30:00', end: '13:30:00', durationMinutes: 60, place: 'work', profileIds: ['me'],
-  nothing: false, nothingNote: null, note: null, elements: [], state: 'planned', proposalId: null, refuseReason: null, sessionOverlaps: [], workday: null, cost: null, dishUses: [], ...over,
+  nothing: false, nothingNote: null, note: null, elements: [], state: 'planned', proposalId: null, refuseReason: null, skipped: false, sessionOverlaps: [], workday: null, cost: null, dishUses: [], ...over,
 })
 
 const element = (over: Partial<MealElementDto>): MealElementDto => ({

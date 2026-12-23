@@ -35,7 +35,7 @@ public sealed class WeekReviewTests(PostgresContainerFixture postgres)
 
         var empty = await Read<WeekReviewDto>(await a.GetAsync(Url(LastMonday)));
         Assert.Equal(("", "", false), (empty.Note, empty.Comment, empty.Current));
-        Assert.Equal((1, 0), (empty.Meals!.Planned, empty.Meals.Eaten));
+        Assert.Equal((1, 0), (empty.Meals!.Planned, empty.Meals.Skipped));
         Assert.Equal((1, 0, 0), (empty.Sport!.Planned, empty.Sport.PlannedDone, empty.Sport.Sessions));
         Assert.Equal((0, null), (empty.Sleep!.Nights, empty.Sleep.AverageSeconds));
         Assert.Null(empty.Tasks!.Late);

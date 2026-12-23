@@ -11,7 +11,7 @@ préparer la suivante. Une tâche planifiée de Claude, le dimanche matin, propo
 
 - Un onglet **Bilan** dans le Semainier (`/planning/review`), une semaine du lundi au dimanche, les semaines passées relisibles.
 - Les chiffres sont **calculés à la lecture** et comparés à la semaine d'avant, sans note ni jugement : sport (séances faites par
-  sport, séances prévues faites), sommeil et récupération de Garmin, repas prévus et cochés « Mangé », todos et routines faits.
+  sport, séances prévues faites), sommeil et récupération de Garmin, repas prévus et notés « Pas pris », todos et routines faits.
   Le Planning lit les contrats publiés du Sport, de la Santé et des Tâches. Un usage coupé n'a pas de carte (ADR 0044).
 - **Le mot de Claude** : texte libre écrit par l'outil `set_week_review_comment`, après lecture de `get_week_review`. L'API
   n'appelle aucun fournisseur d'IA. La tâche planifiée du dimanche l'écrit avant ses propositions ; il couvre alors la semaine

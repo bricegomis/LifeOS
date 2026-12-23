@@ -24,8 +24,8 @@ public sealed record ReviewSport(int Sessions, int Minutes, decimal DistanceKm, 
 public sealed record ReviewSleep(int Nights, int? AverageSeconds, int? AverageScore, DateOnly? ShortestDate, int? ShortestSeconds,
     int? RestingHeartRate, int? Hrv, int? PreviousAverageSeconds, int? PreviousAverageScore);
 
-/// <param name="Eaten">Meals ticked « Mangé »; an unticked one is not necessarily skipped.</param>
-public sealed record ReviewMeals(int Planned, int Eaten);
+/// <param name="Skipped">Meals noted « pas pris »; the others count as eaten once their time has passed.</param>
+public sealed record ReviewMeals(int Planned, int Skipped);
 
 /// <param name="Late">Open todos late today; null for a past week.</param>
 public sealed record ReviewTasks(int Todos, int Routines, int? Late, int PreviousTodos, int PreviousRoutines);
@@ -123,7 +123,7 @@ public sealed class WeekReviewLibrary(LifeOSDbContext db, MealPlanLibrary meals,
     {
         var planned = (await meals.ListAsync(householdId, monday, monday.AddDays(6), false, ct))
             .Where(m => m.State == "planned" && !m.Nothing).ToList();
-        return new ReviewMeals(planned.Count, planned.Count(m => m.Eaten));
+        return new ReviewMeals(planned.Count, planned.Count(m => m.Skipped));
     }
 
     private async Task<ReviewTasks> TasksAsync(Guid householdId, Guid profileId, DateOnly monday, bool current, CancellationToken ct)

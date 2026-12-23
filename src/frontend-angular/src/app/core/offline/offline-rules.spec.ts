@@ -16,7 +16,6 @@ describe('offline', () => {
   it('queues the ticks of the home page with the day they were made', () => {
     assert.deepEqual(offlineTick('todo', 't1', true, '2026-11-29'), { path: '/tasks/todos/t1/complete', body: { doneOn: '2026-11-29' } })
     assert.deepEqual(offlineTick('supplement', 's', false, '2026-11-29'), { path: '/health/supplements/s/intakes', body: { day: '2026-11-29', taken: false } })
-    assert.deepEqual(offlineTick('meal', 'm', true, '2026-11-29'), { path: '/planning/meals/m/eaten', body: { eaten: true } })
     assert.deepEqual(offlineTick('task-routine', 'r', true, '2026-11-29'), { path: '/tasks/routines/r/done', body: { day: '2026-11-29', note: null } })
     // Removing a routine's pass needs its id from the server.
     assert.deepEqual(offlineTick('session', 'p', true, '2026-11-29'), { path: '/planning/sessions/p/done', body: {} })

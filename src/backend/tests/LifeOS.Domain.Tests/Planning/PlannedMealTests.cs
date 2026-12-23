@@ -37,16 +37,28 @@ public sealed class PlannedMealTests
     }
 
     [Fact]
-    public void Only_a_meal_of_the_plan_up_to_today_is_ticked()
+    public void Only_a_meal_of_the_plan_up_to_today_is_noted_not_eaten()
     {
         var meal = PlannedMeal.Plan(Guid.NewGuid(), Today, new TimeOnly(12, 30), 60, Now);
-        meal.MarkEaten(true, Today, Now);
-        Assert.True(meal.Eaten);
-        meal.MarkEaten(false, Today, Now);
-        Assert.False(meal.Eaten);
-        Assert.Throws<ArgumentException>(() => meal.MarkEaten(true, Today.AddDays(-1), Now));
+        meal.MarkSkipped(true, Today, Now);
+        Assert.True(meal.Skipped);
+        meal.MarkSkipped(false, Today, Now);
+        Assert.False(meal.Skipped);
+        Assert.Throws<ArgumentException>(() => meal.MarkSkipped(true, Today.AddDays(-1), Now));
         var proposed = PlannedMeal.Propose(Guid.NewGuid(), Guid.NewGuid(), Today, new TimeOnly(19, 0), 60, Today, Now);
-        Assert.Throws<ArgumentException>(() => proposed.MarkEaten(true, Today, Now));
+        Assert.Throws<ArgumentException>(() => proposed.MarkSkipped(true, Today, Now));
+
+        // Another time of the same day keeps the note, another day forgets it, and « Rien à prévoir » has none.
+        meal.MarkSkipped(true, Today, Now);
+        meal.Move(Today, new TimeOnly(13, 0), 60, Now);
+        Assert.True(meal.Skipped);
+        meal.Move(Today.AddDays(1), new TimeOnly(13, 0), 60, Now);
+        Assert.False(meal.Skipped);
+        meal.Move(Today, new TimeOnly(13, 0), 60, Now);
+        meal.MarkSkipped(true, Today, Now);
+        meal.MarkNothing(null, Now);
+        Assert.False(meal.Skipped);
+        Assert.Throws<ArgumentException>(() => meal.MarkSkipped(true, Today, Now));
     }
 
     [Fact]

@@ -7,7 +7,7 @@ import { HANDSET_QUERY } from './breakpoints'
 import { HOLD_MS, swipeStep, swipeTicks, type SwipeMode } from './swipe'
 
 /** Colour family of the dot that tells a row's module at a glance. */
-export type CheckRowTone = 'tasks' | 'home' | 'sport' | 'health' | 'food'
+export type CheckRowTone = 'tasks' | 'home' | 'sport' | 'health'
 
 /**
  * The one row for what gets ticked (ADR 0023): the check on the left, a dot of the module's colour (or
@@ -74,7 +74,6 @@ export type CheckRowTone = 'tasks' | 'home' | 'sport' | 'health' | 'food'
     .dot[data-tone='home'] { background: var(--mat-sys-tertiary); }
     .dot[data-tone='sport'] { background: var(--mat-sys-secondary); }
     .dot[data-tone='health'] { background: color-mix(in srgb, var(--mat-sys-error) 55%, var(--mat-sys-tertiary)); }
-    .dot[data-tone='food'] { background: var(--mat-sys-outline); }
     .text { display: flex; min-width: 0; flex: 1 1 auto; flex-direction: column; gap: 2px; }
     .title { overflow: hidden; font: var(--mat-sys-body-large); text-overflow: ellipsis; }
     .sub { color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-body-medium); }

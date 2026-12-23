@@ -11,7 +11,7 @@ const dish = { kind: 'dish', role: null, foodId: null, label: 'Lasagnes', text: 
 const fruit = { ...dish, kind: 'food', foodId: 'fruit', label: 'Clémentine', dish: null, share: null, quantity: 3, unit: 'pièce', cost: { ...cost, amount: 0.9 } }
 const meal = (id: string, date: string, elements: unknown[], dishUses: unknown[]) => ({
   id, date, moment: 'dinner', start: '18:30:00', end: '19:30:00', durationMinutes: 60, place: 'home', profileIds: [], nothing: false, nothingNote: null, note: null,
-  elements, state: 'planned', proposalId: null, refuseReason: null, sessionOverlaps: [], workday: null,
+  elements, state: 'planned', proposalId: null, refuseReason: null, skipped: false, sessionOverlaps: [], workday: null,
   cost: { total: 5.1, computed: 5.1, estimated: 0, unpriced: 0 }, dishUses,
 })
 

@@ -26,15 +26,22 @@ la nuit et l'énergie.
 2. **Matin**, **Midi**, **Dans la journée**, **Soir** : todos du jour (dans la journée), routines
    du foyer et routines sportives prévues aujourd'hui (dans leur moment, s'il y en a un, sinon
    dans la journée), défis du jour actifs (dans la journée), compléments actifs du jour (hors
-   pause de cure) dans leur moment (« au choix » va dans la journée), repas du jour du semainier dans leur moment
-   ([ADR 0035](0035-meal-planner.md) : petit-déjeuner le matin, déjeuner à midi, dîner le soir).
+   pause de cure) dans leur moment (« au choix » va dans la journée).
 
 Chaque ligne porte le point de couleur de son module. Les todos sans échéance et ceux des jours
 suivants restent sur la page Tâches.
 
+### Prochain repas (demande de l'utilisateur, 2026-12-23)
+
+- Les repas du semainier ([ADR 0035](0035-meal-planner.md)) ne sont pas dans la liste à cocher : un repas prévu compte comme pris.
+- En haut de la page, une carte montre le repas du moment, sinon le **prochain**, demain compris, pour savoir quoi préparer,
+  puis celui d'après (« Ensuite »). Les autres repas du jour sont repliés dessous.
+- Toucher un repas ouvre sa **fenêtre de modification** sur place, pas le Semainier. « **Pas pris** » y note un repas du jour ou
+  passé qui a été sauté ; « Finalement pris » l'annule.
+
 ### Cocher depuis l'accueil
 
-- Todo, routine du foyer, complément, repas (mangé) : une case. Le message qui suit propose « Annuler ».
+- Todo, routine du foyer, complément : une case. Le message qui suit propose « Annuler ».
 - Routine sportive : un bouton **Démarrer** (ou **Continuer** si un passage est en cours) ouvre
   la page de la routine ; les séries se cochent là-bas, comme avant. Elle est faite quand un
   passage est terminé.
