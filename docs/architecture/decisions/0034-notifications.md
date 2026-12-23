@@ -56,6 +56,9 @@ Claude, qui lit Google Agenda, pas à LifeOS. Les notifications ne sont pas enco
   (par jour, non lues marquées, « Tout marquer comme lu »). Toucher une notification, ici ou sur
   l'appareil, la marque lue et ouvre **son message en entier** (`/notifications/<id>`), avec un bouton vers la page concernée
   (2026-12-23 : ouvrir directement la page faisait perdre le message).
+- Une notification se **supprime** (2026-12-23) par la corbeille de sa ligne ou de son message, ou, sur téléphone, en
+  **glissant la ligne vers la gauche** ; sans question, « Annuler » la fait revenir pendant 6 secondes. Supprimée, elle quitte la
+  cloche mais reste en base jusqu'à ses 30 jours : elle n'est pas renvoyée et compte toujours dans les 5 messages de Claude du jour.
 - Chaque notification envoyée est gardée **30 jours**, par compte, même sans appareil abonné ou sans clés VAPID : la cloche
   marche sans Web Push.
 
