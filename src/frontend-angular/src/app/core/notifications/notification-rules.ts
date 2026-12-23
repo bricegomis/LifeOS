@@ -57,19 +57,40 @@ export function parisTime(instant: string): string {
   return new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' }).format(new Date(instant))
 }
 
+/** « Aujourd’hui », « Hier », then « lundi 7 décembre », for a Paris day against today's. */
+function dayLabel(day: string, today: string): string {
+  const yesterday = parisDay(new Date(new Date(`${today}T12:00:00Z`).getTime() - 86_400_000))
+  return day === today ? 'Aujourd’hui' : day === yesterday ? 'Hier'
+    : new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${day}T12:00:00Z`))
+}
+
+/** « Hier à 20:00 », in Paris. */
+export function dayTimeLabel(instant: string, today: string): string {
+  return `${dayLabel(parisDay(instant), today)} à ${parisTime(instant)}`
+}
+
 /** Notifications grouped by Paris day: « Aujourd’hui », « Hier », then « lundi 7 décembre ». */
 export function byDay(items: NotificationDto[], today: string): NotificationDay[] {
-  const yesterday = parisDay(new Date(new Date(`${today}T12:00:00Z`).getTime() - 86_400_000))
   const days: NotificationDay[] = []
   for (const item of items) {
-    const day = parisDay(item.sentAt)
-    const label = day === today ? 'Aujourd’hui' : day === yesterday ? 'Hier'
-      : new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(`${day}T12:00:00Z`))
+    const label = dayLabel(parisDay(item.sentAt), today)
     const last = days[days.length - 1]
     if (last?.label === label) last.items.push(item)
     else days.push({ label, items: [item] })
   }
   return days
+}
+
+/** The pages a notification leads to, the closest first. */
+const OPEN_LABELS: [prefix: string, label: string][] = [
+  ['/tasks/todo/', 'Ouvrir la tâche'], ['/tasks/routine/', 'Ouvrir la routine'], ['/tasks', 'Ouvrir Tâches'],
+  ['/planning', 'Ouvrir le Semainier'], ['/sports', 'Ouvrir Sport'], ['/now', 'Ouvrir Maintenant'], ['/today', 'Ouvrir Aujourd’hui'],
+]
+
+/** The button of a notification's message, named after the page it leads to. */
+export function openLabel(url: string): string {
+  const route = routeOf(url)
+  return OPEN_LABELS.find(([prefix]) => route.startsWith(prefix))?.[1] ?? 'Ouvrir la page concernée'
 }
 
 /** The router path of a notification's page: `#/tasks/todo/7` → `/tasks/todo/7`; anything else → the home. */

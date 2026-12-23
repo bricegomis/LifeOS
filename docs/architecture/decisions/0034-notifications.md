@@ -26,7 +26,7 @@ Claude, qui lit Google Agenda, pas à LifeOS. Les notifications ne sont pas enco
 - Un todo et une routine du foyer reçoivent une **heure facultative** et un choix **« Me prévenir »** : non, à l'heure,
   15 minutes avant, 1 heure avant (« à l'heure » par défaut quand une heure est donnée). Sans heure, rien ne change : la
   tâche figure dans le résumé du matin.
-- La notification donne le titre et l'heure, ouvre la tâche ; une tâche déjà cochée n'envoie rien.
+- La notification donne le titre et l'heure, et mène à la tâche ; une tâche déjà cochée n'envoie rien.
 
 ### Sport
 
@@ -53,7 +53,9 @@ Claude, qui lit Google Agenda, pas à LifeOS. Les notifications ne sont pas enco
 ### La cloche
 
 - Une **cloche** dans l'en-tête, avec le nombre de non lues, ouvre la page Notifications : « À traiter » puis « Reçues »
-  (par jour, non lues marquées, « Tout marquer comme lu »). Toucher une notification la marque lue et ouvre sa page.
+  (par jour, non lues marquées, « Tout marquer comme lu »). Toucher une notification, ici ou sur
+  l'appareil, la marque lue et ouvre **son message en entier** (`/notifications/<id>`), avec un bouton vers la page concernée
+  (2026-12-23 : ouvrir directement la page faisait perdre le message).
 - Chaque notification envoyée est gardée **30 jours**, par compte, même sans appareil abonné ou sans clés VAPID : la cloche
   marche sans Web Push.
 

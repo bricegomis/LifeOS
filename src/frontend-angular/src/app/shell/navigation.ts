@@ -163,7 +163,7 @@ export function phoneTabs(off: ReadonlySet<string> = new Set()): PhoneTab[] {
 
 /** Tab of a URL: the one holding its domain; Paramètres, Notifications and the domains of « Plus » light up « Plus ». */
 export function phoneTabOf(url: string, tabs: PhoneTab[] = phoneTabs()): string {
-  const block = pathOf(url).startsWith('/settings') || pathOf(url) === '/notifications' ? 'settings' : currentEntry(url)?.block.id
+  const block = pathOf(url).startsWith('/settings') || pathOf(url) === '/notifications' || isNotification(url) ? 'settings' : currentEntry(url)?.block.id
   return tabs.find(tab => block && tab.blocks.includes(block))?.id ?? 'now'
 }
 
@@ -212,15 +212,21 @@ export function currentEntry(url: string): { block: NavigationBlock, item: Navig
 export function pageTitle(url: string): string {
   if (pathOf(url).startsWith('/settings')) return settingsGroupOf(pathOf(url))?.title ?? 'Paramètres'
   if (pathOf(url) === '/notifications') return 'Notifications'
+  if (isNotification(url)) return 'Notification'
   if (pathOf(url) === '/now') return 'Maintenant'
   const entry = currentEntry(url)
   if (!entry) return 'LifeOS'
   return entry.item ? entry.item.title ?? entry.item.label : entry.block.title
 }
 
+/** One notification's message (ADR 0034), below the bell's page. */
+function isNotification(url: string): boolean {
+  return pathOf(url).startsWith('/notifications/')
+}
+
 /** A page below a menu entry (a todo, a routine, a book): the phone's top bar offers a way back. */
 export function isDetailPage(url: string): boolean {
-  if (settingsGroupOf(pathOf(url))) return true
+  if (settingsGroupOf(pathOf(url)) || isNotification(url)) return true
   const entry = currentEntry(url)
   return entry !== null && entry.item === null
 }
@@ -229,6 +235,7 @@ export function isDetailPage(url: string): boolean {
 export function fallbackBackPath(url: string): string {
   const path = pathOf(url)
   if (settingsGroupOf(path)) return '/settings'
+  if (isNotification(url)) return '/notifications'
   const home = NAVIGATION_BLOCKS.flatMap(block => block.items).filter(item => path.startsWith(item.path + '/'))
     .sort((a, b) => b.path.length - a.path.length)[0]
   return home?.path ?? currentEntry(url)?.block.items[0]?.path ?? '/today'
