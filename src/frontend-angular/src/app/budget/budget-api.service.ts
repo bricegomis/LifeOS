@@ -4,6 +4,7 @@ import { LifeosApiService } from '@/app/core/api/lifeos-api.service'
 import type {
   BudgetClassifyResultDto, BudgetImportDto, BudgetLineDetailDto, BudgetLineDto, BudgetLineListDto, BudgetLineRequest, BudgetMonthDto,
   BudgetOperationDto, BudgetOperationListDto, BudgetRuleDto, BudgetRuleRequest, BudgetRuleResultDto, BudgetTrendDto,
+  OperationFilter,
 } from './budget.models'
 
 const id = (value: string) => encodeURIComponent(value)
@@ -24,7 +25,7 @@ export class BudgetApiService {
   resumeLine(lineId: string): Observable<BudgetLineDto> { return this.api.post<BudgetLineDto>(`/budget/lines/${id(lineId)}/resume`, {}) }
   deleteLine(lineId: string): Observable<void> { return this.api.delete(`/budget/lines/${id(lineId)}`) }
 
-  operations(month: string, filter: 'all' | 'unclassified' | 'spread' = 'all', q = ''): Observable<BudgetOperationListDto> {
+  operations(month: string, filter: OperationFilter = 'all', q = ''): Observable<BudgetOperationListDto> {
     return this.api.get<BudgetOperationListDto>('/budget/operations', { month, filter, q: q.trim() || undefined })
   }
   addOperation(request: { date: string, label: string, amount: number, lineId: string | null, spread: number }): Observable<BudgetOperationDto> {
@@ -32,6 +33,9 @@ export class BudgetApiService {
   }
   classify(operationId: string, lineId: string | null, spread: number, ruleText: string | null): Observable<BudgetClassifyResultDto> {
     return this.api.put<BudgetClassifyResultDto>(`/budget/operations/${id(operationId)}/classification`, { lineId, spread, ruleText })
+  }
+  validateOperation(operationId: string, validated: boolean): Observable<BudgetOperationDto> {
+    return this.api.put<BudgetOperationDto>(`/budget/operations/${id(operationId)}/validation`, { validated })
   }
   deleteOperation(operationId: string): Observable<void> { return this.api.delete(`/budget/operations/${id(operationId)}`) }
   importStatement(file: File): Observable<BudgetImportDto> {

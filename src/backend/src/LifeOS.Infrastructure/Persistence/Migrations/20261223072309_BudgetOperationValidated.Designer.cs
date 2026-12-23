@@ -13,8 +13,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace LifeOS.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(LifeOSDbContext))]
-    [Migration("20261223085021_NotificationDeletion")]
-    partial class NotificationDeletion
+    [Migration("20261223072309_BudgetOperationValidated")]
+    partial class BudgetOperationValidated
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -195,6 +195,9 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                     b.Property<int>("Spread")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("Validated")
+                        .HasColumnType("boolean");
+
                     b.HasKey("Id");
 
                     b.HasIndex("RuleId");
@@ -222,6 +225,8 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("ck_budget_operation_source", "\"Source\" IN ('ofx', 'manual')");
 
                             t.HasCheckConstraint("ck_budget_operation_spread", "\"Spread\" >= 1 AND \"Spread\" <= 36");
+
+                            t.HasCheckConstraint("ck_budget_operation_validated", "NOT \"Validated\" OR \"LineId\" IS NOT NULL");
                         });
                 });
 
@@ -2858,9 +2863,6 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");
-
-                    b.Property<DateTimeOffset?>("DeletedAt")
-                        .HasColumnType("timestamp with time zone");
 
                     b.Property<Guid>("HouseholdId")
                         .HasColumnType("uuid");

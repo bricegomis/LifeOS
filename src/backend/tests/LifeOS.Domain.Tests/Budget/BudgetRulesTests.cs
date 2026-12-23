@@ -56,6 +56,28 @@ public sealed class BudgetRulesTests
     }
 
     [Fact]
+    public void An_operation_is_validated_by_its_owner_and_a_new_line_from_a_rule_or_the_assistant_is_checked_again()
+    {
+        var operation = BudgetOperation.Manual(Household, Owner, Profile, new DateOnly(2026, 11, 3), "CARREFOUR", -45, Now);
+        Assert.Throws<ArgumentException>(() => operation.Validate(true));
+        var food = Line("envelope");
+        operation.Classify(food, 1, "rule", Guid.NewGuid());
+        Assert.False(operation.Validated);
+        operation.Validate(true);
+        operation.Classify(food, 1, "assistant");
+        Assert.True(operation.Validated);
+        operation.Classify(food, 3, "assistant");
+        Assert.False(operation.Validated);
+        operation.Classify(food, 3, "hand");
+        Assert.True(operation.Validated);
+        operation.Validate(false);
+        Assert.False(operation.Validated);
+        operation.Classify(food, 3, "hand");
+        operation.Classify(null, 1, "hand");
+        Assert.False(operation.Validated);
+    }
+
+    [Fact]
     public void Rules_compare_without_case_or_accents_and_the_first_in_order_wins()
     {
         var salary = Line("income");
