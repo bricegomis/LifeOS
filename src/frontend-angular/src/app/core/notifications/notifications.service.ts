@@ -1,7 +1,7 @@
 import { computed, inject, Injectable, signal } from '@angular/core'
 import { firstValueFrom } from 'rxjs'
 import { LifeosApiService } from '@/app/core/api/lifeos-api.service'
-import { withoutRemoved, type NotificationsDto, type PendingItemDto } from './notification-rules'
+import { leavesOnceSeen, withoutRemoved, type NotificationsDto, type PendingItemDto } from './notification-rules'
 
 /** The bell (ADR 0034): the account's notifications, refreshed on demand; the shell shows the unread count. */
 @Injectable({ providedIn: 'root' })
@@ -49,9 +49,9 @@ export class NotificationsService {
     this.removed.update(ids => new Set([...ids].filter(other => other !== id)))
   }
 
-  /** Claude's proposals leave « À traiter » once seen; the suggestions stay in their module and a new one brings the item back. */
+  /** Claude's suggestions leave « À traiter » once seen (not the planner's proposals); the suggestions stay in their module and a new one brings the item back. */
   async markPendingSeen(item: PendingItemDto): Promise<void> {
-    if (item.group !== 'proposals') return
+    if (!leavesOnceSeen(item)) return
     const state = this.read()
     if (state) this.read.set({ ...state, pending: state.pending.filter(p => p.key !== item.key) })
     await firstValueFrom(this.api.post(`/reminders/pending-items/${encodeURIComponent(item.key)}/read`)).catch(() => undefined)
@@ -60,6 +60,6 @@ export class NotificationsService {
   async markAllRead(): Promise<void> {
     await firstValueFrom(this.api.post('/reminders/notifications/read'))
     const state = this.read()
-    if (state) this.read.set({ ...state, unread: 0, pending: state.pending.filter(p => p.group !== 'proposals'), items: state.items.map(item => ({ ...item, read: true })) })
+    if (state) this.read.set({ ...state, unread: 0, pending: state.pending.filter(p => !leavesOnceSeen(p)), items: state.items.map(item => ({ ...item, read: true })) })
   }
 }

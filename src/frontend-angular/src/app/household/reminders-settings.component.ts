@@ -69,7 +69,7 @@ import { UsagesService } from '@/app/core/usages/usages.service'
           }
           <h3>À traiter, compté dans le résumé du matin</h3>
           <p class="lo-muted">Ces éléments restent en tête de la cloche tant qu’ils ne sont pas traités, même coupés ici.</p>
-          <mat-slide-toggle name="proposals" [(ngModel)]="pendingProposals">Propositions de Claude (recettes, exercices, films et séries, jeux de société, jeux vidéo)</mat-slide-toggle>
+          <mat-slide-toggle name="proposals" [(ngModel)]="pendingProposals">Propositions de Claude (repas et séances du Semainier, recettes, exercices, films et séries, jeux de société, jeux vidéo)</mat-slide-toggle>
           <mat-slide-toggle name="garmin" [(ngModel)]="pendingGarmin">Garmin sans synchronisation depuis 24 h, Outlook pas mis à jour depuis 1 h, séances du semainier à valider</mat-slide-toggle>
           @if (budget()) { <mat-slide-toggle name="bank" [(ngModel)]="pendingBank">Relevé bancaire du mois passé, à partir du 5</mat-slide-toggle> }
           <h3>Claude</h3>

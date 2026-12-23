@@ -2,7 +2,7 @@ import { Component, computed, inject, OnInit } from '@angular/core'
 import { MatButtonModule } from '@angular/material/button'
 import { MatIconModule } from '@angular/material/icon'
 import { Router, RouterLink } from '@angular/router'
-import { byDay, kindIcon, kindLabel, parisDay, parisTime, pendingIcon, routeOf, type NotificationDto, type PendingItemDto } from '@/app/core/notifications/notification-rules'
+import { byDay, kindIcon, kindLabel, leavesOnceSeen, parisDay, parisTime, pendingIcon, routeOf, type NotificationDto, type PendingItemDto } from '@/app/core/notifications/notification-rules'
 import { NotificationsService } from '@/app/core/notifications/notifications.service'
 import { SwipeLeftDirective } from '@/app/shared/ui/swipe-left.directive'
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
@@ -107,7 +107,7 @@ export class NotificationsPageComponent implements OnInit {
   readonly state = this.bell.state
   readonly unread = computed(() => this.state()?.unread ?? 0)
   readonly pending = computed(() => this.state()?.pending ?? [])
-  readonly hasProposals = computed(() => this.pending().some(p => p.group === 'proposals'))
+  readonly hasProposals = computed(() => this.pending().some(leavesOnceSeen))
   readonly days = computed(() => byDay(this.state()?.items ?? [], parisDay(new Date())))
 
   ngOnInit(): void { void this.bell.refresh() }

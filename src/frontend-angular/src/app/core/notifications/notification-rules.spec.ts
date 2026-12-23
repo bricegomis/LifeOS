@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { badgeCount, byDay, dayTimeLabel, openLabel, parisDay, pendingIcon, routeOf, withoutRemoved, type NotificationDto, type PendingItemDto } from './notification-rules.ts'
+import { badgeCount, byDay, dayTimeLabel, leavesOnceSeen, openLabel, parisDay, pendingIcon, routeOf, withoutRemoved, type NotificationDto, type PendingItemDto } from './notification-rules.ts'
 
 const item = (id: string, sentAt: string): NotificationDto => ({ id, kind: 'task', title: id, body: '', url: '#/tasks', sentAt, read: false })
 
@@ -38,6 +38,9 @@ it('the bell counts unread notifications and what waits to be treated', () => {
   assert.equal(badgeCount(null), 0)
   const pending: PendingItemDto = { key: 'games', group: 'proposals', title: '1 jeu de société suggéré', detail: 'Proposé par Claude', url: '#/games?tab=suggested' }
   assert.equal(badgeCount({ unread: 2, items: [], pending: [pending] }), 3)
+  assert.equal(leavesOnceSeen(pending), true)
+  assert.equal(leavesOnceSeen({ ...pending, key: 'planning', url: '#/planning' }), false)
+  assert.equal(leavesOnceSeen({ ...pending, key: 'bank', group: 'bank' }), false)
   assert.equal(pendingIcon('garmin'), 'sync_problem')
   assert.equal(pendingIcon('garmin', 'sessions'), 'pending_actions')
   assert.equal(pendingIcon('garmin', 'outlook'), 'event_repeat')

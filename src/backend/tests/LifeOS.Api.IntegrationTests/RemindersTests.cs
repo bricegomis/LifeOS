@@ -239,6 +239,42 @@ public sealed class RemindersTests(PostgresContainerFixture postgres)
     }
 
     [Fact]
+    public async Task Meals_and_sessions_proposed_in_the_planner_wait_until_decided_even_once_seen()
+    {
+        await using var factory = new LifeOSApiFactory(postgres.ConnectionString);
+        using var mine = factory.CreateClient().AsUser(Guid.NewGuid());
+        using var stranger = factory.CreateClient().AsUser(Guid.NewGuid());
+        await using var mcp = await mine.ConnectMcpAsync();
+        var day = ParisNow().Item1.AddDays(1);
+        async Task<IReadOnlyList<PendingItemDto>> Pending(HttpClient client) =>
+            (await Read<NotificationsDto>(await client.GetAsync("/api/reminders/notifications"))).Pending;
+
+        var called = await mcp.CallToolAsync("propose_sport_sessions", new Dictionary<string, object?>
+        {
+            ["explanation"] = "Une sortie, le repas après.",
+            ["sessions"] = new object[] { new { date = day.ToString("yyyy-MM-dd"), start = "07:00", sport = "running" } },
+            ["meals"] = new object[]
+            {
+                new { date = day.ToString("yyyy-MM-dd"), moment = "lunch", elements = new[] { new { kind = "text", text = "Bowl" } } },
+                new { date = day.ToString("yyyy-MM-dd"), moment = "dinner", elements = new[] { new { kind = "text", text = "Soupe" } } },
+            },
+        });
+        Assert.NotEqual(true, called.IsError);
+
+        var item = Assert.Single(await Pending(mine));
+        Assert.Equal(("planning", "proposals", "2 repas et 1 séance à accepter", "#/planning"), (item.Key, item.Group, item.Title, item.Url));
+        Assert.Empty(await Pending(stranger));
+
+        // « Tout marquer comme lu » does not answer a proposal.
+        (await mine.PostAsync("/api/reminders/notifications/read", null)).EnsureSuccessStatusCode();
+        Assert.Equal("planning", Assert.Single(await Pending(mine)).Key);
+
+        var proposal = Assert.Single((await mine.GetFromJsonAsync<List<MealProposalDto>>("/api/planning/proposals"))!);
+        (await mine.PostAsJsonAsync($"/api/planning/proposals/{proposal.Id}/accept", new ProposalDecisionRequest(null))).EnsureSuccessStatusCode();
+        Assert.Empty(await Pending(mine));
+    }
+
+    [Fact]
     public async Task Claude_sends_five_messages_a_day_to_the_bell_unless_switched_off()
     {
         await using var factory = new LifeOSApiFactory(postgres.ConnectionString);

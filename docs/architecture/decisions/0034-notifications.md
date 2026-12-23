@@ -47,6 +47,9 @@ Claude, qui lit Google Agenda, pas à LifeOS. Les notifications ne sont pas enco
   `reminders.seen_proposals`, par compte et par type). Les suggestions restent dans leur module (« Suggérés ») ; une nouvelle
   suggestion fait revenir la ligne, et une proposition acceptée ou refusée fait redescendre ce qui est retenu. Garmin, Outlook,
   séances à valider et relevé restent tant que la cause demeure.
+- Les **repas et séances proposés dans le Semainier** ([ADR 0035](0035-meal-planner.md), [ADR 0036](0036-sport-in-planner.md))
+  tiennent sur une ligne, la première : « 14 repas et 5 séances à accepter » (2026-12-23). Datés, ils restent jusqu'à la réponse
+  ou l'expiration, même vus. Les Rappels les comptent par `PlanningReadContract` ; même interrupteur que les propositions.
 - Elle est en tête de la cloche ; le résumé du matin y ajoute une ligne « N choses à traiter ». Chaque type se coupe dans
   les réglages (il reste alors seulement dans la cloche).
 

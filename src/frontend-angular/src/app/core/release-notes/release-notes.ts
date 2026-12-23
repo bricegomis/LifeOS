@@ -13,6 +13,9 @@ export interface Release {
 
 /** Newest first. */
 export const RELEASES: Release[] = [
+  { id: 15, date: '2026-12-23', items: [
+    'La cloche annonce les repas et les séances que Claude te propose dans le Semainier, tant que tu n’as pas répondu.',
+  ] },
   { id: 14, date: '2026-12-23', items: [
     'Supprime une notification avec la corbeille ou, sur téléphone, en la glissant vers la gauche ; « Annuler » la fait revenir.',
   ] },

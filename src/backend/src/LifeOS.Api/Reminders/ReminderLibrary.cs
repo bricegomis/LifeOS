@@ -188,7 +188,8 @@ public sealed class ReminderLibrary(LifeOSDbContext db, TaskReadContract tasks, 
 
     /// <summary>
     /// « À traiter » (ADR 0034) of the account, computed on read from the contracts and the Garmin link. Claude's proposals count
-    /// only what the account has not seen yet: they stay in their module, the item leaves the bell once seen.
+    /// only what the account has not seen yet: they stay in their module, the item leaves the bell once seen. The planner's
+    /// (meals and sessions) are dated: they wait until accepted, refused or expired, seen or not.
     /// </summary>
     public async Task<IReadOnlyList<PendingItem>> PendingAsync(Guid householdId, Guid userId, CancellationToken ct)
     {
@@ -201,9 +202,11 @@ public sealed class ReminderLibrary(LifeOSDbContext db, TaskReadContract tasks, 
             memory.See(counts[memory.Key], clock.GetUtcNow());
         if (db.ChangeTracker.HasChanges()) await db.SaveChangesAsync(ct);
         int Unseen(string key) => counts[key] - (seen.FirstOrDefault(m => m.Key == key)?.Count ?? 0);
+        var proposed = await planning.ProposalCountsAsync(householdId, ct);
         var facts = new PendingFacts(Unseen("recipes"), Unseen("exercises"), Unseen("screen"), Unseen("games"), garmin,
             await budget.MissingStatementsAsync(householdId, userId, ct), await planning.ToValidateCountAsync(householdId, ct),
-            await planning.OutlookFailingSinceAsync(householdId, ct), Unseen("video-games"), Unseen("books"));
+            await planning.OutlookFailingSinceAsync(householdId, ct), Unseen("video-games"), Unseen("books"),
+            proposed.Meals, proposed.Sessions);
         var off = await usages.OffAsync(userId, ct);
         return PendingItems.From(facts.Without(off), clock.GetUtcNow());
     }

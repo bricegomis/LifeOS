@@ -6,10 +6,12 @@ namespace LifeOS.Application.Reminders;
 /// <param name="GarminLastSuccess">Last successful Garmin sync of the account; null when Garmin was never synced.</param>
 /// <param name="MissingStatements">Bank accounts whose last month's statement is missing.</param>
 /// <param name="SessionsToValidate">Planned sport sessions whose day passed with nothing to validate them (ADR 0036).</param>
+/// <param name="PlannedMeals">Meals of the planner proposed by Claude and not decided yet (ADR 0035).</param>
+/// <param name="PlannedSessions">Sport sessions of the planner proposed by Claude and not decided yet (ADR 0036).</param>
 /// <param name="OutlookFailingSince">Since when the planner's Outlook sync fails (ADR 0038); null when it goes through.</param>
 public sealed record PendingFacts(int Recipes, int Exercises, int Screen, int Games, DateTimeOffset? GarminLastSuccess,
     IReadOnlyList<string> MissingStatements, int SessionsToValidate = 0, DateTimeOffset? OutlookFailingSince = null,
-    int VideoGames = 0, int Books = 0)
+    int VideoGames = 0, int Books = 0, int PlannedMeals = 0, int PlannedSessions = 0)
 {
     /// <summary>What still waits once the account's switched-off usages (ADR 0044) are left out.</summary>
     public PendingFacts Without(IReadOnlySet<string> off) => this with
@@ -24,6 +26,8 @@ public sealed record PendingFacts(int Recipes, int Exercises, int Screen, int Ga
         GarminLastSuccess = off.Contains(Usages.Sport) && off.Contains(Usages.Health) ? null : GarminLastSuccess,
         MissingStatements = off.Contains(Usages.Budget) ? [] : MissingStatements,
         SessionsToValidate = off.Contains(Usages.Sport) || off.Contains(Usages.Planning) ? 0 : SessionsToValidate,
+        PlannedMeals = off.Contains(Usages.Food) || off.Contains(Usages.Planning) ? 0 : PlannedMeals,
+        PlannedSessions = off.Contains(Usages.Sport) || off.Contains(Usages.Planning) ? 0 : PlannedSessions,
         OutlookFailingSince = off.Contains(Usages.Planning) ? null : OutlookFailingSince,
     };
 }
@@ -33,7 +37,8 @@ public sealed record PendingFacts(int Recipes, int Exercises, int Screen, int Ga
 public sealed record PendingItem(string Key, string Group, string Title, string Detail, string Url);
 
 /// <summary>
-/// « À traiter » (ADR 0034): items that stay until treated, computed on read. Claude's proposals (recipes, exercises, films
+/// « À traiter » (ADR 0034): items that stay until treated, computed on read. Claude's proposals (the planner's meals and
+/// sessions, which wait until decided or expired, then recipes, exercises, films
 /// and series, books, board and video games), Garmin with no successful sync for 24 hours, the Outlook sync failing for an hour (ADR 0038), planned
 /// sport sessions left « à valider » (ADR 0036), last month's statement missing from the 5th.
 /// </summary>
@@ -49,6 +54,13 @@ public static class PendingItems
         void Proposal(string key, int count, string one, string many, string url)
         {
             if (count > 0) items.Add(new PendingItem(key, "proposals", count == 1 ? $"1 {one}" : $"{count} {many}", "Proposé par Claude", url));
+        }
+        if (facts.PlannedMeals + facts.PlannedSessions > 0)
+        {
+            var parts = new List<string>();
+            if (facts.PlannedMeals > 0) parts.Add($"{facts.PlannedMeals} repas");
+            if (facts.PlannedSessions > 0) parts.Add(facts.PlannedSessions == 1 ? "1 séance" : $"{facts.PlannedSessions} séances");
+            items.Add(new PendingItem("planning", "proposals", $"{string.Join(" et ", parts)} à accepter", "Proposé par Claude dans le Semainier", "#/planning"));
         }
         Proposal("recipes", facts.Recipes, "recette suggérée", "recettes suggérées", "#/recipes?tab=suggested");
         Proposal("exercises", facts.Exercises, "proposition d'exercices", "propositions d'exercices", "#/sports/exercises?tab=proposals");
