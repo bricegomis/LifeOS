@@ -10,7 +10,7 @@ const price = (storeId: string, productName: string, unitPrice: number) =>
   ({ productId: productName, productName, storeId, packagePrice: 1, unitPrice, unitLabel: 'kg' as const, observedOn: '2026-11-02' })
 
 const cost: RecipeCostDto = {
-  recipeId: 'dhal', servings: 4, minTotal: 0.9, maxTotal: 1.48, minPerServing: 0.23, maxPerServing: 0.37,
+  recipeId: 'dhal', minTotal: 0.9, maxTotal: 1.48,
   missingIngredients: 1, isComplete: false,
   lines: [
     { ingredientId: 'i1', foodItemId: 'lentilles', quantity: 250, unit: 'g', minAmount: 0.9, maxAmount: 1.48,
@@ -24,7 +24,7 @@ describe('recipe cost view', () => {
   it('shows partial totals with the number of ingredients without a comparable price', () => {
     const view = costView(cost, foods, stores)
     assert.equal(view.min, '0,90 €')
-    assert.equal(view.minPerServing, 'total partiel')
+    assert.equal(view.partial, 'total partiel')
     assert.equal(view.notice, 'Coût incomplet : 1 ingrédient sans prix comparable.')
     assert.deepEqual(view.lines[0], {
       name: 'Lentilles corail — 250 g', amount: '0,90 € à 1,48 €', unknown: false,
@@ -34,11 +34,11 @@ describe('recipe cost view', () => {
     assert.equal(costSummary(cost), 'Coût incomplet')
   })
 
-  it('gives a range per portion once every ingredient is priced', () => {
+  it('gives a range for the dish once every ingredient is priced', () => {
     const complete = { ...cost, missingIngredients: 0, isComplete: true, lines: [cost.lines[0]!] }
-    assert.equal(costSummary(complete), '0,23 € à 0,37 € par portion')
-    assert.equal(costView(complete, foods, stores).maxPerServing, '0,37 € par portion')
-    assert.equal(costSummary({ ...complete, maxPerServing: 0.23 }), '0,23 € par portion')
+    assert.equal(costSummary(complete), '0,90 € à 1,48 €')
+    assert.equal(costView(complete, foods, stores).partial, '')
+    assert.equal(costSummary({ ...complete, maxTotal: 0.9 }), '0,90 €')
     assert.equal(costSummary({ ...complete, lines: [] }), '')
     assert.equal(costSummary(undefined), '')
   })

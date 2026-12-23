@@ -32,16 +32,16 @@ public sealed record FoodRecipeIngredientDto(Guid FoodItemId, string FoodName, d
 public sealed record FoodNutrientDto(string Nutrient, string Unit, double Value, bool IsPartial);
 
 /// <summary>
-/// A recipe as the planner snapshots it for a planned meal: ingredients for the whole yield, nutrition and
-/// min–max cost per serving, all computed on read.
+/// A recipe as the planner snapshots it for a planned meal: ingredients, nutrition and min–max cost for the
+/// whole dish, all computed on read.
 /// </summary>
 /// <param name="NutritionComplete">Every ingredient has all five nutrients on a matching base.</param>
-/// <param name="MinCostPerServing">Cheapest cost per serving across stores; null when no ingredient has a price.</param>
+/// <param name="MinCost">Cheapest cost of the dish across stores; null when no ingredient has a price.</param>
 /// <param name="CostComplete">Every ingredient has a price on its dimension.</param>
 /// <param name="OutOfSeason">Seasonal ingredients that are not in season this month.</param>
-public sealed record FoodRecipeDto(Guid Id, string Name, int Servings, int DurationMinutes, IReadOnlyList<string> Tags,
-    IReadOnlyList<FoodRecipeIngredientDto> Ingredients, IReadOnlyList<FoodNutrientDto> NutritionPerServing, bool NutritionComplete,
-    decimal? MinCostPerServing, decimal? MaxCostPerServing, bool CostComplete, int OutOfSeason);
+public sealed record FoodRecipeDto(Guid Id, string Name, int DurationMinutes, IReadOnlyList<string> Tags,
+    IReadOnlyList<FoodRecipeIngredientDto> Ingredients, IReadOnlyList<FoodNutrientDto> Nutrition, bool NutritionComplete,
+    decimal? MinCost, decimal? MaxCost, bool CostComplete, int OutOfSeason);
 
 /// <summary>A food need of one profile as the planner follows it (ADR 0030); the step and its trials only while reintroducing.</summary>
 public sealed record FoodNeedRuleDto(Guid ProfileId, string Subject, string Level, string? Detail, string? Step, DateOnly? StepSince,
@@ -84,10 +84,10 @@ public sealed class FoodReadContract(IFoodReadData data, TimeProvider clock)
                 var food = foods.GetValueOrDefault(i.FoodItemId);
                 return new FoodRecipeIngredientDto(i.FoodItemId, food?.Name ?? "", i.Quantity, i.Unit, food?.IsInSeason(month));
             }).ToList();
-            return new FoodRecipeDto(recipe.Id, recipe.Name, recipe.Servings, recipe.DurationMinutes, recipe.Tags, ingredients,
-                nutrition.PerServing.Select(n => new FoodNutrientDto(n.Nutrient, n.Unit, n.Value, n.IsPartial)).ToList(),
+            return new FoodRecipeDto(recipe.Id, recipe.Name, recipe.DurationMinutes, recipe.Tags, ingredients,
+                nutrition.Total.Select(n => new FoodNutrientDto(n.Nutrient, n.Unit, n.Value, n.IsPartial)).ToList(),
                 nutrition.IsComplete && recipe.Ingredients.Count > 0,
-                priced ? cost.MinPerServing : null, priced ? cost.MaxPerServing : null, cost.IsComplete,
+                priced ? cost.MinTotal : null, priced ? cost.MaxTotal : null, cost.IsComplete,
                 ingredients.Count(i => i.InSeason == false));
         }).ToList();
     }

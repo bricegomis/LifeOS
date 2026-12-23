@@ -1,10 +1,18 @@
 /** Meal planner DTOs (ADR 0035), as /api/planning answers them. Times are "HH:mm:ss", days "YYYY-MM-DD". */
 export type MealMoment = 'breakfast' | 'lunch' | 'dinner'
 export type MealPlace = 'home' | 'work' | 'away'
-export type ElementKind = 'recipe' | 'food' | 'text' | 'choose'
+/** A dish (« plat », ADR 0049), a library food, a free text or « À choisir ». */
+export type ElementKind = 'dish' | 'food' | 'text' | 'choose'
 export type MealState = 'planned' | 'pending' | 'refused' | 'expired'
 
-export interface MealIngredientDto { name: string, quantity: number, unit: string }
+/** `foodId` is null on dishes planned before the app kept it. */
+export interface MealIngredientDto { foodId: string | null, name: string, quantity: number, unit: string }
+
+/** A dish: its own copy of the ingredients, for the whole dish, shared by the meals that eat it. */
+export interface MealDishDto { id: string, name: string, recipeId: string | null, ingredients: MealIngredientDto[] }
+
+/** Another meal eating one of this meal's dishes; `share` is null when nobody said it. */
+export interface DishUseDto { dishId: string, mealId: string, date: string, moment: MealMoment, share: number | null }
 
 /** The price of an element (ADR 0047): computed at the food's reference price, estimated by Claude, or unknown. */
 export interface MealElementCostDto {
@@ -26,17 +34,17 @@ export interface MealCostDto { total: number, computed: number, estimated: numbe
 export interface MealElementDto {
   kind: ElementKind
   role: string | null
-  recipeId: string | null
   foodId: string | null
-  /** The recipe's or food's name when it was planned, or the free text. */
+  /** The dish's name, the food's when it was planned, or the free text. */
   label: string | null
   /** The hint of « À choisir ». */
   text: string | null
   ready: boolean
   readyNote: string | null
-  servings: number | null
-  ingredients: MealIngredientDto[] | null
-  /** Eaten at the meal by all present: of a food in `unit`, of a recipe in portions. */
+  dish: MealDishDto | null
+  /** The part of the dish eaten at this meal, above 0 and up to 1; null when nobody said it. */
+  share: number | null
+  /** The food eaten at the meal by all present, in `unit`. */
   quantity: number | null
   unit: string | null
   estimatedCost: number | null
@@ -66,6 +74,8 @@ export interface PlannedMealDto {
   workday: WorkdayStatus | null
   /** What the meal costs (ADR 0047), null for « Rien à prévoir ». */
   cost: MealCostDto | null
+  /** The other meals of its dishes. */
+  dishUses: DishUseDto[]
 }
 
 /** planned, done, notdone, tovalidate (its day passed with nothing), pending (proposed), refused or expired (ADR 0036). */
@@ -124,7 +134,13 @@ export interface PlannerRulesDto { text: string, updatedAt: string | null }
 
 export interface MealElementInput {
   kind: ElementKind
+  /** A dish already planned; `name` and `ingredients` change it for all its meals. */
+  dishId?: string | null
+  /** A new dish copied from this library recipe. */
   recipeId?: string | null
+  name?: string | null
+  ingredients?: { foodId: string | null, quantity: number, unit: string, name?: string | null }[] | null
+  share?: number | null
   foodId?: string | null
   text?: string | null
   role?: string | null
@@ -152,8 +168,10 @@ export interface MealMoveRequest { date: string, start: string, durationMinutes:
 
 export interface MealProfile { id: string, displayName: string }
 
-/** A library recipe or food to pick for an element. */
-export interface LibraryChoice { id: string, name: string, unit?: string }
+/** A library food to pick; an archived one only names the ingredients that still use it. */
+export interface FoodChoice { id: string, name: string, unit: string, archived: boolean }
+/** A library recipe to copy into a dish. */
+export interface RecipeChoice { id: string, name: string, ingredients: { foodId: string, quantity: number, unit: string }[] }
 
 /** A sport session as the Semainier sends it (ADR 0036); without a sport, the template's, or « Renforcement » for a routine. */
 export interface PlannedSessionRequest {

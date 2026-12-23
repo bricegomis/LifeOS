@@ -3,7 +3,7 @@ import { describe, it } from 'node:test'
 import type { RecipeDto } from './recipe.models.ts'
 import { addRecipeTag, buildIngredientRequest, buildRecipeRequest, cleanTags, recipeSteps, recipeTags, tagChoices, visibleRecipes } from './recipe-form.ts'
 
-const values = { name: ' Dhal ', servings: 4, durationMinutes: 35, tags: ['plat', 'Plat', ' ', 'batch'], instructions: ' Cuire. ' }
+const values = { name: ' Dhal ', durationMinutes: 35, tags: ['plat', 'Plat', ' ', 'batch'], instructions: ' Cuire. ' }
 
 describe('recipe form rules', () => {
   it('trims, deduplicates and drops blank categories', () => {
@@ -24,7 +24,7 @@ describe('recipe form rules', () => {
 
   it('builds a clean request and sends an empty string to clear the instructions', () => {
     assert.deepEqual(buildRecipeRequest(values), {
-      ok: true, value: { name: 'Dhal', servings: 4, durationMinutes: 35, tags: ['plat', 'batch'], instructions: 'Cuire.' },
+      ok: true, value: { name: 'Dhal', durationMinutes: 35, tags: ['plat', 'batch'], instructions: 'Cuire.' },
     })
     const cleared = buildRecipeRequest({ ...values, instructions: '   ' })
     assert.equal(cleared.ok && cleared.value.instructions, '')
@@ -32,7 +32,7 @@ describe('recipe form rules', () => {
 
   it('accepts a zero-minute recipe and rejects invalid name, yield and duration', () => {
     assert.equal(buildRecipeRequest({ ...values, durationMinutes: 0 }).ok, true)
-    for (const invalid of [{ name: '  ' }, { name: 'x'.repeat(201) }, { servings: 0 }, { servings: 1.5 }, { durationMinutes: -1 }]) {
+    for (const invalid of [{ name: '  ' }, { name: 'x'.repeat(201) }, { durationMinutes: 1.5 }, { durationMinutes: -1 }]) {
       assert.equal(buildRecipeRequest({ ...values, ...invalid }).ok, false, JSON.stringify(invalid))
     }
   })

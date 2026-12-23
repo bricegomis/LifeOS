@@ -4,10 +4,10 @@ using LifeOS.Domain.Food.Foods;
 namespace LifeOS.Domain.Food.Meals;
 
 /// <summary>
-/// What a planned meal is made of (ADR 0035): its ordered elements, each a library recipe or food with its snapshot, a free
-/// text, or « À choisir » with a role. The Planning module owns the meal's slot (day, time, place, people) and points here by
-/// id; Food owns the content and publishes it through <c>MealContentContract</c>. Editing a recipe or a food never rewrites a
-/// content: the snapshot is taken when the element is first set and kept while the same recipe or food stays.
+/// What a planned meal is made of (ADR 0035, ADR 0049): its ordered elements, each a dish with the share eaten, a library food
+/// with its quantity, a free text, or « À choisir » with a role. The Planning module owns the meal's slot (day, time, place,
+/// people) and points here by id; Food owns the content and publishes it through <c>MealContentContract</c>. Editing a recipe or
+/// a food never rewrites a content: a dish is a copy, a food keeps the name it had while it stays in the meal.
 /// </summary>
 public sealed class MealContent : Entity
 {
@@ -33,6 +33,8 @@ public sealed class MealContent : Entity
     {
         if (elements.Count == 0) throw new ArgumentException("Un repas a au moins un élément, sinon il est « Rien à prévoir ».");
         if (elements.Count > MaxElements) throw new ArgumentException($"Un repas a au plus {MaxElements} éléments.");
+        var dishes = elements.Where(e => e.DishId is not null).Select(e => e.DishId).ToList();
+        if (dishes.Distinct().Count() != dishes.Count) throw new ArgumentException("Un plat n'apparaît qu'une fois dans un repas : change plutôt la part mangée.");
         _elements.Clear();
         for (var i = 0; i < elements.Count; i++)
         {
@@ -42,22 +44,13 @@ public sealed class MealContent : Entity
         UpdatedAt = now;
     }
 
-    /// <summary>The snapshot already kept for this recipe, if an element of the content points to it.</summary>
-    public MealElement? ElementOfRecipe(Guid recipeId) => _elements.FirstOrDefault(e => e.RecipeId == recipeId);
-
     /// <summary>The snapshot already kept for this food, if an element of the content points to it.</summary>
     public MealElement? ElementOfFood(Guid foodId) => _elements.FirstOrDefault(e => e.FoodItemId == foodId);
 }
 
 /// <summary>
-/// An ingredient as the recipe had it when the meal was planned: food name, quantity for the whole yield, unit, and the food to
-/// price it (null in the meals planned before ADR 0047).
-/// </summary>
-public sealed record MealIngredientSnapshot(string Name, decimal Quantity, string Unit, Guid? FoodItemId = null);
-
-/// <summary>
-/// One element of a meal. <see cref="Kind"/> is <c>recipe</c> (a library recipe and its snapshot), <c>food</c> (a library food
-/// and its name), <c>text</c> (free text) or <c>choose</c> (« À choisir » : the role is set, the choice is made on the day, with
+/// One element of a meal. <see cref="Kind"/> is <c>dish</c> (a <see cref="MealDish"/> and the share of it eaten here), <c>food</c>
+/// (a library food, its name and its quantity), <c>text</c> (free text) or <c>choose</c> (« À choisir » : the role is set, the choice is made on the day, with
 /// an optional hint in <see cref="Text"/>). « Déjà prêt » says there is nothing to do but heat or take it out (batch, leftovers).
 /// </summary>
 public sealed class MealElement
@@ -67,7 +60,7 @@ public sealed class MealElement
     public const int MaxEstimateNoteLength = 100;
     public const decimal MaxEstimatedCost = 1000;
 
-    public static readonly IReadOnlyList<string> Kinds = ["recipe", "food", "text", "choose"];
+    public static readonly IReadOnlyList<string> Kinds = ["dish", "food", "text", "choose"];
 
     public Guid Id { get; private set; }
     public Guid HouseholdId { get; private set; }
@@ -75,20 +68,19 @@ public sealed class MealElement
     public string Kind { get; private set; } = "text";
     /// <summary>A food role (ADR 0012), optional except for « À choisir ».</summary>
     public string? Role { get; private set; }
-    public Guid? RecipeId { get; private set; }
+    public Guid? DishId { get; private set; }
+    /// <summary>The part of the dish eaten at this meal, above 0 and up to 1 (the whole dish); null while nobody said it.</summary>
+    public decimal? Share { get; private set; }
     public Guid? FoodItemId { get; private set; }
     /// <summary>The free text, or the hint of « À choisir ».</summary>
     public string? Text { get; private set; }
     public bool Ready { get; private set; }
     public string? ReadyNote { get; private set; }
-    /// <summary>Name of the recipe or food when it was planned.</summary>
+    /// <summary>Name of the food when it was planned; a dish carries its own.</summary>
     public string? SnapshotName { get; private set; }
-    /// <summary>The recipe's yield when it was planned.</summary>
-    public int? SnapshotServings { get; private set; }
-    public List<MealIngredientSnapshot> SnapshotIngredients { get; private set; } = [];
-    /// <summary>What is eaten at this meal, all present together (ADR 0047): of a food in <see cref="Unit"/>, of a recipe in portions.</summary>
+    /// <summary>What is eaten of a food at this meal, all present together, in <see cref="Unit"/>.</summary>
     public decimal? Quantity { get; private set; }
-    /// <summary>g, ml or pièce for a food; null for a recipe.</summary>
+    /// <summary>g, ml or pièce.</summary>
     public string? Unit { get; private set; }
     /// <summary>Claude's estimate in euros, used only while the price cannot be computed.</summary>
     public decimal? EstimatedCost { get; private set; }
@@ -97,15 +89,15 @@ public sealed class MealElement
 
     private MealElement() { }
 
-    public static MealElement OfRecipe(Guid recipeId, string name, int servings, IEnumerable<MealIngredientSnapshot> ingredients,
-        string? role, bool ready, string? readyNote) =>
-        Build("recipe", role, ready, readyNote, e =>
+    public static MealElement OfDish(Guid dishId, decimal? share, string? role, bool ready, string? readyNote)
+    {
+        if (share is <= 0 or > 1) throw new ArgumentException("La part mangée va de 0 (exclu) à 1 (tout le plat) : 0,5 pour la moitié.");
+        return Build("dish", role, ready, readyNote, e =>
         {
-            e.RecipeId = recipeId;
-            e.SnapshotName = name;
-            e.SnapshotServings = servings;
-            e.SnapshotIngredients = ingredients.ToList();
+            e.DishId = dishId;
+            e.Share = share is { } part ? decimal.Round(part, 4) : null;
         });
+    }
 
     public static MealElement OfFood(Guid foodId, string name, string? role, bool ready, string? readyNote) =>
         Build("food", role, ready, readyNote, e =>
@@ -124,29 +116,16 @@ public sealed class MealElement
         return Build("choose", role, ready, readyNote, e => e.Text = Clean(hint, MaxTextLength, "Indication"));
     }
 
-    /// <summary>A copy of this element keeping its snapshot, with the role and « Déjà prêt » given now.</summary>
-    public MealElement Again(string? role, bool ready, string? readyNote) =>
-        Build(Kind, role, ready, readyNote, e =>
-        {
-            e.RecipeId = RecipeId;
-            e.FoodItemId = FoodItemId;
-            e.Text = Text;
-            e.SnapshotName = SnapshotName;
-            e.SnapshotServings = SnapshotServings;
-            e.SnapshotIngredients = SnapshotIngredients.ToList();
-        });
-
-    /// <summary>Sets what is eaten and Claude's estimate; only a food or a recipe is measured, a free text says it in its estimate.</summary>
+    /// <summary>Sets what is eaten and Claude's estimate; only a food is measured: a dish has its share, a free text says it in its estimate.</summary>
     public MealElement Measured(decimal? quantity, string? unit, decimal? estimatedCost, string? estimateNote)
     {
         var code = string.IsNullOrWhiteSpace(unit) ? null : unit.Trim();
         if (quantity is { } amount)
         {
-            if (Kind is not ("food" or "recipe")) throw new ArgumentException("Une quantité va avec un aliment ou une recette de la bibliothèque.");
+            if (Kind != "food") throw new ArgumentException("Une quantité va avec un aliment de la bibliothèque ; un plat donne la part mangée (share).");
             Measures.RequirePositive(amount, "Quantité positive requise.");
-            if (Kind == "food" && (code is null || !Measures.IngredientUnits.Contains(code)))
+            if (code is null || !Measures.IngredientUnits.Contains(code))
                 throw new ArgumentException("Unité de la quantité : g, ml ou pièce.");
-            if (Kind == "recipe" && code is not null) throw new ArgumentException("La quantité d'une recette est un nombre de portions, sans unité.");
         }
         if (estimatedCost is < 0 or > MaxEstimatedCost) throw new ArgumentException($"Prix estimé entre 0 et {MaxEstimatedCost} €.");
         Quantity = quantity;

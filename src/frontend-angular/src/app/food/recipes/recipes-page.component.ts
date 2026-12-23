@@ -18,7 +18,7 @@ import { costSummary } from './recipe-cost'
 import { RecipeEditorComponent } from './recipe-editor.component'
 import { recipeTags, visibleRecipes } from './recipe-form'
 import { recipeNutrition } from './recipe-nutrition'
-import { portionSummary, suggestedForLabel } from './recipe-suggestions'
+import { dishSummary, suggestedForLabel } from './recipe-suggestions'
 import type { RecipeCostDto, RecipeDto, RecipeState } from './recipe.models'
 import { RecipesApiService } from './recipes-api.service'
 import { RejectRecipeDialogComponent } from './reject-recipe-dialog.component'
@@ -54,7 +54,7 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
                   <span class="recipe-card-body">
                     <span class="recipe-card-title">{{ recipe.name }}</span>
                     <span class="lo-muted">{{ meta(recipe) }}</span>
-                    @if (portion(recipe); as p) { <span class="lo-muted lo-small">{{ p }}</span> }
+                    @if (dish(recipe); as p) { <span class="lo-muted lo-small">{{ p }}</span> }
                     @if (forLabel(recipe); as who) { <span class="lo-tags"><span class="lo-tag is-ok">{{ who }}</span></span> }
                     <span class="reason">{{ recipe.suggestion?.reason }}</span>
                   </span>
@@ -211,7 +211,7 @@ export class RecipesPageComponent implements OnInit {
   }
 
   cost(recipe: RecipeDto): string { return costSummary(this.costs().get(recipe.id)) }
-  portion(recipe: RecipeDto): string { return this.foods().length ? portionSummary(recipeNutrition(recipe, this.foods()).cells) : '' }
+  dish(recipe: RecipeDto): string { return this.foods().length ? dishSummary(recipeNutrition(recipe, this.foods()).cells) : '' }
   forLabel(recipe: RecipeDto): string { return suggestedForLabel(recipe.suggestion) }
 
   /** The address carries the tab; the query parameter subscription loads it. */
@@ -283,7 +283,7 @@ export class RecipesPageComponent implements OnInit {
   }
 
   meta(recipe: RecipeDto): string {
-    return `${recipe.servings} portion${recipe.servings > 1 ? 's' : ''} · ${recipe.durationMinutes} min`
+    return `${recipe.ingredients.length} ingrédient${recipe.ingredients.length > 1 ? 's' : ''} · ${recipe.durationMinutes} min`
   }
 
   async create(): Promise<void> {

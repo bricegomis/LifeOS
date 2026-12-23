@@ -98,7 +98,7 @@ public sealed class AssistantFoodToolsTests(PostgresContainerFixture postgres)
 
             var recipe = await Call(mcp, "create_recipe", new()
             {
-                ["name"] = "Riz aux œufs", ["servings"] = 2, ["durationMinutes"] = 20, ["tags"] = new[] { "plat" },
+                ["name"] = "Riz aux œufs", ["durationMinutes"] = 20, ["tags"] = new[] { "plat" },
                 ["ingredients"] = new object[]
                 {
                     new { foodId = riceId, quantity = 200, unit = "g" },
@@ -107,13 +107,13 @@ public sealed class AssistantFoodToolsTests(PostgresContainerFixture postgres)
             });
             var recipeId = recipe.GetProperty("id").GetString();
             Assert.Equal(["Riz basmati", "Œuf"], recipe.GetProperty("ingredients").EnumerateArray().Select(i => i.GetProperty("foodName").GetString()));
-            var calories = recipe.GetProperty("nutrition").GetProperty("perServing").EnumerateArray()
+            var calories = recipe.GetProperty("nutrition").GetProperty("wholeDish").EnumerateArray()
                 .Single(n => n.GetProperty("nutrient").GetString() == "Calories");
-            Assert.Equal(490, calories.GetProperty("value").GetDouble(), 3);
+            Assert.Equal(980, calories.GetProperty("value").GetDouble(), 3);
             // The egg has no proteins yet: the totals are partial and name it.
             Assert.Equal(["Œuf"], recipe.GetProperty("nutrition").GetProperty("incompleteFoods").EnumerateArray().Select(f => f.GetString()));
-            // 200 g of rice at 3.50 €/kg, the egg has no price: 0.70 € for two servings.
-            Assert.Equal(0.35m, recipe.GetProperty("cost").GetProperty("minPerServing").GetDecimal());
+            // 200 g of rice at 3.50 €/kg, the egg has no price: 0.70 € for the dish.
+            Assert.Equal(0.70m, recipe.GetProperty("cost").GetProperty("minTotal").GetDecimal());
 
             var household = await Call(mcp, "get_household", new());
             var profileId = household.GetProperty("profiles").EnumerateArray().First().GetProperty("id").GetString();
@@ -157,7 +157,7 @@ public sealed class AssistantFoodToolsTests(PostgresContainerFixture postgres)
         }));
         Assert.Contains("aliment actif", await Error(mcp, "create_recipe", new()
         {
-            ["name"] = "Fantôme", ["servings"] = 1,
+            ["name"] = "Fantôme", 
             ["ingredients"] = new object[] { new { foodId = Guid.NewGuid(), quantity = 1, unit = "g" } },
         }));
         Assert.Empty((await Call(mcp, "search_recipes", new() { ["includeArchived"] = true })).GetProperty("items").EnumerateArray());

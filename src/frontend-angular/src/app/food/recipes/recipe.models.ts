@@ -11,7 +11,6 @@ export interface RecipeDto {
   id: string
   isArchived: boolean
   name: string
-  servings: number
   durationMinutes: number
   tags: string[]
   instructions: string | null
@@ -37,7 +36,6 @@ export interface RecipeSuggestionDto {
 
 export interface RecipeRequest {
   name: string
-  servings: number
   durationMinutes: number
   tags: string[]
   instructions: string | null
@@ -78,11 +76,8 @@ export interface IngredientCostDto {
 /** Min–max cost, all stores together; totals are partial while `missingIngredients` > 0. */
 export interface RecipeCostDto {
   recipeId: string
-  servings: number
   minTotal: number
   maxTotal: number
-  minPerServing: number
-  maxPerServing: number
   missingIngredients: number
   isComplete: boolean
   lines: IngredientCostDto[]

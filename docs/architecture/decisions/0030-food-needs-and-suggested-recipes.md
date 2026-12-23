@@ -94,7 +94,7 @@ de santé privées, et le futur agent de planification les lit.
 
 - Une recette a un **état** : **Dans la bibliothèque** (toutes les recettes existantes), **Suggérée** ou **Écartée**.
   L'archivage reste à part et ne vaut que pour une recette de la bibliothèque.
-- Une suggestion est une recette complète (ingrédients, rendement, étapes, durée, catégories, image facultative) avec la
+- Une suggestion est une recette complète (ingrédients, étapes, durée, catégories, image facultative) avec la
   **raison** de Claude, sa date et, en option, les **profils pour qui** elle est pensée. Sa nutrition et son coût se
   calculent comme pour toute recette.
 - **Uniquement des aliments de la bibliothèque** (aliments actifs du foyer). Claude ne crée pas d'aliment pour une
@@ -119,7 +119,7 @@ de santé privées, et le futur agent de planification les lit.
   - Onglet Cuisine du foyer : le matériel (J'ai, puis Je n'ai pas) et les habitudes ; bouton « Ajouter du matériel ».
   - Modifications en popups, plein écran sur téléphone.
 - **Recettes** : onglets **Recettes** (par défaut), **Suggérées** (avec leur nombre en pastille) et **Écartées**.
-  - Suggérées : une carte par suggestion (image ou initiale, nom, durée, portions, calories et protéines par portion,
+  - Suggérées : une carte par suggestion (image ou initiale, nom, durée, calories et protéines du plat,
     « pour » les profils, raison de Claude) avec « Accepter », « Voir et modifier » et « Écarter ».
   - Écartées : nom, date, raison ; « Accepter quand même » et « Supprimer ».
   - La fiche d'une suggestion est la fiche recette habituelle, avec un bandeau « Suggérée par Claude » (raison,
@@ -137,9 +137,9 @@ de santé privées, et le futur agent de planification les lit.
 - `get_food` rend aussi les essais de réintroduction de l'aliment.
 - **Suggérer une recette** : comme la création d'une recette, avec la raison et les profils ; refusée si un ingrédient
   n'est pas un aliment actif du foyer. La raison dit en une ou deux phrases comment la recette suit les besoins et le
-  matériel (« sans gluten ni lait de vache ; 40 g de lentilles corail par portion, ton palier ; se congèle »).
+  matériel (« sans gluten ni lait de vache ; 40 g de lentilles corail pour toi, ton palier ; se congèle »).
 - **Lister** les recettes par état ; **accepter** ou **écarter** une suggestion quand l'utilisateur le demande.
-- Outils : `suggest_recipe` (nom, rendement, durée, catégories, étapes, ingrédients, raison, profils facultatifs),
+- Outils : `suggest_recipe` (nom, durée, catégories, étapes, ingrédients, raison, profils facultatifs),
   `search_recipes` avec `state` (`library`, `suggested`, `rejected` ; raison et raison d'écart comprises),
   `accept_recipe_suggestion`, `reject_recipe_suggestion` ; une suggestion se modifie avec les outils habituels des
   recettes. Routes : `GET /api/food/recipes?state=`, `GET /api/food/recipes/suggested/count`, `POST /api/food/recipes/{id}/accept`,

@@ -19,9 +19,8 @@ describe('recipe nutrition', () => {
     assert.equal(nutritionFactor(100, 'g', ''), null)
   })
 
-  it('sums per portion and marks partial cells with the foods to complete', () => {
+  it('sums the dish and marks partial cells with the foods to complete', () => {
     const recipe = {
-      servings: 2,
       ingredients: [
         { foodItemId: 'lentilles', quantity: 200, unit: 'g' },
         { foodItemId: 'oeuf', quantity: 2, unit: 'pièce' },
@@ -31,13 +30,13 @@ describe('recipe nutrition', () => {
     const foods = [food('lentilles', '100 g', 337), food('oeuf', '1 pièce', 78, 0), food('curry', '', null)]
     const { cells, incompleteFoods } = recipeNutrition(recipe, foods)
     const calories = cells.find(cell => cell.label === 'Calories')!
-    assert.equal(calories.perPortion, (337 * 2 + 78 * 2) / 2)
+    assert.equal(calories.value, 337 * 2 + 78 * 2)
     assert.equal(calories.partial, true)
     assert.deepEqual(incompleteFoods, ['curry'])
   })
 
   it('is complete when every food is described on a matching base, zero included', () => {
-    const recipe = { servings: 1, ingredients: [{ foodItemId: 'oeuf', quantity: 1, unit: 'pièce' }] } as unknown as RecipeDto
+    const recipe = { ingredients: [{ foodItemId: 'oeuf', quantity: 1, unit: 'pièce' }] } as unknown as RecipeDto
     const { cells, incompleteFoods } = recipeNutrition(recipe, [food('oeuf', '1 pièce', 78, 0)])
     assert.ok(cells.every(cell => !cell.partial))
     assert.deepEqual(incompleteFoods, [])

@@ -17,7 +17,7 @@ public sealed class RecipeImagesTests(PostgresContainerFixture postgres)
             await using var factory = new LifeOSApiFactory(postgres.ConnectionString, foodImageStoragePath: storagePath);
             using var client = factory.CreateClient().AsUser(Guid.NewGuid());
             using var other = factory.CreateClient().AsUser(Guid.NewGuid());
-            using var create = await client.PostAsJsonAsync("/api/food/recipes", new CreateRecipeRequest("Dhal", 4, 35));
+            using var create = await client.PostAsJsonAsync("/api/food/recipes", new CreateRecipeRequest("Dhal", 35));
             var recipe = (await create.Content.ReadFromJsonAsync<RecipeDto>())!;
             Assert.False(recipe.HasImage);
 

@@ -18,7 +18,7 @@ export const NUTRITION_CELLS = [
   { key: 'fibersPerUnit', label: 'Fibres', unit: 'g' },
 ] as const satisfies readonly { key: keyof NutritionDto; label: string; unit: string }[]
 
-export interface NutritionCell { label: string; unit: string; perPortion: number; partial: boolean }
+export interface NutritionCell { label: string; unit: string; value: number; partial: boolean }
 
 /**
  * How many nutrition bases an ingredient holds: 250 g of a food described per 100 g is 2.5.
@@ -31,7 +31,7 @@ export function nutritionFactor(quantity: number, unit: IngredientUnit, base: Nu
 }
 
 /**
- * Nutrition per portion (ingredient quantity × factor / yield). An unknown value stays unknown:
+ * Nutrition of the whole dish (ingredient quantity × factor). An unknown value stays unknown:
  * the cell is marked partial and the food is named as "to complete".
  */
 export function recipeNutrition(recipe: RecipeDto, foods: readonly FoodDto[]): { cells: NutritionCell[]; incompleteFoods: string[] } {
@@ -50,7 +50,7 @@ export function recipeNutrition(recipe: RecipeDto, foods: readonly FoodDto[]): {
         total += value * factor
       }
     }
-    return { label: cell.label, unit: cell.unit, perPortion: total / recipe.servings, partial }
+    return { label: cell.label, unit: cell.unit, value: total, partial }
   })
   return { cells, incompleteFoods: [...incomplete] }
 }

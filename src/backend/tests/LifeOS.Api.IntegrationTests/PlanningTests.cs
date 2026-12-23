@@ -28,7 +28,7 @@ public sealed class PlanningTests(PostgresContainerFixture postgres)
 
     private static async Task<Guid> Recipe(HttpClient client, string name, Guid food)
     {
-        var recipe = await Read<RecipeDto>(await client.PostAsJsonAsync("/api/food/recipes", new CreateRecipeRequest(name, 4, 30)));
+        var recipe = await Read<RecipeDto>(await client.PostAsJsonAsync("/api/food/recipes", new CreateRecipeRequest(name, 30)));
         await Read<RecipeDto>(await client.PostAsJsonAsync($"/api/food/recipes/{recipe.Id}/ingredients", new AddRecipeIngredientRequest(food, 400, "g")));
         return recipe.Id;
     }
@@ -49,21 +49,21 @@ public sealed class PlanningTests(PostgresContainerFixture postgres)
 
         // The moment gives the default time and one hour; the recipe is snapshotted.
         var lunch = await Read<PlannedMealDto>(await http.PostAsJsonAsync(Meals, new PlannedMealRequest(Day, "lunch", Place: "work",
-            Elements: [new MealElementInput("recipe", RecipeId: dhal, Role: "protein", Ready: true, ReadyNote: "batch du dimanche"),
+            Elements: [new MealElementInput("dish", RecipeId: dhal, Share: 0.5m, Role: "protein", Ready: true, ReadyNote: "batch du dimanche"),
                 new MealElementInput("choose", Role: "vegetable", Text: "un légume du frigo")])));
         Assert.Equal(("lunch", new TimeOnly(12, 30), new TimeOnly(13, 30), "work"), (lunch.Moment, lunch.Start, lunch.End, lunch.Place));
         Assert.Single(lunch.ProfileIds);
         Assert.Equal("planned", lunch.State);
         var element = lunch.Elements[0];
-        Assert.Equal(("Dhal", 4, "Lentilles corail", true, "batch du dimanche"),
-            (element.Label, element.Servings, element.Ingredients![0].Name, element.Ready, element.ReadyNote));
+        Assert.Equal(("Dhal", 0.5m, "Lentilles corail", true, "batch du dimanche"),
+            (element.Label, element.Share, element.Dish!.Ingredients[0].Name, element.Ready, element.ReadyNote));
         Assert.Equal(("choose", "vegetable", "un légume du frigo"), (lunch.Elements[1].Kind, lunch.Elements[1].Role, lunch.Elements[1].Text));
 
-        // Editing the recipe never rewrites the planned meal; resubmitting the same recipe keeps its snapshot.
-        await Read<RecipeDto>(await http.PutAsJsonAsync($"/api/food/recipes/{dhal}", new UpdateRecipeRequest(Name: "Dhal coco", Servings: 6)));
+        // Editing the recipe never rewrites the planned meal; resubmitting the dish keeps it as it was.
+        await Read<RecipeDto>(await http.PutAsJsonAsync($"/api/food/recipes/{dhal}", new UpdateRecipeRequest(Name: "Dhal coco")));
         var kept = await Read<PlannedMealDto>(await http.PutAsJsonAsync($"{Meals}/{lunch.Id}", new PlannedMealRequest(Day, "lunch", Place: "home",
-            Elements: [new MealElementInput("recipe", RecipeId: dhal)])));
-        Assert.Equal(("Dhal", 4, "home"), (kept.Elements.Single().Label, kept.Elements.Single().Servings, kept.Place));
+            Elements: [new MealElementInput("dish", DishId: element.Dish.Id, Share: 1)])));
+        Assert.Equal(("Dhal", 1m, "home"), (kept.Elements.Single().Label, kept.Elements.Single().Share, kept.Place));
 
         // One meal per moment; the time decides the moment.
         Assert.Equal(HttpStatusCode.BadRequest, (await http.PostAsJsonAsync(Meals, Text(Day, "Sardines", start: new TimeOnly(13, 0)))).StatusCode);
@@ -90,7 +90,7 @@ public sealed class PlanningTests(PostgresContainerFixture postgres)
         Assert.Equal(HttpStatusCode.BadRequest, (await http.PostAsJsonAsync(Meals, new PlannedMealRequest(Day, "breakfast",
             Elements: [new MealElementInput("text", Text: "Pain", Role: "bread")]))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await http.PostAsJsonAsync(Meals, new PlannedMealRequest(Day, "breakfast",
-            Elements: [new MealElementInput("recipe", RecipeId: Guid.NewGuid())]))).StatusCode);
+            Elements: [new MealElementInput("dish", RecipeId: Guid.NewGuid())]))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await http.PostAsJsonAsync(Meals, new PlannedMealRequest(Day, "breakfast"))).StatusCode);
 
         Assert.Equal(HttpStatusCode.NoContent, (await http.DeleteAsync($"{Meals}/{lunch.Id}")).StatusCode);

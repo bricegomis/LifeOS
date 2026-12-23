@@ -21,7 +21,7 @@ public sealed class RecipePersistenceTests(PostgresContainerFixture postgres)
             foodResponse.EnsureSuccessStatusCode();
             var food = (await foodResponse.Content.ReadFromJsonAsync<FoodItemDto>())!;
             var recipeResponse = await client.PostAsJsonAsync("/api/food/recipes",
-                new CreateRecipeRequest("Dhal", 4, 35, ["plat", "vegan"], Instructions: "Cuire doucement."));
+                new CreateRecipeRequest("Dhal", 35, ["plat", "vegan"], Instructions: "Cuire doucement."));
             recipeResponse.EnsureSuccessStatusCode();
             var recipe = (await recipeResponse.Content.ReadFromJsonAsync<RecipeDto>())!;
 
@@ -32,10 +32,10 @@ public sealed class RecipePersistenceTests(PostgresContainerFixture postgres)
                 (await otherHousehold.GetAsync($"/api/food/recipes/{recipe.Id}")).StatusCode);
 
             var update = await client.PutAsJsonAsync($"/api/food/recipes/{recipe.Id}",
-                new UpdateRecipeRequest(Servings: 6, Instructions: "Cuire doucement et servir."));
+                new UpdateRecipeRequest(DurationMinutes: 40, Instructions: "Cuire doucement et servir."));
             update.EnsureSuccessStatusCode();
             var updated = (await update.Content.ReadFromJsonAsync<RecipeDto>())!;
-            Assert.Equal(6, updated.Servings);
+            Assert.Equal(40, updated.DurationMinutes);
             Assert.Single(updated.Ingredients);
             Assert.Equal("Cuire doucement et servir.", updated.Instructions);
         }
@@ -45,7 +45,7 @@ public sealed class RecipePersistenceTests(PostgresContainerFixture postgres)
         var recipes = await reader.GetFromJsonAsync<List<RecipeDto>>("/api/food/recipes");
         var persisted = Assert.Single(recipes!);
         Assert.Equal("Dhal", persisted.Name);
-        Assert.Equal(6, persisted.Servings);
+        Assert.Equal(40, persisted.DurationMinutes);
         Assert.Equal("Cuire doucement et servir.", persisted.Instructions);
         Assert.Equal(300, Assert.Single(persisted.Ingredients).Quantity);
     }

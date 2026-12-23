@@ -64,6 +64,7 @@ import ReceiptLongIcon from '@material-symbols/svg-400/rounded/receipt_long.svg'
 import StorefrontIcon from '@material-symbols/svg-400/rounded/storefront.svg'
 import SellIcon from '@material-symbols/svg-400/rounded/sell.svg'
 import NutritionIcon from '@material-symbols/svg-400/rounded/nutrition.svg'
+import SkilletIcon from '@material-symbols/svg-400/rounded/skillet.svg'
 import MenuBookIcon from '@material-symbols/svg-400/rounded/menu_book.svg'
 import CheckCircleIcon from '@material-symbols/svg-400/rounded/check_circle.svg'
 import PhotoLibraryIcon from '@material-symbols/svg-400/rounded/photo_library.svg'
@@ -261,6 +262,7 @@ export const ICONS: Record<string, string> = {
   sell: SellIcon,
   nutrition: NutritionIcon,
   menu_book: MenuBookIcon,
+  skillet: SkilletIcon,
   check_circle: CheckCircleIcon,
   photo_library: PhotoLibraryIcon,
   rotate_right: RotateRightIcon,

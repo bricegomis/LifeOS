@@ -19,7 +19,7 @@ imports under `/api/{module}/import/{source}`; `RouteConventionTests` enforces i
 | Products | /api/food/products, /{id}, /{id}/prices/{priceId}, /{id}/usual | Commercial reference linked to one food with its package contents; prices typed by hand per package. |
 | Stores | /api/food/stores, /{id} | Household stores; optional on a receipt. |
 | Receipts | /api/food/receipts, /{id}, /{id}/photo | A receipt is a stored photo with optional store and purchase date and a pending/processed status; exact duplicate detection per household. Nothing is read from the image. |
-| Recipes | /api/food/recipes, /{id}/ingredients, /{id}/image, /{id}/cost, /costs | Food ingredients, yield, steps, duration, categories; library, suggested or rejected. |
+| Recipes | /api/food/recipes, /{id}/ingredients, /{id}/image, /{id}/cost, /costs | Food ingredients of one dish, steps, duration, categories; library, suggested or rejected. |
 | Reviews | /api/food/foods/{id}/reviews, /api/food/recipes/{id}/reviews | Optional 0..10 score and/or comment, per member profile. |
 | Food needs | /api/food/needs, /rules, /equipment, /habits | Needs per profile, reintroduction trials, kitchen equipment (ADR 0030). |
 | Household | /api/households/current, /members, /profiles | Household auto-provisioned on first request; member profiles. |

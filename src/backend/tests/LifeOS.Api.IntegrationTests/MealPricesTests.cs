@@ -50,13 +50,13 @@ public sealed class MealPricesTests(PostgresContainerFixture postgres)
         var lentils = await Food(http, "Lentilles corail");
         var organic = await Product(http, sardines, "Sardines bio", 135, "g", biocoop, 3.36m, Today.AddDays(-10));
         var cheap = await Product(http, sardines, "Sardines premier prix", 135, "g", leclerc, 1.35m, Today.AddDays(-1));
-        var recipe = await Read<RecipeDto>(await http.PostAsJsonAsync("/api/food/recipes", new CreateRecipeRequest("Dhal", 4, 30)));
+        var recipe = await Read<RecipeDto>(await http.PostAsJsonAsync("/api/food/recipes", new CreateRecipeRequest("Dhal", 30)));
         await Read<RecipeDto>(await http.PostAsJsonAsync($"/api/food/recipes/{recipe.Id}/ingredients", new AddRecipeIngredientRequest(lentils, 400, "g")));
 
         var meal = await Read<PlannedMealDto>(await http.PostAsJsonAsync(Meals, new PlannedMealRequest(Today, "lunch", Elements:
         [
             new MealElementInput("food", FoodId: sardines, Quantity: 135, Unit: "g"),
-            new MealElementInput("recipe", RecipeId: recipe.Id, Quantity: 2, EstimatedCost: 1.10m, EstimateNote: "2 portions"),
+            new MealElementInput("dish", RecipeId: recipe.Id, Share: 0.5m, EstimatedCost: 1.10m, EstimateNote: "la moitié"),
             new MealElementInput("text", Text: "Riz", EstimatedCost: 0.35m, EstimateNote: "environ 80 g cru"),
             new MealElementInput("choose", Role: "vegetable"),
         ])));
@@ -81,7 +81,7 @@ public sealed class MealPricesTests(PostgresContainerFixture postgres)
         Assert.Equal(("computed", 1.20m), (meal.Elements[1].Cost!.Source, meal.Elements[1].Cost!.Amount));
 
         // While editing: priced without saving, never on another household's foods.
-        var elements = new MealPricesRequest([new MealElementInput("food", FoodId: sardines, Quantity: 270, Unit: "g"), new MealElementInput("recipe", RecipeId: recipe.Id, Quantity: 4)]);
+        var elements = new MealPricesRequest([new MealElementInput("food", FoodId: sardines, Quantity: 270, Unit: "g"), new MealElementInput("dish", RecipeId: recipe.Id, Share: 1)]);
         var prices = await Read<List<MealElementCostDto>>(await http.PostAsJsonAsync("/api/planning/meal-prices", elements));
         Assert.Equal([6.72m, 2.40m], prices.Select(p => p.Amount!.Value));
         using var other = factory.CreateClient().AsUser(Guid.NewGuid());

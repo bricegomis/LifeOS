@@ -2,18 +2,18 @@ using LifeOS.Domain.Food.Foods;
 
 namespace LifeOS.Domain.Food.Recipes;
 
-/// <summary>One nutrient per serving. <see cref="IsPartial"/>: only known values were added.</summary>
-public sealed record NutrientPerServing(string Nutrient, string Unit, double Value, bool IsPartial);
+/// <summary>One nutrient of the whole dish. <see cref="IsPartial"/>: only known values were added.</summary>
+public sealed record RecipeNutrient(string Nutrient, string Unit, double Value, bool IsPartial);
 
-/// <summary>Nutrition per serving of a recipe; <see cref="IncompleteFoodIds"/> lists the foods that made it partial.</summary>
-public sealed record RecipeNutrition(IReadOnlyList<NutrientPerServing> PerServing, IReadOnlyList<Guid> IncompleteFoodIds)
+/// <summary>Nutrition of a recipe, for the whole dish; <see cref="IncompleteFoodIds"/> lists the foods that made it partial.</summary>
+public sealed record RecipeNutrition(IReadOnlyList<RecipeNutrient> Total, IReadOnlyList<Guid> IncompleteFoodIds)
 {
     public bool IsComplete => IncompleteFoodIds.Count == 0;
 }
 
 /// <summary>
 /// Nutrition of a recipe computed on read, never stored: ingredient quantity × value per
-/// nutrition base / yield. An unknown value, an unknown base or a base of another dimension
+/// nutrition base. An unknown value, an unknown base or a base of another dimension
 /// (g against "1 pièce") leaves the nutrient partial: no density or piece weight is invented.
 /// Same rule as the app's recipe sheet.
 /// </summary>
@@ -31,7 +31,7 @@ public static class RecipeNutritionCalculator
     public static RecipeNutrition Compute(Recipe recipe, IReadOnlyDictionary<Guid, FoodItem> foods)
     {
         var incomplete = new List<Guid>();
-        var perServing = Nutrients.Select(nutrient =>
+        var nutrients = Nutrients.Select(nutrient =>
         {
             var total = 0d;
             var partial = false;
@@ -47,9 +47,9 @@ public static class RecipeNutritionCalculator
                 }
                 else total += value.Value * factor.Value;
             }
-            return new NutrientPerServing(nutrient.Name, nutrient.Unit, total / recipe.Servings, partial);
+            return new RecipeNutrient(nutrient.Name, nutrient.Unit, total, partial);
         }).ToList();
-        return new RecipeNutrition(perServing, incomplete);
+        return new RecipeNutrition(nutrients, incomplete);
     }
 
     /// <summary>How many nutrition bases a quantity holds (250 g of a food per "100 g" is 2.5); null across dimensions.</summary>

@@ -22,7 +22,6 @@ internal sealed class RecipeConfiguration : IEntityTypeConfiguration<Recipe>
         builder.Property(recipe => recipe.HouseholdId).IsRequired();
         builder.HasAlternateKey(recipe => new { recipe.Id, recipe.HouseholdId });
         builder.Property(recipe => recipe.Name).IsRequired().HasMaxLength(Recipe.MaxNameLength);
-        builder.Property(recipe => recipe.Servings).IsRequired();
         builder.Property(recipe => recipe.DurationMinutes).IsRequired();
         builder.Property(recipe => recipe.Instructions).HasMaxLength(Recipe.MaxInstructionsLength);
         builder.Property(recipe => recipe.Tags)

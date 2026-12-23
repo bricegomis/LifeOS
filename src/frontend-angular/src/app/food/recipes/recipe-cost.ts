@@ -12,21 +12,21 @@ export interface CostLineView {
 export interface RecipeCostView {
   min: string
   max: string
-  minPerServing: string
-  maxPerServing: string
+  /** « total partiel » while some ingredients have no price, else empty. */
+  partial: string
   /** Shown while some ingredients have no comparable price. */
   notice: string
   lines: CostLineView[]
 }
 
-/** Recipe card line: the range per portion, or why there is none. */
+/** Recipe card line: the range for the dish, or why there is none. */
 export function costSummary(cost: RecipeCostDto | undefined): string {
   if (!cost) return ''
   if (!cost.lines.length) return ''
   if (!cost.isComplete) return 'Coût incomplet'
-  return cost.minPerServing === cost.maxPerServing
-    ? `${formatEuro(cost.minPerServing)} par portion`
-    : `${formatEuro(cost.minPerServing)} à ${formatEuro(cost.maxPerServing)} par portion`
+  return cost.minTotal === cost.maxTotal
+    ? `${formatEuro(cost.minTotal)}`
+    : `${formatEuro(cost.minTotal)} à ${formatEuro(cost.maxTotal)}`
 }
 
 /** Recipe sheet: totals, a partial notice and, per ingredient, the product, store, price and date of the min and max. */
@@ -35,12 +35,10 @@ export function costView(cost: RecipeCostDto, foods: readonly FoodDto[], stores:
   const describe = (price: PriceCandidateDto) =>
     `${price.productName} · ${storeName(price.storeId)} · ${formatEuro(price.unitPrice)}/${price.unitLabel} · ${formatDate(price.observedOn)}`
   const missing = cost.missingIngredients
-  const partial = !cost.isComplete
   return {
     min: formatEuro(cost.minTotal),
     max: formatEuro(cost.maxTotal),
-    minPerServing: partial ? 'total partiel' : `${formatEuro(cost.minPerServing)} par portion`,
-    maxPerServing: partial ? 'total partiel' : `${formatEuro(cost.maxPerServing)} par portion`,
+    partial: cost.isComplete ? '' : 'total partiel',
     notice: missing ? `Coût incomplet : ${missing} ingrédient${missing > 1 ? 's' : ''} sans prix comparable.` : '',
     lines: cost.lines.map(line => {
       const name = `${foods.find(food => food.id === line.foodItemId)?.name ?? 'Aliment indisponible'} — ${formatQuantity(line.quantity, line.unit)}`

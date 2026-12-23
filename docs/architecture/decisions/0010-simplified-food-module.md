@@ -4,7 +4,8 @@ Statut : accepté, 2026-11-11. Résultat du cadrage de l'étape 1 de la
 [roadmap](../../01-roadmap.md). Remplace, pour les tickets, les achats et les groupes,
 les décisions de l'[ADR 0006](0006-foods-products-receipts.md) et de
 l'[ADR 0007](0007-recipes-meal-lines-and-household-reviews.md). L'architecture reste
-celle de l'[ADR 0009](0009-modular-monolith-and-planning-core.md).
+celle de l'[ADR 0009](0009-modular-monolith-and-planning-core.md). Le rendement des recettes et les valeurs par portion
+sont supprimés par l'[ADR 0049](0049-meals-dishes-and-weighed-foods.md).
 
 ## Contexte
 
@@ -108,8 +109,7 @@ en dernier lot de l'étape 1.
 - Aucun passage entre masse, volume et pièce n'est inventé : un prix au kilo ne
   chiffre pas un ingrédient compté en pièces.
 - Coût de l'ingrédient = quantité × prix sur cette base. Coût minimum de la recette
-  = somme des minimums ; coût maximum = somme des maximums ; coût par portion =
-  coût / rendement.
+  = somme des minimums ; coût maximum = somme des maximums ; tous deux pour le plat entier.
 - Un ingrédient sans prix comparable reste inconnu et rend les deux totaux
   **incomplets**. Les totaux partiels sont affichés avec le nombre d'ingrédients
   manquants, jamais comme un coût complet.

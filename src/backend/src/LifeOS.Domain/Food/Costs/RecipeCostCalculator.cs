@@ -21,12 +21,10 @@ public sealed record IngredientCost(Guid IngredientId, Guid FoodItemId, decimal 
 /// Min–max cost of a recipe, all stores together (ADR 0010, § 5). Totals only add known
 /// ingredients; while <see cref="MissingIngredients"/> is above zero they are partial.
 /// </summary>
-public sealed record RecipeCost(Guid RecipeId, int Servings, IReadOnlyList<IngredientCost> Lines, decimal MinTotal, decimal MaxTotal)
+public sealed record RecipeCost(Guid RecipeId, IReadOnlyList<IngredientCost> Lines, decimal MinTotal, decimal MaxTotal)
 {
     public int MissingIngredients => Lines.Count(line => !line.IsKnown);
     public bool IsComplete => Lines.Count > 0 && MissingIngredients == 0;
-    public decimal MinPerServing => MinTotal / Servings;
-    public decimal MaxPerServing => MaxTotal / Servings;
 }
 
 /// <summary>
@@ -41,7 +39,7 @@ public static class RecipeCostCalculator
     {
         var byFood = products.Where(product => !product.IsArchived).ToLookup(product => product.FoodItemId);
         var lines = recipe.Ingredients.Select(ingredient => Line(ingredient, byFood[ingredient.FoodItemId])).ToList();
-        return new RecipeCost(recipe.Id, recipe.Servings, lines,
+        return new RecipeCost(recipe.Id, lines,
             lines.Sum(line => line.MinAmount ?? 0), lines.Sum(line => line.MaxAmount ?? 0));
     }
 

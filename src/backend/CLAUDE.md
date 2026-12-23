@@ -315,15 +315,19 @@
   in one save (the other takes the moved one's former day, time and duration). Accepting a meal removes the plan's meal of
   its moment with its content; refusing keeps it. `PlannerRules` (`planning.planner_rules`, one free text per household).
   The content is Food's: `MealContent` (`food.meal_contents`) owns ordered `MealElement`s (`food.meal_elements`; kind
-  `recipe`, `food`, `text`, `choose`; optional food role, required for `choose`; « Déjà prêt » with a note; composite FKs to
-  a library recipe or a food of the household, restrict; snapshot name, yield and ingredients as `jsonb`). Planning writes
+  `dish`, `food`, `text`, `choose`; optional food role, required for `choose`; « Déjà prêt » with a note; composite FKs to
+  a dish or a food of the household, restrict). A `MealDish` (ADR 0049, `food.meal_dishes`) has a name, an optional recipe it was
+  copied from and its own ingredients for the whole dish (`jsonb`, 40 at most); several contents may hold it, each with its `Share`
+  (null = not said); changing it changes it for all, never the recipe; `CleanDishesAsync` deletes the dishes no content holds, after
+  the save, and `PlannedMealDto.DishUses` names the other meals of the plan or waiting that eat it. In one proposal, `dishRef` (`MealDishRefs`)
+  makes several meals share a new dish. Recipes have no yield. Planning writes
   and reads it only through `Application/Food/Contracts/MealContentContract`, which stages its changes in the shared
-  DbContext for Planning's single save; an element whose recipe or food was already in the content keeps its snapshot,
-  a new one takes an active library recipe or food only. Management code `MealPlanLibrary` (`Api/Planning`, endpoints
+  DbContext for Planning's single save; a food already in the content and an ingredient already in the dish stay,
+  a new one is an active library food, a new dish copies an active library recipe. Management code `MealPlanLibrary` (`Api/Planning`, endpoints
   `/api/planning/{meals,proposals,rules}`, tools in `PlanningAssistantTools`: `get_planned_meals`, `get_planner_rules`,
   `set_planner_rules`, `propose_meals`, `list_meal_proposals`, `accept_proposed_meals`, `refuse_proposed_meals`,
   `update_planned_meal`).
-  Prices (ADR 0047): an element has an optional `Quantity`/`Unit` (portions without unit for a recipe) and Claude's `EstimatedCost`/`EstimateNote`;
+  Prices (ADR 0047): an element has an optional `Quantity`/`Unit` (a food only; a dish is priced on its ingredients × `Share`) and Claude's `EstimatedCost`/`EstimateNote`;
   `MealContentContract.ReadPricedAsync` computes each `MealElementCostDto` on read with `MealCostCalculator` and `ReferencePrice` (Domain/Food/Costs;
   the usual product, `Product.ReferenceStoreId`, `PUT`/`DELETE /api/food/products/{id}/usual`, tool `set_usual_product`, else the latest price on the
   same dimension); nothing computed is stored. `POST /api/planning/meal-prices` prices a meal being edited without saving. Budget reads
@@ -345,8 +349,7 @@
 - Calendar feed (ADR 0037): one `CalendarFeed` per household (`planning.calendar_feeds`, a random 43-character token kept as
   is, unique, and `LastReadAt` noted at most every 5 minutes). `CalendarFeedLibrary` (`Api/Planning`) serves
   `GET /api/planning/calendar-feeds/{token}` (`.ics` accepted), the only anonymous household route (listed in
-  `EndpointAuthorizationTests`): the plan's accepted meals (not « Rien à prévoir ») with their content and the current recipe
-  preparation (`MealContentContract.InstructionsAsync`), and the planned sessions with the state `SessionPlanLibrary` computes
+  `EndpointAuthorizationTests`): the plan's accepted meals (not « Rien à prévoir ») with the names and shares of their content (`MealContentContract.ShownName`, `ShareLabel`), and the planned sessions with the state `SessionPlanLibrary` computes
   and the routine lines of `SportReadContract`, 28 days back to 366 ahead, written by `Application/Planning/CalendarFeedWriter`
   (UTC times, escaping, folding, no alarm). Links open `{first https web redirect URI}#/planning?date=`. `POST` creates or
   regenerates, `DELETE /{id}` disables.

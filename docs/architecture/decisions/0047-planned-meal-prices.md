@@ -2,7 +2,8 @@
 
 Statut : accepté, 2026-12-23. Maquette validée le même jour (canevas « Maquette prix des repas LifeOS ») et livré en code le même
 jour. Complète l'[ADR 0035](0035-meal-planner.md) (repas planifiés, jusque-là sans quantité), l'[ADR 0010](0010-simplified-food-module.md)
-(prix et coût des recettes) et l'[ADR 0020](0020-budget-module.md) (enveloppe des courses).
+(prix et coût des recettes) et l'[ADR 0020](0020-budget-module.md) (enveloppe des courses). Modifié par l'[ADR 0049](0049-meals-dishes-and-weighed-foods.md) : une recette prévue est un plat, dont le repas mange
+une part ; les portions disparaissent.
 
 ## Contexte
 
@@ -18,7 +19,7 @@ et du texte libre : il faut un mélange, sans faire passer une estimation pour u
 Un élément de repas prend une **quantité facultative**, ce qui est mangé à ce repas par tous les présents :
 
 - d'un aliment, en g, ml ou pièce ;
-- d'une recette, en nombre de portions (décimales permises), sans unité ;
+- d'un plat, en part du plat entier (ADR 0049) ;
 - un texte libre ou « À choisir » n'en a pas.
 
 Claude la remplit quand il propose, avec le coefficient de portion des profils ; l'utilisateur la corrige dans la fenêtre du repas.
@@ -27,8 +28,8 @@ Claude la remplit quand il propose, avec le coefficient de portion des profils ;
 
 Dans cet ordre :
 
-1. **Calculé** : quantité × prix de référence de l'aliment, ou, pour une recette, de chacun de ses ingrédients ramenés aux
-   portions mangées. Une recette dont un ingrédient n'a pas de prix n'est pas calculée : une somme partielle passerait pour le
+1. **Calculé** : quantité × prix de référence de l'aliment, ou, pour un plat, de chacun de ses ingrédients ramenés à la
+   part mangée. Un plat dont un ingrédient n'a pas de prix n'est pas calculé : une somme partielle passerait pour le
    prix. Les aliments sans prix sont nommés, pour que l'utilisateur les complète.
 2. **Estimé par Claude** : un montant en euros et ce qu'il compte (« environ 80 g cru »), donnés par Claude dans la conversation.
    Il laisse la place au calcul dès que celui-ci devient possible, et disparaît quand l'utilisateur change l'élément.

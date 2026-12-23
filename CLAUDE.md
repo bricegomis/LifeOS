@@ -113,7 +113,7 @@ code, identifiers and code comments are English.
   user meal by meal; a planned meal has a date, a moment (breakfast, lunch, dinner; at most one per date and moment), a
   start time and a duration (default the moment's time, 8:00 / 12:30 / 18:30, and 1 h; 6:00-21:00, 15-min steps; the
   time decides the moment; moving onto a taken moment swaps the meals), a place, the profiles
-  present and elements — a library recipe or food with its snapshot, free text, « À choisir » with a role, a « Déjà prêt »
+  present and elements — a dish or a weighed food (ADR 0049), free text, « À choisir » with a role, a « Déjà prêt »
   mark — or « Rien à prévoir »; no portions, Claude uses the profiles' portion coefficient in the conversation; planner
   rules are free text read and written by Claude, not checked by the app; Claude reads Google Agenda, the API never does;
   stock, shopping and batch stay in the conversation, preparations become todos the user agrees to; phone tab
@@ -131,8 +131,8 @@ code, identifiers and code comments are English.
   lot 3: « À valider » first on the home page and « Maintenant » (28 days back), today's sessions in their moment, « Me prévenir »
   through the tasks-at-their-time switch, « N séances à valider » in « À traiter », read by Reminders through `PlanningReadContract`).
 - Semainier in Outlook (accepted and delivered 2026-12-14, mockup validated): ADR 0037 (a secret iCal address per household in
-  Paramètres, copied, regenerated or disabled; Outlook subscribes read-only; accepted meals with their elements, recipe ingredients
-  and preparation, and planned sessions with ✓ / ✗ and routine exercises, 4 weeks back and all ahead; no alarm, no pending
+  Paramètres, copied, regenerated or disabled; Outlook subscribes read-only; accepted meals with their elements (names and shares only, ADR 0049),
+  and planned sessions with ✓ / ✗ and routine exercises, 4 weeks back and all ahead; no alarm, no pending
   proposal, no « Rien à prévoir »; Outlook reads it at its own pace; kept for other calendars beside ADR 0038).
 - Semainier written to Outlook.com (accepted and delivered 2026-12-15, mockup validated): ADR 0038 (the household connects one
   personal Outlook.com account in Paramètres by a Microsoft device code; the API creates its own « LifeOS » calendar there, keeps
@@ -173,9 +173,13 @@ code, identifiers and code comments are English.
   title of a link pasted alone (https, public addresses only); optional project; Claude's tools never delete for good; images and PDF
   of 20 MB at most in the volume `lifeos_note_files`, written `![name](files/id)` in the text).
 - Prices of planned meals (accepted and delivered 2026-12-23, mockup validated): ADR 0047 (a meal element may carry the quantity eaten —
-  g, ml, pièce, or portions of a recipe; its price is computed on read at the food's reference price, else Claude's estimate with a note, else
+  g, ml, pièce, or the share of a dish; its price is computed on read at the food's reference price, else Claude's estimate with a note, else
   unknown; « Mon prix de référence » on the food page marks one product and store per food, else the latest price typed; shown per element, meal,
   day and week, « environ » as soon as something is estimated or missing; an envelope of Budget may show it, for information; no unit conversion).
+- Dishes and weighed foods (accepted and delivered 2026-12-23, mockup validated): ADR 0049 (no portions anywhere: a meal lists foods in g, ml or pièce
+  and dishes that keep their name; a dish has its own ingredients for the whole dish, copied from a recipe or made of foods, halved, doubled or
+  changed without touching the recipe; several meals share one dish, each eating a share (¼, ½, ¾, all) and paying only that share; a recipe is a
+  model « Pour un plat » without yield; the week, the home page and Outlook show names only).
 - Step 1 bis target: ADR 0011 (conversational assistant through an MCP endpoint in the
   API; Supabase removed, the API signs users in with Google and becomes the OAuth
   server; the assistant acts with the account's rights, writes libraries directly
@@ -225,15 +229,15 @@ code, identifiers and code comments are English.
 - Prices: a price is paid for one package, typed by hand, and freezes the package
   contents; it compares as a price per kg, L or piece. Mass, volume and pieces are
   never converted into each other (no invented density, piece weight or drained weight).
-- Quantities/nutrition from a recipe: `ingredient quantity × portions / yield`;
+- No portions (ADR 0049): a recipe and a dish give quantities, nutrition and cost for the whole dish, a meal eats a share of it;
   unknown nutrition stays unknown and makes totals incomplete.
 - Reviews: optional integer 0..10 and/or comment, per food or recipe and per household
   profile. 0 ≠ "non noté". Strong FKs, no polymorphic target.
 - The week planner (ADR 0035) holds meals and, through its API and Claude's tools, the main profile's sport sessions (ADR 0036, shown
   on the Semainier page); today's meals and sessions show on the home page. Whether a planned session is done is computed on read from the
-  Sport contract, never written into Sport except the session « Faite » creates. Planned meals
-  keep snapshots: editing a recipe never rewrites planned weeks. A meal element points only to a library recipe or
-  food (a real household FK, never matched by name), never to a suggested or rejected recipe.
+  Sport contract, never written into Sport except the session « Faite » creates. A planned
+  dish has its own ingredients: editing a recipe never rewrites planned weeks, nor the reverse. A meal element points only to a dish or a
+  food (a real household FK, never matched by name); a dish is copied from a library recipe, never a suggested or rejected one.
 - Module boundaries (ADR 0009): a module never reads another module's tables or
   entities, only its published read contract; domain modules know neither each other
   nor Planning; cross-domain rules live in Planning as signals computed on read.

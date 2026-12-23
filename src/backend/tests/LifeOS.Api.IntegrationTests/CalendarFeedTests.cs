@@ -42,12 +42,13 @@ public sealed class CalendarFeedTests(PostgresContainerFixture postgres)
         Assert.Empty((await http.GetFromJsonAsync<List<CalendarFeedDto>>(Feeds))!);
         var food = await Read<FoodItemDto>(await http.PostAsJsonAsync("/api/food/foods", new FoodRequest("Courgette", "100 g", null, Family: "legume")));
         var recipe = await Read<RecipeDto>(await http.PostAsJsonAsync("/api/food/recipes",
-            new CreateRecipeRequest("Gratin, courgettes", 4, 40, Instructions: "Couper les courgettes.\nEnfourner 30 min.")));
+            new CreateRecipeRequest("Gratin, courgettes", 40, Instructions: "Couper les courgettes.\nEnfourner 30 min.")));
         await Read<RecipeDto>(await http.PostAsJsonAsync($"/api/food/recipes/{recipe.Id}/ingredients", new AddRecipeIngredientRequest(food.Id, 500, "g")));
 
         // In the plan: a dinner with a recipe, « À choisir » and a ready element; a lunch « Rien à prévoir »; a run.
         await Read<PlannedMealDto>(await http.PostAsJsonAsync("/api/planning/meals", new PlannedMealRequest(Day, "dinner", Note: "Avec les voisins",
-            Elements: [new MealElementInput("recipe", RecipeId: recipe.Id),
+            Elements: [new MealElementInput("dish", RecipeId: recipe.Id, Share: 0.5m),
+                new MealElementInput("food", FoodId: food.Id, Quantity: 3, Unit: "pièce"),
                 new MealElementInput("choose", Role: "starch", Text: "du riz"),
                 new MealElementInput("text", Text: "Soupe", Ready: true, ReadyNote: "faite dimanche")])));
         await Read<PlannedMealDto>(await http.PostAsJsonAsync("/api/planning/meals", new PlannedMealRequest(Day, "lunch", Nothing: true, NothingNote: "Cantine")));
@@ -65,9 +66,11 @@ public sealed class CalendarFeedTests(PostgresContainerFixture postgres)
         Assert.StartsWith("BEGIN:VCALENDAR\r\n", ics);
         Assert.Contains("X-WR-CALNAME:LifeOS — Semainier", ics);
         Assert.DoesNotContain("VALARM", ics);
-        Assert.Contains("SUMMARY:Dîner — Gratin\\, courgettes\\, à choisir : féculent\\, Soupe", ics);
-        Assert.Contains("Courgette 500 g", ics);
-        Assert.Contains("Préparation :\\n   Couper les courgettes.\\n   Enfourner 30 min.", ics);
+        Assert.Contains("SUMMARY:Dîner — Gratin\\, courgettes\\, Courgette\u00a0×\u00a03\\, à choisir : féculent\\, Soupe", ics);
+        // Names only (ADR 0049): the share of the dish and the count of pieces, neither the ingredients nor the preparation.
+        Assert.Contains("• Gratin\\, courgettes (la moitié du plat)\\n• Courgette\u00a0×\u00a03\\n", ics);
+        Assert.DoesNotContain("500 g", ics);
+        Assert.DoesNotContain("Enfourner", ics);
         Assert.Contains("• À choisir : féculent (du riz)", ics);
         Assert.Contains("Déjà prêt : faite dimanche", ics);
         Assert.Contains("Note : Avec les voisins", ics);

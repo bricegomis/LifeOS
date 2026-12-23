@@ -9,7 +9,7 @@ public sealed class RecipeSuggestionTests
 
     private static Recipe Dhal()
     {
-        var recipe = Recipe.Create(Household, "Dhal", 2, 30);
+        var recipe = Recipe.Create(Household, "Dhal", 30);
         recipe.AddIngredient(Guid.NewGuid(), 80, "g");
         return recipe;
     }
@@ -17,7 +17,7 @@ public sealed class RecipeSuggestionTests
     [Fact]
     public void A_suggestion_has_ingredients_and_a_reason_and_waits_for_an_answer()
     {
-        Assert.Throws<ArgumentException>(() => Recipe.Create(Household, "Vide", 2, 10).Suggest("raison", null, Day));
+        Assert.Throws<ArgumentException>(() => Recipe.Create(Household, "Vide", 10).Suggest("raison", null, Day));
         Assert.Throws<ArgumentException>(() => Dhal().Suggest(" ", null, Day));
         var profile = Guid.NewGuid();
         var dhal = Dhal();

@@ -50,10 +50,14 @@ public sealed record PlannerRulesRequest([property: StringLength(PlannerRules.Ma
 /// <param name="SessionOverlaps">Sport sessions of the plan whose time overlaps this meal (ADR 0036): a warning, nothing is moved.</param>
 /// <param name="Workday">The status of the meal's day for the main profile (ADR 0039): office, remote, travel, off, or null.</param>
 /// <param name="Cost">What the meal costs, computed or estimated element by element (ADR 0047); null for « Rien à prévoir ».</param>
+/// <param name="DishUses">The other meals that share a dish with this one, in time order (ADR 0049).</param>
 public sealed record PlannedMealDto(Guid Id, DateOnly Date, string Moment, TimeOnly Start, TimeOnly End, int DurationMinutes,
     string Place, IReadOnlyList<Guid> ProfileIds, bool Nothing, string? NothingNote, string? Note,
     IReadOnlyList<MealElementDto> Elements, string State, Guid? ProposalId, string? RefuseReason, bool Eaten,
-    IReadOnlyList<Guid> SessionOverlaps, string? Workday, MealCostDto? Cost);
+    IReadOnlyList<Guid> SessionOverlaps, string? Workday, MealCostDto? Cost, IReadOnlyList<DishUseDto> DishUses);
+
+/// <summary>Another meal eating a dish of this one, in the plan or proposed (ADR 0049).</summary>
+public sealed record DishUseDto(Guid DishId, Guid MealId, DateOnly Date, string Moment, decimal? Share);
 
 /// <summary>Elements of a meal being edited, to price without saving (ADR 0047).</summary>
 public sealed record MealPricesRequest([property: Required] List<MealElementInput> Elements);
@@ -104,7 +108,7 @@ public sealed class MealPlanLibrary(LifeOSDbContext db, MealContentContract cont
         var meal = PlannedMeal.Plan(householdId, request.Date, start, request.DurationMinutes ?? MealMoments.DefaultDuration, now);
         if (await InPlanAtAsync(householdId, meal.Date, meal.Moment, null, ct) is not null)
             throw new ArgumentException($"Un repas est déjà prévu ce jour-là au {MealMoments.Labels[meal.Moment].ToLowerInvariant()} : modifie-le ou déplace-le.");
-        await DescribeAsync(householdId, meal, request, now, ct);
+        await DescribeAsync(householdId, meal, request, null, now, ct);
         db.PlannedMeals.Add(meal);
         await db.SaveChangesAsync(ct);
         return (await GetAsync(householdId, meal.Id, ct))!;
@@ -118,8 +122,8 @@ public sealed class MealPlanLibrary(LifeOSDbContext db, MealContentContract cont
         meal.CheckEditable(Today);
         var now = clock.GetUtcNow();
         await MoveAsync(householdId, meal, request.Date, StartOf(request), request.DurationMinutes ?? meal.DurationMinutes, now, ct);
-        await DescribeAsync(householdId, meal, request, now, ct);
-        await db.SaveChangesAsync(ct);
+        await DescribeAsync(householdId, meal, request, null, now, ct);
+        await SaveAsync(householdId, ct);
         return await GetAsync(householdId, id, ct);
     }
 
@@ -141,7 +145,7 @@ public sealed class MealPlanLibrary(LifeOSDbContext db, MealContentContract cont
         if (meal is null) return false;
         if (!meal.IsInPlan) throw new ArgumentException("Un repas proposé se refuse, il ne se supprime pas.");
         await RemoveAsync(householdId, meal, ct);
-        await db.SaveChangesAsync(ct);
+        await SaveAsync(householdId, ct);
         return true;
     }
 
@@ -168,12 +172,13 @@ public sealed class MealPlanLibrary(LifeOSDbContext db, MealContentContract cont
         db.MealProposals.Add(proposal);
         await sessions.StageProposalAsync(householdId, proposal.Id, planned, ct);
         var meals = new List<PlannedMeal>();
+        var dishes = new MealDishRefs();
         foreach (var item in items)
         {
             var meal = PlannedMeal.Propose(householdId, proposal.Id, item.Date, StartOf(item), item.DurationMinutes ?? MealMoments.DefaultDuration, today, now);
             if (meals.Any(m => m.Date == meal.Date && m.Moment == meal.Moment))
                 throw new ArgumentException($"Deux repas proposés le {meal.Date:dd/MM} au même moment ({MealMoments.Labels[meal.Moment]}).");
-            await DescribeAsync(householdId, meal, item, now, ct);
+            await DescribeAsync(householdId, meal, item, dishes, now, ct);
             meals.Add(meal);
         }
         var dates = meals.Select(m => m.Date).ToHashSet();
@@ -204,7 +209,7 @@ public sealed class MealPlanLibrary(LifeOSDbContext db, MealContentContract cont
         var meal = await db.PlannedMeals.SingleOrDefaultAsync(m => m.HouseholdId == householdId && m.Id == id, ct);
         if (meal is null) return null;
         await AcceptAsync(householdId, meal, ct);
-        await db.SaveChangesAsync(ct);
+        await SaveAsync(householdId, ct);
         return await GetAsync(householdId, id, ct);
     }
 
@@ -266,7 +271,7 @@ public sealed class MealPlanLibrary(LifeOSDbContext db, MealContentContract cont
             if (accept) session.Accept(today, now);
             else session.Refuse(request.Reason, today, now);
         }
-        await db.SaveChangesAsync(ct);
+        await SaveAsync(householdId, ct);
         return (await ProposalsAsync(householdId, [proposalId], ct))[0];
     }
 
@@ -293,6 +298,30 @@ public sealed class MealPlanLibrary(LifeOSDbContext db, MealContentContract cont
     }
 
     // Helpers
+
+    /// <summary>Saves, then drops the dishes no meal holds any more.</summary>
+    private async Task SaveAsync(Guid householdId, CancellationToken ct)
+    {
+        await db.SaveChangesAsync(ct);
+        await contents.CleanDishesAsync(householdId, ct);
+    }
+
+    /// <summary>
+    /// The meals still counting for each of these dishes: those of the plan, except where a proposal waits at the same moment, and
+    /// the proposed ones; a refused or expired meal eats nothing.
+    /// </summary>
+    private async Task<ILookup<Guid, DishUseDto>> DishUsesAsync(Guid householdId, IEnumerable<MealContentDto> read, CancellationToken ct)
+    {
+        var uses = await contents.DishUsesAsync(householdId, read.SelectMany(c => c.Elements).Select(e => e.Dish?.Id).OfType<Guid>().ToHashSet(), ct);
+        var ids = uses.Select(u => u.ContentId).ToHashSet();
+        var today = Today;
+        var meals = (await db.PlannedMeals.AsNoTracking().Where(m => m.HouseholdId == householdId && m.ContentId != null && ids.Contains(m.ContentId.Value))
+            .ToListAsync(ct)).Where(m => m.IsInPlan || m.IsPendingOn(today)).ToList();
+        var waiting = meals.Where(m => !m.IsInPlan).Select(m => (m.Date, m.Moment)).ToHashSet();
+        return meals.Where(m => !m.IsInPlan || !waiting.Contains((m.Date, m.Moment))).OrderBy(m => m.Date).ThenBy(m => m.Start)
+            .SelectMany(m => uses.Where(u => u.ContentId == m.ContentId).Select(u => new DishUseDto(u.DishId, m.Id, m.Date, m.Moment, u.Share)))
+            .ToLookup(u => u.DishId);
+    }
 
     private static TimeOnly StartOf(PlannedMealRequest request)
     {
@@ -330,7 +359,8 @@ public sealed class MealPlanLibrary(LifeOSDbContext db, MealContentContract cont
         }
     }
 
-    private async Task DescribeAsync(Guid householdId, PlannedMeal meal, PlannedMealRequest request, DateTimeOffset now, CancellationToken ct)
+    private async Task DescribeAsync(Guid householdId, PlannedMeal meal, PlannedMealRequest request,
+        MealDishRefs? dishes, DateTimeOffset now, CancellationToken ct)
     {
         var profiles = await db.MemberProfiles.Where(p => p.HouseholdId == householdId)
             .OrderBy(p => p.CreatedAt).ThenBy(p => p.Id).Select(p => p.Id).ToListAsync(ct);
@@ -344,8 +374,7 @@ public sealed class MealPlanLibrary(LifeOSDbContext db, MealContentContract cont
             meal.MarkNothing(request.NothingNote, now);
             return;
         }
-        var content = await contents.SaveAsync(householdId, meal.ContentId, request.Elements ?? [], ct);
-        meal.SetContent(content.Id, now);
+        meal.SetContent(await contents.SaveAsync(householdId, meal.ContentId, request.Elements ?? [], dishes, ct), now);
     }
 
     private async Task AcceptAsync(Guid householdId, PlannedMeal meal, CancellationToken ct)
@@ -390,6 +419,7 @@ public sealed class MealPlanLibrary(LifeOSDbContext db, MealContentContract cont
         var today = Today;
         var profiles = (await db.MemberProfiles.Where(p => p.HouseholdId == householdId).Select(p => p.Id).ToListAsync(ct)).ToHashSet();
         var read = await contents.ReadPricedAsync(householdId, meals.Where(m => m.ContentId is not null).Select(m => m.ContentId!.Value).ToList(), ct);
+        var uses = await DishUsesAsync(householdId, read.Values, ct);
         var dates = meals.Select(m => m.Date).ToHashSet();
         var planned = dates.Count == 0 ? [] : await db.PlannedSessions.AsNoTracking()
             .Where(s => s.HouseholdId == householdId && dates.Contains(s.Date) && (s.Decision == null || s.Decision == PlannedMeal.Accepted)
@@ -404,6 +434,8 @@ public sealed class MealPlanLibrary(LifeOSDbContext db, MealContentContract cont
             m.IsInPlan ? planned.Where(s => s.Date == m.Date && SessionPlanLibrary.Overlap(m.Start, m.DurationMinutes, s.Start, s.DurationMinutes))
                 .Select(s => s.Id).ToList() : [],
             main is { } p ? workdays.GetValueOrDefault((p, m.Date)) : null,
-            m.ContentId is { } id && read.TryGetValue(id, out var priced) ? MealCostDto.Of(priced.Elements) : null)).ToList();
+            m.ContentId is { } id && read.TryGetValue(id, out var priced) ? MealCostDto.Of(priced.Elements) : null,
+            m.ContentId is { } held && read.TryGetValue(held, out var eaten)
+                ? eaten.Elements.SelectMany(e => e.Dish is { } dish ? uses[dish.Id] : []).Where(u => u.MealId != m.Id).ToList() : [])).ToList();
     }
 }

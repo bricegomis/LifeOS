@@ -2,7 +2,7 @@ using LifeOS.Domain.Food.Products;
 
 namespace LifeOS.Domain.Food.Costs;
 
-/// <summary>A quantity of a food eaten in a meal: the food itself, or one ingredient of a recipe for the portions eaten.</summary>
+/// <summary>A quantity of a food eaten in a meal: the food itself, or one ingredient of a dish for the share eaten.</summary>
 public sealed record MealCostLine(Guid FoodItemId, string FoodName, decimal Quantity, string Unit);
 
 /// <summary>

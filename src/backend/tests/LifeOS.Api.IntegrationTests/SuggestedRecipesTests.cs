@@ -41,7 +41,7 @@ public sealed class SuggestedRecipesTests(PostgresContainerFixture postgres)
         var oldFood = await Food(http, "Fenouil");
         (await http.DeleteAsync($"/api/food/foods/{oldFood}")).EnsureSuccessStatusCode();
         var profile = await Profile(http);
-        await Read<RecipeDto>(await http.PostAsJsonAsync("/api/food/recipes", new CreateRecipeRequest("Soupe", 2, 20)));
+        await Read<RecipeDto>(await http.PostAsJsonAsync("/api/food/recipes", new CreateRecipeRequest("Soupe", 20)));
 
         var tools = (await mcp.ListToolsAsync()).Select(t => t.Name).ToList();
         Assert.Contains("suggest_recipe", tools);
@@ -51,19 +51,19 @@ public sealed class SuggestedRecipesTests(PostgresContainerFixture postgres)
         var line = new { foodId = lentils, quantity = 80, unit = "g" };
         Assert.Contains("aliment actif", await Error(mcp, "suggest_recipe", new()
         {
-            ["name"] = "Fenouil rôti", ["servings"] = 2, ["reason"] = "x", ["ingredients"] = new[] { new { foodId = oldFood, quantity = 200, unit = "g" } },
+            ["name"] = "Fenouil rôti", ["reason"] = "x", ["ingredients"] = new[] { new { foodId = oldFood, quantity = 200, unit = "g" } },
         }));
         Assert.Contains("ingrédients", await Error(mcp, "suggest_recipe", new()
         {
-            ["name"] = "Rien", ["servings"] = 2, ["reason"] = "x", ["ingredients"] = Array.Empty<object>(),
+            ["name"] = "Rien", ["reason"] = "x", ["ingredients"] = Array.Empty<object>(),
         }));
         Assert.Contains("profils", await Error(mcp, "suggest_recipe", new()
         {
-            ["name"] = "Dhal", ["servings"] = 2, ["reason"] = "x", ["ingredients"] = new[] { line }, ["profileIds"] = new[] { Guid.NewGuid() },
+            ["name"] = "Dhal", ["reason"] = "x", ["ingredients"] = new[] { line }, ["profileIds"] = new[] { Guid.NewGuid() },
         }));
         var dhal = await Call(mcp, "suggest_recipe", new()
         {
-            ["name"] = "Dhal de lentilles corail", ["servings"] = 2, ["durationMinutes"] = 30, ["reason"] = "Sans gluten ; 40 g par portion, ton palier.",
+            ["name"] = "Dhal de lentilles corail", ["durationMinutes"] = 30, ["reason"] = "Sans gluten ; 40 g pour toi, ton palier.",
             ["ingredients"] = new[] { line }, ["profileIds"] = new[] { profile },
         });
         Assert.Equal("suggested", dhal.GetProperty("state").GetString());
@@ -71,7 +71,7 @@ public sealed class SuggestedRecipesTests(PostgresContainerFixture postgres)
         var dhalId = dhal.GetProperty("id").GetGuid();
         var curry = (await Call(mcp, "suggest_recipe", new()
         {
-            ["name"] = "Curry", ["servings"] = 4, ["reason"] = "Se congèle.", ["ingredients"] = new[] { line },
+            ["name"] = "Curry", ["reason"] = "Se congèle.", ["ingredients"] = new[] { line },
         })).GetProperty("id").GetGuid();
 
         // Suggestions stay out of the library, the reviews and the planner's contract.
@@ -90,9 +90,9 @@ public sealed class SuggestedRecipesTests(PostgresContainerFixture postgres)
                 .Select(r => r.Name));
 
         // The user edits a suggestion like any recipe, then accepts it: it keeps its suggestion.
-        await Read<RecipeDto>(await http.PutAsJsonAsync($"/api/food/recipes/{dhalId}", new UpdateRecipeRequest(Servings: 3)));
+        await Read<RecipeDto>(await http.PutAsJsonAsync($"/api/food/recipes/{dhalId}", new UpdateRecipeRequest(DurationMinutes: 45)));
         var accepted = await Read<RecipeDto>(await http.PostAsync($"/api/food/recipes/{dhalId}/accept", null));
-        Assert.Equal(("library", 3, "Sans gluten ; 40 g par portion, ton palier."), (accepted.State, accepted.Servings, accepted.Suggestion!.Reason));
+        Assert.Equal(("library", 45, "Sans gluten ; 40 g pour toi, ton palier."), (accepted.State, accepted.DurationMinutes, accepted.Suggestion!.Reason));
         Assert.Equal(HttpStatusCode.BadRequest, (await http.PostAsync($"/api/food/recipes/{dhalId}/accept", null)).StatusCode);
         Assert.Equal(HttpStatusCode.Created, (await http.PostAsJsonAsync($"/api/food/recipes/{dhalId}/reviews", new SaveReviewRequest(profile, 8, null))).StatusCode);
 
@@ -119,12 +119,12 @@ public sealed class SuggestedRecipesTests(PostgresContainerFixture postgres)
         var lentils = await Food(a, "Lentilles corail");
         var id = (await Call(mcpA, "suggest_recipe", new()
         {
-            ["name"] = "Dhal", ["servings"] = 2, ["reason"] = "x", ["ingredients"] = new[] { new { foodId = lentils, quantity = 80, unit = "g" } },
+            ["name"] = "Dhal", ["reason"] = "x", ["ingredients"] = new[] { new { foodId = lentils, quantity = 80, unit = "g" } },
         })).GetProperty("id").GetGuid();
         // B cannot use A's food nor A's profile, nor see or answer A's suggestion.
         Assert.Contains("aliment actif", await Error(mcpB, "suggest_recipe", new()
         {
-            ["name"] = "Dhal", ["servings"] = 2, ["reason"] = "x", ["ingredients"] = new[] { new { foodId = lentils, quantity = 80, unit = "g" } },
+            ["name"] = "Dhal", ["reason"] = "x", ["ingredients"] = new[] { new { foodId = lentils, quantity = 80, unit = "g" } },
         }));
         Assert.Empty(await List(b, "suggested"));
         Assert.Equal(HttpStatusCode.NotFound, (await b.PostAsync($"/api/food/recipes/{id}/accept", null)).StatusCode);

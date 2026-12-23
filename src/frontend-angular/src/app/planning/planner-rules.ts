@@ -1,4 +1,4 @@
-import type { ElementKind, MealElementDto, MealElementInput, MealMoment, MealPlace, MealProfile, PlannedMealDto, PlannedMealRequest } from './planning.models'
+import type { DishUseDto, ElementKind, FoodChoice, MealDishDto, MealElementDto, MealElementInput, MealMoment, MealPlace, MealProfile, PlannedMealDto, PlannedMealRequest, RecipeChoice } from './planning.models'
 
 /** The calendar runs from 6:00 to 21:00 (ADR 0035); a meal moves by 15 minutes and lasts 15 minutes at least. */
 export const DAY_START = 6 * 60
@@ -30,7 +30,7 @@ export const ROLES: { id: string, label: string }[] = [
 ]
 
 export const KINDS: { id: ElementKind, label: string, icon: string }[] = [
-  { id: 'recipe', label: 'Recette', icon: 'menu_book' },
+  { id: 'dish', label: 'Plat', icon: 'skillet' },
   { id: 'food', label: 'Aliment', icon: 'nutrition' },
   { id: 'text', label: 'Texte libre', icon: 'edit_note' },
   { id: 'choose', label: 'À choisir', icon: 'shuffle' },
@@ -145,10 +145,16 @@ export function freeMoments(day: string, meals: PlannedMealDto[]): (typeof MOMEN
 
 export function roleLabel(role: string | null): string { return ROLES.find(r => r.id === role)?.label ?? '' }
 
-export function elementLabel(element: Pick<MealElementDto, 'kind' | 'label' | 'role' | 'text'>): string {
-  if (element.kind !== 'choose') return element.label || 'Sans nom'
+/** Names only (ADR 0049): « Lasagnes », and the count of a food in pieces, « Clémentine × 3 ». */
+export function elementLabel(element: Pick<MealElementDto, 'kind' | 'label' | 'role' | 'text'> & Partial<Pick<MealElementDto, 'quantity' | 'unit'>>): string {
+  if (element.kind !== 'choose') return counted(element.label || 'Sans nom', element.quantity, element.unit)
   const role = roleLabel(element.role)
   return 'À choisir' + (role ? ' : ' + role.toLowerCase() : '') + (element.text ? ` (${element.text})` : '')
+}
+
+/** « Clémentine × 3 », unbreakable; any other unit stays in the meal window. */
+export function counted(name: string, quantity?: number | null, unit?: string | null): string {
+  return quantity && unit === 'pièce' ? `${name}\u00a0×\u00a0${amountText(quantity)}` : name
 }
 
 export function peopleLabel(ids: string[], profiles: MealProfile[]): string {
@@ -171,17 +177,25 @@ export function mealSummary(meal: PlannedMealDto, profiles: MealProfile[]): Meal
 
 // The meal window
 
+export interface IngredientDraft { foodId: string | null, name: string, quantity: string, unit: string }
+
+/** The dish of an element, for the whole dish; `id` once it is planned, `changed` when its name or ingredients were edited here. */
+export interface DishDraft { id: string | null, recipeId: string | null, name: string, ingredients: IngredientDraft[], changed: boolean }
+
 export interface ElementDraft {
   kind: ElementKind
-  recipeId: string | null
+  dish: DishDraft | null
+  /** The part of the dish eaten at this meal; null while nobody said it. */
+  share: number | null
   foodId: string | null
-  /** The library name, the free text or the hint of « À choisir ». */
+  /** The food's name. */
   name: string
+  /** The free text or the hint of « À choisir ». */
   text: string
   role: string
   ready: boolean
   readyNote: string
-  /** What is eaten, as typed: of a food in `unit`, of a recipe in portions. */
+  /** The food eaten by all present, as typed, in `unit`. */
   quantity: string
   unit: string
   /** Claude's estimate, kept until the element changes. */
@@ -205,7 +219,7 @@ export interface MealDraft {
 }
 
 export function elementDraft(kind: ElementKind): ElementDraft {
-  return { kind, recipeId: null, foodId: null, name: '', text: '', role: '', ready: false, readyNote: '', quantity: '', unit: 'g', estimatedCost: null, estimateNote: null }
+  return { kind, dish: null, share: null, foodId: null, name: '', text: '', role: '', ready: false, readyNote: '', quantity: '', unit: 'g', estimatedCost: null, estimateNote: null }
 }
 
 export function mealDraft(meal: PlannedMealDto | null, date: string, moment: MealMoment, mainProfile: string | null): MealDraft {
@@ -217,11 +231,14 @@ export function mealDraft(meal: PlannedMealDto | null, date: string, moment: Mea
   return {
     date: meal.date, start: meal.start.slice(0, 5), end: meal.end.slice(0, 5), place: meal.place, profileIds: [...meal.profileIds],
     nothing: meal.nothing, nothingNote: meal.nothingNote ?? '', note: meal.note ?? '',
-    elements: meal.elements.map(e => ({ kind: e.kind, recipeId: e.recipeId, foodId: e.foodId, name: e.kind === 'text' ? '' : e.label ?? '',
+    elements: meal.elements.map(e => ({ kind: e.kind, dish: e.dish ? dishDraft(e.dish) : null, share: e.share, foodId: e.foodId, name: e.kind === 'food' ? e.label ?? '' : '',
       text: e.kind === 'text' ? e.label ?? '' : e.text ?? '', role: e.role ?? '', ready: e.ready, readyNote: e.readyNote ?? '',
-      quantity: e.quantity == null ? '' : String(e.quantity).replace('.', ','), unit: e.unit ?? 'g', estimatedCost: e.estimatedCost ?? null, estimateNote: e.estimateNote ?? null })),
+      quantity: e.quantity == null ? '' : amountText(e.quantity), unit: e.unit ?? 'g', estimatedCost: e.estimatedCost ?? null, estimateNote: e.estimateNote ?? null })),
   }
 }
+
+/** 1.5 → « 1,5 » */
+export function amountText(value: number): string { return String(value).replace('.', ',') }
 
 /** « 1,5 » → 1.5, "" → null, anything not a positive number → NaN. */
 export function quantityOf(text: string): number | null {
@@ -230,11 +247,103 @@ export function quantityOf(text: string): number | null {
   return /^\d+(\.\d+)?$/.test(clean) && Number(clean) > 0 ? Number(clean) : Number.NaN
 }
 
-/** What an element says of its price: the quantity of a food or a recipe, and Claude's estimate. */
+/** What an element says of its price: the quantity of a food, and Claude's estimate. */
 export function measureOf(e: ElementDraft): Pick<MealElementInput, 'quantity' | 'unit' | 'estimatedCost' | 'estimateNote'> {
-  const quantity = e.kind === 'food' || e.kind === 'recipe' ? quantityOf(e.quantity) : null
+  const quantity = e.kind === 'food' ? quantityOf(e.quantity) : null
   const valid = quantity !== null && !Number.isNaN(quantity) ? quantity : null
-  return { quantity: valid, unit: valid !== null && e.kind === 'food' ? e.unit : null, estimatedCost: e.estimatedCost, estimateNote: e.estimateNote }
+  return { quantity: valid, unit: valid !== null ? e.unit : null, estimatedCost: e.estimatedCost, estimateNote: e.estimateNote }
+}
+
+// Dishes (ADR 0049)
+
+/** A dish already planned, as the window edits it. */
+export function dishDraft(dish: MealDishDto): DishDraft {
+  return { id: dish.id, recipeId: dish.recipeId, name: dish.name, changed: false,
+    ingredients: dish.ingredients.map(i => ({ foodId: i.foodId, name: i.name, quantity: amountText(i.quantity), unit: i.unit })) }
+}
+
+/** A new dish: a copy of the recipe's ingredients. */
+export function dishOfRecipe(recipe: RecipeChoice, foods: FoodChoice[]): DishDraft {
+  return { id: null, recipeId: recipe.id, name: recipe.name, changed: false,
+    ingredients: recipe.ingredients.map(i => ({ foodId: i.foodId, name: foods.find(f => f.id === i.foodId)?.name ?? 'Aliment', quantity: amountText(i.quantity), unit: i.unit })) }
+}
+
+/** Halves or doubles the whole dish, to the hundredth; a quantity not typed yet stays as it is. */
+export function scaleDish(dish: DishDraft, factor: number): void {
+  for (const i of dish.ingredients) {
+    const quantity = quantityOf(i.quantity)
+    if (quantity) i.quantity = amountText(Math.max(0.01, Math.round(quantity * factor * 100) / 100))
+  }
+  dish.changed = true
+}
+
+export const SHARES: { value: number, label: string, name: string }[] = [
+  { value: 0.25, label: '¼', name: 'Un quart du plat' },
+  { value: 0.5, label: '½', name: 'La moitié du plat' },
+  { value: 0.75, label: '¾', name: 'Les trois quarts du plat' },
+  { value: 1, label: 'Tout', name: 'Tout le plat' },
+]
+
+export function shareLabel(share: number | null): string {
+  if (share === null) return 'Part à préciser'
+  return SHARES.find(s => s.value === share)?.name ?? `${Math.round(share * 100)} % du plat`
+}
+
+const lower = (text: string) => text.charAt(0).toLowerCase() + text.slice(1)
+const WHEN: Record<MealMoment, string> = { breakfast: 'matin', lunch: 'midi', dinner: 'soir' }
+const RANK: Record<MealMoment, number> = { breakfast: 0, lunch: 1, dinner: 2 }
+type Slot = Pick<DishUseDto, 'date' | 'moment'>
+
+/** « samedi soir », or « samedi 19 déc., soir » when the day is a week away or more. */
+export function slotLabel(slot: Slot, near: string): string {
+  const day = calendarDay(slot.date)
+  const days = Math.abs(dateOf(slot.date).getTime() - dateOf(near).getTime()) / 86_400_000
+  return days < 7 ? `${day.dow} ${WHEN[slot.moment]}` : `${day.label}, ${WHEN[slot.moment]}`
+}
+
+const compareSlots = (a: Slot, b: Slot) => a.date.localeCompare(b.date) || RANK[a.moment] - RANK[b.moment]
+
+/** When the dish was cooked, if an earlier meal eats it: « samedi soir », else empty. */
+export function cookedOn(uses: DishUseDto[], meal: Slot): string {
+  const first = [...uses].sort(compareSlots)[0]
+  return first && compareSlots(first, meal) < 0 ? slotLabel(first, meal.date) : ''
+}
+
+/** « Aussi prévu dimanche soir (la moitié). Il reste un quart du plat à prévoir. » */
+export function dishStatus(share: number | null, uses: DishUseDto[], meal: Slot): string {
+  const others = [...uses].sort(compareSlots).map(u => `${slotLabel(u, meal.date)}${u.share === null ? '' : ` (${lower(shareLabel(u.share)).replace(' du plat', '')})`}`)
+  const also = others.length ? `Aussi prévu ${others.join(', ')}. ` : ''
+  if (share === null || uses.some(u => u.share === null)) return `${also}${share === null ? 'Dis quelle part est mangée à ce repas.' : 'La part d’un autre repas n’est pas précisée.'}`
+  const left = Math.round((1 - share - uses.reduce((sum, u) => sum + u.share!, 0)) * 100) / 100
+  if (left > 0.01) return `${also}Il reste ${lower(shareLabel(left))} à prévoir.`
+  return also + (left < -0.01 ? 'Les repas prévus dépassent le plat : cuisine-en plus ou réduis une part.' : 'Le plat est entièrement réparti.')
+}
+
+export interface PlannedDish { dish: MealDishDto, uses: DishUseDto[], left: number }
+
+/** The dishes of the meals around that still have something left, for another meal; `meals` leaves out the meal being edited. */
+export function dishesLeft(meals: PlannedMealDto[]): PlannedDish[] {
+  const found = new Map<string, PlannedDish>()
+  for (const meal of shownMeals(meals)) for (const e of meal.elements) {
+    if (!e.dish) continue
+    const entry = found.get(e.dish.id) ?? { dish: e.dish, uses: [], left: 1 }
+    entry.uses.push({ dishId: e.dish.id, mealId: meal.id, date: meal.date, moment: meal.moment, share: e.share })
+    entry.left = Math.round((entry.left - (e.share ?? 0)) * 100) / 100
+    found.set(e.dish.id, entry)
+  }
+  return [...found.values()].filter(d => d.left > 0.01 && d.uses.every(u => u.share !== null))
+}
+
+/** An element as the API takes it. A planned dish goes with its ingredients only when they were changed here. */
+export function elementInput(e: ElementDraft): MealElementInput {
+  const input: MealElementInput = { kind: e.kind, foodId: e.foodId, text: e.text.trim() || null, role: e.role || null,
+    ready: e.ready, readyNote: e.ready ? e.readyNote.trim() || null : null, ...measureOf(e) }
+  if (!e.dish) return input
+  const { id, recipeId, name, changed, ingredients } = e.dish
+  Object.assign(input, { share: e.share }, id ? { dishId: id } : { recipeId })
+  if (changed || (!id && !recipeId)) Object.assign(input, { name: name.trim(),
+    ingredients: ingredients.map(i => ({ foodId: i.foodId, name: i.name, quantity: quantityOf(i.quantity) || 0, unit: i.unit })) })
+  return input
 }
 
 /** The request of a draft, or the message saying what is missing. */
@@ -247,13 +356,13 @@ export function mealRequest(draft: MealDraft): PlannedMealRequest | string {
   const elements: MealElementInput[] = []
   if (!draft.nothing) {
     for (const e of draft.elements) {
-      if (e.kind === 'recipe' && !e.recipeId) return 'Choisis la recette dans la bibliothèque.'
+      if (e.dish && !e.dish.name.trim()) return 'Donne un nom au plat.'
+      if (e.dish?.ingredients.some(i => !quantityOf(i.quantity))) return `Donne la quantité de chaque ingrédient de « ${e.dish.name} ».`
       if (e.kind === 'food' && !e.foodId) return 'Choisis l’aliment dans la bibliothèque.'
       if (e.kind === 'text' && !e.text.trim()) return 'Écris l’élément en texte libre.'
       if (e.kind === 'choose' && !e.role) return '« À choisir » demande un rôle (protéine, féculent, légume…).'
-      if ((e.kind === 'food' || e.kind === 'recipe') && Number.isNaN(quantityOf(e.quantity))) return 'Quantité : un nombre positif, ou rien.'
-      elements.push({ kind: e.kind, recipeId: e.recipeId, foodId: e.foodId, text: e.text.trim() || null, role: e.role || null,
-        ready: e.ready, readyNote: e.ready ? e.readyNote.trim() || null : null, ...measureOf(e) })
+      if (e.kind === 'food' && Number.isNaN(quantityOf(e.quantity))) return 'Quantité : un nombre positif, ou rien.'
+      elements.push(elementInput(e))
     }
     if (elements.length === 0) return 'Ajoute au moins un élément, ou coche « Rien à prévoir ».'
   }

@@ -256,8 +256,8 @@ l'[ADR 0038](architecture/decisions/0038-planner-outlook-sync.md) (calendrier Ou
 
 - Le Semainier est un domaine du menu. La V1 ne contient que les repas, proposés par Claude sur un nombre de jours
   libre, acceptés, modifiés ou refusés par l'utilisateur.
-- Un repas planifié : date, moment (petit-déjeuner, midi, soir), heure de début et durée, lieu, profils présents, et des éléments (recette ou
-  aliment de la bibliothèque avec snapshot, texte libre, « À choisir », marque « Déjà prêt »), ou « Rien à prévoir ».
+- Un repas planifié : date, moment (petit-déjeuner, midi, soir), heure de début et durée, lieu, profils présents, et des éléments (plat ou
+  aliment pesé, ADR 0049, texte libre, « À choisir », marque « Déjà prêt »), ou « Rien à prévoir ».
   Pas de portions : Claude adapte les quantités avec le coefficient de portion des profils.
 - Règles du semainier en texte libre, lues et écrites par Claude, non vérifiées par l'appli.
 - Google Agenda lu par Claude, jamais par l'API.

@@ -4,7 +4,8 @@ Statut : accepté, 2026-12-14 ; livré en code le 2026-12-14. Cadrage mené avec
 le même jour (canevas « LifeOS — Maquettes », planches « Calendrier abonné — Paramètres et aperçu dans Outlook (ordinateur) » et « — le dîner sur le
 téléphone »). Fait suite au « Hors V1 » de l'[ADR 0036](0036-sport-in-planner.md) et s'appuie sur
 l'[ADR 0035](0035-meal-planner.md) (repas planifiés), l'[ADR 0009](0009-modular-monolith-and-planning-core.md)
-(Planning lit les contrats publiés) et l'[ADR 0031](0031-api-route-convention.md) (routes).
+(Planning lit les contrats publiés) et l'[ADR 0031](0031-api-route-convention.md) (routes). Modifié par l'[ADR 0049](0049-meals-dishes-and-weighed-foods.md) : les repas n'y donnent plus que les
+noms et la part de chaque plat.
 
 ## Contexte
 
@@ -57,9 +58,8 @@ Trois voies ont été comparées :
 - Lieu (champ `LOCATION`) : le lieu du repas.
 - Description, en texte simple :
   - les profils présents ;
-  - chaque élément : une **recette**, avec le nombre de portions de sa recette, ses ingrédients et quantités (tels que
-    figés dans le repas) et sa **préparation** (le texte actuel de la recette, lu par le contrat de Food, s'il en a
-    une) ; un **aliment** ; un **texte libre** ; « **À choisir** » avec son rôle et son indication ; la mention
+  - chaque élément : un **plat**, avec la part mangée (« la moitié du plat »), sans ingrédients ni préparation (ADR 0049) ;
+    un **aliment**, avec son nombre quand il est à la pièce ; un **texte libre** ; « **À choisir** » avec son rôle et son indication ; la mention
     « **Déjà prêt** » et sa précision ;
   - la note du repas ;
   - un lien vers le jour dans LifeOS (`#/planning?date=…`, sur l'adresse web de l'appli ; sans adresse configurée, pas de

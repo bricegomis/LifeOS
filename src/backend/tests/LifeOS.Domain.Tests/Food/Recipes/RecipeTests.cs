@@ -8,14 +8,13 @@ public sealed class RecipeTests
     private static readonly DateTimeOffset Later = Created.AddHours(1);
 
     private static Recipe NewRecipe() =>
-        Recipe.Create(Guid.NewGuid(), "  Dhal  ", 4, 35, ["plat"], "Cuire.", Created);
+        Recipe.Create(Guid.NewGuid(), "  Dhal  ", 35, ["plat"], "Cuire.", Created);
 
     [Fact]
-    public void Create_trims_the_name_and_keeps_yield_duration_tags_and_instructions()
+    public void Create_trims_the_name_and_keeps_duration_tags_and_instructions()
     {
         var recipe = NewRecipe();
         Assert.Equal("Dhal", recipe.Name);
-        Assert.Equal(4, recipe.Servings);
         Assert.Equal(35, recipe.DurationMinutes);
         Assert.Equal(["plat"], recipe.Tags);
         Assert.Equal("Cuire.", recipe.Instructions);
@@ -26,46 +25,43 @@ public sealed class RecipeTests
     }
 
     [Theory]
-    [InlineData("", 4, 35)]
-    [InlineData("   ", 4, 35)]
-    [InlineData("Dhal", 0, 35)]
-    [InlineData("Dhal", -1, 35)]
-    [InlineData("Dhal", 4, -1)]
-    public void A_blank_name_a_non_positive_yield_and_a_negative_duration_are_rejected(string name, int servings, int duration)
+    [InlineData("", 35)]
+    [InlineData("   ", 35)]
+    [InlineData("Dhal", -1)]
+    public void A_blank_name_and_a_negative_duration_are_rejected(string name, int duration)
     {
-        Assert.Throws<ArgumentException>(() => Recipe.Create(Guid.NewGuid(), name, servings, duration));
+        Assert.Throws<ArgumentException>(() => Recipe.Create(Guid.NewGuid(), name, duration));
         var recipe = NewRecipe();
-        Assert.Throws<ArgumentException>(() => recipe.Update(name, servings, duration));
+        Assert.Throws<ArgumentException>(() => recipe.Update(name, duration));
         Assert.Equal("Dhal", recipe.Name);
-        Assert.Equal(4, recipe.Servings);
     }
 
     [Fact]
     public void An_empty_household_an_oversized_name_and_oversized_instructions_are_rejected()
     {
-        Assert.Throws<ArgumentException>(() => Recipe.Create(Guid.Empty, "Dhal", 4, 35));
-        Assert.Throws<ArgumentException>(() => Recipe.Create(Guid.NewGuid(), new string('x', Recipe.MaxNameLength + 1), 4, 35));
-        Assert.Throws<ArgumentException>(() => Recipe.Create(Guid.NewGuid(), "Dhal", 4, 35,
+        Assert.Throws<ArgumentException>(() => Recipe.Create(Guid.Empty, "Dhal", 35));
+        Assert.Throws<ArgumentException>(() => Recipe.Create(Guid.NewGuid(), new string('x', Recipe.MaxNameLength + 1), 35));
+        Assert.Throws<ArgumentException>(() => Recipe.Create(Guid.NewGuid(), "Dhal", 35,
             instructions: new string('x', Recipe.MaxInstructionsLength + 1)));
     }
 
     [Fact]
     public void A_zero_minute_recipe_is_valid() =>
-        Assert.Equal(0, Recipe.Create(Guid.NewGuid(), "Salade", 2, 0).DurationMinutes);
+        Assert.Equal(0, Recipe.Create(Guid.NewGuid(), "Salade", 0).DurationMinutes);
 
     [Fact]
     public void Tags_are_trimmed_deduplicated_and_blank_ones_dropped()
     {
-        var recipe = Recipe.Create(Guid.NewGuid(), "Dhal", 4, 35, [" plat ", "Plat", "", "batch"]);
+        var recipe = Recipe.Create(Guid.NewGuid(), "Dhal", 35, [" plat ", "Plat", "", "batch"]);
         Assert.Equal(["plat", "batch"], recipe.Tags);
     }
 
     [Fact]
     public void A_tag_cannot_contain_the_storage_separator_be_too_long_or_exceed_the_count()
     {
-        Assert.Throws<ArgumentException>(() => Recipe.Create(Guid.NewGuid(), "Dhal", 4, 35, ["plat|four"]));
-        Assert.Throws<ArgumentException>(() => Recipe.Create(Guid.NewGuid(), "Dhal", 4, 35, [new string('x', Recipe.MaxTagLength + 1)]));
-        Assert.Throws<ArgumentException>(() => Recipe.Create(Guid.NewGuid(), "Dhal", 4, 35,
+        Assert.Throws<ArgumentException>(() => Recipe.Create(Guid.NewGuid(), "Dhal", 35, ["plat|four"]));
+        Assert.Throws<ArgumentException>(() => Recipe.Create(Guid.NewGuid(), "Dhal", 35, [new string('x', Recipe.MaxTagLength + 1)]));
+        Assert.Throws<ArgumentException>(() => Recipe.Create(Guid.NewGuid(), "Dhal", 35,
             Enumerable.Range(0, Recipe.MaxTags + 1).Select(i => $"tag{i}")));
     }
 
@@ -73,10 +69,9 @@ public sealed class RecipeTests
     public void Update_changes_only_the_given_fields()
     {
         var recipe = NewRecipe();
-        recipe.Update(servings: 6, now: Later);
+        recipe.Update(durationMinutes: 40, now: Later);
         Assert.Equal("Dhal", recipe.Name);
-        Assert.Equal(6, recipe.Servings);
-        Assert.Equal(35, recipe.DurationMinutes);
+        Assert.Equal(40, recipe.DurationMinutes);
         Assert.Equal(["plat"], recipe.Tags);
         Assert.Equal("Cuire.", recipe.Instructions);
         Assert.Equal(Later, recipe.UpdatedAt);

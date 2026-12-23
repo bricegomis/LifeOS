@@ -24,7 +24,7 @@ public sealed class RecipeCostCalculatorTests
     {
         var lentils = Guid.NewGuid();
         var coconut = Guid.NewGuid();
-        var recipe = Recipe.Create(Household, "Dhal", 4, 35);
+        var recipe = Recipe.Create(Household, "Dhal", 35);
         var lentilLine = recipe.AddIngredient(lentils, 250, "g");
         recipe.AddIngredient(coconut, 400, "ml");
         var products = new[]
@@ -44,7 +44,6 @@ public sealed class RecipeCostCalculatorTests
         Assert.Equal(0.90m + 1.28m, cost.MinTotal);
         Assert.Equal(1.475m + 2.20m, cost.MaxTotal);
         Assert.True(cost.IsComplete);
-        Assert.Equal((0.90m + 1.28m) / 4, cost.MinPerServing);
     }
 
     [Fact]
@@ -52,7 +51,7 @@ public sealed class RecipeCostCalculatorTests
     {
         var eggs = Guid.NewGuid();
         var curry = Guid.NewGuid();
-        var recipe = Recipe.Create(Household, "Omelette", 2, 10);
+        var recipe = Recipe.Create(Household, "Omelette", 10);
         recipe.AddIngredient(eggs, 120, "g");      // eggs are only sold by the piece
         recipe.AddIngredient(curry, 5, "g");       // no product at all
         var products = new[] { Product(eggs, "Œufs x6", 6, "pièce", (Leclerc, 2.10m)) };
@@ -69,7 +68,7 @@ public sealed class RecipeCostCalculatorTests
     public void Pieces_are_priced_per_piece_and_only_the_latest_price_of_each_store_counts()
     {
         var eggs = Guid.NewGuid();
-        var recipe = Recipe.Create(Household, "Œufs durs", 1, 10);
+        var recipe = Recipe.Create(Household, "Œufs durs", 10);
         recipe.AddIngredient(eggs, 2, "pièce");
         var box = Product(eggs, "Œufs x6", 6, "pièce");
         box.RecordPrice(Leclerc, 3.00m, Day.AddDays(-30), Now);
@@ -86,7 +85,7 @@ public sealed class RecipeCostCalculatorTests
     public void Archived_products_do_not_count()
     {
         var rice = Guid.NewGuid();
-        var recipe = Recipe.Create(Household, "Riz", 2, 15);
+        var recipe = Recipe.Create(Household, "Riz", 15);
         recipe.AddIngredient(rice, 300, "g");
         var archived = Product(rice, "Riz", 1, "kg", (Leclerc, 2.40m));
         archived.Archive();
@@ -97,7 +96,7 @@ public sealed class RecipeCostCalculatorTests
     [Fact]
     public void A_recipe_without_ingredients_is_not_complete()
     {
-        var cost = RecipeCostCalculator.Compute(Recipe.Create(Household, "Vide", 1, 0), []);
+        var cost = RecipeCostCalculator.Compute(Recipe.Create(Household, "Vide", 0), []);
         Assert.False(cost.IsComplete);
         Assert.Equal(0, cost.MissingIngredients);
     }

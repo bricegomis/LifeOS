@@ -29,7 +29,7 @@ describe('prices of the planned meals', () => {
     const computed = cost({ source: 'computed', amount: 0.39, unitPrice: 2.59, perUnit: 'kg', productName: 'Riz basmati', storeName: 'Biocoop', usual: true })
     assert.equal(costDetail(food, computed), '150 g × 2,59 €/kg · Riz basmati, Biocoop')
     assert.match(costDetail(food, { ...computed, usual: false }), /dernier prix noté/)
-    assert.equal(costDetail({ ...food, kind: 'recipe', quantity: 1.5, unit: null }, cost({ source: 'computed', amount: 2 })), '1,5 portion, au prix de ses ingrédients')
+    assert.equal(costDetail({ ...food, kind: 'dish', share: 0.5, quantity: null, unit: null }, cost({ source: 'computed', amount: 2 })), 'La moitié du plat, au prix de ses ingrédients')
     const estimated = cost({ source: 'estimated', amount: 0.35, missingPrices: ['Riz'] })
     assert.equal(costDetail({ ...food, estimateNote: 'environ 80 g cru' }, estimated), 'environ 80 g cru · Il manque le prix de : Riz')
     assert.deepEqual([elementAmount(computed), elementAmount(estimated), elementAmount(cost({}))], ['0,39 €', '≈ 0,35 €', '–'])

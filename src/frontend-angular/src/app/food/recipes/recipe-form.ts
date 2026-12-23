@@ -11,7 +11,6 @@ export const MAX_TAG_LENGTH = 50
 
 export interface RecipeFormValues {
   name: string
-  servings: number
   durationMinutes: number
   tags: string[]
   instructions: string
@@ -37,18 +36,16 @@ export function tagChoices(known: readonly string[], selected: readonly string[]
 /** Mirrors the rules of the Recipe entity so the user gets the message before the round trip. */
 export function buildRecipeRequest(values: RecipeFormValues): FormResult<RecipeRequest> {
   const name = values.name.trim()
-  const servings = Number(values.servings)
   const durationMinutes = Number(values.durationMinutes)
-  if (!name || name.length > MAX_RECIPE_NAME_LENGTH || !Number.isInteger(servings) || servings < 1
-    || !Number.isInteger(durationMinutes) || durationMinutes < 0) {
-    return { ok: false, error: 'Vérifie le nom (200 caractères maximum), les portions (au moins 1) et la durée (0 minute ou plus).' }
+  if (!name || name.length > MAX_RECIPE_NAME_LENGTH || !Number.isInteger(durationMinutes) || durationMinutes < 0) {
+    return { ok: false, error: 'Vérifie le nom (200 caractères maximum) et la durée (0 minute ou plus).' }
   }
   const tags = cleanTags(values.tags)
   if (tags.length > MAX_TAGS || tags.some(tag => tag.length > MAX_TAG_LENGTH || tag.includes('|'))) {
     return { ok: false, error: 'Vingt catégories au plus, de 50 caractères maximum, sans le caractère « | ».' }
   }
   // An empty string clears the instructions; the API reads null as "unchanged".
-  return { ok: true, value: { name, servings, durationMinutes, tags, instructions: values.instructions.trim() } }
+  return { ok: true, value: { name, durationMinutes, tags, instructions: values.instructions.trim() } }
 }
 
 /** Quantities are typed with a decimal comma or point; units are g, ml or pièce. */
