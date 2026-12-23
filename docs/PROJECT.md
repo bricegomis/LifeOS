@@ -130,8 +130,8 @@ calculé à la lecture : propositions de Claude en attente (recettes, exercices,
 chaque module), Garmin sans synchronisation réussie depuis 24 h, séances du semainier à valider (28 derniers jours, contrat publié du Planning, même interrupteur que Garmin), relevé bancaire du mois passé absent à partir du 5 pour un compte
 importé ces trois derniers mois (contrat publié du Budget, lu par les Rappels seulement) ; le résumé du matin ajoute « N choses à
 traiter » selon trois interrupteurs. La cloche de la barre du haut compte les non lues et ce qui attend, et ouvre la page
-Notifications : « À traiter » en tête, puis les notifications des 30 derniers jours par jour (une notification touchée est lue et
-ouvre sa page) ; elle marche aussi sans clés VAPID, l'appareil ne reçoit alors rien. Messages de Claude : l'outil MCP
+Notifications : « À traiter » en tête, puis les notifications des 30 derniers jours par jour (toucher une notification, ici ou sur
+l'appareil, ouvre son message en entier, la marque lue et propose un bouton vers la page concernée) ; elle marche aussi sans clés VAPID, l'appareil ne reçoit alors rien. Messages de Claude : l'outil MCP
 `send_notification` (titre, texte, page facultative) garde le message dans la cloche et le pousse, 5 par jour au plus, sauf si
 « Messages de Claude » est coupé ; prévu pour la tâche planifiée du soir de Claude, qui lit Google Agenda et dit quoi préparer.
 API ASP.NET Core / EF Core / PostgreSQL (`src/backend`). L'API connecte avec Google

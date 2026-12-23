@@ -8,12 +8,12 @@ import type { NotificationsDto, PendingItemDto } from './notification-rules'
 export class NotificationsService {
   private readonly api = inject(LifeosApiService)
   readonly state = signal<NotificationsDto | null>(null)
-  private loading: Promise<void> | null = null
+  private loading: Promise<boolean> | null = null
 
-  /** Reloads the list; a refresh already running is shared. A failure keeps what was shown. */
-  refresh(): Promise<void> {
+  /** Reloads the list; a refresh already running is shared. A failure keeps what was shown and gives false. */
+  refresh(): Promise<boolean> {
     this.loading ??= firstValueFrom(this.api.get<NotificationsDto>('/reminders/notifications'))
-      .then(state => this.state.set(state), () => undefined)
+      .then(state => { this.state.set(state); return true }, () => false)
       .finally(() => { this.loading = null })
     return this.loading
   }
