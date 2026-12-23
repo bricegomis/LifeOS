@@ -19,6 +19,9 @@ public sealed class ApiExceptionHandler(
             ArgumentException or FormatException => (StatusCodes.Status400BadRequest, "Invalid request"),
             UnauthorizedAccessException => (StatusCodes.Status401Unauthorized, "Unauthorized"),
             DuplicateHouseholdMemberException => (StatusCodes.Status409Conflict, "Household membership conflict"),
+            // Written from an older version (notes, ADR 0046): nothing is overwritten.
+            Microsoft.EntityFrameworkCore.DbUpdateConcurrencyException =>
+                (StatusCodes.Status409Conflict, "Cet élément a été modifié ailleurs. Actualise puis réessaie."),
             Microsoft.EntityFrameworkCore.DbUpdateException { InnerException: Npgsql.PostgresException { SqlState: "23505" } } =>
                 (StatusCodes.Status409Conflict, "Cet élément existe déjà. Actualise puis réessaie."),
             Microsoft.EntityFrameworkCore.DbUpdateException { InnerException: Npgsql.PostgresException { SqlState: "23503" } } =>

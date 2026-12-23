@@ -42,6 +42,8 @@ public static class AssistantSetup
                     return await next(context, ct);
                 }
                 catch (ArgumentException exception) { throw new McpException(exception.Message); }
+                catch (DbUpdateConcurrencyException)
+                { throw new McpException("Cet élément a été modifié entre-temps : il faut le relire avant de recommencer."); }
                 catch (DbUpdateException exception) when (exception.InnerException is Npgsql.PostgresException { SqlState: "23505" })
                 { throw new McpException("Cet élément existe déjà."); }
                 catch (DbUpdateException exception) when (exception.InnerException is Npgsql.PostgresException { SqlState: "23503" })

@@ -13,9 +13,17 @@ export interface Release {
 
 /** Newest first. */
 export const RELEASES: Release[] = [
-  { id: 17, date: '2026-12-23', items: [
+  { id: 18, date: '2026-12-23', items: [
     'Budget : rouvre une ligne arrêtée depuis sa page, ou demande-le à Claude.',
     'Budget : une ligne dont l’arrêt est à venir affiche « S’arrête en … » et reste dans l’évolution tant qu’elle compte.',
+  ] },
+  { id: 17, date: '2026-12-23', items: [
+    'Nouveau : les Notes. Des pages en Markdown rangées en arbre, avec étiquettes, favoris, recherche et archives, visibles par toi seul.',
+    '« Noter », en haut de chaque page, met une idée ou un lien dans « À trier », même sans réseau. Un lien collé seul prend le titre de sa page.',
+    'Tape [[ dans une page pour en lier une autre ; chaque page montre celles qui la citent.',
+    'Une page s’enregistre toute seule, et te demande quoi garder si elle a changé sur un autre appareil.',
+    'Rattache une note à un projet : elle apparaît sur la page du projet.',
+    'Claude peut chercher, lire, écrire et ranger tes notes ; il ne peut pas les supprimer définitivement.',
   ] },
   { id: 16, date: '2026-12-23', items: [
     'Semainier : chaque repas affiche son prix, calculé avec tes prix notés ou estimé par Claude, avec le total du jour et de la semaine.',

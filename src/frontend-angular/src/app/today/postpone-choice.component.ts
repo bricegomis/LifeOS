@@ -1,7 +1,7 @@
 import { Component, inject } from '@angular/core'
 import { MatButtonModule } from '@angular/material/button'
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog'
-import { postponeOptions } from './quick-capture'
+import { postponeOptions } from '@/app/shared/quick-capture/quick-capture'
 
 export interface PostponeChoiceData { title: string, today: string }
 /** The new due day, or null for « Sans date ». */

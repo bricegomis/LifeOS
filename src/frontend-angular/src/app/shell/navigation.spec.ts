@@ -8,7 +8,7 @@ import {
 
 describe('navigation', () => {
   it('groups every page in one block per domain', () => {
-    assert.deepEqual(NAVIGATION_BLOCKS.map(block => block.title), ['Aujourd’hui', 'Semainier', 'Alimentation', 'Sport', 'Tâches', 'Santé', 'Budget', 'Loisirs'])
+    assert.deepEqual(NAVIGATION_BLOCKS.map(block => block.title), ['Aujourd’hui', 'Semainier', 'Alimentation', 'Sport', 'Tâches', 'Notes', 'Santé', 'Budget', 'Loisirs'])
     assert.deepEqual(NAVIGATION_BLOCKS[0]!.items.map(item => item.path), ['/today'])
     assert.deepEqual(NAVIGATION_BLOCKS[1]!.items.map(item => item.path), ['/planning'])
     assert.deepEqual(NAVIGATION_BLOCKS[2]!.items.map(item => item.path), ['/recipes', '/foods', '/needs', '/products', '/stores', '/tickets'])
@@ -33,6 +33,8 @@ describe('navigation', () => {
     assert.equal(currentEntry('/tasks/todo/7')?.block.id, 'tasks')
     assert.equal(pageTitle('/tasks/todo/7'), 'Tâches')
     assert.equal(currentEntry('/tasks/routine/3')?.block.id, 'tasks')
+    assert.equal(currentEntry('/notes')?.item?.path, '/notes')
+    assert.deepEqual([currentEntry('/notes/page/1')?.block.id, pageTitle('/notes/page/1'), phoneTabOf('/notes/page/1')], ['notes', 'Notes', 'more'])
     assert.equal(pageTitle('/health/supplements'), 'Compléments')
     assert.equal(currentEntry('/health/supplement/4')?.block.id, 'health')
     assert.equal(currentEntry('/budget/line/4')?.block.id, 'budget')

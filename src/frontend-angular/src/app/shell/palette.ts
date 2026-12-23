@@ -16,7 +16,8 @@ export interface PaletteEntry {
 }
 
 export interface PaletteItem { id: string, label: string }
-export interface PaletteSource { kind: string, label: string, icon: string, link: (id: string) => string, items: PaletteItem[] }
+/** `matched`: the items already answer the query (notes are searched by the API, in their text too). */
+export interface PaletteSource { matched?: boolean, kind: string, label: string, icon: string, link: (id: string) => string, items: PaletteItem[] }
 
 export function normalize(text: string): string {
   return text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('fr').trim()
@@ -37,7 +38,7 @@ export function paletteEntries(query: string, sources: PaletteSource[], off: Rea
   const matches = (text: string) => normalize(text).includes(wanted)
   if (!wanted) return open.slice(0, 12)
   const pages = open.filter(page => matches(page.label) || matches(page.sub)).slice(0, 6)
-  const items = sources.filter(source => isPageOn(source.link(''), off)).flatMap(source => source.items.filter(item => matches(item.label)).map((item): PaletteEntry => ({
+  const items = sources.filter(source => isPageOn(source.link(''), off)).flatMap(source => source.items.filter(item => source.matched || matches(item.label)).map((item): PaletteEntry => ({
     key: `${source.kind}-${item.id}`, group: 'Éléments', label: item.label, sub: source.label, icon: source.icon, link: source.link(item.id),
   })))
     // Titles starting with the query first.

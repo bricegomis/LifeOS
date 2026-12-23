@@ -48,6 +48,8 @@ public sealed class LifeOSApiFactory(
                 ["Reminders:Sender"] = "false",
                 // Same for the Outlook sync (OutlookSyncLibrary.SyncAllAsync); no Microsoft application id, so it is off.
                 ["Outlook:Sync"] = "false",
+                // The titles of noted links are read by hand (LinkTitleWorker.RunOnceAsync), from a fake source.
+                ["Notes:LinkTitles"] = "false",
                 ["HealthFiles:EncryptionKey"] = Convert.ToBase64String(new byte[32].Select((_, i) => (byte)(i + 1)).ToArray()),
             });
             // Fake VAPID keys: devices can subscribe; nothing reaches a real push service in the tests.

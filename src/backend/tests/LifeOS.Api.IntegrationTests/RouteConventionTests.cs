@@ -16,7 +16,7 @@ public sealed partial class RouteConventionTests(PostgresContainerFixture postgr
 {
     /// <summary>One prefix per module. A new module adds its own here (checklist « nouveau module », src/backend/CLAUDE.md).</summary>
     private static readonly HashSet<string> Modules =
-        ["account", "households", "food", "sport", "tasks", "health", "reading", "screen", "games", "video-games", "planning", "budget", "reminders"];
+        ["account", "households", "food", "sport", "tasks", "notes", "health", "reading", "screen", "games", "video-games", "planning", "budget", "reminders"];
 
     /// <summary>Routes outside the pattern: sign-in (OAuth), the assistant (MCP), discovery, the public version and the container's health check.</summary>
     private static readonly string[] Exceptions =

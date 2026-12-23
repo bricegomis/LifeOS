@@ -1,4 +1,5 @@
-import { Component, inject, OnInit, signal } from '@angular/core'
+import { TextFieldModule } from '@angular/cdk/text-field'
+import { AfterViewInit, Component, ElementRef, inject, OnDestroy, OnInit, signal } from '@angular/core'
 import { FormsModule } from '@angular/forms'
 import { MatButtonModule } from '@angular/material/button'
 import { MatFormFieldModule } from '@angular/material/form-field'
@@ -6,34 +7,50 @@ import { MatIconModule } from '@angular/material/icon'
 import { MatInputModule } from '@angular/material/input'
 import { firstValueFrom } from 'rxjs'
 import { apiErrorMessage, LifeosApiService } from '@/app/core/api/lifeos-api.service'
+import { isOffline, OfflineService } from '@/app/core/offline/offline.service'
 import { UsagesService } from '@/app/core/usages/usages.service'
-import { parisTime, QUICK_WHENS, quickDueOn, quickTodoRequest, type QuickWhen } from './quick-capture'
+import { captureKinds, parisTime, QUICK_WHENS, quickDueOn, quickNoteRequest, quickTodoRequest, type CaptureKind, type QuickWhen } from './quick-capture'
 
-export interface QuickCaptureData { today: string }
-/** saved: what was added (for the snack bar); details: open the full window of that kind. */
-export type QuickCaptureResult = { saved: string } | { details: 'todo', title: string, dueOn: string | null } | { details: 'symptom' }
+/** kind: what the sheet opens on, when that usage is on. */
+export interface QuickCaptureData { today: string, kind: CaptureKind }
+/** saved: what was added (for the snack bar), with the page to open; details: open the full window of that kind. */
+export type QuickCaptureResult = { saved: string, link?: string } | { details: 'todo', title: string, dueOn: string | null } | { details: 'symptom' }
 
 interface SymptomType { id: string, name: string, isArchived: boolean }
 
+/** What was typed and not sent, given back when the sheet opens again: a tap beside it loses nothing. */
+let unsent = { text: '', title: '' }
+
 /**
- * Quick capture of the home page (ADR 0023): a todo (title and when) or a symptom (type and intensity,
- * now), through the Tasks and Health endpoints. « Détails… » hands over to the full window. Shown as a
- * bottom sheet on the phone and a small window on the computer; the host passes its close function.
+ * Quick capture (ADR 0023, ADR 0046): a note for « À trier », a todo (title and when) or a symptom (type and intensity,
+ * now), through the Notes, Tasks and Health endpoints. Without network the note waits on the device. « Détails… » hands over
+ * to the full window. Shown as a bottom sheet on the phone and a small window on the computer by `QuickCaptureService`.
  */
 @Component({
   selector: 'app-quick-capture',
   standalone: true,
-  imports: [FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule],
+  imports: [FormsModule, TextFieldModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule],
   template: `
     <form class="capture" (ngSubmit)="save()">
       <h2 class="title">Noter</h2>
-      @if (tasksOn && healthOn) {
+      @if (kinds.length > 1) {
       <div class="lo-chips" role="group" aria-label="Que noter ?">
-        <button type="button" class="lo-chip" [class.is-on]="kind() === 'todo'" [attr.aria-pressed]="kind() === 'todo'" (click)="kind.set('todo')">Todo</button>
-        <button type="button" class="lo-chip" [class.is-on]="kind() === 'symptom'" [attr.aria-pressed]="kind() === 'symptom'" (click)="pickSymptom()">Symptôme</button>
+        @for (k of kinds; track k.kind) {
+          <button type="button" class="lo-chip" [class.is-on]="kind() === k.kind" [attr.aria-pressed]="kind() === k.kind" (click)="pick(k.kind)">{{ k.label }}</button>
+        }
       </div>
       }
-      @if (kind() === 'todo') {
+      @if (kind() === 'note') {
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Ta note</mat-label>
+          <textarea matInput name="text" cdkTextareaAutosize cdkAutosizeMinRows="4" cdkAutosizeMaxRows="12" placeholder="Écris, ou colle un lien"
+            [ngModel]="text()" (ngModelChange)="text.set($event)" (keydown.control.enter)="save()" (keydown.meta.enter)="save()"></textarea>
+        </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Titre (facultatif)</mat-label>
+          <input matInput name="noteTitle" maxlength="200" autocomplete="off" [ngModel]="noteTitle()" (ngModelChange)="noteTitle.set($event)" />
+        </mat-form-field>
+      } @else if (kind() === 'todo') {
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>Todo</mat-label>
           <input matInput name="title" maxlength="200" autocomplete="off" placeholder="Ex. Rappeler le garage"
@@ -63,7 +80,8 @@ interface SymptomType { id: string, name: string, isArchived: boolean }
       }
       @if (error()) { <p class="lo-error" role="alert">{{ error() }}</p> }
       <div class="actions">
-        <button mat-button type="button" (click)="details()">Détails…</button>
+        @if (kind() === 'note') { <span class="lo-muted where">Rangée dans « À trier »</span> }
+        @else { <button mat-button type="button" (click)="details()">Détails…</button> }
         <button mat-flat-button type="submit" [disabled]="busy()">Ajouter</button>
       </div>
     </form>
@@ -75,22 +93,27 @@ interface SymptomType { id: string, name: string, isArchived: boolean }
     :host-context(.mat-mdc-dialog-container) .capture { padding: 24px; }
     .intensity { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; }
     .intensity .lo-chip { justify-content: center; padding: 0; }
-    .actions { display: flex; justify-content: flex-end; gap: 8px; }
+    .actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+    .where { margin-right: auto; }
   `],
 })
-export class QuickCaptureComponent implements OnInit {
+export class QuickCaptureComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly api = inject(LifeosApiService)
-  private readonly usages = inject(UsagesService)
+  private readonly offline = inject(OfflineService)
+  private readonly element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement
   /** A switched-off usage (ADR 0044) cannot be noted. */
-  readonly tasksOn = !this.usages.off().has('tasks')
-  readonly healthOn = !this.usages.off().has('health')
-  /** Set by the host: the day of the home page and how to close the sheet or window. */
-  data: QuickCaptureData = { today: '' }
+  readonly kinds = captureKinds(inject(UsagesService).off())
+  /** Set by the host: the day, what to open on, and how to close the sheet or window. */
+  data: QuickCaptureData = { today: '', kind: 'note' }
   close: (result?: QuickCaptureResult) => void = () => undefined
 
   readonly whens = QUICK_WHENS
   readonly levels = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-  readonly kind = signal<'todo' | 'symptom'>('todo')
+  readonly kind = signal<CaptureKind>('todo')
+  readonly text = signal(unsent.text)
+  readonly noteTitle = signal(unsent.title)
+  private readonly noteId = crypto.randomUUID()
+  private sent = false
   readonly title = signal('')
   readonly when = signal<QuickWhen>('today')
   readonly types = signal<SymptomType[]>([])
@@ -99,7 +122,18 @@ export class QuickCaptureComponent implements OnInit {
   readonly busy = signal(false)
   readonly error = signal('')
 
-  ngOnInit(): void { if (!this.tasksOn) void this.pickSymptom() }
+  ngOnInit(): void { this.pick(this.kinds.some(k => k.kind === this.data.kind) ? this.data.kind : this.kinds[0]?.kind ?? 'todo') }
+
+  /** The keyboard opens at once: the phone only allows it while the tap is being handled. */
+  ngAfterViewInit(): void { this.element.querySelector<HTMLElement>('textarea, input')?.focus() }
+
+  ngOnDestroy(): void { unsent = this.sent ? { text: '', title: '' } : { text: this.text(), title: this.noteTitle() } }
+
+  pick(kind: CaptureKind): void {
+    this.error.set('')
+    if (kind === 'symptom') void this.pickSymptom()
+    else this.kind.set(kind)
+  }
 
   async pickSymptom(): Promise<void> {
     this.kind.set('symptom')
@@ -122,7 +156,8 @@ export class QuickCaptureComponent implements OnInit {
   async save(): Promise<void> {
     if (this.busy()) return
     this.error.set('')
-    if (this.kind() === 'todo') {
+    if (this.kind() === 'note') await this.saveNote()
+    else if (this.kind() === 'todo') {
       const request = quickTodoRequest(this.title(), this.when(), this.data.today)
       if (typeof request === 'string') { this.error.set(request); return }
       await this.send(() => this.api.post('/tasks/todos', request), `Todo « ${request.title} » ajouté`)
@@ -132,6 +167,23 @@ export class QuickCaptureComponent implements OnInit {
       const request = { symptomTypeId: type.id, day: null, time: parisTime(new Date()), intensity: this.intensity(), note: null }
       await this.send(() => this.api.post('/health/symptoms/entries', request), `${type.name} noté (${this.intensity()}/10)`)
     }
+  }
+
+  private async saveNote(): Promise<void> {
+    const request = quickNoteRequest(this.text(), this.noteTitle(), this.noteId)
+    if (typeof request === 'string') { this.error.set(request); return }
+    this.busy.set(true)
+    try {
+      await firstValueFrom(this.api.post('/notes/pages', request))
+      this.sent = true
+      this.close({ saved: 'Note ajoutée dans « À trier »', link: `/notes/page/${request.id}` })
+    } catch (error) {
+      const label = `Note « ${(request.title ?? request.content).slice(0, 40)} »`
+      if (isOffline(error) && this.offline.enqueue({ path: '/notes/pages', body: request, itemKey: `note-${request.id}`, done: true, label })) {
+        this.sent = true
+        this.close({ saved: 'Hors ligne : ta note partira au retour du réseau' })
+      } else this.error.set(isOffline(error) ? 'Pas de réseau, et l’appareil ne peut pas garder ta note. Réessaie dans un instant.' : apiErrorMessage(error))
+    } finally { this.busy.set(false) }
   }
 
   private async send(call: () => ReturnType<LifeosApiService['post']>, message: string): Promise<void> {

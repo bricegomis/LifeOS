@@ -11,7 +11,7 @@
   stored photos), Sport (sessions, goals, challenges, exercises, routines, Garmin import),
   Tasks, Health (private to the account), Reading (books, readings, series), Films and series (household titles followed per
   episode, viewings per profile, suggestions), Board games (household game library rated per profile, extensions, BGG rating,
-  suggestions), Video games (household library rated per profile, IGDB, suggestions) and the synthesis module Budget (private to the
+  suggestions), Video games (household library rated per profile, IGDB, suggestions), Notes (Markdown pages private to the account) and the synthesis module Budget (private to the
   account). `src/garmin-sync` copies Garmin Connect through the import endpoints.
   The first week planner was removed (ADR 0008); the new one, meals first, is decided (ADR 0035, mockup validated): its API, Claude's tools, the Semainier page and today's meals on the home page exist.
 - Products are commercial price references subordinate to foods, not a competing library.
@@ -59,6 +59,7 @@
   ADR 0042 (video games: household library, ratings per profile, IGDB, Claude's suggestions),
   ADR 0044 (usages chosen per account: a switched-off usage is hidden everywhere, data kept),
   ADR 0045 (sport « Où j'en suis »: time run without a stop, distances, stops, sourced French figures; weekly challenge levels and a pause),
+  ADR 0046 (notes: private Markdown pages in a tree, wiki links by id, versioned autosave, capture from every page, link titles, Claude's tools),
   ADR 0047 (prices of planned meals: quantity eaten, the food's reference price, else Claude's estimate; shown in the Semainier and, on request, under a budget envelope),
   ADR 0009 (target architecture and module boundary rules).
 - Prefer simple implementations; no unnecessary dependencies or speculative features.
