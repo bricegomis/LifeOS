@@ -124,6 +124,35 @@ public sealed class BudgetTests(PostgresContainerFixture postgres)
         Assert.Equal([0, 1], (await Read<List<BudgetRuleDto>>(await client.GetAsync("/api/budget/rules"))).Select(r => r.Position));
     }
 
+    [Theory]
+    [InlineData("2000-01", false)]
+    [InlineData("2099-12", true)]
+    public async Task A_stopped_line_is_reopened_whether_its_stop_is_past_or_to_come(string stoppedFrom, bool active)
+    {
+        await using var factory = new LifeOSApiFactory(postgres.ConnectionString);
+        using var client = factory.CreateClient().AsUser(Guid.NewGuid());
+        var line = await Read<BudgetLineDto>(await client.PostAsJsonAsync("/api/budget/lines",
+            new BudgetLineRequest("Sorties", "Sorties", "envelope", true, false, null, 100)));
+        async Task<BudgetLineDto> Listed() =>
+            (await Read<BudgetLineListDto>(await client.GetAsync("/api/budget/lines?includeStopped=true"))).Lines.Single();
+        async Task<int> ToReduce() => (await Read<BudgetTrendDto>(await client.GetAsync("/api/budget/trend?months=6"))).Reduce.Count;
+
+        await Read<BudgetLineDto>(await client.PostAsJsonAsync($"/api/budget/lines/{line.Id}/stop", new BudgetStopRequest(stoppedFrom)));
+        var stopped = await Listed();
+        Assert.Equal((stoppedFrom, active, active ? 100m : 0m), (stopped.StoppedFrom, stopped.Active, stopped.Planned));
+        Assert.Equal(active ? 1 : 0, await ToReduce());
+
+        using var stranger = factory.CreateClient().AsUser(Guid.NewGuid());
+        Assert.Equal(HttpStatusCode.NotFound, (await stranger.PostAsync($"/api/budget/lines/{line.Id}/resume", null)).StatusCode);
+        Assert.Equal(stoppedFrom, (await Listed()).StoppedFrom);
+
+        var resumed = await Read<BudgetLineDto>(await client.PostAsync($"/api/budget/lines/{line.Id}/resume", null));
+        Assert.Equal((null, true, 100m), (resumed.StoppedFrom, resumed.Active, resumed.Planned));
+        var listed = await Listed();
+        Assert.Equal((null, true), (listed.StoppedFrom, listed.Active));
+        Assert.Equal(1, await ToReduce());
+    }
+
     [Fact]
     public async Task Another_member_of_the_same_household_sees_none_of_it()
     {
@@ -183,6 +212,12 @@ public sealed class BudgetTests(PostgresContainerFixture postgres)
         var food = await Call(mcp, "create_budget_line", new() { ["name"] = "Courses", ["kind"] = "envelope", ["category"] = "Alimentation", ["amount"] = 800, ["reduce"] = true });
         var updated = await Call(mcp, "update_budget_line", new() { ["lineId"] = food.GetProperty("id").GetString(), ["amount"] = 600, ["fromMonth"] = "2026-11" });
         Assert.Equal(2, updated.GetProperty("history").GetArrayLength());
+
+        var stop = await Call(mcp, "stop_budget_line", new() { ["lineId"] = giftsId, ["fromMonth"] = "2099-12" });
+        Assert.Equal(("2099-12", true), (stop.GetProperty("stoppedFrom").GetString(), stop.GetProperty("active").GetBoolean()));
+        Assert.Contains("introuvable", await Error(stranger, "resume_budget_line", new() { ["lineId"] = giftsId }));
+        var resumed = await Call(mcp, "resume_budget_line", new() { ["lineId"] = giftsId });
+        Assert.Equal((false, true), (resumed.TryGetProperty("stoppedFrom", out _), resumed.GetProperty("active").GetBoolean()));
 
         var rule = await Call(mcp, "create_budget_rule", new() { ["text"] = "CARREFOUR", ["lineId"] = food.GetProperty("id").GetString(), ["direction"] = "out" });
         Assert.Equal(1, rule.GetProperty("classified").GetInt32());

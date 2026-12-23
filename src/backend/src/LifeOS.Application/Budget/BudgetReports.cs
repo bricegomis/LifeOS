@@ -63,7 +63,7 @@ public static class BudgetReports
                 lines.Where(l => l.Kind == "income").Sum(l => Real(l, operations, m)) + operations.Where(o => o.LineId is null && o.Month == m && o.Amount > 0).Sum(o => o.Amount),
                 byCategory.Where(kv => kv.Value != 0).ToDictionary(kv => kv.Key, kv => kv.Value));
         }).ToList();
-        var reduce = expenses.Where(l => l.Reduce && l.StoppedFrom is null).OrderBy(l => l.Name, StringComparer.CurrentCultureIgnoreCase)
+        var reduce = expenses.Where(l => l.Reduce && l.ActiveIn(lastMonth)).OrderBy(l => l.Name, StringComparer.CurrentCultureIgnoreCase)
             .Select(l => new BudgetTrendLineDto(l.Id, l.Name, list.Select(m => Real(l, operations, m)).ToList())).ToList();
         return new BudgetTrendDto(trend, reduce);
     }
