@@ -97,7 +97,7 @@ export function byDay(items: NotificationDto[], today: string): NotificationDay[
 /** The pages a notification leads to, the closest first. */
 const OPEN_LABELS: [prefix: string, label: string][] = [
   ['/tasks/todo/', 'Ouvrir la tâche'], ['/tasks/routine/', 'Ouvrir la routine'], ['/tasks', 'Ouvrir Tâches'],
-  ['/planning', 'Ouvrir le Semainier'], ['/sports', 'Ouvrir Sport'], ['/now', 'Ouvrir Maintenant'], ['/today', 'Ouvrir Aujourd’hui'],
+  ['/planning', 'Ouvrir le Semainier'], ['/sports', 'Ouvrir Sport'], ['/now', 'Ouvrir Aujourd’hui'], ['/today', 'Ouvrir Aujourd’hui'],
 ]
 
 /** The button of a notification's message, named after the page it leads to. */

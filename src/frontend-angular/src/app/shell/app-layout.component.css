@@ -84,5 +84,7 @@ mat-sidenav-container.shell-body { overflow: clip; }
   .top-bar:has(button) { padding-left: 4px; }
   .top-title { font: var(--mat-sys-title-large); font-weight: 600; }
   .top-title.is-root { padding-left: 12px; }
+  /* « Mercredi 23 septembre » beside three buttons, down to 360 px; on two lines rather than cut when the device's font is wide or enlarged. */
+  .top-title.is-date { font-size: clamp(16px, 4.9vw, 21px); font-weight: 700; line-height: 1.25; letter-spacing: -.02em; white-space: normal; }
   .shell-main { padding: 8px 16px 96px; }
 }

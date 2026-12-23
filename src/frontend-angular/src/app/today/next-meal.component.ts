@@ -1,50 +1,41 @@
 import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core'
-import { MatButtonModule } from '@angular/material/button'
 import { MatIconModule } from '@angular/material/icon'
 import { MatSnackBar } from '@angular/material/snack-bar'
 import { firstValueFrom } from 'rxjs'
 import { apiErrorMessage, LifeosApiService } from '@/app/core/api/lifeos-api.service'
 import { DayService } from '@/app/core/navigation/day.service'
+import { parisClock } from '@/app/core/paris-day'
 import { UsagesService } from '@/app/core/usages/usages.service'
 import { MEAL_WINDOW } from '@/app/shared/meal-window'
 import { type MealLine, mealLines, type TodayMeal } from './today-meals'
 
 /**
- * The meal of now or the next one, to know what to prepare, then the one after it (ADR 0021, ADR 0035). Nothing to tick: a meal
- * counts as eaten. A tap opens its window, where a meal of today is changed or noted « pas pris »; the day's other meals are folded.
+ * The meal of now or the next one, to know what to prepare (ADR 0021, ADR 0035). Nothing to tick: a meal counts as eaten. A tap opens
+ * its window, where a meal of today is changed or noted « pas pris »; the other meals of today and tomorrow are folded.
  */
 @Component({
   selector: 'app-next-meal',
   standalone: true,
-  imports: [MatButtonModule, MatIconModule],
+  imports: [MatIconModule],
   template: `
     @if (lines(); as l) {
       @if (l.next || l.others.length) {
         <section class="meals" aria-label="Repas">
           @if (l.next; as m) {
-            <div class="lo-list">
-              <button type="button" class="lo-row lo-row-main next" [disabled]="opening()" (click)="open(m)">
-                <mat-icon svgIcon="restaurant" />
-                <span class="lo-row-text"><span class="when">{{ m.now ? m.when : 'Prochain repas · ' + m.when }}</span>
-                  <strong class="title">{{ m.title }}</strong><span class="lo-row-sub">{{ m.sub }}</span></span>
-                <mat-icon svgIcon="edit" class="edit" />
-              </button>
-              @if (l.then; as t) {
-                <button type="button" class="lo-row lo-row-main then" [disabled]="opening()" (click)="open(t)">
-                  <span class="lo-row-text"><span class="lo-row-sub">Ensuite · {{ t.when }}</span><span class="lo-row-title">{{ t.title }}</span></span>
-                </button>
-              }
-            </div>
+            <button type="button" class="next" [disabled]="opening()" (click)="open(m)">
+              <span class="when">{{ m.when }}</span><strong class="main">{{ m.main }}</strong>
+              @if (m.rest) { <span class="rest">{{ m.rest }}</span> }
+            </button>
           }
           @if (l.others.length) {
-            <button mat-button type="button" class="toggle" [attr.aria-expanded]="othersOpen()" (click)="othersOpen.set(!othersOpen())">
-              <mat-icon svgIcon="chevron_right" [class.open]="othersOpen()" />Autres repas du jour ({{ l.others.length }})</button>
+            <button type="button" class="toggle" [attr.aria-expanded]="othersOpen()" (click)="othersOpen.set(!othersOpen())">
+              Les autres repas<mat-icon svgIcon="keyboard_arrow_down" [class.open]="othersOpen()" /></button>
             @if (othersOpen()) {
-              <div class="lo-list">
+              <div class="others">
                 @for (m of l.others; track m.id) {
-                  <button type="button" class="lo-row lo-row-main then" [disabled]="opening()" (click)="open(m)">
-                    <span class="lo-row-text"><span class="lo-row-title" [class.is-skipped]="m.skipped">{{ m.title }}</span>
-                      <span class="lo-row-sub">{{ m.sub }} · {{ m.when }}</span></span>
+                  <button type="button" class="other" [disabled]="opening()" (click)="open(m)">
+                    <span class="hour">{{ m.short }}</span>
+                    <span class="what" [class.is-skipped]="m.skipped">{{ m.main }}{{ m.rest ? ' · ' + m.rest : '' }}</span>
                     @if (m.skipped) { <span class="lo-tag is-off">Pas pris</span> }
                   </button>
                 }
@@ -58,22 +49,21 @@ import { type MealLine, mealLines, type TodayMeal } from './today-meals'
   styles: [`
     :host { display: block; }
     :host:not(:has(.meals)) { display: none; }
-    .meals { display: flex; flex-direction: column; gap: 4px; }
-    .lo-row-main { width: 100%; cursor: pointer; font: inherit; }
-    .lo-row-main:focus-visible { outline: 3px solid var(--mat-sys-primary); outline-offset: -3px; border-radius: 12px; }
-    .next { background: var(--mat-sys-primary-container); color: var(--mat-sys-on-primary-container); }
-    .next:hover { background: color-mix(in srgb, var(--mat-sys-on-primary-container) 8%, var(--mat-sys-primary-container)); }
-    .next mat-icon { flex: none; }
-    .next .edit { width: 20px; height: 20px; }
-    .next .lo-row-text { gap: 2px; }
-    .next .lo-row-sub { color: inherit; }
-    .when { font: var(--mat-sys-label-large); }
-    .title { font: var(--mat-sys-title-medium); font-weight: 600; }
-    .then { min-height: 56px; }
-    .next + .then { padding-left: 56px; }
-    .is-skipped { color: var(--mat-sys-on-surface-variant); text-decoration: line-through; }
-    .toggle { align-self: flex-start; }
-    .toggle mat-icon { transition: transform .15s; } .toggle mat-icon.open { transform: rotate(90deg); }
+    .meals { overflow: hidden; border-radius: 24px; background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
+    button { width: 100%; border: 0; background: transparent; color: inherit; text-align: left; }
+    button:hover { background: color-mix(in srgb, var(--mat-sys-on-secondary-container) 6%, transparent); }
+    button:focus-visible { outline-offset: -3px; border-radius: 24px; }
+    .next { display: flex; flex-direction: column; gap: 4px; padding: 18px; }
+    .next:not(:last-child) { padding-bottom: 10px; }
+    .when { font-weight: 600; }
+    .main { font-size: 20px; font-weight: 700; line-height: 1.25; text-wrap: pretty; }
+    .toggle { display: flex; min-height: 44px; align-items: center; gap: 4px; padding: 0 18px 4px; font-weight: 600; }
+    .toggle mat-icon { width: 20px; height: 20px; transition: transform .15s; } .toggle mat-icon.open { transform: rotate(180deg); }
+    .others { padding-bottom: 10px; }
+    .other { display: flex; min-height: 44px; align-items: baseline; gap: 12px; padding: 10px 18px; }
+    .hour { flex: 0 0 84px; font-weight: 600; }
+    .what { min-width: 0; flex: 1 1 auto; }
+    .is-skipped { text-decoration: line-through; }
   `],
 })
 export class NextMealComponent implements OnInit {
@@ -85,7 +75,7 @@ export class NextMealComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef)
   private readonly meals = signal<TodayMeal[] | null>(null)
   private readonly now = signal(new Date())
-  private readonly time = computed(() => new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(this.now()))
+  private readonly time = computed(() => parisClock(this.now()))
   readonly lines = computed(() => this.meals() ? mealLines(this.meals()!, this.day.today(), this.time()) : null)
   readonly opening = signal(false)
   readonly othersOpen = signal(false)

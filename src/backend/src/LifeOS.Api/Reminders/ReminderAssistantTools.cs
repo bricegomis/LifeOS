@@ -18,7 +18,7 @@ public sealed class ReminderAssistantTools
     public static async Task<NotificationDto> SendNotification(IHttpContextAccessor accessor, ReminderLibrary library,
         [Description("Titre court (120 caractères au plus), par exemple « Demain : bureau et CrossFit ».")] string title,
         [Description("Texte (1000 caractères au plus) ; un retour à la ligne par point.")] string text,
-        [Description("Page de l'app à ouvrir, par exemple /tasks, /sports ou /now (par défaut).")] string? page = null,
+        [Description("Page de l'app à ouvrir, par exemple /tasks, /sports ou /today (par défaut).")] string? page = null,
         CancellationToken ct = default) =>
         await library.ClaudeMessageAsync(await AssistantRequest.HouseholdAsync(accessor), title, text, page, ct);
 }

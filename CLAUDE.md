@@ -51,20 +51,20 @@ code, identifiers and code comments are English.
   planned lines fixed/envelope/extra, planned and received income, bank OFX operations (deduplicated by FITID)
   classified by user rules or the assistant, spreading over N months; Budget is a synthesis
   module that may read published contracts, e.g. the supplements monthly cost).
-- Home page (delivered 2026-11-26): ADR 0021 (« Aujourd'hui » lists what is left to tick today —
-  late and due todos and household routines, sport routines to start, challenges with « + Série »,
-  supplements by moment — through the modules' own endpoints; ticked items fold into « Fait aujourd'hui »).
+- Home page (delivered 2026-11-26, redone 2026-12-23, mockup validated): ADR 0021 (« Aujourd'hui », the same page on phone and computer: the day's
+  progress and the night in one line, then one card per kind of thing — next meal, « À rattraper », « À faire », « Bouger » with challenge rings,
+  « Compléments » as pills with « Tout cocher », « Ma semaine » — through the modules' own endpoints; done items fold into « Fait aujourd'hui »;
+  no steps, stress nor Garmin sync time there; « Maintenant » is gone, `/now` redirects).
 - Reading, shown as « Livres et BD » (step 8, delivered 2026-11-28): ADR 0022 (reading: a book library with states
   to read / reading / read / stopped / not interested, dated readings with a 0-10 rating and
   review, series with missing tomes, quotes, menu domain « Loisirs »; no sessions, minutes or
   pages in V1; the assistant adds, imports pasted lists and recommends; since 2026-12-08 series are a tab of the page, not
   a page of their own, and have a cover, else their first tome's).
 - Navigation and day (accepted 2026-11-28, delivered by steps): ADR 0023 (phone tab bar Aujourd'hui · Tâches ·
-  Sport · Alimentation · Plus with a « Plus » sheet and page chips; one shared check row; home grouped by moment
-  with an optional moment on routines; quick capture of a todo or a symptom; computer Ctrl K palette and side detail panel).
+  Sport · Alimentation · Plus with a « Plus » sheet and page chips; one shared check row;
+  an optional moment on routines; quick capture of a todo or a symptom; computer Ctrl K palette and side detail panel).
 - iPhone web app (accepted 2026-11-29, plan 3 of the UX review): ADR 0024 (no Capacitor: Angular service worker,
-  home reads kept on the device and home ticks queued offline, Web Push reminders at times the user sets, phone tab
-  « Maintenant »).
+  home reads kept on the device and home ticks queued offline, Web Push reminders at times the user sets).
 - Films and series (step 9, delivered 2026-11-29): ADR 0025 (a household library of films and series with
   year, poster, genres; « à voir », « pas pour moi » and suggestions for the whole household, each viewing naming the profiles
   who saw it with a rating and review each (revised 2026-12-05), an « À voir enfants » tab of films a child has not seen; series tracked per episode with one dated tick each and « Vu jusqu'ici »; production status in production /
@@ -117,8 +117,8 @@ code, identifiers and code comments are English.
   mark — or « Rien à prévoir »; no portions, Claude uses the profiles' portion coefficient in the conversation; planner
   rules are free text read and written by Claude, not checked by the app; Claude reads Google Agenda, the API never does;
   stock, shopping and batch stay in the conversation, preparations become todos the user agrees to; phone tab
-  « Semainier » comes 2nd after Maintenant and Alimentation moves into « Plus » (amends ADR 0023 and 0024), the
-  computer page is a week calendar from 6:00 to 21:00 with drag to move or resize, the next meal shows on top of the home page and « Maintenant »,
+  « Semainier » comes 2nd after Aujourd'hui and Alimentation moves into « Plus » (amends ADR 0023 and 0024), the
+  computer page is a week calendar from 6:00 to 21:00 with drag to move or resize, the next meal shows on top of the home page,
   offline too, and opens its window there; nothing to tick, a planned meal counts as eaten unless noted « Pas pris »; Planning module owns slots, proposals and rules, Food owns the meal content;
   sport sessions and routines come in the next lot).
 - Sport in the planner (step 4 bis, accepted 2026-12-13, mockup validated, delivered 2026-12-13 in four lots):
@@ -128,7 +128,7 @@ code, identifiers and code comments are English.
   free-text guidelines for Claude on the « Objectifs et consignes » page; lot 1, Planning API and Claude's tools: planned sessions
   done by a matching done session, a routine pass or by hand, meal overlap warnings, proposals of meals and sessions; lot 2, the
   Semainier page: session blocks by state beside the meals, the session window, creation by click or pull, goals and pink days;
-  lot 3: « À valider » first on the home page and « Maintenant » (28 days back), today's sessions in their moment, « Me prévenir »
+  lot 3: sessions to validate in « À rattraper » of the home page (28 days back), today's sessions in « Bouger », « Me prévenir »
   through the tasks-at-their-time switch, « N séances à valider » in « À traiter », read by Reminders through `PlanningReadContract`).
 - Semainier in Outlook (accepted and delivered 2026-12-14, mockup validated): ADR 0037 (a secret iCal address per household in
   Paramètres, copied, regenerated or disabled; Outlook subscribes read-only; accepted meals with their elements (names and shares only, ADR 0049),

@@ -55,10 +55,10 @@ test('a tick made offline survives a 502 and is sent once the API answers', asyn
   const intake = 'POST /api/health/supplements/s1/intakes'
   await signIn(page, EVENING, 600)
   await page.goto('/#/today')
-  const row = page.locator('app-check-row').filter({ hasText: 'Vitamine D' })
-  await expect(row).toBeVisible()
+  const pill = page.getByRole('button', { name: /^Vitamine D/ })
+  await expect(pill).toHaveAttribute('aria-pressed', 'false')
   api.offline = true
-  await row.getByRole('button').first().click()
+  await pill.click()
   await expect.poll(() => stored(page, QUEUE)).toContain('Vitamine D')
 
   api.offline = false

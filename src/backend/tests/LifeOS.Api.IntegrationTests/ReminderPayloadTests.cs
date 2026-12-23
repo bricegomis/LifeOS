@@ -9,7 +9,7 @@ public class ReminderPayloadTests
     [Fact]
     public void A_tap_on_the_device_opens_the_message_not_the_page_it_is_about()
     {
-        var sent = SentNotification.Create(Guid.NewGuid(), Guid.NewGuid(), "claude", "claude:1", "Demain : bureau", "Prépare ton sac", "#/now", DateTimeOffset.UtcNow);
+        var sent = SentNotification.Create(Guid.NewGuid(), Guid.NewGuid(), "claude", "claude:1", "Demain : bureau", "Prépare ton sac", "#/today", DateTimeOffset.UtcNow);
 
         var notification = JsonDocument.Parse(ReminderPush.Payload(sent)).RootElement.GetProperty("notification");
 

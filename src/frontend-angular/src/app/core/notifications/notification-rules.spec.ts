@@ -21,7 +21,7 @@ describe('notification rules (ADR 0034)', () => {
     assert.equal(dayTimeLabel('2026-12-08T19:00:00Z', '2026-12-09'), 'Hier à 20:00')
     assert.equal(openLabel('#/tasks/todo/7'), 'Ouvrir la tâche')
     assert.equal(openLabel('#/tasks/routine/7'), 'Ouvrir la routine')
-    assert.equal(openLabel('#/now'), 'Ouvrir Maintenant')
+    assert.equal(openLabel('#/now'), 'Ouvrir Aujourd’hui')
     assert.equal(openLabel('#/recipes?tab=suggested'), 'Ouvrir la page concernée')
   })
 })

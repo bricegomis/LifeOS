@@ -4,7 +4,6 @@ import { AuthService } from '@/app/core/auth/auth.service'
 import { LastRouteService } from '@/app/core/navigation/last-route.service'
 import { LoginPageComponent } from '@/app/login/login-page.component'
 import { AppLayoutComponent } from '@/app/shell/app-layout.component'
-import { HANDSET_QUERY } from '@/app/shared/ui/breakpoints'
 import { isPageOn } from '@/app/core/usages/usages'
 import { UsagesService } from '@/app/core/usages/usages.service'
 
@@ -47,10 +46,10 @@ export const routes: Routes = [
     canActivate: [requireAuthentication],
     canActivateChild: [requireUsage],
     children: [
-      // The phone opens on « Maintenant » (ADR 0024), the computer on the whole day.
-      { path: '', pathMatch: 'full', redirectTo: () => globalThis.matchMedia?.(HANDSET_QUERY).matches ? 'now' : 'today' },
-      { path: 'now', loadComponent: () => import('@/app/today/now-page.component').then(module => module.NowPageComponent) },
-      // The day at a glance, read from the Sport and Health endpoints (ADR 0019); the planner's future home.
+      // The home page (ADR 0021): the day, on the phone as on the computer.
+      { path: '', pathMatch: 'full', redirectTo: 'today' },
+      // Former « Maintenant » page: notifications already sent still open it.
+      { path: 'now', redirectTo: 'today' },
       { path: 'today', loadComponent: () => import('@/app/today/today-page.component').then(module => module.TodayPageComponent) },
       // Food module: recipes, foods, needs, products and prices, stores, tickets.
       { path: '', loadChildren: () => import('@/app/food/food.routes').then(module => module.FOOD_ROUTES) },

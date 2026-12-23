@@ -11,7 +11,7 @@ describe('assistant tips (ADR 0032)', () => {
       assert.ok(tip.label.length > 0, page)
       assert.ok(tip.examples.length >= 1 && tip.examples.length <= 3, page)
     }
-    for (const page of ['/today', '/now', '/settings']) assert.equal(ASSISTANT_TIPS[page], undefined)
+    for (const page of ['/today', '/settings']) assert.equal(ASSISTANT_TIPS[page], undefined)
   })
 
   it('shows the sparkle only when tips are on and the page is not hidden', () => {

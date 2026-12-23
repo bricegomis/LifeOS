@@ -152,13 +152,12 @@ const TAB_CANDIDATES: PhoneTab[] = [
   { id: 'budget', label: 'Budget', icon: 'account_balance_wallet', path: '/budget', blocks: ['budget'] },
 ]
 
-/** « Maintenant », three domains, « Plus » with the rest (ADR 0023, ADR 0044). */
+/** « Aujourd'hui », three domains, « Plus » with the rest (ADR 0023, ADR 0044). */
 export function phoneTabs(off: ReadonlySet<string> = new Set()): PhoneTab[] {
   const domains = TAB_CANDIDATES.filter(tab => !off.has(tab.id)).slice(0, 3)
   const taken = new Set(domains.flatMap(tab => tab.blocks))
   return [
-    // « Maintenant » (ADR 0024): the present moment; Aujourd'hui is one tap away from it.
-    { id: 'now', label: 'Maintenant', icon: 'bolt', path: '/now', blocks: ['home'] },
+    { id: 'today', label: 'Aujourd’hui', icon: 'today', path: '/today', blocks: ['home'] },
     ...domains,
     {
       id: 'more', label: 'Plus', icon: 'more_horiz', path: null,
@@ -170,7 +169,7 @@ export function phoneTabs(off: ReadonlySet<string> = new Set()): PhoneTab[] {
 /** Tab of a URL: the one holding its domain; Paramètres, Notifications and the domains of « Plus » light up « Plus ». */
 export function phoneTabOf(url: string, tabs: PhoneTab[] = phoneTabs()): string {
   const block = pathOf(url).startsWith('/settings') || pathOf(url) === '/notifications' || isNotification(url) ? 'settings' : currentEntry(url)?.block.id
-  return tabs.find(tab => block && tab.blocks.includes(block))?.id ?? 'now'
+  return tabs.find(tab => block && tab.blocks.includes(block))?.id ?? 'today'
 }
 
 /** Pages shown first as chips on the phone; the others go behind « Plus… ». */
@@ -219,7 +218,6 @@ export function pageTitle(url: string): string {
   if (pathOf(url).startsWith('/settings')) return settingsGroupOf(pathOf(url))?.title ?? 'Paramètres'
   if (pathOf(url) === '/notifications') return 'Notifications'
   if (isNotification(url)) return 'Notification'
-  if (pathOf(url) === '/now') return 'Maintenant'
   const entry = currentEntry(url)
   if (!entry) return 'LifeOS'
   return entry.item ? entry.item.title ?? entry.item.label : entry.block.title

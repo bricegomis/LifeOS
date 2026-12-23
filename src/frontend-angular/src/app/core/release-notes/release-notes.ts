@@ -13,6 +13,13 @@ export interface Release {
 
 /** Newest first. */
 export const RELEASES: Release[] = [
+  { id: 23, date: '2026-12-23', items: [
+    'Aujourd’hui : une page plus claire, rangée en cartes (À rattraper, À faire, Bouger, Compléments, Ma semaine), sur téléphone comme sur ordinateur.',
+    'Téléphone : « Maintenant » et « Aujourd’hui » ne font plus qu’un seul onglet.',
+    'Aujourd’hui : les défis sont des anneaux ; « + » ajoute une série, toucher l’anneau permet de choisir une autre quantité.',
+    'Aujourd’hui : les compléments sont des pastilles à toucher, avec « Tout cocher ».',
+    'Reporter un todo depuis l’accueil garde maintenant son heure et son rappel.',
+  ] },
   { id: 22, date: '2026-12-23', items: [
     'Aujourd’hui et Maintenant : les repas ne sont plus à cocher ; ils comptent comme pris.',
     'Aujourd’hui et Maintenant : le prochain repas s’affiche en haut, et le toucher ouvre sa fenêtre pour le modifier.',

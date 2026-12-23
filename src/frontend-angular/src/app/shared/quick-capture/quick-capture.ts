@@ -75,7 +75,15 @@ export function postponeOptions(today: string): { label: string, date: string | 
   ]
 }
 
-/** The update that postpones a todo, keeping every other field (the API replaces the whole todo). */
-export function postponedTodo(todo: { title: string, notes: string | null, durationMinutes: number | null, priority: string, tags: string[], projectId: string | null }, dueOn: string | null) {
-  return { title: todo.title, notes: todo.notes, dueOn, durationMinutes: todo.durationMinutes, priority: todo.priority, tags: todo.tags, projectId: todo.projectId }
+export interface PostponedTodo {
+  title: string, notes: string | null, durationMinutes: number | null, priority: string, tags: string[], projectId: string | null
+  dueAt?: string | null, remindMinutesBefore?: number | null
+}
+
+/** The update that postpones a todo, keeping every other field (the API replaces the whole todo); its time needs a day. */
+export function postponedTodo(todo: PostponedTodo, dueOn: string | null) {
+  return {
+    title: todo.title, notes: todo.notes, dueOn, durationMinutes: todo.durationMinutes, priority: todo.priority, tags: todo.tags, projectId: todo.projectId,
+    dueAt: dueOn ? todo.dueAt ?? null : null, remindMinutesBefore: dueOn ? todo.remindMinutesBefore ?? null : null,
+  }
 }

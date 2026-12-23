@@ -35,7 +35,7 @@ export type CheckRowTone = 'tasks' | 'home' | 'sport' | 'health'
       <span class="check-space" [class.is-flush]="!indent()" aria-hidden="true"></span>
     }
     <a class="main" [routerLink]="link()" (click)="open($event)">
-      <span class="lead">@if (!hasLead()) { <span class="dot" [attr.data-tone]="tone()"></span> }<ng-content select="[rowLead]" /></span>
+      @if (tone() || hasLead()) { <span class="lead">@if (!hasLead()) { <span class="dot" [attr.data-tone]="tone()"></span> }<ng-content select="[rowLead]" /></span> }
       <span class="text">
         <span class="title">{{ title() }}</span>
         @if (sub()) { <span class="sub" [class.is-late]="late()">{{ sub() }}</span> }
@@ -54,7 +54,7 @@ export type CheckRowTone = 'tasks' | 'home' | 'sport' | 'health'
     /* Swipe left to tick (ADR 0023): the row slides over a band that says what will happen. */
     :host > * { transform: translateX(calc(-1 * var(--swipe, 0px))); }
     :host(.is-swiping) { background: var(--mat-sys-primary); }
-    :host(.is-swiping) > * { background: var(--mat-sys-surface); }
+    :host(.is-swiping) > * { background: var(--lo-row-surface, var(--mat-sys-surface)); }
     :host(.is-swiping)::before {
       content: attr(data-swipe-label); position: absolute; top: 50%; right: 16px; transform: translateY(-50%);
       color: var(--mat-sys-on-primary); font: var(--mat-sys-label-large);
@@ -77,7 +77,7 @@ export type CheckRowTone = 'tasks' | 'home' | 'sport' | 'health'
     .text { display: flex; min-width: 0; flex: 1 1 auto; flex-direction: column; gap: 2px; }
     .title { overflow: hidden; font: var(--mat-sys-body-large); text-overflow: ellipsis; }
     .sub { color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-body-medium); }
-    .sub.is-late { color: var(--mat-sys-error); }
+    .sub.is-late { color: var(--lo-row-late, var(--mat-sys-error)); }
     .bar { display: block; height: 4px; margin-top: 4px; overflow: hidden; border-radius: 2px; background: var(--mat-sys-secondary-container); }
     .bar span { display: block; height: 100%; background: var(--mat-sys-primary); }
     :host(.is-done) .title { color: var(--mat-sys-on-surface-variant); text-decoration: line-through; }
@@ -98,7 +98,8 @@ export class CheckRowComponent {
   readonly uncheckLabel = input('')
   readonly busy = input(false)
   readonly link = input.required<string | unknown[]>()
-  readonly tone = input<CheckRowTone>('tasks')
+  /** Null: no dot, when the list around says what the row is. */
+  readonly tone = input<CheckRowTone | null>('tasks')
   /** A photo is projected with `rowLead` in place of the dot. */
   readonly hasLead = input(false)
   /** A progress bar under the details (a challenge, a goal), 0 to 100. */

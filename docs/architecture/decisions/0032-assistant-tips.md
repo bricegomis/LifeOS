@@ -29,7 +29,7 @@ page vide et on la remplit à la main, sans penser qu'une phrase à Claude suffi
   réactivé, chaque bulle se rouvre une fois).
 - **Claude pas encore relié** (aucune connexion dans `/api/account/connections`) : la bulle le dit et mène aux Paramètres.
 - **Où** : les pages du menu des modules (Alimentation, Sport, Tâches, Santé, Budget, Lecture, Films et séries, Jeux de société),
-  pas leurs fiches ; ni Aujourd'hui, ni Maintenant, ni Paramètres, ni VO2max ni Garmin. La liste et les exemples sont dans
+  pas leurs fiches ; ni Aujourd'hui, ni Paramètres, ni VO2max ni Garmin. La liste et les exemples sont dans
   `src/frontend-angular/src/app/shared/assistant-tips/assistant-tips.ts`.
 - **Choix retenus sur l'appareil** (`localStorage`), sans backend ni migration : masquer sur l'ordinateur ne masque pas sur le
   téléphone.

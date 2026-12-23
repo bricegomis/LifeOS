@@ -37,7 +37,8 @@ describe('quick capture', () => {
   it('offers to postpone a todo and keeps its other fields', () => {
     // Saturday 28 November 2026.
     assert.deepEqual(postponeOptions('2026-11-28').map(o => o.date), ['2026-11-29', '2026-11-30', '2026-12-05', null])
-    const todo = { title: 'A', notes: 'n', durationMinutes: 5, priority: 'high', tags: ['x'], projectId: 'p', dueOn: '2026-11-20' }
-    assert.deepEqual(postponedTodo(todo, '2026-11-29'), { title: 'A', notes: 'n', dueOn: '2026-11-29', durationMinutes: 5, priority: 'high', tags: ['x'], projectId: 'p' })
+    const todo = { title: 'A', notes: 'n', durationMinutes: 5, priority: 'high', tags: ['x'], projectId: 'p', dueOn: '2026-11-20', dueAt: '18:00:00', remindMinutesBefore: 15 }
+    assert.deepEqual(postponedTodo(todo, '2026-11-29'), { ...todo, dueOn: '2026-11-29' })
+    assert.deepEqual(postponedTodo(todo, null), { ...todo, dueOn: null, dueAt: null, remindMinutesBefore: null })
   })
 })

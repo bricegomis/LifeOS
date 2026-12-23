@@ -1,195 +1,205 @@
-import { Component, computed, effect, inject, OnInit, signal, untracked, viewChild } from '@angular/core'
+import { NgTemplateOutlet } from '@angular/common'
+import { BreakpointObserver } from '@angular/cdk/layout'
+import { Component, computed, inject, OnInit, signal } from '@angular/core'
+import { toSignal } from '@angular/core/rxjs-interop'
 import { MatButtonModule } from '@angular/material/button'
 import { MatIconModule } from '@angular/material/icon'
 import { RouterLink } from '@angular/router'
-import { firstValueFrom } from 'rxjs'
-import { DayService } from '@/app/core/navigation/day.service'
-import { parisToday } from '@/app/core/paris-day'
+import { firstValueFrom, map } from 'rxjs'
 import { apiErrorMessage, LifeosApiService } from '@/app/core/api/lifeos-api.service'
+import { DayService } from '@/app/core/navigation/day.service'
+import { dayTitle } from '@/app/core/paris-day'
 import { UsagesService } from '@/app/core/usages/usages.service'
-import { QuickCaptureService } from '@/app/shared/quick-capture/quick-capture.service'
+import { HANDSET_QUERY, isHandset } from '@/app/shared/ui/breakpoints'
+import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
+import { DayCardComponent } from './day-card.component'
+import { MoveCardComponent } from './move-card.component'
 import { NextMealComponent } from './next-meal.component'
-import { TodayAgendaComponent } from './today-agenda.component'
-import { goalAmount, hrvText, nightLine, sleepText, stepsText, type TodayGoal, type TodayNight } from './today-rules'
+import { ProgressRingComponent } from './progress-ring.component'
+import { SupplementsCardComponent } from './supplements-card.component'
+import { TasksCardComponent } from './tasks-card.component'
+import { goalAmount, nightText, type TodayGoal, type TodayNight } from './today-rules'
+import { TodayStore } from './today.store'
 
 interface TodayWellness extends TodayNight { date: string }
-interface TodaySession { id: string, sportLabel: string, startedAt: string, endedAt: string, durationMinutes: number, distanceKm: number | null, source: string, garminName: string | null }
-interface TodayWeek { monday: string, sunday: string, goals: TodayGoal[] }
-interface TodayGarmin { state: string, stateLabel: string, waitsForCode: boolean, lastSuccessAt: string | null }
+interface TodayWeek { goals: TodayGoal[] }
+interface TodayGarmin { state: string, stateLabel: string, waitsForCode: boolean }
 
 /**
- * The day at a glance (ADR 0019, ADR 0021): the next meal, what is left to tick today first, then last night, energy,
- * today's sessions and steps, the week's goals.
- * A shell page that reads the Tasks, Sport and Health endpoints; it becomes the planner's home (ADR 0009).
+ * The home page (ADR 0021), the same on the phone and the computer: the day in one line, the next meal, then one card per kind of
+ * thing — what is late, what to do, sport, supplements, the week's goals — and what is already done, folded. The computer shows them
+ * in two columns. It reads and ticks through the modules' published endpoints (`TodayStore`).
  */
 @Component({
   selector: 'app-today-page',
   standalone: true,
-  imports: [MatButtonModule, MatIconModule, RouterLink, NextMealComponent, TodayAgendaComponent],
+  imports: [
+    DayCardComponent, MatButtonModule, MatIconModule, MoveCardComponent, NextMealComponent, NgTemplateOutlet, ProgressRingComponent, RouterLink, SkeletonComponent,
+    SupplementsCardComponent, TasksCardComponent,
+  ],
+  providers: [TodayStore],
   template: `
-    <div class="lo-page is-wide">
-      <header class="lo-page-head"><div class="lo-page-title"><h1 class="lo-bar-title">Aujourd’hui</h1>
-        @if (health() && nightLine()) { <p class="lo-intro"><a class="night" routerLink="/health/sleep">{{ nightLine() }}</a></p> }</div>
-        @if (canNote()) { <button mat-stroked-button type="button" class="lo-desktop-only" (click)="note()"><mat-icon svgIcon="add" />Noter…</button> }</header>
+    <div class="lo-page is-wide day">
+      <header>
+        <h1 class="lo-bar-title">{{ date() }}</h1>
+        <div class="summary">
+          @if (store.loaded()) {
+            <app-progress-ring class="day-ring" [percent]="store.summary().percent" [stroke]="12" />
+            <span class="left" role="status">{{ store.summary().text }}</span>
+          } @else { <span class="left"></span> }
+          @if (night(); as n) {
+            <a class="night" routerLink="/health/sleep" [attr.aria-label]="n.full"><mat-icon svgIcon="bedtime" />{{ n.short }}</a>
+          }
+        </div>
+      </header>
       @if (error()) { <p class="lo-error" role="alert">{{ error() }}</p> }
-      @if ((sport() || health()) && garminWarning(); as warning) {
+      @if (garminWarning(); as warning) {
         <p class="lo-notice warn" role="status"><mat-icon svgIcon="mark_email_unread" /><span>{{ warning }}</span>
           <a mat-flat-button routerLink="/sports/garmin">{{ garmin()?.waitsForCode ? 'Saisir le code' : 'Voir' }}</a></p>
       }
-      <div class="columns">
-      <div class="todo-column"><app-next-meal /><app-today-agenda #agenda /></div>
-      <div class="well-column">
-      @if (health()) {
-      <section class="lo-section lo-desktop-only" aria-labelledby="today-night">
-        <div class="lo-section-head"><h2 id="today-night">Cette nuit</h2><a mat-button routerLink="/health/sleep"><mat-icon svgIcon="bedtime" />Sommeil</a></div>
-        <div class="lo-stats">
-          <div class="lo-stat"><div class="lo-stat-label">Sommeil</div><div class="lo-stat-value">{{ sleep().value }}</div><div class="lo-help">{{ sleep().sub }}</div></div>
-          <div class="lo-stat"><div class="lo-stat-label">Body Battery au réveil</div><div class="lo-stat-value">{{ night()?.bodyBatteryWake ?? '—' }}</div></div>
-          <div class="lo-stat"><div class="lo-stat-label">HRV</div><div class="lo-stat-value">{{ hrv().value }}</div><div class="lo-help">{{ hrv().sub }}</div></div>
-          <div class="lo-stat"><div class="lo-stat-label">FC au repos</div><div class="lo-stat-value">{{ night()?.restingHeartRate ? night()!.restingHeartRate + ' bpm' : '—' }}</div></div>
-        </div>
-      </section>
 
-      }
-      @if (sport()) {
-      <section class="lo-section" aria-labelledby="today-sessions">
-        <div class="lo-section-head"><h2 id="today-sessions">Séances du jour</h2><a mat-button routerLink="/sports/sessions"><mat-icon svgIcon="history" />Séances</a></div>
-        @if (sessions().length) {
-          <div class="lo-list">
-            @for (session of sessions(); track session.id) {
-              <a class="lo-row lo-row-main" [routerLink]="['/sports/session', session.id]">
-                <span class="lo-row-text"><span class="lo-row-title">{{ session.sportLabel }}{{ session.garminName && session.garminName !== session.sportLabel ? ' · ' + session.garminName : '' }}</span>
-                  <span class="lo-row-sub">{{ time(session.startedAt) }} – {{ time(session.endedAt) }} · {{ session.durationMinutes }} min{{ session.distanceKm ? ' · ' + km(session.distanceKm) + ' km' : '' }}</span></span>
-                @if (session.source === 'garmin') { <mat-icon svgIcon="watch" aria-label="Garmin" /> }
-              </a>
-            }
+      @if (handset()) {
+        <app-next-meal />
+        @if (store.loaded()) {
+          <ng-container [ngTemplateOutlet]="late" /><ng-container [ngTemplateOutlet]="todo" /><ng-container [ngTemplateOutlet]="move" />
+          <ng-container [ngTemplateOutlet]="supplements" /><ng-container [ngTemplateOutlet]="goals" /><ng-container [ngTemplateOutlet]="done" />
+        } @else { <app-skeleton [rows]="5" /> }
+      } @else {
+        <div class="columns">
+          <div class="column">
+            @if (store.loaded()) {
+              <ng-container [ngTemplateOutlet]="late" /><ng-container [ngTemplateOutlet]="todo" />
+              <ng-container [ngTemplateOutlet]="supplements" /><ng-container [ngTemplateOutlet]="done" />
+            } @else { <app-skeleton [rows]="5" /> }
           </div>
-        } @else {
-          <p class="lo-empty">Aucune séance faite aujourd’hui. Celles de la montre arrivent à la prochaine synchro Garmin.</p>
-        }
-      </section>
+          <div class="column">
+            <app-next-meal />
+            @if (store.loaded()) { <ng-container [ngTemplateOutlet]="move" /><ng-container [ngTemplateOutlet]="goals" /> }
+          </div>
+        </div>
       }
 
-      @if (sport() && week(); as w) {
-        <section class="lo-section" aria-labelledby="today-goals">
-          <div class="lo-section-head"><h2 id="today-goals">Objectifs de la semaine</h2><a mat-button routerLink="/sports/goals"><mat-icon svgIcon="flag" />Objectifs</a></div>
-          @if (w.goals.length) {
-            <div class="lo-list goals">
-              @for (progress of w.goals; track progress.goal.id) {
-                <div class="goal">
-                  <div class="goal-head"><strong>{{ progress.goal.label }}</strong><span [class.done]="progress.reached">{{ amount(progress) }}</span></div>
-                  <div class="bar"><span [style.width.%]="percent(progress)"></span></div>
-                </div>
+      <ng-template #late>@if (cards().validate.length || cards().late.length) { <app-tasks-card [late]="true" /> }</ng-template>
+      <ng-template #todo>@if (hasTodo()) { <app-tasks-card /> }</ng-template>
+      <ng-template #move>
+        @if (cards().sessions.length || cards().sportRoutines.length || cards().challenges.length) { <app-move-card /> }
+      </ng-template>
+      <ng-template #supplements>@if (cards().supplements.length) { <app-supplements-card /> }</ng-template>
+
+      <ng-template #goals>
+        @if (week()?.goals?.length) {
+          <app-day-card heading="Ma semaine" link="/sports/goals">
+            <div class="goals">
+              @for (progress of week()!.goals; track progress.goal.id) {
+                <div class="goal"><span class="goal-name">{{ progress.goal.label }}</span>
+                  <span class="bar" aria-hidden="true"><span [style.width.%]="percent(progress)"></span></span>
+                  <span class="amount" [class.is-reached]="progress.reached">{{ amount(progress) }}</span></div>
               }
             </div>
-          } @else { <p class="lo-empty">Aucun objectif cette semaine.</p> }
-        </section>
-      }
+          </app-day-card>
+        }
+      </ng-template>
 
-      @if (health()) {
-      <section class="lo-section" aria-labelledby="today-day">
-        <h2 id="today-day">Journée</h2>
-        <div class="lo-stats">
-          <div class="lo-stat"><div class="lo-stat-label">Pas</div><div class="lo-stat-value">{{ steps() }}</div></div>
-          <div class="lo-stat"><div class="lo-stat-label">Stress moyen</div><div class="lo-stat-value">{{ day()?.stressAverage ?? '—' }}</div></div>
-        </div>
-        @if (garmin(); as g) { <p class="lo-help">Synchro Garmin : {{ g.stateLabel.toLowerCase() }}{{ g.lastSuccessAt ? ', dernière réussie à ' + time(g.lastSuccessAt) : '' }}.</p> }
-      </section>
-      }
-      </div>
-      </div>
-      @if (canNote()) {
-      <button type="button" class="capture-bar lo-phone-only" (click)="note()">
-        <span class="plus"><mat-icon svgIcon="add" /></span>{{ !health() ? 'Noter un todo…' : !tasksOn() ? 'Noter un symptôme…' : 'Noter un todo, un symptôme…' }}</button>
-      }
+      <ng-template #done>
+        @if (store.done().length) {
+          <section class="done" aria-label="Fait aujourd’hui">
+            <button type="button" class="toggle" [attr.aria-expanded]="doneOpen()" (click)="doneOpen.set(!doneOpen())">
+              <mat-icon svgIcon="check_circle" class="check" />Fait aujourd’hui ({{ store.done().length }})<mat-icon svgIcon="keyboard_arrow_down" [class.open]="doneOpen()" /></button>
+            @if (doneOpen()) {
+              <div class="pills">
+                @for (item of store.done(); track item.key) {
+                  @if (store.undoable(item)) {
+                    <button type="button" class="pill" [disabled]="store.pending().has(item.key)" (click)="store.uncheck(item)"
+                      [attr.aria-label]="store.uncheckLabel(item)" [title]="store.uncheckLabel(item)">{{ item.doneTitle ?? item.title }}<mat-icon svgIcon="undo" /></button>
+                  } @else { <a class="pill" [routerLink]="item.link">{{ item.doneTitle ?? item.title }}</a> }
+                }
+              </div>
+            }
+          </section>
+        }
+      </ng-template>
     </div>
   `,
   styles: [`
-    .night { color: inherit; }
-    /* Phone: the quick capture stays at the bottom of the page, above the tab bar (ADR 0023). */
-    .capture-bar {
-      position: sticky; bottom: 8px; z-index: 2; display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 14px;
-      border: 0; border-radius: 28px; background: var(--mat-sys-surface-container-high); color: var(--mat-sys-on-surface-variant);
-      font: var(--mat-sys-body-large); text-align: left; box-shadow: var(--mat-sys-level2);
+    .day { gap: 22px; }
+    header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; }
+    h1 { font-weight: 700; letter-spacing: -.02em; }
+    .summary { display: flex; min-width: 0; min-height: 44px; flex: 1 1 300px; align-items: center; gap: 12px; }
+    .day-ring { width: 44px; height: 44px; }
+    .left { min-width: 0; flex: 1 1 auto; font: var(--mat-sys-title-medium); font-size: 17px; font-weight: 600; }
+    .night {
+      display: inline-flex; min-height: 44px; align-items: center; gap: 6px; padding: 0 14px 0 10px; border-radius: 22px;
+      background: var(--mat-sys-surface-container); color: var(--mat-sys-on-surface); white-space: nowrap;
     }
-    .capture-bar .plus { display: grid; width: 32px; height: 32px; place-items: center; border-radius: 16px; background: var(--mat-sys-primary); color: var(--mat-sys-on-primary); }
-    .columns { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px; }
-    .todo-column, .well-column { display: flex; min-width: 0; flex: 1 1 340px; flex-direction: column; gap: 16px; }
+    .night mat-icon { width: 20px; height: 20px; color: var(--mat-sys-on-surface-variant); }
+    @media (max-width: 760px) { header { padding-top: 6px; } .left { font-size: 16px; } }
+    @media (min-width: 761px) { .summary { flex: 0 1 auto; } .night { margin-left: 8px; } }
     .lo-notice.warn { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
     .lo-notice.warn span { flex: 1 1 200px; }
-    .lo-row-main { gap: 12px; color: inherit; text-decoration: none; }
-    .goals { display: flex; flex-direction: column; padding: 4px 16px; }
-    .goal { display: flex; flex-direction: column; gap: 6px; padding: 12px 0; }
-    .goal + .goal { border-top: 1px solid var(--mat-sys-outline-variant); }
-    .goal-head { display: flex; justify-content: space-between; gap: 8px; }
-    .goal-head .done { color: var(--mat-sys-primary); font-weight: 700; }
-    .bar { height: 8px; overflow: hidden; border-radius: 4px; background: var(--mat-sys-secondary-container); }
-    .bar span { display: block; height: 100%; background: var(--mat-sys-primary); }
+    .columns { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px 28px; }
+    .column { display: flex; min-width: 0; flex: 1 1 340px; flex-direction: column; gap: 24px; }
+    .goals { display: flex; flex-direction: column; gap: 14px; padding: 16px; }
+    .goal { display: grid; grid-template-columns: minmax(68px, max-content) 1fr minmax(92px, max-content); align-items: center; gap: 12px; }
+    .goal-name { max-width: 120px; overflow-wrap: anywhere; }
+    .bar { height: 8px; overflow: hidden; border-radius: 4px; background: var(--mat-sys-surface-container-highest); }
+    .bar span { display: block; height: 100%; border-radius: 4px; background: var(--mat-sys-primary); }
+    .amount { color: var(--mat-sys-on-surface-variant); text-align: right; }
+    .amount.is-reached { color: var(--mat-sys-primary); font-weight: 600; }
+    .done { display: flex; flex-direction: column; gap: 4px; }
+    .toggle {
+      display: flex; min-height: 44px; align-self: flex-start; align-items: center; gap: 6px; padding: 0 4px; border: 0; background: transparent;
+      color: var(--mat-sys-on-surface-variant); font-weight: 600;
+    }
+    .toggle mat-icon { width: 20px; height: 20px; transition: transform .15s; } .toggle mat-icon.open { transform: rotate(180deg); }
+    .toggle .check { color: var(--mat-sys-primary); }
+    .pills { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pill {
+      display: inline-flex; min-height: 44px; align-items: center; gap: 6px; padding: 4px 14px; border: 0; border-radius: 22px;
+      background: var(--mat-sys-surface-container); color: var(--mat-sys-on-surface-variant); text-align: left;
+    }
+    .pill:hover { background: var(--mat-sys-surface-container-high); }
+    .pill mat-icon { width: 18px; height: 18px; flex: 0 0 auto; }
   `],
 })
 export class TodayPageComponent implements OnInit {
+  readonly store = inject(TodayStore)
   private readonly api = inject(LifeosApiService)
+  private readonly day = inject(DayService)
   private readonly usages = inject(UsagesService)
-  /** What the account uses (ADR 0044). */
-  readonly health = computed(() => !this.usages.off().has('health'))
-  readonly sport = computed(() => !this.usages.off().has('sport'))
-  readonly tasksOn = computed(() => !this.usages.off().has('tasks'))
-  readonly canNote = computed(() => this.health() || this.tasksOn())
-  private readonly capture = inject(QuickCaptureService)
-  private readonly agenda = viewChild<TodayAgendaComponent>('agenda')
-  readonly wellness = signal<TodayWellness[]>([])
-  readonly sessions = signal<TodaySession[]>([])
+  readonly handset = toSignal(inject(BreakpointObserver).observe(HANDSET_QUERY).pipe(map(state => state.matches)), { initialValue: isHandset() })
+  private readonly wellness = signal<TodayWellness[]>([])
   readonly week = signal<TodayWeek | null>(null)
   readonly garmin = signal<TodayGarmin | null>(null)
   readonly error = signal('')
-  private readonly today = inject(DayService).today
-  readonly night = computed(() => this.wellness().find(day => day.date === this.today()) ?? null)
-  readonly day = computed(() => this.night() ?? this.wellness().at(-1) ?? null)
-  readonly sleep = computed(() => sleepText(this.night()))
-  readonly hrv = computed(() => hrvText(this.night()))
-  readonly steps = computed(() => stepsText(this.night()?.steps ?? null))
-  readonly nightLine = computed(() => nightLine(this.night()))
+  readonly doneOpen = signal(false)
+  readonly date = computed(() => dayTitle(this.day.today()))
+  readonly cards = this.store.cards
+  /** Kept once everything is ticked, to say so; absent when the day had nothing. */
+  readonly hasTodo = computed(() => this.store.items().some(item => (item.kind === 'todo' || item.kind === 'task-routine') && item.section !== 'late'))
+  readonly night = computed(() => nightText(this.wellness().find(night => night.date === this.day.today()) ?? null))
   readonly garminWarning = computed(() => {
     const g = this.garmin()
     if (!g || g.state === 'ok' || g.state === 'never') return ''
     return g.waitsForCode ? 'Garmin attend un code pour reprendre la synchro.' : `Garmin : ${g.stateLabel.toLowerCase()}.`
   })
-
-  time(instant: string): string {
-    return new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: 'numeric', minute: '2-digit' }).format(new Date(instant)).replace(':', ' h ')
-  }
-  km(value: number): string { return value.toFixed(2).replace('.', ',') }
   readonly amount = goalAmount
-  percent(progress: TodayGoal): number { return Math.min(100, Math.round(progress.achieved * 100 / progress.target)) }
 
-  /** Quick capture (ADR 0023), opened here on a todo; the top bar opens it on a note. */
-  note(): void { void this.capture.open('todo') }
-
-  constructor() {
-    inject(DayService).onReload(() => this.load())
-    let seen = this.capture.saved()
-    effect(() => {
-      const saved = this.capture.saved()
-      if (saved === seen) return
-      seen = saved
-      untracked(() => void this.agenda()?.refresh())
-    })
-  }
+  constructor() { this.day.onReload(() => this.load()) }
 
   async ngOnInit(): Promise<void> { await this.load() }
 
+  percent(progress: TodayGoal): number { return Math.min(100, Math.round(progress.achieved * 100 / Math.max(progress.target, 1))) }
+
   private async load(): Promise<void> {
-    const today = this.today()
-    const yesterday = parisToday(new Date(Date.now() - 86_400_000))
+    const today = this.day.today(), off = this.usages.off()
     this.error.set('')
-    const load = async <T>(call: () => Promise<T>, set: (value: T) => void) => {
-      try { set(await call()) } catch (error) { this.error.set(apiErrorMessage(error)) }
+    const load = async <T>(path: string, query: Record<string, string | number>, set: (value: T) => void) => {
+      try { set(await firstValueFrom(this.api.get<T>(path, query))) } catch (error) { this.error.set(apiErrorMessage(error)) }
     }
     await Promise.all([
-      this.health() ? load(() => firstValueFrom(this.api.get<TodayWellness[]>('/health/wellness', { from: yesterday, to: today })), value => this.wellness.set(value)) : null,
-      this.sport() ? load(() => firstValueFrom(this.api.get<TodaySession[]>('/sport/sessions', { from: today, to: today })), value => this.sessions.set(value)) : null,
-      this.sport() ? load(() => firstValueFrom(this.api.get<TodayWeek[]>('/sport/weeks', { count: 1 })), value => this.week.set(value.at(-1) ?? null)) : null,
-      this.sport() || this.health() ? load(() => firstValueFrom(this.api.get<TodayGarmin>('/account/garmin')), value => this.garmin.set(value)) : null,
+      off.has('health') ? null : load<TodayWellness[]>('/health/wellness', { from: today, to: today }, value => this.wellness.set(value)),
+      off.has('sport') ? null : load<TodayWeek[]>('/sport/weeks', { count: 1 }, value => this.week.set(value.at(-1) ?? null)),
+      off.has('sport') && off.has('health') ? null : load<TodayGarmin>('/account/garmin', {}, value => this.garmin.set(value)),
     ])
   }
 }

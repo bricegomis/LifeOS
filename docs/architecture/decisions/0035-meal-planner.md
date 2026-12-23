@@ -171,15 +171,14 @@ Fixés par la maquette validée :
   Un repas se déplace, ou sa durée change par ses bords, en glissant après un **appui long** (une courte vibration le
   confirme ; avant, glisser fait défiler la page). Le bandeau de proposition est replié. La popup reste possible.
 - **Barre d'onglets du téléphone** (modifie l'[ADR 0023](0023-navigation-and-day.md) et
-  l'[ADR 0024](0024-iphone-web-app.md)) : Maintenant, **Semainier**, Tâches, Sport, Plus. L'Alimentation passe dans
+  l'[ADR 0024](0024-iphone-web-app.md)) : Aujourd'hui, **Semainier**, Tâches, Sport, Plus. L'Alimentation passe dans
   « Plus ».
 - **Ordinateur** : le Semainier est un domaine du menu latéral, en deuxième position après « Aujourd'hui ».
-- **Accueil « Aujourd'hui »** ([ADR 0021](0021-today-home.md)) : une carte montre le prochain repas et celui d'après ;
-  un appui ouvre la popup du repas, sans passer par le Semainier.
+- **Accueil « Aujourd'hui »** ([ADR 0021](0021-today-home.md)) : une carte montre le prochain repas et déplie les autres du
+  jour et du lendemain ; un appui ouvre la popup du repas, sans passer par le Semainier.
 - **Pris ou pas** : rien à cocher, un repas du plan compte comme pris. La popup d'un repas du jour ou passé offre « Pas pris »
   (et « Finalement pris ») ; déplacer le repas à un autre jour l'oublie. Un repas pas pris est rayé sur le Semainier.
-- **Onglet « Maintenant »** et **hors ligne** ([ADR 0024](0024-iphone-web-app.md)) : la même carte est en haut de
-  « Maintenant », et les repas du jour et du lendemain restent lisibles sans réseau, comme
+- **Hors ligne** ([ADR 0024](0024-iphone-web-app.md)) : les repas du jour et du lendemain restent lisibles sans réseau, comme
   les autres lectures du jour.
 - Pas de nutrition affichée par défaut (le premier semainier montrait partout des avertissements « incomplet »).
 
@@ -208,7 +207,7 @@ Fixés par la maquette validée :
    l'Alimentation, routes `/api/planning/...`, outils MCP.
 2. **Page Semainier** : calendrier, glisser, popup d'un repas, règles, bandeau de proposition, et la barre d'onglets du
    téléphone (la page doit y être accessible dès sa livraison).
-3. **Accueil** : repas du jour sur « Aujourd'hui », tuile dans « Maintenant », hors ligne.
+3. **Accueil** : repas du jour sur « Aujourd'hui », hors ligne.
 
 ## Hors V1
 
@@ -226,7 +225,7 @@ Fixés par la maquette validée :
 ## Conséquences
 
 - La roadmap décrit l'étape 4 selon cette ADR. Les ADR 0023 et 0024 sont modifiées pour la barre d'onglets, et l'ADR 0024
-  pour l'onglet « Maintenant » et le hors-ligne.
+  pour le hors-ligne.
 - `docs/PROJECT.md`, `docs/02-core-model.md`, `CLAUDE.md` et `AGENTS.md` décrivent le semainier décidé ; `PROJECT.md`
   le décrit comme livré à chaque lot.
 - L'exclusion du stock et de la liste de courses reste en place.
