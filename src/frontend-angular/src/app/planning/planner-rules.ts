@@ -181,7 +181,16 @@ export interface ElementDraft {
   role: string
   ready: boolean
   readyNote: string
+  /** What is eaten, as typed: of a food in `unit`, of a recipe in portions. */
+  quantity: string
+  unit: string
+  /** Claude's estimate, kept until the element changes. */
+  estimatedCost: number | null
+  estimateNote: string | null
 }
+
+/** Units a food is measured in; none is converted into another. */
+export const UNITS = ['g', 'ml', 'pièce']
 
 export interface MealDraft {
   date: string
@@ -196,7 +205,7 @@ export interface MealDraft {
 }
 
 export function elementDraft(kind: ElementKind): ElementDraft {
-  return { kind, recipeId: null, foodId: null, name: '', text: '', role: '', ready: false, readyNote: '' }
+  return { kind, recipeId: null, foodId: null, name: '', text: '', role: '', ready: false, readyNote: '', quantity: '', unit: 'g', estimatedCost: null, estimateNote: null }
 }
 
 export function mealDraft(meal: PlannedMealDto | null, date: string, moment: MealMoment, mainProfile: string | null): MealDraft {
@@ -209,8 +218,23 @@ export function mealDraft(meal: PlannedMealDto | null, date: string, moment: Mea
     date: meal.date, start: meal.start.slice(0, 5), end: meal.end.slice(0, 5), place: meal.place, profileIds: [...meal.profileIds],
     nothing: meal.nothing, nothingNote: meal.nothingNote ?? '', note: meal.note ?? '',
     elements: meal.elements.map(e => ({ kind: e.kind, recipeId: e.recipeId, foodId: e.foodId, name: e.kind === 'text' ? '' : e.label ?? '',
-      text: e.kind === 'text' ? e.label ?? '' : e.text ?? '', role: e.role ?? '', ready: e.ready, readyNote: e.readyNote ?? '' })),
+      text: e.kind === 'text' ? e.label ?? '' : e.text ?? '', role: e.role ?? '', ready: e.ready, readyNote: e.readyNote ?? '',
+      quantity: e.quantity == null ? '' : String(e.quantity).replace('.', ','), unit: e.unit ?? 'g', estimatedCost: e.estimatedCost ?? null, estimateNote: e.estimateNote ?? null })),
   }
+}
+
+/** « 1,5 » → 1.5, "" → null, anything not a positive number → NaN. */
+export function quantityOf(text: string): number | null {
+  const clean = text.trim().replace(',', '.')
+  if (!clean) return null
+  return /^\d+(\.\d+)?$/.test(clean) && Number(clean) > 0 ? Number(clean) : Number.NaN
+}
+
+/** What an element says of its price: the quantity of a food or a recipe, and Claude's estimate. */
+export function measureOf(e: ElementDraft): Pick<MealElementInput, 'quantity' | 'unit' | 'estimatedCost' | 'estimateNote'> {
+  const quantity = e.kind === 'food' || e.kind === 'recipe' ? quantityOf(e.quantity) : null
+  const valid = quantity !== null && !Number.isNaN(quantity) ? quantity : null
+  return { quantity: valid, unit: valid !== null && e.kind === 'food' ? e.unit : null, estimatedCost: e.estimatedCost, estimateNote: e.estimateNote }
 }
 
 /** The request of a draft, or the message saying what is missing. */
@@ -227,8 +251,9 @@ export function mealRequest(draft: MealDraft): PlannedMealRequest | string {
       if (e.kind === 'food' && !e.foodId) return 'Choisis l’aliment dans la bibliothèque.'
       if (e.kind === 'text' && !e.text.trim()) return 'Écris l’élément en texte libre.'
       if (e.kind === 'choose' && !e.role) return '« À choisir » demande un rôle (protéine, féculent, légume…).'
+      if ((e.kind === 'food' || e.kind === 'recipe') && Number.isNaN(quantityOf(e.quantity))) return 'Quantité : un nombre positif, ou rien.'
       elements.push({ kind: e.kind, recipeId: e.recipeId, foodId: e.foodId, text: e.text.trim() || null, role: e.role || null,
-        ready: e.ready, readyNote: e.ready ? e.readyNote.trim() || null : null })
+        ready: e.ready, readyNote: e.ready ? e.readyNote.trim() || null : null, ...measureOf(e) })
     }
     if (elements.length === 0) return 'Ajoute au moins un élément, ou coche « Rien à prévoir ».'
   }

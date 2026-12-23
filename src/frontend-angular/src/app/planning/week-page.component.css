@@ -44,6 +44,15 @@
 .nav { display: flex; align-items: center; gap: 4px; }
 .nav h1 { margin: 0 4px; min-width: 10ch; text-align: center; }
 
+.week-price { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 0 12px; font: var(--mat-sys-body-medium); }
+.week-price mat-icon { width: 18px; height: 18px; color: var(--mat-sys-on-surface-variant); }
+.week-split { font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
+.day-head .day-price { font: var(--mat-sys-label-small); color: var(--mat-sys-on-surface-variant); }
+/* A one-hour meal on the computer: time, two lines of title and the price fit without cutting a line. */
+.block.is-tight .time, .block.is-tight .meta { line-height: 14px; }
+.block.is-tight .title { font: var(--mat-sys-label-medium); line-height: 15px; flex: none; }
+.meal .price { flex: none; margin-right: 4px; font-weight: 600; }
+
 .banner {
   display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; margin-bottom: 12px; padding: 12px 16px;
   border-radius: 12px; background: var(--mat-sys-tertiary-container); color: var(--mat-sys-on-tertiary-container);

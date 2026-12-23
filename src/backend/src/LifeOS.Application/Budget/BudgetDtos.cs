@@ -1,3 +1,4 @@
+using LifeOS.Application.Planning.Contracts;
 using LifeOS.Domain.Budget;
 
 namespace LifeOS.Application.Budget;
@@ -7,12 +8,12 @@ public sealed record BudgetAmountDto(string FromMonth, decimal Amount, string Pe
 /// <param name="Kind">fixed, envelope, extra, off or income.</param>
 /// <param name="Planned">Monthly planned amount of the current month (spread when per year or every N months).</param>
 public sealed record BudgetLineDto(Guid Id, string Name, string Category, string Kind, bool Reduce, bool FromSupplements, string? Notes,
-    string? StoppedFrom, bool Active, BudgetAmountDto? Amount, decimal Planned, IReadOnlyList<BudgetAmountDto> History)
+    string? StoppedFrom, bool Active, BudgetAmountDto? Amount, decimal Planned, IReadOnlyList<BudgetAmountDto> History, bool ShowsMeals)
 {
     public static BudgetLineDto From(BudgetLine l, DateOnly month, decimal supplementsMonthlyCost) => new(
         l.Id, l.Name, l.Category, l.Kind, l.Reduce, l.FromSupplements, l.Notes, l.StoppedFrom is { } s ? BudgetMonths.Format(s) : null, l.ActiveIn(month),
         l.AmountFor(month) is { } a ? ToDto(a) : l.Amounts.OrderBy(x => x.FromMonth).Select(ToDto).FirstOrDefault(),
-        l.PlannedFor(month, supplementsMonthlyCost), l.Amounts.OrderBy(a => a.FromMonth).Select(ToDto).ToList());
+        l.PlannedFor(month, supplementsMonthlyCost), l.Amounts.OrderBy(a => a.FromMonth).Select(ToDto).ToList(), l.ShowsMeals);
 
     private static BudgetAmountDto ToDto(BudgetAmount a) => new(BudgetMonths.Format(a.FromMonth), a.Amount, a.Period, a.Months);
 }
@@ -63,7 +64,11 @@ public sealed record BudgetMonthCategoryDto(string Category, decimal Planned, de
 public sealed record BudgetMonthDto(string Month, string Status, decimal PlannedIncome, decimal Received, decimal PlannedExpenses, decimal Spent,
     decimal PlannedRest, decimal Rest, decimal Extras, int UnclassifiedCount, decimal UnclassifiedTotal, decimal Off, decimal SupplementsMonthlyCost,
     IReadOnlyList<BudgetMonthLineDto> Envelopes, IReadOnlyList<BudgetMonthCategoryDto> Categories, IReadOnlyList<BudgetMonthLineDto> Incomes,
-    IReadOnlyList<BudgetMonthLineDto> OffLines);
+    IReadOnlyList<BudgetMonthLineDto> OffLines)
+{
+    /// <summary>What the planned meals of this week and the next cost, on the current month, for the envelopes that show it (ADR 0047).</summary>
+    public IReadOnlyList<PlannedMealsCost> MealWeeks { get; init; } = [];
+}
 
 public sealed record BudgetTrendMonthDto(string Month, decimal Spent, decimal Planned, decimal Extras, decimal Received,
     IReadOnlyDictionary<string, decimal> ByCategory);

@@ -69,6 +69,17 @@ public sealed class ProductAssistantTools
         return ProductDto.From((await products.ArchiveAsync(household.HouseholdId, productId, ct)).OrNotFound("Produit"));
     }
 
+    [McpServerTool(Name = "set_usual_product", Idempotent = true, Title = "Choisir le produit habituel d'un aliment")]
+    [Description("Marque un produit, acheté dans un magasin où il a un prix, comme celui que l'utilisateur achète d'habitude pour son aliment : " +
+        "son dernier prix sert à calculer le prix des repas du semainier (sinon, le dernier prix noté). Un seul par aliment ; sans storeId, retire " +
+        "la marque. Seulement quand l'utilisateur dit ce qu'il achète d'habitude.")]
+    public static async Task<ProductDto> SetUsualProduct(IHttpContextAccessor accessor, ProductLibrary products,
+        Guid productId, Guid? storeId = null, CancellationToken ct = default)
+    {
+        var household = await AssistantRequest.HouseholdAsync(accessor);
+        return ProductDto.From((await products.SetUsualAsync(household.HouseholdId, productId, storeId, ct)).OrNotFound("Produit"));
+    }
+
     [McpServerTool(Name = "add_price", Title = "Saisir un prix")]
     [Description("Enregistre le prix payé pour un paquet du produit, dans un magasin du foyer, à une date. " +
         "Le prix fige la contenance actuelle du produit et se compare au kg, au L ou à la pièce. " +

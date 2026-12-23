@@ -21,13 +21,19 @@ public sealed class PlanningAssistantTools
         "food (foodId, search_foods), text (text : « omelette ») ou choose (« À choisir » : role obligatoire, text = indication facultative " +
         "« un légume du frigo ») ; role facultatif parmi protein, starch, vegetable, fat, seasoning, sweet ; ready = true pour « Déjà prêt » " +
         "(seulement à réchauffer ou sortir : batch, restes) avec readyNote (« batch du dimanche », « reste de lundi soir »). " +
-        "Pas de portions : adaptez les quantités dans la conversation avec le coefficient de portion des profils présents.";
+        "Prix : donnez pour chaque élément quantity, ce qui est mangé à ce repas par tous les présents (coefficient de portion des profils) : " +
+        "avec unit g, ml ou pièce pour un aliment, en nombre de portions sans unit pour une recette. Prenez l'unité dans laquelle l'aliment a un " +
+        "prix (search_products). LifeOS calcule alors le prix avec le prix de référence de l'aliment. Quand il ne peut pas (texte libre, aliment " +
+        "sans prix, quantité inconnue), donnez estimatedCost, votre estimation en euros pour tous les présents, et estimateNote, ce qu'elle " +
+        "compte (« environ 200 g ») ; elle s'affiche comme une estimation et laisse la place au calcul dès qu'il devient possible. Préférez un " +
+        "aliment de la bibliothèque à un texte libre. Au restaurant : nothing, sans prix.";
 
     [McpServerTool(Name = "get_planned_meals", ReadOnly = true, Title = "Repas du semainier")]
     [Description("Les repas du semainier entre deux dates (62 jours au plus) : ceux du plan (state planned) et les repas proposés qui " +
         "attendent une réponse (pending), avec leurs éléments (nom de la recette ou de l'aliment tel qu'il était à la planification). " +
         "decided = true ajoute les repas proposés refusés (avec la raison donnée) ou expirés. workday donne le statut du jour du profil " +
-        "principal (office, remote, travel, off ; absent = rien de noté). Lisez les semaines passées pour varier.")]
+        "principal (office, remote, travel, off ; absent = rien de noté). cost donne le prix de chaque élément : source computed (calculé), estimated " +
+        "(votre estimation) ou none, avec missingPrices, les aliments mesurés dont il manque un prix. Lisez les semaines passées pour varier.")]
     public static async Task<List<PlannedMealDto>> GetPlannedMeals(IHttpContextAccessor accessor, MealPlanLibrary library,
         DateOnly from, DateOnly to, bool decided = false, CancellationToken ct = default)
     {

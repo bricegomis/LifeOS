@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import type { PlannedMealDto } from './planning.models'
-import { addDays, calendarDay, dragTarget, elementLabel, freeMoments, mealDraft, mealRequest, mealSummary, momentAt, mondayOf,
+import { addDays, calendarDay, dragTarget, elementDraft, elementLabel, freeMoments, mealDraft, mealRequest, mealSummary, measureOf, momentAt, mondayOf, quantityOf,
   shownMeals, timeOf, weekTitle } from './planner-rules.ts'
 
 const meal = (over: Partial<PlannedMealDto>): PlannedMealDto => ({
   id: 'm', date: '2026-12-14', moment: 'lunch', start: '12:30:00', end: '13:30:00', durationMinutes: 60, place: 'work', profileIds: ['me'],
-  nothing: false, nothingNote: null, note: null, elements: [], state: 'planned', proposalId: null, refuseReason: null, sessionOverlaps: [], workday: null, ...over,
+  nothing: false, nothingNote: null, note: null, elements: [], state: 'planned', proposalId: null, refuseReason: null, sessionOverlaps: [], workday: null, cost: null, ...over,
 })
 
 describe('planner days and times', () => {
@@ -77,5 +77,20 @@ describe('the meal window', () => {
     assert.match(mealRequest({ ...draft, end: '21:15' }) as string, /6:00 et 21:00/)
     assert.match(mealRequest({ ...draft, start: '12:10' }) as string, /quart d’heure/)
     assert.match(mealRequest({ ...draft, elements: [{ ...draft.elements[0]!, kind: 'choose', role: '' }] }) as string, /rôle/)
+  })
+})
+
+describe('what an element of the meal window says of its price', () => {
+  const food = { ...elementDraft('food'), foodId: 'f', name: 'Riz' }
+  it('sends the quantity of a food in its unit, of a recipe in portions, and keeps the estimate', () => {
+    assert.deepEqual(measureOf({ ...food, quantity: '1,5', unit: 'pièce' }), { quantity: 1.5, unit: 'pièce', estimatedCost: null, estimateNote: null })
+    assert.deepEqual(measureOf({ ...food, kind: 'recipe', quantity: '2' }), { quantity: 2, unit: null, estimatedCost: null, estimateNote: null })
+    assert.deepEqual(measureOf({ ...food, kind: 'text', quantity: '80', estimatedCost: 0.35, estimateNote: '80 g' }), { quantity: null, unit: null, estimatedCost: 0.35, estimateNote: '80 g' })
+  })
+  it('refuses a quantity that is not a positive number', () => {
+    const draft = { ...mealDraft(null, '2026-12-14', 'lunch', 'me'), elements: [{ ...food, quantity: 'deux' }] }
+    assert.match(mealRequest(draft) as string, /Quantité/)
+    assert.ok(typeof mealRequest({ ...draft, elements: [{ ...food, quantity: '' }] }) !== 'string')
+    assert.ok(Number.isNaN(quantityOf('0')))
   })
 })

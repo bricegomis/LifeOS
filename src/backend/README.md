@@ -16,7 +16,7 @@ imports under `/api/{module}/import/{source}`; `RouteConventionTests` enforces i
 | Area | API | Notes |
 | --- | --- | --- |
 | Foods | /api/food/foods, /{id}, /{id}/image | Generic culinary references; manual nullable base/macros/fibres/FODMAP/NOVA, classification, archival; optional image on a durable volume. |
-| Products | /api/food/products, /{id}, /{id}/prices/{priceId} | Commercial reference linked to one food with its package contents; prices typed by hand per package. |
+| Products | /api/food/products, /{id}, /{id}/prices/{priceId}, /{id}/usual | Commercial reference linked to one food with its package contents; prices typed by hand per package. |
 | Stores | /api/food/stores, /{id} | Household stores; optional on a receipt. |
 | Receipts | /api/food/receipts, /{id}, /{id}/photo | A receipt is a stored photo with optional store and purchase date and a pending/processed status; exact duplicate detection per household. Nothing is read from the image. |
 | Recipes | /api/food/recipes, /{id}/ingredients, /{id}/image, /{id}/cost, /costs | Food ingredients, yield, steps, duration, categories; library, suggested or rejected. |
