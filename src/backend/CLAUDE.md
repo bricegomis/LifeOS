@@ -35,7 +35,7 @@
   listed in `RouteConventionTests`, which fails on any other route outside the pattern. New module checklist: its
   folder in every project and in `ModuleBoundaryTests`, its route prefix in `RouteConventionTests`, its schema.
 - Files (receipt photos `/data/receipts`, food and recipe images `/data/foods`, exercise
-  images `/data/sports`, todo images `/data/tasks`, book covers `/data/books`, film and series posters `/data/screen`, board game boxes `/data/games`, video game covers `/data/videogames`, health files `/data/health`, encrypted at rest with `HealthFiles:EncryptionKey`
+  images `/data/sports`, todo images `/data/tasks`, book covers `/data/books`, film and series posters `/data/screen`, board game boxes `/data/games`, video game covers `/data/videogames`, note images and PDF `/data/notes`, health files `/data/health`, encrypted at rest with `HealthFiles:EncryptionKey`
   through `EncryptedFileStorage`) live on durable volumes, only served through authenticated,
   household-checked routes. The storage code is shared, outside the modules
   (`Infrastructure/Files`, `Api/Files`); each module declares its own storage class
@@ -247,7 +247,9 @@
   new title is copied in the citing pages without a new version. `Version` is the concurrency token: a save on an old one is a 409.
   A client may choose the id of a new page: sent twice, it is created once. `LinkTitleWorker` reads the title of a link noted alone through
   `ILinkTitleSource` (off in tests, `Notes:LinkTitles`). Outgoing calls to an address the user typed go through `PublicNetwork`
-  (public addresses only, checked at each connection). `NoteAssistantTools` has no permanent deletion.
+  (public addresses only, checked at each connection). `NoteFiles` stores the images and PDF of a page (`notes.files`,
+  `NoteFileStorage`, content checked by its signature), shown in the text by `files/{id}`; a deleted page takes its files, except one another
+  page shows. `NoteAssistantTools` has no permanent deletion.
 - Video games (ADR 0042, module `VideoGames`): a `VideoGame` belongs to the household (no profile), with fixed lists of platforms and
   modes (`text[]` codes), PEGI 3/7/12/16/18, free genres (10 at most), a description and notes. Its state is stored: `suggested`
   (`SuggestedOn`, reason kept once accepted), `wanted` (`VeryWanted`), `toplay`, `playing`, `done`, `dropped` (reason), `notwanted` (reason);

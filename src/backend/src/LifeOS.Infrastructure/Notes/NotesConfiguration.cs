@@ -52,3 +52,19 @@ internal sealed class NoteLinkConfiguration : IEntityTypeConfiguration<NoteLink>
         builder.HasIndex(l => new { l.OwnerUserId, l.TitleKey });
     }
 }
+
+internal sealed class NoteFileConfiguration : IEntityTypeConfiguration<NoteFile>
+{
+    public void Configure(EntityTypeBuilder<NoteFile> builder)
+    {
+        builder.ToTable("files", NotesSchema.Name);
+        builder.HasKey(f => f.Id);
+        builder.Property(f => f.Id).ValueGeneratedNever();
+        builder.Property(f => f.Name).HasMaxLength(NoteFile.MaxNameLength).IsRequired();
+        builder.Property(f => f.FileName).HasMaxLength(100).IsRequired();
+        builder.Property(f => f.ContentType).HasMaxLength(100).IsRequired();
+        builder.Ignore(f => f.Path);
+        builder.HasOne<NotePage>().WithMany().HasForeignKey(f => new { f.PageId, f.OwnerUserId })
+            .HasPrincipalKey(p => new { p.Id, p.OwnerUserId }).OnDelete(DeleteBehavior.Cascade);
+    }
+}

@@ -165,6 +165,8 @@ public static class DependencyInjection
             http.Timeout = TimeSpan.FromSeconds(20);
             http.DefaultRequestHeaders.UserAgent.ParseAdd("LifeOS/1.0 (+planner calendar)");
         });
+        services.Configure<NoteFileStorageOptions>(configuration.GetSection("NoteFiles"));
+        services.AddSingleton<NoteFileStorage>();
         services.Configure<HealthFileStorageOptions>(configuration.GetSection("HealthFiles"));
         services.AddSingleton<HealthFileStorage>();
         services.Configure<ReceiptPhotoStorageOptions>(configuration.GetSection("Receipts"));

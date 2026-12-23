@@ -20,7 +20,7 @@ Vision : [00-vision.md](00-vision.md).
 | 9 | Films et séries | Ce qui est vu, à voir ou écarté, épisode par épisode ; suggestions par l'assistant (livré) |
 | 10 | Jeux de société | La ludothèque du foyer et les envies, notées par chacun ; suggestions par l'assistant (livré) |
 | 11 | Jeux vidéo | Les jeux à jouer, en cours, terminés ou voulus, notés par chacun ; suggestions par l'assistant (livré) |
-| 12 | Notes | Pages Markdown privées, reliées entre elles, notées en quelques secondes au téléphone (livré sauf images et PDF) |
+| 12 | Notes | Pages Markdown privées, reliées entre elles, notées en quelques secondes au téléphone (livré) |
 
 ## Règles communes à toutes les étapes
 
@@ -76,10 +76,9 @@ Tâches et Santé ; ils sont livrés.
 
 ## Maintenant
 
-Les étapes 1 à 5 et 7 à 11 sont livrées, semainier compris (ADR 0035 à 0038), et servent au quotidien ; l'étape 6
+Les étapes 1 à 5 et 7 à 12 sont livrées, semainier compris (ADR 0035 à 0038), et servent au quotidien ; l'étape 6
 l'est en partie par la web app. Restent :
 
-- **Notes** (étape 12) : images et PDF.
 - **Passe UX/UI continue** : revue de l'appli écran par écran (ordinateur et iPhone), problèmes classés par
   priorité, traités par petites PR.
 - **ADR à écrire** : marqueurs calculés et âge biologique (TyG, TG/HDL, PhenoAge…), voir l'étape 5.
@@ -511,7 +510,7 @@ une autre page, avec Claude qui sait lire et écrire les notes.
 **Déroulé.**
 
 1. **Pages, arbre, éditeur, saisie rapide, recherche, liens, projets et outils de l'assistant.** Fait le 2026-12-23.
-2. **Images et PDF**, une fois le volume `lifeos_note_files` monté sur le serveur.
+2. **Images et PDF**, dans le volume `lifeos_note_files`. Fait le 2026-12-23.
 
 **Plus tard, sans refaire le modèle.** Transformer une ligne ou une note en todo, partager depuis le menu du téléphone,
 importer l'export Notion, historique des versions, modèles de pages, partage dans le foyer.

@@ -12,7 +12,7 @@ import { BreakpointObserver } from '@angular/cdk/layout'
 import { ActivatedRoute, Router, RouterLink } from '@angular/router'
 import { map } from 'rxjs'
 import { apiErrorMessage } from '@/app/core/api/lifeos-api.service'
-import { OfflineService } from '@/app/core/offline/offline.service'
+import { isOffline, OfflineService } from '@/app/core/offline/offline.service'
 import { parisToday } from '@/app/core/paris-day'
 import { UsagesService } from '@/app/core/usages/usages.service'
 import { HANDSET_QUERY } from '@/app/shared/ui/breakpoints'
@@ -21,10 +21,10 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
 import { NoteEditorComponent } from './note-editor.component'
 import { askNotePlace } from './note-move-dialog.component'
 import { NoteSession, type Choice, type NoteDraft, type SaveStatus } from './note-session'
-import { noteDay, parseTags, toggleTask } from './note-text'
+import { fileLine, fileRefusal, fileSize, noteDay, parseTags, toggleTask } from './note-text'
 import { NoteViewComponent } from './note-view.component'
 import { NotesApiService, saveFailure } from './notes-api.service'
-import type { NoteDto, NoteSummaryDto, NoteText } from './notes.models'
+import type { NoteDto, NoteFileDto, NoteSummaryDto, NoteText } from './notes.models'
 
 const STATUS: Record<SaveStatus, string> = {
   saved: 'Enregistré', writing: 'Enregistrement…', saving: 'Enregistrement…', offline: 'Hors ligne : ton texte est gardé sur cet appareil et partira tout seul.',
@@ -103,8 +103,8 @@ const STATUS: Record<SaveStatus, string> = {
                 <mat-label>Étiquettes, séparées par des virgules</mat-label>
                 <input matInput name="tags" autocomplete="off" autocapitalize="off" [ngModel]="tagText()" (ngModelChange)="writeTags($event)" />
               </mat-form-field>
-              <p class="status" [class.is-error]="status() === 'error'" role="status">{{ statusText() }}</p>
-              <app-note-editor [value]="text().content" [pages]="linkable()" (typed)="edit({ content: $event })" (files)="noFiles()" />
+              <p class="status" [class.is-error]="status() === 'error'" role="status">{{ sending() ? 'Envoi de ' + sending() + '…' : statusText() }}</p>
+              <app-note-editor [value]="text().content" [pages]="linkable()" (typed)="edit({ content: $event })" (files)="attach($event)" />
             </section>
           }
           @if (!editing() || !handset() || preview()) {
@@ -118,7 +118,7 @@ const STATUS: Record<SaveStatus, string> = {
               }
               @if (n.wantsLinkTitle) { <p class="lo-muted" role="status">Je récupère le titre du lien…</p> }
               @if (text().content.trim()) {
-                <app-note-view [content]="text().content" [links]="known()" [editable]="!n.archivedAt" (ticked)="tick($event)" (opened)="open($event)" (created)="create($event)" />
+                <app-note-view [content]="text().content" [links]="known()" [editable]="!n.archivedAt" (ticked)="tick($event)" (opened)="open($event)" (created)="create($event)" (fileOpened)="openFile($event)" />
               } @else if (!editing()) { <p class="lo-muted">Page vide. Appuie sur « Modifier » pour écrire.</p> }
               @if (!editing()) {
                 <div class="around">
@@ -140,6 +140,18 @@ const STATUS: Record<SaveStatus, string> = {
                         @for (b of n.backlinks; track b.id) {
                           <div class="lo-row"><a class="lo-row-main" [routerLink]="['/notes/page', b.id]"><span class="lead" aria-hidden="true">{{ b.icon ?? '📄' }}</span>
                             <span class="lo-row-text"><span class="lo-row-title">{{ b.name }}</span>@if (b.excerpt) { <span class="lo-row-sub">{{ b.excerpt }}</span> }</span></a></div>
+                        }
+                      </div>
+                    </section>
+                  }
+                  @if (files().length) {
+                    <section class="lo-section" aria-labelledby="files">
+                      <h2 id="files">Fichiers</h2>
+                      <div class="lo-list">
+                        @for (f of files(); track f.id) {
+                          <div class="lo-row"><button type="button" class="lo-row-main" (click)="openFile(f.id)"><mat-icon [svgIcon]="f.contentType === 'application/pdf' ? 'picture_as_pdf' : 'image'" />
+                            <span class="lo-row-text"><span class="lo-row-title">{{ f.name }}</span><span class="lo-row-sub">{{ size(f.size) }}</span></span></button>
+                            <button mat-icon-button type="button" (click)="removeFile(f)" [attr.aria-label]="'Supprimer ' + f.name" title="Supprimer"><mat-icon svgIcon="delete" /></button></div>
                         }
                       </div>
                     </section>
@@ -197,6 +209,10 @@ export class NotePageComponent {
   readonly preview = signal(false)
   readonly error = signal('')
   readonly tagText = signal('')
+  readonly files = signal<NoteFileDto[]>([])
+  /** The file being sent. */
+  readonly sending = signal('')
+  readonly size = fileSize
   readonly projects = signal<{ id: string, title: string }[]>([])
   private readonly pages = signal<NoteSummaryDto[]>([])
   private readonly message = signal('')
@@ -246,8 +262,46 @@ export class NotePageComponent {
     this.edit({ tags: parseTags(value) })
   }
 
-  /** Files wait for their storage (ADR 0046). */
-  noFiles(): void { this.snack.open('Les images et les PDF arrivent dans une prochaine mise à jour.', undefined, { duration: 5000 }) }
+  /** Pictures and PDF chosen, pasted or dropped: stored one by one, each then gets its line where the cursor is. */
+  async attach(files: File[]): Promise<void> {
+    const note = this.note()
+    if (!note) return
+    for (const file of files) {
+      const refusal = fileRefusal(file)
+      if (refusal) { this.snack.open(refusal, undefined, { duration: 6000 }); continue }
+      this.sending.set(file.name || 'l’image')
+      try {
+        const stored = await this.api.addFile(note.id, file)
+        if (this.note()?.id !== note.id) return
+        this.files.update(known => [...known, stored])
+        const line = fileLine(stored)
+        const editor = this.editor()
+        if (editor) editor.insert(line)
+        else this.edit({ content: `${this.text().content.trimEnd()}\n\n${line}\n`.trimStart() })
+      } catch (error) { this.snack.open(isOffline(error) ? 'Pas de réseau : ajoute ce fichier plus tard.' : apiErrorMessage(error), undefined, { duration: 6000 }) }
+      finally { this.sending.set('') }
+    }
+  }
+
+  async openFile(id: string): Promise<void> {
+    // Opened before the download so that Safari keeps it as a user action.
+    const tab = globalThis.open('', '_blank')
+    try {
+      const url = URL.createObjectURL(await this.api.file(id))
+      if (tab) tab.location.href = url
+      else globalThis.location.assign(url)
+      setTimeout(() => URL.revokeObjectURL(url), 60_000)
+    } catch (error) { tab?.close(); this.snack.open(apiErrorMessage(error), undefined, { duration: 6000 }) }
+  }
+
+  async removeFile(file: NoteFileDto): Promise<void> {
+    const shown = this.text().content.includes(file.path) ? ' Le texte de cette page l’affiche encore.' : ''
+    if (!await this.confirm.ask({ message: `Supprimer définitivement « ${file.name} » ?${shown}`, confirmLabel: 'Supprimer', danger: true })) return
+    await this.run(async () => {
+      await this.api.deleteFile(file.id)
+      this.files.update(files => files.filter(other => other.id !== file.id))
+    })
+  }
 
   tick(line: number): void {
     this.edit({ content: toggleTask(this.text().content, line) })
@@ -335,6 +389,8 @@ export class NotePageComponent {
   }
 
   private show(session: NoteSession): void {
+    // A file just added is not in the page the API last answered.
+    if (session.note !== this.note()) this.files.set(session.note.files)
     this.note.set(session.note)
     this.text.set(session.text)
     this.status.set(session.status)

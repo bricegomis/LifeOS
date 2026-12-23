@@ -14,7 +14,7 @@ class NotesApi extends FakeApi {
     this.notes.set(id, {
       id, parentId: null, title, name: title || content.split('\n')[0] || 'Sans titre', content, icon: null, tags: [], isFavorite: false, isInbox: false, archivedAt: null,
       projectId: null, excerpt: null, wantsLinkTitle: false, version: 1, createdAt: '2026-12-14T10:00:00Z', updatedAt: '2026-12-23T07:03:00Z',
-      ancestors: [], children: [], backlinks: [], ...more,
+      ancestors: [], children: [], backlinks: [], files: [], ...more,
     })
     this.on(`GET /api/notes/pages/${id}`, () => ({ status: 200, body: this.read(id) }))
     this.on(`PUT /api/notes/pages/${id}`, body => {
@@ -153,4 +153,38 @@ test('a change made elsewhere is never overwritten', async ({ page }) => {
   await page.getByRole('button', { name: 'Garder les deux' }).click()
   await expect.poll(() => api.notes.get(TOIT)!.content).toBe('Bande d’étanchéité et vis\n\n---\n\n**Version modifiée ailleurs**\n\nÉcrit sur le téléphone')
   await expect(page.getByText('Cette page a été modifiée ailleurs')).toHaveCount(0)
+})
+
+test('a picture and a PDF are added, shown and deleted', async ({ page }) => {
+  const api = await open(page, `/notes/page/${TOIT}`)
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64')
+  const files = [
+    { id: '3f2a8b1c-0000-4000-8000-0000000000f1', name: 'Pompe.png', contentType: 'image/png', size: 70, path: 'files/3f2a8b1c-0000-4000-8000-0000000000f1' },
+    { id: '3f2a8b1c-0000-4000-8000-0000000000f2', name: 'Devis.pdf', contentType: 'application/pdf', size: 2_400_000, path: 'files/3f2a8b1c-0000-4000-8000-0000000000f2' },
+  ]
+  const kept = api.notes.get(TOIT)!['files'] as unknown[]
+  api.on(`POST /api/notes/pages/${TOIT}/files`, () => { const file = files[kept.length]!; kept.push(file); return { status: 201, body: file } })
+  api.on(`GET /api/notes/files/${files[0]!.id}`, () => ({ status: 200, file: { type: 'image/png', bytes: png } }))
+  api.on(`DELETE /api/notes/files/${files[1]!.id}`, () => { kept.pop(); return { status: 204 } })
+
+  await page.getByRole('button', { name: 'Modifier' }).click()
+  await text(page).click()
+  await page.keyboard.press('Control+End')
+  await page.locator('app-note-editor input[type=file]').setInputFiles([
+    { name: 'Pompe.png', mimeType: 'image/png', buffer: png }, { name: 'Devis.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.7') },
+    { name: 'virus.html', mimeType: 'text/html', buffer: Buffer.from('<script>') },
+  ])
+  await expect(page.getByText('Une note accepte les images et les PDF.')).toBeVisible()
+  await expect.poll(() => api.notes.get(TOIT)!.content.trim()).toBe(`Bande d’étanchéité\n\n![Pompe](${files[0]!.path})\n\n[Devis.pdf](${files[1]!.path})`)
+  await expect(text(page)).toHaveText('Bande d’étanchéité![Pompe][Devis.pdf]')
+  await expect(page.getByRole('button', { name: 'Pompe', exact: true })).toHaveAttribute('src', /^blob:/)
+
+  await page.getByRole('button', { name: 'Terminé' }).click()
+  await expect(page.getByText('2,4 Mo')).toBeVisible()
+  await page.locator('app-note-view img').click()
+  await expect(page.locator('app-image-viewer img')).toHaveAttribute('src', /^blob:/)
+  await page.getByRole('button', { name: 'Fermer', exact: true }).click()
+  await page.getByRole('button', { name: 'Supprimer Devis.pdf' }).click()
+  await page.getByRole('button', { name: 'Supprimer', exact: true }).click()
+  await expect(page.getByText('2,4 Mo')).toHaveCount(0)
 })

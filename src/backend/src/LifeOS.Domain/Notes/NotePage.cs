@@ -152,7 +152,7 @@ public sealed class NotePage : Entity
         Index();
     }
 
-    private void Index() => Search = SearchText.Normalize($"{Title}\n{string.Join(' ', Tags)}\n{WikiLinks.Plain(Content)}");
+    private void Index() => Search = SearchText.Normalize($"{Title}\n{string.Join(' ', Tags)}\n{WikiLinks.Plain(NoteFile.WithoutPaths(Content))}");
 }
 
 /// <summary>One link of a page, recomputed at each save: to a page, or to a title that no page has yet.</summary>

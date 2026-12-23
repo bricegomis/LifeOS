@@ -1,7 +1,7 @@
 # ADR 0046 — Module Notes : pages Markdown, arborescence, liens wiki
 
-Statut : accepté, maquette validée le 2026-12-23. Livré le 2026-12-23 : pages, saisie, recherche, liens, projets et
-outils de Claude. Les fichiers (images et PDF) suivent, une fois le volume `lifeos_note_files` monté sur le serveur.
+Statut : accepté, maquette validée le 2026-12-23. Livré le 2026-12-23 en deux temps : pages,
+saisie, recherche, liens, projets et outils de Claude, puis les fichiers.
 
 ## Contexte
 
@@ -55,6 +55,9 @@ une autre page.
 ### Fichiers
 - Images et PDF, 20 Mo au plus, par glisser-déposer, collage ou photo, dans le volume `lifeos_note_files`. Le type est
   vérifié sur le contenu du fichier. Un fichier n'est servi qu'à l'auteur de la note.
+- Le texte l'affiche par `![nom](files/identifiant)` ou `[nom](files/identifiant)`. Un fichier retiré du texte reste listé
+  sous la page (« Fichiers ») jusqu'à sa suppression. Il part avec sa page, sauf si une autre page de l'auteur l'affiche :
+  il la suit alors. Une photo est allégée sur l'appareil avant l'envoi. Claude ne lit ni n'ajoute de fichier.
 
 ### Projets
 - Une page peut être rattachée à un projet de Tâches par une clé étrangère du même foyer. Aucun module ne lit l'autre :

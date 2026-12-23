@@ -77,6 +77,7 @@ public sealed class LifeOSDbContext(DbContextOptions<LifeOSDbContext> options) :
     // Notes module (ADR 0046): private per account
     public DbSet<NotePage> NotePages => Set<NotePage>();
     public DbSet<NoteLink> NoteLinks => Set<NoteLink>();
+    public DbSet<NoteFile> NoteFiles => Set<NoteFile>();
 
     // Health module (ADR 0018): private per account and profile
     public DbSet<Supplement> Supplements => Set<Supplement>();

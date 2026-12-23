@@ -2165,6 +2165,45 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                     b.ToTable("users", "households");
                 });
 
+            modelBuilder.Entity("LifeOS.Domain.Notes.NoteFile", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid>("OwnerUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PageId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Size")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PageId", "OwnerUserId");
+
+                    b.ToTable("files", "notes");
+                });
+
             modelBuilder.Entity("LifeOS.Domain.Notes.NoteLink", b =>
                 {
                     b.Property<Guid>("SourceId")
@@ -5764,6 +5803,16 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                     b.HasOne("LifeOS.Domain.Households.Household", null)
                         .WithMany("MemberProfiles")
                         .HasForeignKey("HouseholdId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LifeOS.Domain.Notes.NoteFile", b =>
+                {
+                    b.HasOne("LifeOS.Domain.Notes.NotePage", null)
+                        .WithMany()
+                        .HasForeignKey("PageId", "OwnerUserId")
+                        .HasPrincipalKey("Id", "OwnerUserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

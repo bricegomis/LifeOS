@@ -28,8 +28,8 @@ const MORE_TOOLS: { tool: Tool, label: string, icon: string }[] = [
 /** A change coming from the page, not from the keyboard. */
 const outside = Annotation.define<boolean>()
 
-/** The id of a linked page is written in the text, never shown: `[[3f2a…|Titre]]` reads `[[Titre]]`. */
-const linkIds = new MatchDecorator({ regexp: /(?<=\[\[)[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\|/gi, decoration: Decoration.replace({}) })
+/** The id of a linked page is written in the text, never shown: `[[3f2a…|Titre]]` reads `[[Titre]]`, and `[Devis.pdf](files/3f2a…)` reads `[Devis.pdf]`. */
+const linkIds = new MatchDecorator({ regexp: /(?<=\[\[)[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\||(?<=\])\(files\/[0-9a-f-]{36}\)/gi, decoration: Decoration.replace({}) })
 const hiddenIds = ViewPlugin.fromClass(class {
   decorations: DecorationSet
   constructor(view: EditorView) { this.decorations = linkIds.createDeco(view) }
@@ -87,7 +87,8 @@ const plain = (text: string): string => text.normalize('NFD').replace(/\p{Diacri
         <button mat-icon-button type="button" (mousedown)="$event.preventDefault()" (click)="press(t.tool)" [attr.aria-label]="t.label" [title]="t.label"><mat-icon [svgIcon]="t.icon" /></button>
       }
       <button mat-icon-button type="button" (mousedown)="$event.preventDefault()" (click)="link()" aria-label="Lier une page" title="Lier une page"><mat-icon svgIcon="link" /></button>
-      <ng-content />
+      <button mat-icon-button type="button" (mousedown)="$event.preventDefault()" (click)="file.click()" aria-label="Image ou PDF" title="Image ou PDF"><mat-icon svgIcon="image" /></button>
+      <input #file class="sr-only" type="file" multiple accept="image/*,application/pdf" tabindex="-1" aria-hidden="true" (change)="pick($event)" />
       @for (t of moreTools; track t.tool) {
         <button mat-icon-button type="button" (mousedown)="$event.preventDefault()" (click)="press(t.tool)" [attr.aria-label]="t.label" [title]="t.label"><mat-icon [svgIcon]="t.icon" /></button>
       }
@@ -112,7 +113,7 @@ export class NoteEditorComponent {
   /** Pages offered after `[[`. */
   readonly pages = input<readonly NoteSummaryDto[]>([])
   readonly typed = output<string>()
-  /** Files pasted or dropped on the text, with the position where they land. */
+  /** Files chosen, pasted or dropped on the text; their line is written by `insert` once they are stored. */
   readonly files = output<File[]>()
   readonly tools = TOOLS
   readonly moreTools = MORE_TOOLS
@@ -140,6 +141,13 @@ export class NoteEditorComponent {
   redo(): void { if (this.view) redo(this.view) }
 
   press(tool: Tool): void { this.edit((text, from, to) => applyTool(tool, text, from, to)) }
+
+  pick(event: Event): void {
+    const field = event.target as HTMLInputElement
+    const files = [...field.files ?? []]
+    field.value = ''
+    if (files.length) this.files.emit(files)
+  }
 
   /** Adds a block (a picture, a file) where the cursor is. */
   insert(block: string): void { this.edit((text, _from, to) => insertBlock(text, to, block)) }
@@ -176,8 +184,13 @@ export class NoteEditorComponent {
       ]),
       EditorView.contentAttributes.of({ 'aria-label': 'Contenu en Markdown', spellcheck: 'true', autocapitalize: 'sentences', autocorrect: 'on' }),
       EditorView.domEventHandlers({
-        paste: event => this.takeFiles(event.clipboardData?.files, event),
-        drop: event => this.takeFiles(event.dataTransfer?.files, event),
+        // A copied table brings its picture along: the text wins.
+        paste: event => !event.clipboardData?.getData('text/plain') && this.takeFiles(event.clipboardData?.files, event),
+        drop: (event, view) => {
+          const at = view.posAtCoords({ x: event.clientX, y: event.clientY })
+          if (event.dataTransfer?.files.length && at !== null) view.dispatch({ selection: { anchor: at } })
+          return this.takeFiles(event.dataTransfer?.files, event)
+        },
       }),
       EditorView.updateListener.of(update => {
         if (update.docChanged && !update.transactions.some(transaction => transaction.annotation(outside))) this.typed.emit(update.state.doc.toString())

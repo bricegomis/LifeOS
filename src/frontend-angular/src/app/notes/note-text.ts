@@ -34,6 +34,25 @@ export function insertBlock(text: string, at: number, inserted: string): TextEdi
   return { from: at, to: at, insert: head + inserted + tail, selectFrom: end, selectTo: end }
 }
 
+/** What the text writes to show a file: the picture itself, or a link to the PDF. */
+export function fileLine(file: { name: string, contentType: string, path: string }): string {
+  const picture = file.contentType.startsWith('image/')
+  const name = (picture ? file.name.replace(/\.[^.]+$/, '') : file.name).replace(/[[\]\\\n]/g, ' ').trim()
+  return `${picture ? '!' : ''}[${name || (picture ? 'Image' : 'PDF')}](${file.path})`
+}
+
+/** The file as it leaves the device, or why it cannot. */
+export function fileRefusal(file: { type: string, size: number }): string {
+  if (!file.type.startsWith('image/') && file.type !== 'application/pdf') return 'Une note accepte les images et les PDF.'
+  // A photo is reduced before it leaves; a PDF is sent as it is.
+  return file.type === 'application/pdf' && file.size > 20 * 1024 * 1024 ? 'Un PDF pèse 20 Mo au plus.' : ''
+}
+
+/** « 340 Ko », « 2,4 Mo ». */
+export function fileSize(bytes: number): string {
+  return bytes < 1_000_000 ? `${Math.max(1, Math.round(bytes / 1000))} Ko` : `${(bytes / 1_000_000).toFixed(1).replace('.', ',')} Mo`
+}
+
 function wrap(text: string, from: number, to: number, mark: string): TextEdit {
   const n = mark.length
   if (text.slice(from - n, from) === mark && text.slice(to, to + n) === mark)

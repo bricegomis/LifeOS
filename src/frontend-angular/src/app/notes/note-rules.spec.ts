@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import type { NoteSummaryDto } from './notes.models.ts'
 import { hasTag, moveTargets, tagsOf, treeRows, unfoldedTo } from './note-tree.ts'
-import { applyTool, insertBlock, noteDay, parseTags, toggleTask, type TextEdit, type Tool } from './note-text.ts'
+import { applyTool, fileLine, fileRefusal, fileSize, insertBlock, noteDay, parseTags, toggleTask, type TextEdit, type Tool } from './note-text.ts'
 import { linkChanges, linkTo, replaceLinks } from './wiki-links.ts'
 
 const id = '3f2a8b1c-0000-4000-8000-000000000001'
@@ -92,5 +92,14 @@ describe('tree of the notes', () => {
     const tagged = [note('a', null, { tags: ['Idée', 'chalet'] }), note('b', null, { tags: ['idée'] })]
     assert.deepEqual(tagsOf(tagged), ['chalet', 'Idée'])
     assert.ok(hasTag(tagged[1]!, 'Idée') && hasTag(tagged[1]!, '') && !hasTag(tagged[1]!, 'chalet'))
+  })
+
+  it('writes the line of a file and refuses what a note cannot hold', () => {
+    assert.equal(fileLine({ name: 'Schéma [v2].jpg', contentType: 'image/jpeg', path: 'files/1' }), '![Schéma  v2](files/1)')
+    assert.equal(fileLine({ name: 'Devis.pdf', contentType: 'application/pdf', path: 'files/2' }), '[Devis.pdf](files/2)')
+    assert.equal(fileRefusal({ type: 'image/heic', size: 40_000_000 }), '')
+    assert.equal(fileRefusal({ type: 'application/pdf', size: 30_000_000 }), 'Un PDF pèse 20 Mo au plus.')
+    assert.equal(fileRefusal({ type: 'text/html', size: 10 }), 'Une note accepte les images et les PDF.')
+    assert.deepEqual([fileSize(300), fileSize(340_000), fileSize(2_400_000)], ['1 Ko', '340 Ko', '2,4 Mo'])
   })
 })

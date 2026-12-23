@@ -14,7 +14,8 @@ public sealed class NoteAssistantTools
 {
     public const string ContentHelp = "Contenu en Markdown : titres, listes, cases à cocher (- [ ]), tableaux, citations, code, " +
         "<details><summary>Titre</summary> … </details> pour une section repliable (aucun autre HTML). Lien vers une autre note : [[Titre exact]], " +
-        "ou [[identifiant|Titre]] ; un titre qu'aucune note ne porte reste une page à créer.";
+        "ou [[identifiant|Titre]] ; un titre qu'aucune note ne porte reste une page à créer. " +
+        "Les images et PDF joints s'écrivent ![nom](files/…) et [nom](files/…) : à garder tels quels, seule l'application en ajoute.";
     public const string TagsHelp = "Étiquettes libres, 20 au plus, sans # ; réutilisez l'orthographe de get_note_tags.";
     public const string ProjectHelp = "Projet du foyer (list_projects).";
     public const string PrivateHelp = "Les notes sont privées : seul leur auteur, l'utilisateur connecté, les voit.";

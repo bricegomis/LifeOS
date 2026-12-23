@@ -13,6 +13,9 @@ export interface Release {
 
 /** Newest first. */
 export const RELEASES: Release[] = [
+  { id: 20, date: '2026-12-23', items: [
+    'Notes : ajoute des images et des PDF à une page, par le bouton de l’éditeur, un collage, un glisser-déposer ou une photo du téléphone.',
+  ] },
   { id: 19, date: '2026-12-23', items: [
     'Semainier : un onglet « Bilan » rassemble ta semaine (sport, sommeil, repas, tâches), avec le mot de Claude et un champ pour ton ressenti.',
   ] },
