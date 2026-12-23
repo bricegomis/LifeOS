@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { addMonths, cleanLabel, euro, lineDraftOf, lineRequest, monthLabel, monthlyOf, needsJudgement, parseAmount, ruleTextOf, withValidation } from './budget-rules.ts'
+import { addMonths, cleanLabel, euro, lineDraftOf, lineRequest, monthLabel, monthlyOf, needsJudgement, parseAmount, ruleTextOf, stopLabel, withValidation } from './budget-rules.ts'
 import type { BudgetLineDto, BudgetOperationDto, BudgetOperationListDto } from './budget.models.ts'
 
 describe('budget rules', () => {
@@ -11,6 +11,12 @@ describe('budget rules', () => {
     assert.equal(addMonths('2026-11', 2), '2027-01')
     assert.equal(addMonths('2026-01', -1), '2025-12')
     assert.equal(monthLabel('2026-11'), 'Novembre 2026')
+  })
+
+  it('says a line is stopped only once it no longer counts', () => {
+    assert.equal(stopLabel({ active: false, stoppedFrom: '2026-11' }), 'Arrêtée depuis novembre 2026')
+    assert.equal(stopLabel({ active: true, stoppedFrom: '2099-12' }), 'S’arrête en décembre 2099')
+    assert.equal(stopLabel({ active: true, stoppedFrom: null }), null)
   })
 
   it('cleans bank labels and proposes a rule text', () => {

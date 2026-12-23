@@ -72,7 +72,9 @@ Une **ligne prévue** est l'équivalent d'une ligne du Récap. Elle porte :
 - des notes.
 
 Un changement de montant vaut à partir d'un mois choisi ; les mois passés gardent
-l'ancien prévu. Une ligne peut être arrêtée (historique gardé).
+l'ancien prévu. Une ligne peut être arrêtée à partir d'un mois, passé ou à venir (historique
+gardé) ; elle compte jusqu'à ce mois (« S'arrête en … »), puis plus (« Arrêtée depuis … »).
+« Rouvrir la ligne » efface l'arrêt : la ligne compte de nouveau, mois passés compris.
 
 Le calcul du gazole de l'Excel n'est pas repris : la ligne porte un montant, le réel
 vient du compte.
@@ -190,7 +192,7 @@ l'API renvoie déjà.
 ### Évolution
 
 Sur 6 mois, 12 mois ou depuis le début : réel par poste et par ligne, avec le prévu ;
-les lignes « à diminuer » montrent leur tendance ; les extras ont leur propre courbe.
+les lignes « à diminuer » encore actives le dernier mois montrent leur tendance ; les extras ont leur propre courbe.
 
 ### Valeurs calculées par LifeOS
 

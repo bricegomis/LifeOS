@@ -9,7 +9,7 @@ import { apiErrorMessage } from '@/app/core/api/lifeos-api.service'
 import { openEditor } from '@/app/shared/ui/editor-dialog'
 import { ListPageComponent, matchesQuery } from '@/app/shared/ui/list-page.component'
 import { BudgetApiService } from './budget-api.service'
-import { amountLabel, euro, kindOf, monthLabel } from './budget-rules'
+import { amountLabel, euro, kindOf, monthLabel, stopLabel } from './budget-rules'
 import type { BudgetLineDto, BudgetLineListDto } from './budget.models'
 import { IncomeShareComponent } from './income-share.component'
 import { incomeShare, plannedSummary, posteSlots, shareBar, shareParts, shareScale, slotBackground } from './income-share'
@@ -87,7 +87,7 @@ import { parisToday } from '@/app/core/paris-day'
           <span class="lo-lead-icon"><mat-icon [svgIcon]="kindOf(line.kind).icon" /></span>
           <span class="lo-row-text">
             <span class="lo-row-title">{{ line.name }}</span>
-            <span class="lo-row-sub">{{ amountLabel(line) }}{{ line.reduce ? ' · à diminuer' : '' }}{{ line.stoppedFrom ? ' · arrêtée depuis ' + monthLabel(line.stoppedFrom).toLowerCase() : '' }}</span>
+            <span class="lo-row-sub">{{ amountLabel(line) }}{{ line.reduce ? ' · à diminuer' : '' }}{{ stopSuffix(line) }}</span>
           </span>
           @if (line.kind !== 'extra' && line.kind !== 'off') { <strong class="amount">{{ euro(line.planned) }}</strong> }
         </a>
@@ -155,6 +155,11 @@ export class BudgetLinesPageComponent implements OnInit {
   async ngOnInit(): Promise<void> { await this.load() }
 
   amount(value: number): string { return euro(Math.round(value)) }
+  /** The row's stop, after its amount: « · s’arrête en décembre 2099 ». */
+  stopSuffix(line: BudgetLineDto): string {
+    const stop = stopLabel(line)
+    return stop ? ` · ${stop.toLowerCase()}` : ''
+  }
   ofIncome(value: number): string { return incomeShare(value, this.summary().income) }
   background(name: string): string { return slotBackground(this.slots().get(name)) }
   /** A search opens every poste it matches. */

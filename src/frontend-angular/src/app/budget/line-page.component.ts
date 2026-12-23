@@ -9,8 +9,8 @@ import { apiErrorMessage } from '@/app/core/api/lifeos-api.service'
 import { openEditor } from '@/app/shared/ui/editor-dialog'
 import { BarChartComponent, type Bar } from './bar-chart.component'
 import { BudgetApiService } from './budget-api.service'
-import { addMonths, amountLabel, cleanLabel, dayLabel, euro, kindOf, monthLabel, shortMonth } from './budget-rules'
-import type { BudgetLineDetailDto, BudgetLineListDto, BudgetOperationDto } from './budget.models'
+import { addMonths, amountLabel, cleanLabel, dayLabel, euro, kindOf, monthLabel, shortMonth, stopLabel } from './budget-rules'
+import type { BudgetLineDetailDto, BudgetLineDto, BudgetLineListDto, BudgetOperationDto } from './budget.models'
 import { LineDialogComponent, type LineDialogData, type LineDialogResult } from './line-dialog.component'
 import { RuleDialogComponent, type RuleDialogData, type RuleDialogResult } from './rule-dialog.component'
 import { parisToday } from '@/app/core/paris-day'
@@ -39,10 +39,13 @@ import { parisToday } from '@/app/core/paris-day'
               <span class="lo-tag is-ok">{{ kindOf(d.line.kind).label }}</span>
               @if (d.line.reduce) { <span class="lo-tag">À diminuer</span> }
               @if (d.line.fromSupplements) { <span class="lo-tag">Prévu calculé par la Santé</span> }
-              @if (d.line.stoppedFrom) { <span class="lo-tag is-off">Arrêtée depuis {{ monthLabel(d.line.stoppedFrom).toLowerCase() }}</span> }
+              @if (stopLabel(d.line); as stop) { <span class="lo-tag" [class.is-off]="!d.line.active">{{ stop }}</span> }
             </span>
           </div>
         </div>
+        @if (d.line.stoppedFrom) {
+          <div><button mat-stroked-button type="button" [disabled]="busy()" (click)="resume(d.line)"><mat-icon svgIcon="undo" />Rouvrir la ligne</button></div>
+        }
         @if (d.line.fromSupplements) {
           <p class="lo-notice">Prévu = coût par mois de tes compléments actifs, calculé par la Santé (cures lissées) : {{ euro(d.line.planned) }}. Le réel vient de tes achats, étalés sur la durée qu’ils couvrent.</p>
         }
@@ -102,9 +105,11 @@ export class BudgetLinePageComponent implements OnInit {
   readonly detail = signal<BudgetLineDetailDto | null>(null)
   readonly operations = signal<BudgetOperationDto[]>([])
   readonly error = signal('')
+  readonly busy = signal(false)
   readonly euro = euro
   readonly kindOf = kindOf
   readonly amountLabel = amountLabel
+  readonly stopLabel = stopLabel
   readonly monthLabel = monthLabel
   readonly cleanLabel = cleanLabel
   readonly dayLabel = dayLabel
@@ -134,6 +139,18 @@ export class BudgetLinePageComponent implements OnInit {
     this.snack.open(result.message, undefined, { duration: 4000 })
     if (!result.line) { await this.router.navigate(['/budget/lines']); return }
     await this.load()
+  }
+
+  /** Clears the stop, past or to come: the line counts again for every month. */
+  async resume(line: BudgetLineDto): Promise<void> {
+    if (this.busy()) return
+    this.busy.set(true)
+    try {
+      await firstValueFrom(this.api.resumeLine(line.id))
+      this.snack.open(`« ${line.name} » rouverte`, undefined, { duration: 4000 })
+      await this.load()
+    } catch (error) { this.error.set(apiErrorMessage(error)) }
+    finally { this.busy.set(false) }
   }
 
   async addRule(): Promise<void> {

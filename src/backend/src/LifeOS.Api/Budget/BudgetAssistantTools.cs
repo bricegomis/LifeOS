@@ -73,6 +73,11 @@ public sealed class BudgetAssistantTools
         [Description(MonthHelp)] string? fromMonth = null, CancellationToken ct = default) =>
         (await library.StopLineAsync(await AssistantRequest.HouseholdAsync(accessor), lineId, fromMonth, ct)).OrNotFound("Ligne");
 
+    [McpServerTool(Name = "resume_budget_line", Idempotent = true, Title = "Rouvrir une ligne du budget")]
+    [Description("Rouvre une ligne arrêtée, ou annule un arrêt à venir : la date d'arrêt est effacée et la ligne compte de nouveau, mois passés compris.")]
+    public static async Task<BudgetLineDto> ResumeBudgetLine(IHttpContextAccessor accessor, BudgetLibrary library, Guid lineId, CancellationToken ct = default) =>
+        (await library.ResumeLineAsync(await AssistantRequest.HouseholdAsync(accessor), lineId, ct)).OrNotFound("Ligne");
+
     [McpServerTool(Name = "get_budget_month", ReadOnly = true, Title = "Budget du mois")]
     [Description("Le mois : revenus, dépenses et reste (réel et prévu), extras, enveloppes, postes et lignes avec prévu, réel et écart, " +
         "opérations non classées. Les opérations étalées comptent pour leur part de chaque mois.")]
