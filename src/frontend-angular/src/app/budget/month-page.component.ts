@@ -7,7 +7,7 @@ import { firstValueFrom } from 'rxjs'
 import { apiErrorMessage } from '@/app/core/api/lifeos-api.service'
 import { BudgetApiService } from './budget-api.service'
 import { selectedMonth } from './budget-month'
-import { amountLabel, euro, kindOf, percent } from './budget-rules'
+import { amountLabel, euro, kindOf, mealWeekText, percent } from './budget-rules'
 import type { BudgetMonthCategoryDto, BudgetMonthDto, BudgetMonthLineDto } from './budget.models'
 import { IncomeShareComponent } from './income-share.component'
 import { incomeShare, monthShare, slotBackground } from './income-share'
@@ -66,6 +66,18 @@ import { ShareMeterComponent } from './share-meter.component'
                     [attr.aria-label]="e.line.name"><span class="fill" [class.is-over]="e.over" [style.width.%]="percent(e.real, e.planned)"></span></span>
                   <span class="lo-row-sub">{{ e.over ? 'Dépassée de ' + euro(e.real - e.planned) : 'Reste ' + euro(e.planned - e.real) }}</span>
                 </a>
+                @if (e.line.showsMeals && d.mealWeeks.length) {
+                  <div class="meals">
+                    @for (w of d.mealWeeks; track w.from) {
+                      @let t = mealWeek(w);
+                      <a class="meal-week" routerLink="/planning" [queryParams]="{ date: w.from }">
+                        <span class="env-head"><span>{{ t.title }}</span><strong>{{ t.total }}</strong></span>
+                        @if (t.split) { <span class="lo-row-sub">{{ t.split }}</span> }
+                      </a>
+                    }
+                    <span class="lo-row-sub">Pour information : l’enveloppe reste celle que tu saisis, car elle compte aussi l’hygiène et les produits ménagers.</span>
+                  </div>
+                }
               }
             </div>
           </section>
@@ -125,6 +137,9 @@ import { ShareMeterComponent } from './share-meter.component'
     .is-negative { color: var(--mat-sys-error); }
     .envelopes { display: flex; flex-direction: column; gap: 16px; padding: 16px; }
     .envelope { display: flex; flex-direction: column; gap: 6px; color: inherit; text-decoration: none; }
+    .meal-week strong { white-space: nowrap; }
+    .meals { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 12px; background: var(--mat-sys-surface-container-high); }
+    .meal-week { display: flex; flex-direction: column; gap: 2px; color: inherit; text-decoration: none; }
     .env-head { display: flex; justify-content: space-between; gap: 8px; }
     .bar { display: block; height: 8px; border-radius: 4px; background: var(--mat-sys-surface-container-highest); overflow: hidden; }
     .fill { display: block; height: 8px; border-radius: 4px; background: var(--mat-sys-primary); }
@@ -157,6 +172,7 @@ export class BudgetMonthPageComponent {
   readonly euro = euro
   readonly percent = percent
   readonly kindOf = kindOf
+  readonly mealWeek = mealWeekText
   readonly amountLabel = amountLabel
   readonly Math = Math
   readonly opened = signal<ReadonlySet<string>>(new Set())

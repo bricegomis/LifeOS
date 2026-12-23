@@ -37,6 +37,8 @@ public sealed class BudgetAssistantTools
     public static async Task<BudgetLineDetailDto> GetBudgetLine(IHttpContextAccessor accessor, BudgetLibrary library, Guid lineId, CancellationToken ct = default) =>
         (await library.GetLineAsync(await AssistantRequest.HouseholdAsync(accessor), lineId, ct)).OrNotFound("Ligne");
 
+    private const string MealsHelp = "true : cette enveloppe affiche, pour information, le prix des repas prévus dans le semainier ; son prévu ne change pas.";
+
     [McpServerTool(Name = "create_budget_line", Title = "Créer une ligne du budget")]
     [Description("Ajoute une ligne au budget, par exemple depuis le fichier Excel de l'utilisateur. Le montant compte depuis toujours. " + KindHelp + " " + PeriodHelp)]
     public static async Task<BudgetLineDto> CreateBudgetLine(IHttpContextAccessor accessor, BudgetLibrary library, string name,
@@ -47,9 +49,11 @@ public sealed class BudgetAssistantTools
         [Description("Pour period = months : tous les combien de mois.")] int? months = null,
         [Description("true : ligne à diminuer, suivie dans l'évolution.")] bool reduce = false,
         [Description("true : le prévu est le coût par mois des compléments, calculé par la Santé (fixed ou envelope).")] bool fromSupplements = false,
-        string? notes = null, CancellationToken ct = default) =>
+        string? notes = null,
+        [Description(MealsHelp)] bool showsMeals = false, CancellationToken ct = default) =>
         await library.CreateLineAsync(await AssistantRequest.HouseholdAsync(accessor),
-            AssistantRequest.Validated(new BudgetLineRequest(name, category, kind, reduce, fromSupplements, notes, amount, period, months)), ct);
+            AssistantRequest.Validated(new BudgetLineRequest(name, category, kind, reduce, fromSupplements, notes, amount, period, months,
+                ShowsMeals: showsMeals)), ct);
 
     [McpServerTool(Name = "update_budget_line", Idempotent = true, Title = "Modifier une ligne du budget")]
     [Description("Modifie une ligne ; un champ omis reste inchangé. Un nouveau montant vaut à partir de fromMonth (le mois en cours par défaut) ; " +
@@ -57,13 +61,13 @@ public sealed class BudgetAssistantTools
     public static async Task<BudgetLineDto> UpdateBudgetLine(IHttpContextAccessor accessor, BudgetLibrary library, Guid lineId,
         string? name = null, string? kind = null, string? category = null, decimal? amount = null, string? period = null, int? months = null,
         bool? reduce = null, bool? fromSupplements = null, string? notes = null,
-        [Description(MonthHelp)] string? fromMonth = null, CancellationToken ct = default)
+        [Description(MonthHelp)] string? fromMonth = null, [Description(MealsHelp)] bool? showsMeals = null, CancellationToken ct = default)
     {
         var household = await AssistantRequest.HouseholdAsync(accessor);
         var line = (await library.GetLineAsync(household, lineId, ct)).OrNotFound("Ligne").Line;
         var request = new BudgetLineRequest(name ?? line.Name, category ?? line.Category, kind ?? line.Kind, reduce ?? line.Reduce,
             fromSupplements ?? line.FromSupplements, notes ?? line.Notes, amount, amount is null ? null : period ?? line.Amount?.Period,
-            amount is null ? null : months ?? line.Amount?.Months, fromMonth);
+            amount is null ? null : months ?? line.Amount?.Months, fromMonth, showsMeals ?? line.ShowsMeals);
         return (await library.UpdateLineAsync(household, lineId, AssistantRequest.Validated(request), ct)).OrNotFound("Ligne");
     }
 

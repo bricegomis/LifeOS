@@ -170,14 +170,24 @@
         </div>
         <a mat-button class="lo-desktop-only" routerLink="/products"><mat-icon svgIcon="sell" />Voir les produits</a>
       </div>
-      <div>
-        @for (line of prices().lines; track $index) {
-          <div class="price-row">
-            <span><span class="price-product">{{ line.product }}</span><span class="lo-muted lo-small">{{ line.detail }}</span></span>
-            <span class="price-amount">{{ line.unitPrice }}</span>
-          </div>
-        }
-      </div>
+      @if (prices().lines.length) {
+        <div>
+          <h3 id="usual-title" class="usual-title">Mon prix de référence</h3>
+          <p class="lo-muted lo-small usual-help">Choisis le produit que tu achètes d’habitude : son prix sert à calculer tes repas. Sans choix, LifeOS prend le dernier prix noté.</p>
+          <mat-radio-group aria-labelledby="usual-title" [value]="usualKey()" [disabled]="usualBusy()" (change)="setUsual($event.value)">
+            @for (line of prices().lines; track line.productId + line.storeId) {
+              <div class="price-row">
+                <mat-radio-button [value]="line.productId + '|' + line.storeId">
+                  <span class="price-label"><span class="price-product">{{ line.product }}</span><span class="lo-muted lo-small">{{ line.detail }}</span></span>
+                </mat-radio-button>
+                <span class="price-side">@if (line.usual) { <span class="lo-tag is-ok">Ma référence</span> }<span class="price-amount">{{ line.unitPrice }}</span></span>
+              </div>
+            }
+          </mat-radio-group>
+          @if (usualKey()) { <button mat-button type="button" [disabled]="usualBusy()" (click)="setUsual('')">Revenir au dernier prix noté</button> }
+          @if (usualError()) { <p class="lo-error" role="alert">{{ usualError() }}</p> }
+        </div>
+      }
     </section>
 
     @if (!food.isArchived) {

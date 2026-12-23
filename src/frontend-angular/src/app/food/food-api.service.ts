@@ -43,6 +43,11 @@ export class FoodApiService {
   products(foodId?: string): Observable<ProductDto[]> { return this.api.get<ProductDto[]>('/food/products', { foodId }) }
   createProduct(request: ProductRequest): Observable<ProductDto> { return this.api.post<ProductDto>('/food/products', request) }
   updateProduct(productId: string, request: ProductRequest): Observable<ProductDto> { return this.api.put<ProductDto>(`/food/products/${id(productId)}`, request) }
+  /** Marks the product, bought in this store, as the food's usual one (ADR 0047); a null store clears the mark. */
+  setUsualProduct(productId: string, storeId: string | null): Observable<ProductDto> {
+    const path = `/food/products/${id(productId)}/usual`
+    return storeId ? this.api.put<ProductDto>(path, { storeId }) : this.api.delete<ProductDto>(path)
+  }
   archiveProduct(productId: string): Observable<void> { return this.api.delete(`/food/products/${id(productId)}`) }
   recordPrice(productId: string, request: PriceRequest): Observable<ProductDto> {
     return this.api.post<ProductDto>(`/food/products/${id(productId)}/prices`, request)

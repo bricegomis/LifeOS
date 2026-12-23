@@ -52,7 +52,7 @@
   `planning` (Semainier, ADR 0035: the week page `/planning` (`?date=` opens on that day, the calendar feed's links), a calendar from 6:00 to 21:00, seven days on the computer
   and one day by quarter hours on the phone (day strip, arrows, swipe), meals and the main profile's sport sessions (ADR 0036) dragged to
   move or resized by their edges (long press on the phone), side by side when they overlap, a session added by a click or a pull on an empty
-  time (computer) or « + », the proposal banner of meals and sessions, the meal window `planning/meal-dialog.component.ts`, the session
+  time (computer) or « + », the proposal banner of meals and sessions, the meal window `planning/meal-dialog.component.ts` (with the price of each element, ADR 0047: texts in `planning/meal-prices.ts`), the session
   window `planning/session-dialog.component.ts` (« Faite », « Pas faite »), unplanned done sessions (the week's `extraSessions`) as read-only « En plus » blocks opening `sports/session/:id`, the goals strip and legend `planning/week-sport-strip.component.ts`,
   the rules window, and the day statuses (ADR 0039: the main profile's chip or « + Statut » under each date, an icon on the phone's
   strip, the window `planning/workday-dialog.component.ts`, days away from the office tinted, rules in `planning/workday-rules.ts`);

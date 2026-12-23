@@ -58,6 +58,8 @@ public sealed class BudgetLine : Entity
     public bool Reduce { get; private set; }
     /// <summary>The planned amount is the monthly cost of the owner's supplements, computed by Health.</summary>
     public bool FromSupplements { get; private set; }
+    /// <summary>The envelope shows what the planned meals cost, for information: its planned amount does not change (ADR 0047).</summary>
+    public bool ShowsMeals { get; private set; }
     public string? Notes { get; private set; }
     /// <summary>First month the line no longer counts; null while it runs.</summary>
     public DateOnly? StoppedFrom { get; private set; }
@@ -68,19 +70,20 @@ public sealed class BudgetLine : Entity
     private BudgetLine() { }
 
     public static BudgetLine Create(Guid householdId, Guid ownerUserId, Guid memberProfileId, string name, string? category, string kind,
-        bool reduce, bool fromSupplements, string? notes, DateTimeOffset now)
+        bool reduce, bool fromSupplements, string? notes, DateTimeOffset now, bool showsMeals = false)
     {
         if (householdId == Guid.Empty || ownerUserId == Guid.Empty || memberProfileId == Guid.Empty)
             throw new ArgumentException("Foyer, compte et profil obligatoires.");
         var line = new BudgetLine { Id = Guid.NewGuid(), HouseholdId = householdId, OwnerUserId = ownerUserId, MemberProfileId = memberProfileId, CreatedAt = now };
-        line.Update(name, category, kind, reduce, fromSupplements, notes, now);
+        line.Update(name, category, kind, reduce, fromSupplements, notes, now, showsMeals);
         return line;
     }
 
     public bool HasAmount => Kind is "fixed" or "envelope" or "income";
     public bool IsExpense => Kind is "fixed" or "envelope" or "extra";
 
-    public void Update(string name, string? category, string kind, bool reduce, bool fromSupplements, string? notes, DateTimeOffset now)
+    public void Update(string name, string? category, string kind, bool reduce, bool fromSupplements, string? notes, DateTimeOffset now,
+        bool showsMeals = false)
     {
         if (string.IsNullOrWhiteSpace(name) || name.Trim().Length > MaxNameLength) throw new ArgumentException($"Nom de la ligne obligatoire ({MaxNameLength} caractères maximum).");
         var code = kind?.Trim() ?? "";
@@ -102,6 +105,7 @@ public sealed class BudgetLine : Entity
         Kind = code;
         Reduce = code is "income" or "off" ? false : reduce;
         FromSupplements = fromSupplements;
+        ShowsMeals = showsMeals && code == "envelope";
         Notes = text;
         if (!HasAmount) _amounts.Clear();
         UpdatedAt = now;
