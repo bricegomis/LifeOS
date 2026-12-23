@@ -12,7 +12,7 @@ l'API et PostgreSQL stockent les données.
 | Terme | Définition | Exemple |
 | --- | --- | --- |
 | Aliment | Référence culinaire générique, classée, nutrition et digestion manuelles, sans marque, magasin ni conditionnement. | Emmental râpé ; haricots rouges en conserve égouttés. |
-| Recette | Préparation de bibliothèque : ingrédients, rendement en portions, instructions, durée, catégories et image facultatives. | Légumes vapeur ; dhal avec riz. |
+| Recette | Préparation de bibliothèque : ingrédients pour un plat entier, instructions, durée, catégories et image facultatives. | Légumes vapeur ; dhal avec riz. |
 | Ingrédient | Ligne de recette : aliment + quantité + unité. Pas un catalogue. | 100 g d'emmental. |
 | Avis | Note entière facultative 0..10 et/ou commentaire, par aliment ou recette, et par profil du foyer. | Avis de Léa sur la carotte. |
 | Magasin | Lieu d'achat du foyer. | Biocoop Nantes Sud. |
@@ -53,7 +53,7 @@ Base nutritionnelle, calories, protéines, glucides, lipides, fibres, FODMAP
 Les notes digestives et l'image sont facultatives et n'entrent pas dans la complétion.
 Aucune recommandation médicale.
 
-Dans une recette : `quantité de l'ingrédient × portions / rendement`.
+Une recette donne la nutrition du plat entier : somme des `quantité de l'ingrédient × valeur de l'aliment`.
 Une valeur inconnue reste inconnue et rend le total incomplet.
 
 ## Avis
@@ -123,12 +123,14 @@ Un repas planifié a une date, un moment (petit-déjeuner, midi, soir ; au plus 
 heure de début et une durée (par défaut 8 h, 12 h 30 ou 18 h 30 et 1 h ; entre 6 h et 21 h, par pas de 15 minutes ;
 l'heure décide du moment, et déplacer un repas sur un moment pris échange les deux repas), un
 lieu (Maison, Travail, À emporter), les profils présents, une note, et un à plusieurs **éléments**, ou l'état « Rien à
-prévoir ». Il se coche « mangé » depuis l'accueil, à partir de son jour. Un élément a un rôle facultatif (rôles des aliments) et un contenu : une recette **de la bibliothèque**
-(jamais suggérée ni écartée) ou un aliment, chacun par un vrai lien du foyer avec son snapshot ; un texte libre ; ou
-« À choisir » avec une indication. La marque « Déjà prêt » dit qu'il n'y a qu'à réchauffer ou sortir (batch, restes).
-Un aliment (g, ml, pièce) ou une recette (portions) peut porter la **quantité mangée** par tous les présents, que Claude calcule
-avec leur coefficient de portion. Le prix de l'élément est alors calculé à la lecture ; à défaut, il vient d'une **estimation** de
+prévoir ». Il se coche « mangé » depuis l'accueil, à partir de son jour. Un élément a un rôle facultatif (rôles des aliments) et un contenu : un **plat** ou un aliment, par un
+vrai lien du foyer ; un texte libre ; ou « À choisir » avec une indication. La marque « Déjà prêt » dit qu'il n'y a qu'à réchauffer ou sortir (batch, restes).
+Un aliment porte la **quantité mangée** (g, ml, pièce) par tous les présents, que Claude calcule avec leur coefficient de portion.
+Un **plat** ([ADR 0049](architecture/decisions/0049-meals-dishes-and-weighed-foods.md)) a un nom et ses ingrédients pour le plat entier, copiés
+d'une recette de la bibliothèque (jamais suggérée ni écartée) ou composés d'aliments ; plusieurs repas peuvent manger le même plat,
+chacun une **part** (au-dessus de 0, jusqu'à 1, ou à préciser). Changer un plat le change pour tous ses repas, jamais la recette ; un
+plat que plus aucun repas ne mange disparaît. Le prix de l'élément est alors calculé à la lecture ; à défaut, il vient d'une **estimation** de
 Claude (montant et précision), sinon il est inconnu ([ADR 0047](architecture/decisions/0047-planned-meal-prices.md)). Modifier une recette ne réécrit jamais un repas planifié ; un aliment ou une recette archivés gardent leurs
-repas. Une proposition de Claude se décide repas par repas : accepté (il remplace le repas prévu), refusé avec une
+plats et repas. Une proposition de Claude se décide repas par repas : accepté (il remplace le repas prévu), refusé avec une
 raison facultative (le repas prévu reste) ou en attente ; un repas proposé dont le jour est passé expire. Ni stock, ni
 liste de courses.

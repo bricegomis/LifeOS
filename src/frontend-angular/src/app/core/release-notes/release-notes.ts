@@ -13,6 +13,13 @@ export interface Release {
 
 /** Newest first. */
 export const RELEASES: Release[] = [
+  { id: 21, date: '2026-12-23', items: [
+    'Semainier : fini les portions. Un repas liste des aliments avec leur quantité et des plats qui gardent leur nom.',
+    'Semainier : ouvre un plat pour voir ce qu’il faut cuisiner, le diviser ou le doubler, changer ses ingrédients et dire quelle part est mangée.',
+    'Semainier : un même plat peut servir à plusieurs repas ; chaque repas compte le prix de sa part.',
+    'Recettes : les ingrédients, la nutrition et le coût sont ceux du plat entier ; le nombre de portions disparaît.',
+    'Outlook : le nom des plats et la part mangée remplacent la liste des ingrédients.',
+  ] },
   { id: 20, date: '2026-12-23', items: [
     'Notes : ajoute des images et des PDF à une page, par le bouton de l’éditeur, un collage, un glisser-déposer ou une photo du téléphone.',
   ] },

@@ -72,7 +72,7 @@ export interface TodayMeal {
   place: 'home' | 'work' | 'away'
   nothing: boolean
   nothingNote: string | null
-  elements: { kind: string, label: string | null, text: string | null }[]
+  elements: { kind: string, label: string | null, text: string | null, quantity?: number | null, unit?: string | null }[]
   state: string
   eaten: boolean
 }
@@ -271,7 +271,7 @@ export function hourLabel(time: string): string {
 /** Title of a meal: its elements, or « Rien à prévoir » with its note. */
 export function mealTitle(meal: Pick<TodayMeal, 'nothing' | 'nothingNote' | 'elements'>): string {
   if (meal.nothing) return meal.nothingNote ? `Rien à prévoir : ${meal.nothingNote}` : 'Rien à prévoir'
-  return meal.elements.map(e => e.label || e.text || 'À choisir').join(', ') || 'Rien de prévu'
+  return meal.elements.map(e => (e.label || e.text || 'À choisir') + (e.quantity && e.unit === 'pièce' ? `\u00a0×\u00a0${String(e.quantity).replace('.', ',')}` : '')).join(', ') || 'Rien de prévu'
 }
 
 /** Today's meals of the plan (ADR 0035), each in its moment, ticked when eaten; proposed meals stay on the Semainier. */

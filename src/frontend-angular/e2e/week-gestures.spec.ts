@@ -8,7 +8,7 @@ const HOUR = 64
 const meal = {
   id: 'm1', date: MONDAY, moment: 'lunch', start: '12:30:00', end: '13:30:00', durationMinutes: 60, place: 'home', profileIds: [], nothing: false,
   nothingNote: null, note: null, state: 'planned', proposalId: null, refuseReason: null, sessionOverlaps: [], workday: null,
-  elements: [{ kind: 'text', role: null, recipeId: null, foodId: null, label: 'Dhal', text: null, ready: false, readyNote: null, servings: null, ingredients: null }],
+  elements: [{ kind: 'text', role: null, foodId: null, label: 'Dhal', text: null, ready: false, readyNote: null, dish: null, share: null, quantity: null, unit: null }],
 }
 
 /** The Semainier on the computer with one meal, Monday from 12:30 to 13:30; moves are read from the requests. */

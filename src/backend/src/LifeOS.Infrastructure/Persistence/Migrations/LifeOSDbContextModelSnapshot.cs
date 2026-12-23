@@ -413,6 +413,43 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                     b.ToTable("meal_contents", "food");
                 });
 
+            modelBuilder.Entity("LifeOS.Domain.Food.Meals.MealDish", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("HouseholdId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Ingredients")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid?>("RecipeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HouseholdId");
+
+                    b.HasIndex("RecipeId");
+
+                    b.HasIndex("RecipeId", "HouseholdId");
+
+                    b.ToTable("meal_dishes", "food");
+                });
+
             modelBuilder.Entity("LifeOS.Domain.Food.Needs.FoodNeedsNote", b =>
                 {
                     b.Property<Guid>("Id")
@@ -767,9 +804,6 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
 
                     b.Property<DateOnly?>("RejectedOn")
                         .HasColumnType("date");
-
-                    b.Property<int>("Servings")
-                        .HasColumnType("integer");
 
                     b.Property<string>("State")
                         .IsRequired()
@@ -4887,6 +4921,9 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                             b1.Property<Guid>("ContentId")
                                 .HasColumnType("uuid");
 
+                            b1.Property<Guid?>("DishId")
+                                .HasColumnType("uuid");
+
                             b1.Property<string>("EstimateNote")
                                 .HasMaxLength(100)
                                 .HasColumnType("character varying(100)");
@@ -4920,23 +4957,17 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                                 .HasMaxLength(200)
                                 .HasColumnType("character varying(200)");
 
-                            b1.Property<Guid?>("RecipeId")
-                                .HasColumnType("uuid");
-
                             b1.Property<string>("Role")
                                 .HasMaxLength(20)
                                 .HasColumnType("character varying(20)");
 
-                            b1.Property<string>("SnapshotIngredients")
-                                .IsRequired()
-                                .HasColumnType("jsonb");
+                            b1.Property<decimal?>("Share")
+                                .HasPrecision(5, 4)
+                                .HasColumnType("numeric(5,4)");
 
                             b1.Property<string>("SnapshotName")
                                 .HasMaxLength(300)
                                 .HasColumnType("character varying(300)");
-
-                            b1.Property<int?>("SnapshotServings")
-                                .HasColumnType("integer");
 
                             b1.Property<string>("Text")
                                 .HasMaxLength(200)
@@ -4950,36 +4981,53 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
 
                             b1.HasIndex("ContentId");
 
+                            b1.HasIndex("DishId");
+
                             b1.HasIndex("FoodItemId");
 
-                            b1.HasIndex("RecipeId");
+                            b1.HasIndex("DishId", "HouseholdId");
 
                             b1.HasIndex("FoodItemId", "HouseholdId");
 
-                            b1.HasIndex("RecipeId", "HouseholdId");
-
                             b1.ToTable("meal_elements", "food", t =>
                                 {
-                                    t.HasCheckConstraint("ck_meal_element_kind", "(\"Kind\" = 'recipe' AND \"RecipeId\" IS NOT NULL AND \"FoodItemId\" IS NULL) OR (\"Kind\" = 'food' AND \"FoodItemId\" IS NOT NULL AND \"RecipeId\" IS NULL) OR (\"Kind\" = 'text' AND \"Text\" IS NOT NULL AND \"RecipeId\" IS NULL AND \"FoodItemId\" IS NULL) OR (\"Kind\" = 'choose' AND \"Role\" IS NOT NULL AND \"RecipeId\" IS NULL AND \"FoodItemId\" IS NULL)");
+                                    t.HasCheckConstraint("ck_meal_element_kind", "(\"Kind\" = 'dish' AND \"DishId\" IS NOT NULL AND \"FoodItemId\" IS NULL) OR (\"Kind\" = 'food' AND \"FoodItemId\" IS NOT NULL AND \"DishId\" IS NULL) OR (\"Kind\" = 'text' AND \"Text\" IS NOT NULL AND \"DishId\" IS NULL AND \"FoodItemId\" IS NULL) OR (\"Kind\" = 'choose' AND \"Role\" IS NOT NULL AND \"DishId\" IS NULL AND \"FoodItemId\" IS NULL)");
+
+                                    t.HasCheckConstraint("ck_meal_element_share", "\"Share\" IS NULL OR (\"Kind\" = 'dish' AND \"Share\" > 0 AND \"Share\" <= 1)");
                                 });
 
                             b1.WithOwner()
                                 .HasForeignKey("ContentId");
+
+                            b1.HasOne("LifeOS.Domain.Food.Meals.MealDish", null)
+                                .WithMany()
+                                .HasForeignKey("DishId", "HouseholdId")
+                                .HasPrincipalKey("Id", "HouseholdId")
+                                .OnDelete(DeleteBehavior.Restrict);
 
                             b1.HasOne("LifeOS.Domain.Food.Foods.FoodItem", null)
                                 .WithMany()
                                 .HasForeignKey("FoodItemId", "HouseholdId")
                                 .HasPrincipalKey("Id", "HouseholdId")
                                 .OnDelete(DeleteBehavior.Restrict);
-
-                            b1.HasOne("LifeOS.Domain.Food.Recipes.Recipe", null)
-                                .WithMany()
-                                .HasForeignKey("RecipeId", "HouseholdId")
-                                .HasPrincipalKey("Id", "HouseholdId")
-                                .OnDelete(DeleteBehavior.Restrict);
                         });
 
                     b.Navigation("Elements");
+                });
+
+            modelBuilder.Entity("LifeOS.Domain.Food.Meals.MealDish", b =>
+                {
+                    b.HasOne("LifeOS.Domain.Households.Household", null)
+                        .WithMany()
+                        .HasForeignKey("HouseholdId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("LifeOS.Domain.Food.Recipes.Recipe", null)
+                        .WithMany()
+                        .HasForeignKey("RecipeId", "HouseholdId")
+                        .HasPrincipalKey("Id", "HouseholdId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("LifeOS.Domain.Food.Needs.FoodNeedsNote", b =>

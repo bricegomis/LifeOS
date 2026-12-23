@@ -17,20 +17,28 @@ public sealed class PlanningAssistantTools
         "entre 06:00 et 21:00 ; l'heure décide du moment : avant 10:30 petit-déjeuner, jusqu'à 16:00 midi, ensuite soir ; sans start, " +
         "8:00, 12:30 ou 18:30), durationMinutes (60 par défaut), place (home, work ou away pour un pique-nique ou une sortie), " +
         "profileIds (les profils présents, get_household ; vide = le profil principal), note, et soit nothing = true (« Rien à prévoir », " +
-        "nothingNote « au restaurant »), soit elements. Un élément : kind recipe (recipeId, une recette de la bibliothèque, search_recipes), " +
-        "food (foodId, search_foods), text (text : « omelette ») ou choose (« À choisir » : role obligatoire, text = indication facultative " +
+        "nothingNote « au restaurant »), soit elements. Un élément : kind dish (un plat cuisiné, montré par son nom), " +
+        "food (foodId, search_foods, avec sa quantité), text (text : « omelette ») ou choose (« À choisir » : role obligatoire, text = indication facultative " +
         "« un légume du frigo ») ; role facultatif parmi protein, starch, vegetable, fat, seasoning, sweet ; ready = true pour « Déjà prêt » " +
         "(seulement à réchauffer ou sortir : batch, restes) avec readyNote (« batch du dimanche », « reste de lundi soir »). " +
-        "Prix : donnez pour chaque élément quantity, ce qui est mangé à ce repas par tous les présents (coefficient de portion des profils) : " +
-        "avec unit g, ml ou pièce pour un aliment, en nombre de portions sans unit pour une recette. Prenez l'unité dans laquelle l'aliment a un " +
-        "prix (search_products). LifeOS calcule alors le prix avec le prix de référence de l'aliment. Quand il ne peut pas (texte libre, aliment " +
-        "sans prix, quantité inconnue), donnez estimatedCost, votre estimation en euros pour tous les présents, et estimateNote, ce qu'elle " +
+        "Ne parlez jamais en portions : toutes les quantités sont en g, ml ou pièce, le total pour tous les présents (get_household donne le " +
+        "coefficient de chaque profil), pesées crues sauf si l'aliment est noté cuit. Un aliment (food) : quantity et unit, ce qui est mangé à ce " +
+        "repas (« Carotte 150 g », « Œuf 4 pièce ») ; prenez l'unité dans laquelle il a un prix (search_products). Un plat (dish) garde son nom " +
+        "(« Lasagnes ») et ses ingrédients pour tout le plat, et share dit la part mangée à ce repas par tous les présents : 1 pour tout le plat, " +
+        "0.5 la moitié, 0.25 un quart. D'où vient le plat, au choix : recipeId (copie d'une recette de la bibliothèque, search_recipes ; donnez " +
+        "aussi ingredients pour adapter les quantités à ce que vous prévoyez, par exemple tout doubler), ou name et ingredients (foodId, quantity, " +
+        "unit) pour un plat composé pour l'occasion, sans créer de recette, ou dishId (un plat déjà prévu, get_planned_meals). Un plat cuisiné une " +
+        "fois et mangé à plusieurs repas est un seul plat : dans une même proposition, mettez le même dishRef (« lasagnes ») dans chaque repas, " +
+        "décrivez-le au premier, et donnez à chacun sa share (leur somme ne dépasse pas 1) ; les repas suivants sont ready = true. Avec dishId, " +
+        "name ou ingredients changent le plat pour tous ses repas. Changer un plat ne change jamais la recette. " +
+        "Prix : LifeOS le calcule avec le prix de référence de chaque aliment. Quand il ne peut pas (texte libre, aliment " +
+        "sans prix, quantité inconnue), donnez estimatedCost, votre estimation en euros de ce qui est mangé à ce repas, et estimateNote, ce qu'elle " +
         "compte (« environ 200 g ») ; elle s'affiche comme une estimation et laisse la place au calcul dès qu'il devient possible. Préférez un " +
-        "aliment de la bibliothèque à un texte libre. Au restaurant : nothing, sans prix.";
+        "aliment ou un plat à un texte libre. Au restaurant : nothing, sans prix.";
 
     [McpServerTool(Name = "get_planned_meals", ReadOnly = true, Title = "Repas du semainier")]
     [Description("Les repas du semainier entre deux dates (62 jours au plus) : ceux du plan (state planned) et les repas proposés qui " +
-        "attendent une réponse (pending), avec leurs éléments (nom de la recette ou de l'aliment tel qu'il était à la planification). " +
+        "attendent une réponse (pending), avec leurs éléments (un plat, dish, porte ses ingrédients pour tout le plat ; share, la part mangée ; dishUses, les autres repas du même plat). " +
         "decided = true ajoute les repas proposés refusés (avec la raison donnée) ou expirés. workday donne le statut du jour du profil " +
         "principal (office, remote, travel, off ; absent = rien de noté). cost donne le prix de chaque élément : source computed (calculé), estimated " +
         "(votre estimation) ou none, avec missingPrices, les aliments mesurés dont il manque un prix. Lisez les semaines passées pour varier.")]
@@ -170,8 +178,8 @@ public sealed class PlanningAssistantTools
 
     [McpServerTool(Name = "update_planned_meal", Title = "Modifier un repas du semainier")]
     [Description("À la demande de l'utilisateur seulement : remplace un repas du plan, ou un repas proposé encore en attente, par la " +
-        "fiche donnée (tous les champs ; relisez-le d'abord avec get_planned_meals). Un élément dont la recette ou l'aliment reste garde " +
-        "son snapshot. Un repas du plan déplacé sur un moment déjà pris échange sa place avec l'autre repas. Pour de nouveaux repas, " +
+        "fiche donnée (tous les champs ; relisez-le d'abord avec get_planned_meals). Un plat déjà présent se renvoie avec son dishId " +
+        "et sa share, sans name ni ingredients s'il ne change pas. Un repas du plan déplacé sur un moment déjà pris échange sa place avec l'autre repas. Pour de nouveaux repas, " +
         "proposez-les avec propose_meals. " + MealHelp)]
     public static async Task<PlannedMealDto> UpdatePlannedMeal(IHttpContextAccessor accessor, MealPlanLibrary library, Guid mealId,
         DateOnly date, string? moment = null, TimeOnly? start = null, int? durationMinutes = null, string? place = null,

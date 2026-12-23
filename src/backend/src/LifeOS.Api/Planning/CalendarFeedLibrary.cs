@@ -20,7 +20,7 @@ public sealed record CalendarFeedDto(Guid Id, string Token, DateTimeOffset Creat
 
 /// <summary>
 /// The household's calendar feed (ADR 0037): the secret address and the iCalendar it serves, the plan's accepted meals and
-/// planned sport sessions from 4 weeks back. Meal contents and recipe preparations are read through
+/// planned sport sessions from 4 weeks back. Meal contents are read through
 /// <see cref="MealContentContract"/>, routine exercises through <see cref="SportReadContract"/>; a session's state is the one
 /// <see cref="SessionPlanLibrary"/> computes on read.
 /// </summary>
@@ -98,8 +98,6 @@ public sealed class CalendarFeedLibrary(LifeOSDbContext db, MealContentContract 
                 && (m.Decision == null || m.Decision == PlannedMeal.Accepted) && !m.Nothing && m.ContentId != null)
             .OrderBy(m => m.Date).ThenBy(m => m.Start).ToListAsync(ct);
         var read = await contents.ReadAsync(householdId, meals.Select(m => m.ContentId!.Value).ToList(), ct);
-        var recipeIds = read.Values.SelectMany(c => c.Elements).Where(e => e.RecipeId is not null).Select(e => e.RecipeId!.Value).ToHashSet();
-        var instructions = await contents.InstructionsAsync(householdId, recipeIds, ct);
         var events = new List<CalendarEvent>();
         foreach (var meal in meals)
         {
@@ -107,7 +105,7 @@ public sealed class CalendarFeedLibrary(LifeOSDbContext db, MealContentContract 
             var start = ParisTime.At(meal.Date, meal.Start);
             events.Add(new CalendarEvent($"meal-{meal.Id}@lifeos", start, start.AddMinutes(meal.DurationMinutes),
                 MealTitle(meal.Moment, content.Elements),
-                MealDescription(meal, content.Elements, names, instructions, Link(app, meal.Date)),
+                MealDescription(meal, content.Elements, names, Link(app, meal.Date)),
                 PlannedMeal.Places.GetValueOrDefault(meal.Place, meal.Place), Link(app, meal.Date)));
         }
         return events;
@@ -139,12 +137,12 @@ public sealed class CalendarFeedLibrary(LifeOSDbContext db, MealContentContract 
     {
         var parts = elements.Select(e => e.Kind == "choose"
             ? "à choisir : " + MealContentContract.RoleLabel(e.Role ?? "").ToLowerInvariant()
-            : e.Label ?? "").Where(p => p.Length > 0);
+            : MealContentContract.ShownName(e)).Where(p => p.Length > 0);
         return $"{MomentTitles.GetValueOrDefault(moment, moment)} — {string.Join(", ", parts)}";
     }
 
     private static string MealDescription(PlannedMeal meal, IReadOnlyList<MealElementDto> elements, IReadOnlyDictionary<Guid, string> names,
-        IReadOnlyDictionary<Guid, string> instructions, string? link)
+        string? link)
     {
         var text = new StringBuilder();
         text.AppendLine("Lieu : " + PlannedMeal.Places.GetValueOrDefault(meal.Place, meal.Place));
@@ -153,28 +151,9 @@ public sealed class CalendarFeedLibrary(LifeOSDbContext db, MealContentContract 
         text.AppendLine().AppendLine("Éléments");
         foreach (var e in elements)
         {
-            switch (e.Kind)
-            {
-                case "recipe":
-                    text.AppendLine($"• {e.Label} — recette, pour {e.Servings} portion{(e.Servings > 1 ? "s" : "")}");
-                    foreach (var i in e.Ingredients ?? []) text.AppendLine($"   {i.Name} {Number(i.Quantity)} {i.Unit}");
-                    if (e.RecipeId is { } id && instructions.TryGetValue(id, out var preparation))
-                    {
-                        text.AppendLine("   Préparation :");
-                        foreach (var line in preparation.Split('\n')) text.AppendLine("   " + line.TrimEnd('\r'));
-                    }
-                    break;
-                case "food":
-                    text.AppendLine($"• {e.Label} — aliment");
-                    break;
-                case "choose":
-                    text.AppendLine($"• À choisir : {MealContentContract.RoleLabel(e.Role ?? "").ToLowerInvariant()}"
-                        + (string.IsNullOrWhiteSpace(e.Text) ? "" : $" ({e.Text})"));
-                    break;
-                default:
-                    text.AppendLine($"• {e.Label}");
-                    break;
-            }
+            text.AppendLine(e.Kind == "choose"
+                ? $"• À choisir : {MealContentContract.RoleLabel(e.Role ?? "").ToLowerInvariant()}" + (string.IsNullOrWhiteSpace(e.Text) ? "" : $" ({e.Text})")
+                : "• " + MealContentContract.ShownName(e) + (e.Share is { } share and < 1 ? $" ({MealContentContract.ShareLabel(share)})" : ""));
             if (e.Ready) text.AppendLine("   Déjà prêt" + (string.IsNullOrWhiteSpace(e.ReadyNote) ? "" : " : " + e.ReadyNote));
         }
         if (!string.IsNullOrWhiteSpace(meal.Note)) text.AppendLine().AppendLine("Note : " + meal.Note);

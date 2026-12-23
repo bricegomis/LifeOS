@@ -28,7 +28,7 @@ import { ConfirmService } from '@/app/shared/ui/confirm'
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
 
 /**
- * A recipe: photo, ingredients with their season, preparation, reviews, nutrition per portion and cost range. A recipe
+ * A recipe: photo, ingredients with their season, preparation, reviews, nutrition and cost range of the dish (a model copied into the meals, ADR 0049). A recipe
  * suggested by Claude (ADR 0030) shows its reason with Accepter / Écarter, and has no reviews until accepted.
  */
 @Component({
@@ -111,7 +111,7 @@ export class RecipePageComponent implements OnInit {
   async canLeave(): Promise<boolean> { return !this.busy() && await this.reviewDrafts.canLeave() }
 
   meta(recipe: RecipeDto): string {
-    return `${recipe.servings} portion${recipe.servings > 1 ? 's' : ''} · ${recipe.durationMinutes} min`
+    return `${recipe.durationMinutes} min`
   }
 
   season(food: FoodDto | undefined) { return seasonStatus(food?.seasonMonths ?? [], this.month) }
@@ -137,7 +137,7 @@ export class RecipePageComponent implements OnInit {
     })
   }
 
-  /** The cost is computed on read; it is reloaded after each change of ingredients or yield. */
+  /** The cost is computed on read; it is reloaded after each change of ingredients. */
   async loadCost(): Promise<void> {
     const recipe = this.recipe()
     if (!recipe || recipe.isArchived) return

@@ -16,12 +16,11 @@ public sealed record IngredientCostDto(Guid IngredientId, Guid FoodItemId, decim
     decimal? MinAmount, decimal? MaxAmount, PriceCandidateDto? Cheapest, PriceCandidateDto? Dearest, int ComparablePrices);
 
 /// <summary>Totals add only known ingredients: they are partial while <c>MissingIngredients</c> is above zero.</summary>
-public sealed record RecipeCostDto(Guid RecipeId, int Servings, decimal MinTotal, decimal MaxTotal,
-    decimal MinPerServing, decimal MaxPerServing, int MissingIngredients, bool IsComplete, List<IngredientCostDto> Lines)
+public sealed record RecipeCostDto(Guid RecipeId, decimal MinTotal, decimal MaxTotal,
+    int MissingIngredients, bool IsComplete, List<IngredientCostDto> Lines)
 {
-    public static RecipeCostDto From(RecipeCost cost) => new(cost.RecipeId, cost.Servings,
+    public static RecipeCostDto From(RecipeCost cost) => new(cost.RecipeId,
         decimal.Round(cost.MinTotal, 2), decimal.Round(cost.MaxTotal, 2),
-        decimal.Round(cost.MinPerServing, 2), decimal.Round(cost.MaxPerServing, 2),
         cost.MissingIngredients, cost.IsComplete,
         cost.Lines.Select(line => new IngredientCostDto(line.IngredientId, line.FoodItemId, line.Quantity, line.Unit,
             line.MinAmount is { } min ? decimal.Round(min, 2) : null, line.MaxAmount is { } max ? decimal.Round(max, 2) : null,

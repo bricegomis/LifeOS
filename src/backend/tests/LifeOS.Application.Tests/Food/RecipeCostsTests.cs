@@ -31,10 +31,10 @@ public sealed class RecipeCostsTests
     {
         var data = new FakeData();
         var rice = Guid.NewGuid();
-        var bowl = Recipe.Create(Household, "Bol", 2, 10);
+        var bowl = Recipe.Create(Household, "Bol", 10);
         bowl.AddIngredient(rice, 300, "g");
-        var empty = Recipe.Create(Household, "Vide", 1, 0);
-        var archived = Recipe.Create(Household, "Ancien", 1, 0);
+        var empty = Recipe.Create(Household, "Vide", 0);
+        var archived = Recipe.Create(Household, "Ancien", 0);
         archived.Archive();
         data.Recipes.AddRange([bowl, empty, archived]);
         var product = Product.Create(Household, rice, "Riz 1 kg", 1, "kg");
@@ -52,7 +52,7 @@ public sealed class RecipeCostsTests
     public async Task A_recipe_of_another_household_has_no_cost()
     {
         var data = new FakeData();
-        var recipe = Recipe.Create(Guid.NewGuid(), "Ailleurs", 1, 0);
+        var recipe = Recipe.Create(Guid.NewGuid(), "Ailleurs", 0);
         data.Recipes.Add(recipe);
         Assert.Null(await new RecipeCosts(data).OfRecipeAsync(Household, recipe.Id, default));
         Assert.Empty(data.ProductQueries);

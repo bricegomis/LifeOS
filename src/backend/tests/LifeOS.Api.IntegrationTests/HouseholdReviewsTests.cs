@@ -51,7 +51,7 @@ public sealed class HouseholdReviewsTests(PostgresContainerFixture postgres)
         Assert.Equal(HttpStatusCode.NotFound, (await otherHousehold.GetAsync($"/api/food/foods/{food.Id}/reviews")).StatusCode);
 
         var recipe = await Post<RecipeDto>(client, "/api/food/recipes",
-            new { name = "Salade", servings = 2, durationMinutes = 0 });
+            new { name = "Salade", durationMinutes = 0 });
         await Post<ReviewDto>(client, $"/api/food/recipes/{recipe.Id}/reviews",
             new { memberProfileId = profileId, score = 8, comment = (string?)null });
         var recipeReviews = await client.GetFromJsonAsync<List<ReviewDto>>($"/api/food/recipes/{recipe.Id}/reviews");

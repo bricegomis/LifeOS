@@ -32,7 +32,7 @@ public sealed class RecipeCostTests(PostgresContainerFixture postgres)
         var loose = await Post<ProductDto>(a, "/api/food/products", new ProductRequest(lentils.Id, "Lentilles vrac", 1, "kg"));
         await Post<ProductDto>(a, $"/api/food/products/{pack.Id}/prices", new PriceRequest(leclerc.Id, 1.80m, today));
         await Post<ProductDto>(a, $"/api/food/products/{loose.Id}/prices", new PriceRequest(biocoop.Id, 5.90m, today));
-        var recipe = await Post<RecipeDto>(a, "/api/food/recipes", new CreateRecipeRequest("Dhal", 4, 35));
+        var recipe = await Post<RecipeDto>(a, "/api/food/recipes", new CreateRecipeRequest("Dhal", 35));
         await Post<RecipeDto>(a, $"/api/food/recipes/{recipe.Id}/ingredients", new AddRecipeIngredientRequest(lentils.Id, 250, "g"));
         await Post<RecipeDto>(a, $"/api/food/recipes/{recipe.Id}/ingredients", new AddRecipeIngredientRequest(curry.Id, 10, "g"));
 

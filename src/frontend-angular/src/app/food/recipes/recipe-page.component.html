@@ -58,9 +58,10 @@
       <div class="lo-column-main">
         <section class="lo-panel" aria-labelledby="ingredients-title">
           <div class="lo-panel-head">
-            <h2 id="ingredients-title">Ingrédients</h2>
+            <h2 id="ingredients-title">Pour un plat</h2>
             <button mat-stroked-button type="button" (click)="openIngredients()"><mat-icon svgIcon="edit" />Modifier les ingrédients</button>
           </div>
+          <p class="lo-help">La recette est un modèle : l’ajouter à un repas en copie les ingrédients. Les changer ici ne touche pas aux repas déjà prévus, et inversement.</p>
           @if (seasonNotice(); as notice) { <p class="lo-notice is-off">{{ notice }}</p> }
           @if (!recipe.ingredients.length) {
             <p class="lo-muted">Aucun ingrédient. Ajoutes-en pour calculer la nutrition et le coût.</p>
@@ -114,12 +115,12 @@
       <div class="lo-column-side">
         @if (nutrition(); as nutrition) {
           <section class="lo-panel" aria-labelledby="nutrition-title">
-            <h2 id="nutrition-title">Nutrition par portion</h2>
+            <h2 id="nutrition-title">Nutrition du plat</h2>
             <div class="lo-stats">
               @for (cell of nutrition.cells; track cell.label) {
                 <div class="lo-stat">
                   <div class="lo-stat-label">{{ cell.label }}</div>
-                  <div class="lo-stat-value">{{ number(cell.perPortion) }} {{ cell.unit }}</div>
+                  <div class="lo-stat-value">{{ number(cell.value) }} {{ cell.unit }}</div>
                   @if (cell.partial) { <div class="stat-mark">partiel</div> }
                 </div>
               }
@@ -131,15 +132,15 @@
         }
 
         <section class="lo-panel" aria-labelledby="cost-title">
-          <h2 id="cost-title">Coût de la recette</h2>
+          <h2 id="cost-title">Coût du plat</h2>
           @if (costError()) { <p class="lo-error" role="alert">{{ costError() }}</p> }
           @if (costLines(); as view) {
             @if (!recipe.ingredients.length) {
               <p class="lo-muted">Ajoute des ingrédients pour estimer le coût.</p>
             } @else {
               <div class="lo-stats">
-                <div class="lo-stat"><div class="lo-stat-label">Au moins cher</div><div class="cost-value">{{ view.min }}</div><div class="lo-muted lo-small">{{ view.minPerServing }}</div></div>
-                <div class="lo-stat"><div class="lo-stat-label">Au plus cher</div><div class="cost-value">{{ view.max }}</div><div class="lo-muted lo-small">{{ view.maxPerServing }}</div></div>
+                <div class="lo-stat"><div class="lo-stat-label">Au moins cher</div><div class="cost-value">{{ view.min }}</div><div class="lo-muted lo-small">{{ view.partial }}</div></div>
+                <div class="lo-stat"><div class="lo-stat-label">Au plus cher</div><div class="cost-value">{{ view.max }}</div><div class="lo-muted lo-small">{{ view.partial }}</div></div>
               </div>
               @if (view.notice) { <p class="lo-notice">{{ view.notice }}</p> }
               <div>

@@ -35,9 +35,9 @@ public sealed class PlannerReadContractsTests(PostgresContainerFixture postgres)
         var lentils = await Post<FoodItemDto>(a, "/api/food/foods", new FoodRequest("Lentilles corail", "100 g", null, Family: "legume"));
         var pack = await Post<ProductDto>(a, "/api/food/products", new ProductRequest(lentils.Id, "Lentilles 500 g", 500, "g"));
         await Post<ProductDto>(a, $"/api/food/products/{pack.Id}/prices", new PriceRequest(store.Id, 2m, DateOnly.FromDateTime(DateTime.UtcNow)));
-        var dhal = await Post<RecipeDto>(a, "/api/food/recipes", new CreateRecipeRequest("Dhal", 2, 35));
+        var dhal = await Post<RecipeDto>(a, "/api/food/recipes", new CreateRecipeRequest("Dhal", 35));
         await Post<RecipeDto>(a, $"/api/food/recipes/{dhal.Id}/ingredients", new AddRecipeIngredientRequest(lentils.Id, 250, "g"));
-        var other = await Post<RecipeDto>(b, "/api/food/recipes", new CreateRecipeRequest("Autre foyer", 1, 0));
+        var other = await Post<RecipeDto>(b, "/api/food/recipes", new CreateRecipeRequest("Autre foyer", 0));
 
         Guid household;
         await using (var db = factory.CreateDbContext())
@@ -47,7 +47,7 @@ public sealed class PlannerReadContractsTests(PostgresContainerFixture postgres)
 
         var recipe = Assert.Single(await contract.RecipesAsync(household, null, CancellationToken.None));
         Assert.Equal((dhal.Id, "Lentilles corail", 250m), (recipe.Id, recipe.Ingredients.Single().FoodName, recipe.Ingredients.Single().Quantity));
-        Assert.Equal((0.50m, true), (recipe.MinCostPerServing, recipe.CostComplete));
+        Assert.Equal((1.00m, true), (recipe.MinCost, recipe.CostComplete));
         Assert.Empty(await contract.RecipesAsync(household, [other.Id], CancellationToken.None));
     }
 

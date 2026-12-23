@@ -52,7 +52,7 @@ public sealed class RecipeLibrary(LifeOSDbContext db, FoodImageStorage images, I
         var wanted = (profiles ?? []).Distinct().ToList();
         if (wanted.Count > 0 && await db.MemberProfiles.CountAsync(p => p.HouseholdId == householdId && wanted.Contains(p.Id), ct) != wanted.Count)
             throw new ArgumentException("Les profils doivent appartenir à ton foyer.");
-        var recipe = Recipe.Create(householdId, request.Name, request.Servings, request.DurationMinutes, request.Tags, request.Instructions);
+        var recipe = Recipe.Create(householdId, request.Name, request.DurationMinutes, request.Tags, request.Instructions);
         foreach (var line in ingredients)
         {
             await RequireActiveFood(householdId, line.FoodItemId, ct);
@@ -108,7 +108,7 @@ public sealed class RecipeLibrary(LifeOSDbContext db, FoodImageStorage images, I
     public async Task<Recipe> CreateAsync(Guid householdId, CreateRecipeRequest request,
         IReadOnlyList<AddRecipeIngredientRequest>? ingredients, CancellationToken ct)
     {
-        var recipe = Recipe.Create(householdId, request.Name, request.Servings, request.DurationMinutes,
+        var recipe = Recipe.Create(householdId, request.Name, request.DurationMinutes,
             request.Tags, request.Instructions);
         db.Recipes.Add(recipe);
         foreach (var line in ingredients ?? [])
@@ -124,7 +124,7 @@ public sealed class RecipeLibrary(LifeOSDbContext db, FoodImageStorage images, I
     {
         var recipe = await FindAsync(householdId, recipeId, ct);
         if (recipe is null) return null;
-        recipe.Update(request.Name, request.Servings, request.DurationMinutes, request.Tags, request.Instructions);
+        recipe.Update(request.Name, request.DurationMinutes, request.Tags, request.Instructions);
         await db.SaveChangesAsync(ct);
         return recipe;
     }

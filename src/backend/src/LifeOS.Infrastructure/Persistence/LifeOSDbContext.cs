@@ -51,6 +51,7 @@ public sealed class LifeOSDbContext(DbContextOptions<LifeOSDbContext> options) :
     public DbSet<KitchenEquipment> KitchenEquipment => Set<KitchenEquipment>();
     public DbSet<FoodNeedsNote> FoodNeedsNotes => Set<FoodNeedsNote>();
     public DbSet<MealContent> MealContents => Set<MealContent>();
+    public DbSet<MealDish> MealDishes => Set<MealDish>();
 
     // Sports module
     public DbSet<SportTemplate> SportTemplates => Set<SportTemplate>();

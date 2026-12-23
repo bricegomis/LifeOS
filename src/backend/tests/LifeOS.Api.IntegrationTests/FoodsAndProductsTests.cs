@@ -29,7 +29,7 @@ public sealed class FoodsAndProductsTests(PostgresContainerFixture postgres)
         var food = await Post<FoodItemDto>(a, "/api/food/foods", new FoodRequest("Riz", "100 g",
             new NutritionDto { CaloriesPerUnit = 150, ProteinsPerUnit = 3, CarbsPerUnit = 30, FatsPerUnit = 1, FibersPerUnit = 1.4 }, Family: "grain"));
         Assert.Equal(1.4, food.Nutrition!.FibersPerUnit);
-        var recipe = await Post<RecipeDto>(a, "/api/food/recipes", new CreateRecipeRequest("Bol", 2, 10));
+        var recipe = await Post<RecipeDto>(a, "/api/food/recipes", new CreateRecipeRequest("Bol", 10));
         await Post<RecipeDto>(a, $"/api/food/recipes/{recipe.Id}/ingredients", new AddRecipeIngredientRequest(food.Id, 200, "g"));
         Assert.Equal(HttpStatusCode.BadRequest, (await a.PostAsJsonAsync("/api/food/foods", new FoodRequest("Riz", "100g", null, Family: "grain"))).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await b.DeleteAsync($"/api/food/foods/{food.Id}")).StatusCode);
@@ -77,7 +77,7 @@ public sealed class FoodsAndProductsTests(PostgresContainerFixture postgres)
         Assert.Equal(HttpStatusCode.BadRequest, (await a.PostAsJsonAsync("/api/food/products", request with { PackageQuantity = 0 })).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await a.PostAsJsonAsync("/api/food/products", request with { PackageUnit = "boîte" })).StatusCode);
 
-        var recipe = await Post<RecipeDto>(a, "/api/food/recipes", new CreateRecipeRequest("Recette", 2, 10));
+        var recipe = await Post<RecipeDto>(a, "/api/food/recipes", new CreateRecipeRequest("Recette", 10));
         Assert.Equal(HttpStatusCode.BadRequest, (await a.PostAsJsonAsync($"/api/food/recipes/{recipe.Id}/ingredients",
             new AddRecipeIngredientRequest(first.Id, 1, "ml"))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await b.PostAsJsonAsync("/api/food/products", request)).StatusCode);

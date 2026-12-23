@@ -25,7 +25,7 @@ public sealed class RecipeIngredientsTests(PostgresContainerFixture postgres)
         using var client = factory.CreateClient().AsUser(Guid.NewGuid());
         var lentils = await Send<FoodItemDto>(client, HttpMethod.Post, "/api/food/foods", new { name = "Lentilles", family = "legume", referenceUnit = "100 g", nutrition = (object?)null });
         var rice = await Send<FoodItemDto>(client, HttpMethod.Post, "/api/food/foods", new { name = "Riz", family = "grain", referenceUnit = "100 g", nutrition = (object?)null });
-        var recipe = await Send<RecipeDto>(client, HttpMethod.Post, "/api/food/recipes", new CreateRecipeRequest("Dhal", 4, 35));
+        var recipe = await Send<RecipeDto>(client, HttpMethod.Post, "/api/food/recipes", new CreateRecipeRequest("Dhal", 35));
         await Send<RecipeDto>(client, HttpMethod.Post, $"/api/food/recipes/{recipe.Id}/ingredients", new AddRecipeIngredientRequest(lentils.Id, 250, "g"));
         recipe = await Send<RecipeDto>(client, HttpMethod.Post, $"/api/food/recipes/{recipe.Id}/ingredients", new AddRecipeIngredientRequest(rice.Id, 300, "g"));
         var lentilLine = recipe.Ingredients.Single(i => i.FoodItemId == lentils.Id);
@@ -58,7 +58,7 @@ public sealed class RecipeIngredientsTests(PostgresContainerFixture postgres)
         using var owner = factory.CreateClient().AsUser(Guid.NewGuid());
         using var other = factory.CreateClient().AsUser(Guid.NewGuid());
         var food = await Send<FoodItemDto>(owner, HttpMethod.Post, "/api/food/foods", new { name = "Carotte", family = "vegetable", referenceUnit = "100 g", nutrition = (object?)null });
-        var recipe = await Send<RecipeDto>(owner, HttpMethod.Post, "/api/food/recipes", new CreateRecipeRequest("Gratin", 4, 45));
+        var recipe = await Send<RecipeDto>(owner, HttpMethod.Post, "/api/food/recipes", new CreateRecipeRequest("Gratin", 45));
         recipe = await Send<RecipeDto>(owner, HttpMethod.Post, $"/api/food/recipes/{recipe.Id}/ingredients", new AddRecipeIngredientRequest(food.Id, 800, "g"));
         var line = Assert.Single(recipe.Ingredients);
         var path = $"/api/food/recipes/{recipe.Id}/ingredients/{line.Id}";

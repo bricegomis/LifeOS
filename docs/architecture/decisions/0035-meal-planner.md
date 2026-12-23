@@ -9,7 +9,8 @@ l'[ADR 0011](0011-conversational-assistant-mcp.md) (l'assistant propose, l'utili
 l'[ADR 0030](0030-food-needs-and-suggested-recipes.md) (besoins de chacun, cuisine du foyer), l'[ADR 0017](0017-tasks-module.md)
 et l'[ADR 0034](0034-notifications.md) (todos à l'heure, avec rappel). Tient compte de
 [semainier-retour-experience.md](../../semainier-retour-experience.md).
-Complété par l'[ADR 0047](0047-planned-meal-prices.md) : quantité mangée et prix de chaque élément.
+Complété par l'[ADR 0047](0047-planned-meal-prices.md) (prix de chaque élément) et modifié par l'[ADR 0049](0049-meals-dishes-and-weighed-foods.md) (une recette prévue
+devient un plat avec ses propres ingrédients, partagé entre plusieurs repas ; aliments pesés ; aucune portion).
 
 ## Contexte
 
@@ -84,8 +85,8 @@ repas (le second prend le jour, l'heure et la durée du premier).
 - un **rôle** facultatif, pris dans les rôles des aliments ([ADR 0012](0012-food-classification.md)) : Protéine,
   Féculent, Légume, etc. ;
 - un **contenu**, au choix :
-  - une **recette** de la bibliothèque (jamais une recette suggérée ou écartée, ADR 0030), avec son snapshot (nom, rendement, ingrédients), car modifier la recette ne
-    réécrit jamais un repas planifié ;
+  - un **plat** (ADR 0049), copié d'une recette de la bibliothèque (jamais une recette suggérée ou écartée, ADR 0030) ou composé
+    d'aliments : modifier la recette ne réécrit jamais un repas planifié ;
   - un **aliment** de la bibliothèque (« boîte de sardines », « banane »), avec son snapshot ;
   - un **texte libre** (« omelette », « fromage de chèvre ») ;
   - **« À choisir »** : seul le rôle est fixé, avec une indication facultative (« un légume du frigo »). Le choix se

@@ -67,16 +67,18 @@ public sealed class MealCostCalculatorTests
     }
 
     [Fact]
-    public void A_food_is_measured_in_its_unit_a_recipe_in_portions_and_a_text_only_estimated()
+    public void A_food_is_measured_in_its_unit_a_dish_by_its_share_and_a_text_only_estimated()
     {
         var food = MealElement.OfFood(Sardines, "Sardines", null, false, null);
         Assert.Throws<ArgumentException>(() => food.Measured(1, "boîte", null, null));
         Assert.Throws<ArgumentException>(() => food.Measured(0, "g", null, null));
         Assert.Equal((135m, "g"), (food.Measured(135, "g", null, null).Quantity, food.Unit));
 
-        var recipe = MealElement.OfRecipe(Guid.NewGuid(), "Dhal", 4, [], null, false, null);
-        Assert.Throws<ArgumentException>(() => recipe.Measured(1, "g", null, null));
-        Assert.Equal(1.5m, recipe.Measured(1.5m, null, null, null).Quantity);
+        var dish = MealElement.OfDish(Guid.NewGuid(), 0.5m, null, false, null);
+        Assert.Throws<ArgumentException>(() => dish.Measured(1, "g", null, null));
+        Assert.Equal((0.5m, (decimal?)null), (dish.Share, dish.Quantity));
+        Assert.Throws<ArgumentException>(() => MealElement.OfDish(Guid.NewGuid(), 0, null, false, null));
+        Assert.Throws<ArgumentException>(() => MealElement.OfDish(Guid.NewGuid(), 1.01m, null, false, null));
 
         var text = MealElement.OfText("Riz", null, false, null);
         Assert.Throws<ArgumentException>(() => text.Measured(80, "g", null, null));

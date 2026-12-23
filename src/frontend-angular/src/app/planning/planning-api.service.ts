@@ -2,8 +2,8 @@ import { inject, Injectable } from '@angular/core'
 import { map, type Observable } from 'rxjs'
 import { LifeosApiService } from '@/app/core/api/lifeos-api.service'
 import type {
-  LibraryChoice, MealElementCostDto, MealElementInput, MealMoveRequest, MealProfile, MealProposalDto, PlannedMealDto, PlannedMealRequest, PlannedSessionDto, PlannedSessionRequest,
-  PlannerRulesDto, PlannerSportWeekDto, ReviewDto, RoutineChoice, SportChoice, TemplateChoice, WorkdayDto, WorkdayRequest,
+  FoodChoice, MealElementCostDto, MealElementInput, MealMoveRequest, MealProfile, MealProposalDto, PlannedMealDto, PlannedMealRequest, PlannedSessionDto, PlannedSessionRequest,
+  PlannerRulesDto, PlannerSportWeekDto, RecipeChoice, ReviewDto, RoutineChoice, SportChoice, TemplateChoice, WorkdayDto, WorkdayRequest,
 } from './planning.models'
 
 const id = (value: string) => encodeURIComponent(value)
@@ -88,12 +88,15 @@ export class PlanningApiService {
   profiles(): Observable<MealProfile[]> {
     return this.api.get<{ memberProfiles: MealProfile[] }>('/households/members').pipe(map(response => response.memberProfiles))
   }
-  /** Library recipes (never a suggested or rejected one) and active foods, for an element. */
-  recipes(): Observable<LibraryChoice[]> { return this.api.get<LibraryChoice[]>('/food/recipes').pipe(map(list => list.map(r => ({ id: r.id, name: r.name })))) }
-  foods(): Observable<LibraryChoice[]> {
+  /** Library recipes (never a suggested or rejected one) and foods, for an element. */
+  recipes(): Observable<RecipeChoice[]> {
+    return this.api.get<{ id: string, name: string, ingredients: { foodItemId: string, quantity: number, unit: string }[] }[]>('/food/recipes')
+      .pipe(map(list => list.map(r => ({ id: r.id, name: r.name, ingredients: r.ingredients.map(i => ({ foodId: i.foodItemId, quantity: i.quantity, unit: i.unit })) }))))
+  }
+  foods(): Observable<FoodChoice[]> {
     // The nutrition base (« 100 g », « 100 ml », « 1 pièce ») gives the unit first offered for a quantity.
-    return this.api.get<(LibraryChoice & { isArchived?: boolean, referenceUnit: string })[]>('/food/foods')
-      .pipe(map(list => list.filter(f => !f.isArchived).map(f => ({ id: f.id, name: f.name, unit: f.referenceUnit.split(' ')[1] }))))
+    return this.api.get<{ id: string, name: string, isArchived?: boolean, referenceUnit: string }[]>('/food/foods')
+      .pipe(map(list => list.map(f => ({ id: f.id, name: f.name, unit: f.referenceUnit.split(' ')[1] ?? 'g', archived: !!f.isArchived }))))
   }
 }
 

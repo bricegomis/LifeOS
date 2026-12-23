@@ -140,7 +140,7 @@ describe('today: supplements and sections', () => {
 describe('today: meals (ADR 0035)', () => {
   const meal = (over: Partial<TodayMeal>): TodayMeal => ({
     id: 'm', date: today, moment: 'lunch', start: '12:30:00', end: '13:30:00', place: 'home', nothing: false, nothingNote: null,
-    elements: [{ kind: 'recipe', label: 'Lasagnes', text: null }], state: 'planned', eaten: false, ...over,
+    elements: [{ kind: 'dish', label: 'Lasagnes', text: null }, { kind: 'food', label: 'Clémentine', text: null, quantity: 3, unit: 'pièce' }], state: 'planned', eaten: false, ...over,
   })
 
   it('puts today\'s planned meals in their moment, ticked when eaten', () => {
@@ -153,7 +153,7 @@ describe('today: meals (ADR 0035)', () => {
     ], today)
     assert.deepEqual(items.map(i => [i.id, i.section, i.title, i.sub, i.done]), [
       ['b', 'matin', 'Rien à prévoir : hôtel', 'Petit-déjeuner · 8 h · Maison', false],
-      ['l', 'midi', 'Lasagnes', 'Déjeuner · 12 h 30 · Travail', true],
+      ['l', 'midi', 'Lasagnes, Clémentine\u00a0×\u00a03', 'Déjeuner · 12 h 30 · Travail', true],
       ['d', 'soir', 'Soupe, À choisir', 'Dîner · 19 h · Maison', false],
     ])
     assert.deepEqual([items[1]!.kind, items[1]!.start, items[1]!.end, items[1]!.link], ['meal', '12:30', '13:30', '/planning'])

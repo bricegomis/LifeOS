@@ -13,7 +13,7 @@ import { addRecipeTag, buildRecipeRequest, MAX_TAG_LENGTH, recipeTags, tagChoice
 import type { RecipeDto } from './recipe.models'
 import { RecipesApiService } from './recipes-api.service'
 
-/** Creates a recipe (data null) or edits its name, yield, duration, categories and preparation; returns the saved recipe. */
+/** Creates a recipe (data null) or edits its name, duration, categories and preparation; returns the saved recipe. */
 @Component({
   selector: 'app-recipe-editor',
   standalone: true,
@@ -27,10 +27,6 @@ import { RecipesApiService } from './recipes-api.service'
           <input matInput name="name" maxlength="200" required [(ngModel)]="values.name" />
         </mat-form-field>
         <div class="lo-form-row">
-          <mat-form-field appearance="outline">
-            <mat-label>Portions (rendement)</mat-label>
-            <input matInput name="servings" type="number" inputmode="numeric" min="1" step="1" required [(ngModel)]="values.servings" />
-          </mat-form-field>
           <mat-form-field appearance="outline">
             <mat-label>Durée (minutes)</mat-label>
             <input matInput name="duration" type="number" inputmode="numeric" min="0" step="1" required [(ngModel)]="values.durationMinutes" />
@@ -76,10 +72,10 @@ export class RecipeEditorComponent {
   readonly error = signal('')
   readonly values: RecipeFormValues = this.recipe
     ? {
-        name: this.recipe.name, servings: this.recipe.servings, durationMinutes: this.recipe.durationMinutes,
+        name: this.recipe.name, durationMinutes: this.recipe.durationMinutes,
         tags: [...this.recipe.tags], instructions: this.recipe.instructions ?? '',
       }
-    : { name: '', servings: 4, durationMinutes: 30, tags: [], instructions: '' }
+    : { name: '', durationMinutes: 30, tags: [], instructions: '' }
   private readonly initial = formSnapshot(this.values)
   /** Categories already used by the household's recipes, plus this recipe's own and those added here. */
   readonly choices = signal<string[]>(tagChoices([], this.values.tags))

@@ -3,8 +3,8 @@ using LifeOS.Domain.Common;
 namespace LifeOS.Domain.Food.Recipes;
 
 /// <summary>
-/// A library preparation: ingredients picked among the household's foods, a yield in
-/// servings, optional instructions, duration, tags and image. It never references a product or brand.
+/// A library preparation: ingredients picked among the household's foods, in quantities
+/// for one dish (ADR 0049: a model, copied into the meals), optional instructions, duration, tags and image. It never references a product or brand.
 /// A recipe suggested by Claude (ADR 0030) waits in <see cref="SuggestedState"/> until the user accepts it into the
 /// library or rejects it with a reason; only a library recipe is archived, reviewed or published to the planner.
 /// </summary>
@@ -27,7 +27,6 @@ public sealed class Recipe : Entity
     public Guid HouseholdId { get; private set; }
     public bool IsArchived { get; private set; }
     public string Name { get; private set; } = "";
-    public int Servings { get; private set; }
     public int DurationMinutes { get; private set; }
     public string? Instructions { get; private set; }
     public List<string> Tags { get; private set; } = [];
@@ -50,20 +49,20 @@ public sealed class Recipe : Entity
 
     private Recipe() { }
 
-    public static Recipe Create(Guid householdId, string name, int servings, int durationMinutes,
+    public static Recipe Create(Guid householdId, string name, int durationMinutes,
         IEnumerable<string>? tags = null, string? instructions = null, DateTimeOffset? now = null)
     {
         if (householdId == Guid.Empty) throw new ArgumentException("Une recette appartient à un foyer.");
         var timestamp = now ?? DateTimeOffset.UtcNow;
         var recipe = new Recipe { Id = Guid.NewGuid(), HouseholdId = householdId, CreatedAt = timestamp };
-        recipe.Apply(name, servings, durationMinutes, tags ?? [], instructions, timestamp);
+        recipe.Apply(name, durationMinutes, tags ?? [], instructions, timestamp);
         return recipe;
     }
 
     /// <summary>Partial update: a null argument leaves the field unchanged; a blank instruction clears it.</summary>
-    public void Update(string? name = null, int? servings = null, int? durationMinutes = null,
+    public void Update(string? name = null, int? durationMinutes = null,
         IEnumerable<string>? tags = null, string? instructions = null, DateTimeOffset? now = null) =>
-        Apply(name ?? Name, servings ?? Servings, durationMinutes ?? DurationMinutes, tags ?? Tags,
+        Apply(name ?? Name, durationMinutes ?? DurationMinutes, tags ?? Tags,
             instructions ?? Instructions, now ?? DateTimeOffset.UtcNow);
 
     public RecipeIngredient AddIngredient(Guid foodItemId, decimal quantity, string unit, DateTimeOffset? now = null)
@@ -156,12 +155,11 @@ public sealed class Recipe : Entity
         UpdatedAt = now ?? DateTimeOffset.UtcNow;
     }
 
-    private void Apply(string name, int servings, int durationMinutes, IEnumerable<string> tags,
+    private void Apply(string name, int durationMinutes, IEnumerable<string> tags,
         string? instructions, DateTimeOffset now)
     {
         if (string.IsNullOrWhiteSpace(name) || name.Trim().Length > MaxNameLength)
             throw new ArgumentException($"Nom de recette requis ({MaxNameLength} caractères maximum).");
-        if (servings <= 0) throw new ArgumentException("Le rendement doit être d'au moins une portion.");
         if (durationMinutes < 0) throw new ArgumentException("La durée ne peut pas être négative.");
         if (instructions?.Length > MaxInstructionsLength)
             throw new ArgumentException("Les instructions ne peuvent pas dépasser 10 000 caractères.");
@@ -172,7 +170,6 @@ public sealed class Recipe : Entity
             throw new ArgumentException($"Une catégorie fait au plus {MaxTagLength} caractères et ne contient pas « {TagSeparator} ».");
 
         Name = name.Trim();
-        Servings = servings;
         DurationMinutes = durationMinutes;
         Tags = cleanTags;
         Instructions = string.IsNullOrWhiteSpace(instructions) ? null : instructions;

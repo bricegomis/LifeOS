@@ -9,10 +9,10 @@ using ModelContextProtocol.Server;
 namespace LifeOS.Api.Food.Recipes;
 
 /// <param name="State">library, suggested or rejected (ADR 0030).</param>
-public sealed record AssistantRecipeSummary(Guid Id, string Name, int Servings, int DurationMinutes, List<string> Tags,
+public sealed record AssistantRecipeSummary(Guid Id, string Name, int DurationMinutes, List<string> Tags,
     int IngredientCount, bool HasImage, bool IsArchived, string State, string? SuggestionReason, string? RejectReason)
 {
-    public static AssistantRecipeSummary From(Recipe r) => new(r.Id, r.Name, r.Servings, r.DurationMinutes, r.Tags,
+    public static AssistantRecipeSummary From(Recipe r) => new(r.Id, r.Name, r.DurationMinutes, r.Tags,
         r.Ingredients.Count, r.HasImage, r.IsArchived, r.State, r.SuggestionReason, r.RejectReason);
 }
 
@@ -20,14 +20,14 @@ public sealed record AssistantIngredient(Guid Id, Guid FoodId, string FoodName, 
 
 public sealed record AssistantIngredientInput(
     [property: Description("Identifiant d'un aliment actif du foyer (search_foods).")] Guid FoodId,
-    [property: Description("Quantité pour toute la recette (le rendement), pas par portion.")] decimal Quantity,
+    [property: Description("Quantité pour tout le plat, pesée crue sauf si l'aliment est noté cuit.")] decimal Quantity,
     [property: Description("g, ml ou pièce.")] string Unit);
 
-/// <summary>Per serving; <c>IncompleteFoods</c> names the foods whose nutrition is missing or in another unit.</summary>
-public sealed record AssistantRecipeNutrition(List<NutrientPerServing> PerServing, List<string> IncompleteFoods, bool IsComplete);
+/// <summary>For the whole dish; <c>IncompleteFoods</c> names the foods whose nutrition is missing or in another unit.</summary>
+public sealed record AssistantRecipeNutrition(List<RecipeNutrient> WholeDish, List<string> IncompleteFoods, bool IsComplete);
 
 /// <summary>A recipe with its ingredients, nutrition and min–max cost, for the assistant.</summary>
-public sealed record AssistantRecipe(Guid Id, string Name, int Servings, int DurationMinutes, List<string> Tags,
+public sealed record AssistantRecipe(Guid Id, string Name, int DurationMinutes, List<string> Tags,
     string? Instructions, bool HasImage, bool IsArchived, string State, RecipeSuggestionDto? Suggestion,
     List<AssistantIngredient> Ingredients, AssistantRecipeNutrition Nutrition, RecipeCostDto? Cost, List<ReviewDto> Reviews);
 
@@ -58,8 +58,8 @@ public sealed class RecipeAssistantTools
     }
 
     [McpServerTool(Name = "get_recipe", ReadOnly = true, Title = "Fiche d'une recette")]
-    [Description("Renvoie une recette complète : ingrédients avec le nom des aliments, instructions, nutrition par portion " +
-        "(partielle tant qu'un aliment n'est pas complet), coût minimum et maximum tous magasins confondus, et avis du foyer.")]
+    [Description("Renvoie une recette complète : ingrédients avec le nom des aliments, instructions, nutrition de tout le plat " +
+        "(partielle tant qu'un aliment n'est pas complet), coût minimum et maximum du plat tous magasins confondus, et avis du foyer.")]
     public static async Task<AssistantRecipe> GetRecipe(IHttpContextAccessor accessor, RecipeLibrary recipes,
         RecipeCosts costs, ReviewLibrary reviews, Guid recipeId, CancellationToken ct = default)
     {
@@ -71,14 +71,13 @@ public sealed class RecipeAssistantTools
     [McpServerTool(Name = "create_recipe", Title = "Créer une recette")]
     [Description("Crée une recette avec ses ingrédients en une fois ; rien n'est créé si un ingrédient est invalide. " +
         "Les ingrédients sont des aliments du foyer (créez d'abord ceux qui manquent avec create_food), jamais des produits. " +
-        "Les quantités sont pour tout le rendement (servings). Lisez d'abord les besoins du foyer (get_food_needs) : niveaux " +
+        "Une recette est un modèle pour un plat, sans nombre de portions : les quantités sont pour tout le plat. Lisez d'abord les besoins du foyer (get_food_needs) : niveaux " +
         "de chaque profil, paliers de réintroduction, matériel que le foyer a ou n'a pas. Pour une recette que vous proposez " +
         "vous-même, utilisez suggest_recipe ; create_recipe sert à une recette que l'utilisateur dicte ou demande d'ajouter " +
         "telle quelle. Montrez d'abord la recette à l'utilisateur.")]
     public static async Task<AssistantRecipe> CreateRecipe(IHttpContextAccessor accessor, RecipeLibrary recipes,
         RecipeCosts costs, ReviewLibrary reviews,
         string name,
-        [Description("Rendement en portions (au moins 1).")] int servings,
         [Description("Durée totale en minutes.")] int durationMinutes = 0,
         [Description("Catégories, par exemple « plat », « dessert ».")] List<string>? tags = null,
         [Description("Étapes de préparation, texte libre.")] string? instructions = null,
@@ -86,7 +85,7 @@ public sealed class RecipeAssistantTools
         CancellationToken ct = default)
     {
         var household = await AssistantRequest.HouseholdAsync(accessor);
-        var request = AssistantRequest.Validated(new CreateRecipeRequest(name, servings, durationMinutes, tags, instructions));
+        var request = AssistantRequest.Validated(new CreateRecipeRequest(name, durationMinutes, tags, instructions));
         var lines = (ingredients ?? []).Select(i => AssistantRequest.Validated(new AddRecipeIngredientRequest(i.FoodId, i.Quantity, i.Unit))).ToList();
         var recipe = await recipes.CreateAsync(household.HouseholdId, request, lines, ct);
         return await Sheet(household.HouseholdId, recipe, recipes, costs, reviews, ct);
@@ -98,13 +97,12 @@ public sealed class RecipeAssistantTools
         "(get_food_needs : niveaux de chaque profil, paliers de réintroduction, matériel que le foyer a ou n'a pas, " +
         "habitudes) et les recettes écartées (search_recipes avec state = rejected) pour ne pas reproposer une idée refusée. " +
         "Uniquement des aliments actifs de la bibliothèque (search_foods) : ne créez jamais d'aliment pour une suggestion ; " +
-        "s'il manque un ingrédient important, dites-le dans la discussion. Les quantités sont pour tout le rendement. " +
+        "s'il manque un ingrédient important, dites-le dans la discussion. Les quantités sont pour tout le plat. " +
         "reason dit en une ou deux phrases comment la recette suit les besoins et le matériel (« sans gluten ni lait de " +
-        "vache ; 40 g de lentilles corail par portion, ton palier ; se congèle »).")]
+        "vache ; 40 g de lentilles corail pour toi, ton palier ; se congèle »).")]
     public static async Task<AssistantRecipe> SuggestRecipe(IHttpContextAccessor accessor, RecipeLibrary recipes,
         RecipeCosts costs, ReviewLibrary reviews,
         string name,
-        [Description("Rendement en portions (au moins 1).")] int servings,
         [Description("Pourquoi cette recette, en une ou deux phrases.")] string reason,
         [Description("Au moins un ingrédient, chacun un aliment actif du foyer.")] List<AssistantIngredientInput> ingredients,
         [Description("Durée totale en minutes.")] int durationMinutes = 0,
@@ -114,7 +112,7 @@ public sealed class RecipeAssistantTools
         CancellationToken ct = default)
     {
         var household = await AssistantRequest.HouseholdAsync(accessor);
-        var request = AssistantRequest.Validated(new CreateRecipeRequest(name, servings, durationMinutes, tags, instructions));
+        var request = AssistantRequest.Validated(new CreateRecipeRequest(name, durationMinutes, tags, instructions));
         var lines = (ingredients ?? []).Select(i => AssistantRequest.Validated(new AddRecipeIngredientRequest(i.FoodId, i.Quantity, i.Unit))).ToList();
         var recipe = await recipes.SuggestAsync(household.HouseholdId, request, lines, reason, profileIds, ct);
         return await Sheet(household.HouseholdId, recipe, recipes, costs, reviews, ct);
@@ -146,18 +144,18 @@ public sealed class RecipeAssistantTools
         "Pour les ingrédients, utilisez add_recipe_ingredient, update_recipe_ingredient et remove_recipe_ingredient.")]
     public static async Task<AssistantRecipe> UpdateRecipe(IHttpContextAccessor accessor, RecipeLibrary recipes,
         RecipeCosts costs, ReviewLibrary reviews, Guid recipeId,
-        string? name = null, int? servings = null, int? durationMinutes = null, List<string>? tags = null,
+        string? name = null, int? durationMinutes = null, List<string>? tags = null,
         [Description("Nouveau texte complet des instructions.")] string? instructions = null,
         CancellationToken ct = default)
     {
         var household = await AssistantRequest.HouseholdAsync(accessor);
-        var request = AssistantRequest.Validated(new UpdateRecipeRequest(name, servings, durationMinutes, tags, instructions));
+        var request = AssistantRequest.Validated(new UpdateRecipeRequest(name, durationMinutes, tags, instructions));
         var recipe = (await recipes.UpdateAsync(household.HouseholdId, recipeId, request, ct)).OrNotFound("Recette");
         return await Sheet(household.HouseholdId, recipe, recipes, costs, reviews, ct);
     }
 
     [McpServerTool(Name = "add_recipe_ingredient", Title = "Ajouter un ingrédient")]
-    [Description("Ajoute un aliment du foyer à une recette, quantité pour tout le rendement, en g, ml ou pièce.")]
+    [Description("Ajoute un aliment du foyer à une recette, quantité pour tout le plat, en g, ml ou pièce.")]
     public static async Task<AssistantRecipe> AddRecipeIngredient(IHttpContextAccessor accessor, RecipeLibrary recipes,
         RecipeCosts costs, ReviewLibrary reviews, Guid recipeId, Guid foodId, decimal quantity,
         [Description("g, ml ou pièce.")] string unit, CancellationToken ct = default)
@@ -231,12 +229,12 @@ public sealed class RecipeAssistantTools
         string NameOf(Guid foodId) => foods.GetValueOrDefault(foodId)?.Name ?? "Aliment indisponible";
         var nutrition = RecipeNutritionCalculator.Compute(recipe, foods);
         var cost = await costs.OfRecipeAsync(householdId, recipe.Id, ct);
-        return new AssistantRecipe(recipe.Id, recipe.Name, recipe.Servings, recipe.DurationMinutes, recipe.Tags,
+        return new AssistantRecipe(recipe.Id, recipe.Name, recipe.DurationMinutes, recipe.Tags,
             recipe.Instructions, recipe.HasImage, recipe.IsArchived, recipe.State,
             RecipeSuggestionDto.From(recipe, recipe.SuggestionReason is null ? null : await recipes.ProfileNamesAsync(householdId, ct)),
             recipe.Ingredients.Select(i => new AssistantIngredient(i.Id, i.FoodItemId, NameOf(i.FoodItemId), i.Quantity, i.Unit)).ToList(),
             new AssistantRecipeNutrition(
-                nutrition.PerServing.Select(n => n with { Value = Math.Round(n.Value, 1) }).ToList(),
+                nutrition.Total.Select(n => n with { Value = Math.Round(n.Value, 1) }).ToList(),
                 nutrition.IncompleteFoodIds.Select(NameOf).ToList(), nutrition.IsComplete),
             cost is null ? null : RecipeCostDto.From(cost),
             await reviews.ListAsync(householdId, ReviewTarget.Recipe(recipe.Id), ct) ?? []);

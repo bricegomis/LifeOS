@@ -1,3 +1,4 @@
+using System.Globalization;
 using LifeOS.Domain.Food;
 using LifeOS.Domain.Food.Costs;
 using LifeOS.Domain.Food.Foods;
@@ -26,19 +27,37 @@ public interface IMealContentData
     Task<IReadOnlyList<Product>> ProductsOfFoodsAsync(Guid householdId, IReadOnlyCollection<Guid> foodIds, CancellationToken ct);
     /// <summary>The names of the household's stores with these ids.</summary>
     Task<IReadOnlyDictionary<Guid, string>> StoreNamesAsync(Guid householdId, IReadOnlyCollection<Guid> ids, CancellationToken ct);
+    /// <summary>The household's dishes with these ids, tracked for a change or read only.</summary>
+    Task<IReadOnlyList<MealDish>> DishesAsync(Guid householdId, IReadOnlyCollection<Guid> ids, bool tracked, CancellationToken ct);
+    /// <summary>Every content of the household holding one of these dishes, whatever its meal became.</summary>
+    Task<IReadOnlyList<MealDishUse>> DishUsesAsync(Guid householdId, IReadOnlyCollection<Guid> dishIds, CancellationToken ct);
+    /// <summary>Deletes at once, not staged, the household's dishes no content holds any more.</summary>
+    Task DeleteUnusedDishesAsync(Guid householdId, CancellationToken ct);
     void Add(MealContent content);
+    void Add(MealDish dish);
     void Remove(MealContent content);
 }
 
-/// <summary>An element as the planner sends it: <c>kind</c> recipe, food, text or choose (« À choisir »).</summary>
+/// <summary>An ingredient of a dish, for the whole dish. Without a food, <paramref name="Name"/> names one the dish already has (old meals).</summary>
+public sealed record MealIngredientInput(Guid? FoodId, decimal Quantity, string Unit, string? Name = null);
+
+/// <summary>An element as the planner sends it: <c>kind</c> dish, food, text or choose (« À choisir »).</summary>
 /// <param name="Text">The free text, or the hint of « À choisir ».</param>
 /// <param name="Role">A food role (protein, starch, vegetable, fat, seasoning, sweet); required for « À choisir ».</param>
 /// <param name="Ready">« Déjà prêt » : only to heat or take out (batch, leftovers), with an optional <paramref name="ReadyNote"/>.</param>
-/// <param name="Quantity">What is eaten at the meal by all present: of a food in <paramref name="Unit"/> (g, ml, pièce), of a recipe in portions.</param>
+/// <param name="Quantity">Of a food: what is eaten at the meal by all present, in <paramref name="Unit"/> (g, ml, pièce).</param>
 /// <param name="EstimatedCost">Claude's price in euros for the element, used while it cannot be computed; <paramref name="EstimateNote"/> says what it counts.</param>
+/// <param name="DishId">A dish already planned, shared with its other meals; <paramref name="Name"/> and <paramref name="Ingredients"/> then change it for all of them.</param>
+/// <param name="RecipeId">A new dish copied from this library recipe; <paramref name="Name"/> and <paramref name="Ingredients"/> replace the copy's.</param>
+/// <param name="DishRef">Any label: in one proposal, the elements with the same label are one dish, described by the first.</param>
+/// <param name="Share">The part of the dish eaten at this meal: 1 for the whole dish, 0.5 for half.</param>
 public sealed record MealElementInput(string Kind, Guid? RecipeId = null, Guid? FoodId = null, string? Text = null, string? Role = null,
     bool Ready = false, string? ReadyNote = null, decimal? Quantity = null, string? Unit = null, decimal? EstimatedCost = null,
-    string? EstimateNote = null);
+    string? EstimateNote = null, Guid? DishId = null, string? DishRef = null, string? Name = null,
+    IReadOnlyList<MealIngredientInput>? Ingredients = null, decimal? Share = null);
+
+/// <summary>A content holding a dish, with the share its meal eats.</summary>
+public sealed record MealDishUse(Guid DishId, Guid ContentId, decimal? Share);
 
 /// <summary>The price of an element (ADR 0047), computed on read.</summary>
 /// <param name="Source">computed (quantity × the food's reference price), estimated (Claude's) or none.</param>
@@ -65,28 +84,39 @@ public sealed record MealCostDto(decimal Total, decimal Computed, decimal Estima
     }
 }
 
-public sealed record MealIngredientDto(string Name, decimal Quantity, string Unit);
+public sealed record MealIngredientDto(Guid? FoodId, string Name, decimal Quantity, string Unit);
 
-/// <param name="Label">The recipe's or food's name when it was planned, or the free text; null for « À choisir ».</param>
+/// <param name="RecipeId">The recipe it was copied from; null when composed for the occasion.</param>
+/// <param name="Ingredients">For the whole dish, whatever the share eaten at the meal.</param>
+public sealed record MealDishDto(Guid Id, string Name, Guid? RecipeId, IReadOnlyList<MealIngredientDto> Ingredients);
+
+/// <param name="Label">The dish's name, the food's when it was planned, or the free text; null for « À choisir ».</param>
 /// <param name="Text">The free text, or the hint of « À choisir ».</param>
-/// <param name="Servings">The recipe's yield when it was planned.</param>
-/// <param name="Ingredients">The recipe's ingredients for its whole yield, as they were when it was planned.</param>
-public sealed record MealElementDto(string Kind, string? Role, Guid? RecipeId, Guid? FoodId, string? Label, string? Text, bool Ready,
-    string? ReadyNote, int? Servings, IReadOnlyList<MealIngredientDto>? Ingredients, decimal? Quantity = null, string? Unit = null,
+/// <param name="Share">The part of the dish eaten at this meal (1 = the whole dish); null while nobody said it.</param>
+public sealed record MealElementDto(string Kind, string? Role, Guid? FoodId, string? Label, string? Text, bool Ready,
+    string? ReadyNote, MealDishDto? Dish, decimal? Share, decimal? Quantity = null, string? Unit = null,
     decimal? EstimatedCost = null, string? EstimateNote = null, MealElementCostDto? Cost = null);
+
+/// <summary>The dishes one proposal described by a label, so that its other meals share them.</summary>
+public sealed class MealDishRefs
+{
+    internal Dictionary<string, MealDish> Known { get; } = [];
+}
 
 public sealed record MealContentDto(Guid Id, IReadOnlyList<MealElementDto> Elements);
 
 /// <summary>
 /// Published contract of the Food module for the planner (ADR 0009 § 4, ADR 0035): Food owns what a planned meal is made of
-/// and keeps the recipe and food snapshots. Planning keeps only the content id. A new element takes a library recipe or a food
-/// that is not archived; an element whose recipe or food was already in the content keeps its snapshot, archived or not.
-/// Writes are staged in the shared unit of work and saved by the caller.
+/// and keeps the dishes and the food names. Planning keeps only the content id. A new dish or element takes a library recipe or a
+/// food that is not archived; what was already there stays, archived or not. Writes are staged in the shared unit of work and
+/// saved by the caller, which then calls <see cref="CleanDishesAsync"/>.
 /// </summary>
 public sealed class MealContentContract(IMealContentData data, TimeProvider clock)
 {
-    /// <summary>Creates a content (<paramref name="contentId"/> null) or replaces the elements of one of the household.</summary>
-    public async Task<MealContentDto> SaveAsync(Guid householdId, Guid? contentId, IReadOnlyList<MealElementInput> elements, CancellationToken ct)
+    /// <summary>Creates a content (<paramref name="contentId"/> null) or replaces the elements of one of the household; returns its id.</summary>
+    /// <param name="refs">The dishes already described by their label in the same proposal; completed here.</param>
+    public async Task<Guid> SaveAsync(Guid householdId, Guid? contentId, IReadOnlyList<MealElementInput> elements,
+        MealDishRefs? refs, CancellationToken ct)
     {
         var now = clock.GetUtcNow();
         MealContent content;
@@ -100,66 +130,82 @@ public sealed class MealContentContract(IMealContentData data, TimeProvider cloc
             content = MealContent.Create(householdId, now);
             data.Add(content);
         }
-
-        var recipeIds = elements.Where(e => e.Kind == "recipe" && e.RecipeId is not null).Select(e => e.RecipeId!.Value).ToHashSet();
-        var foodIds = elements.Where(e => e.Kind == "food" && e.FoodId is not null).Select(e => e.FoodId!.Value).ToHashSet();
-        var recipes = recipeIds.Count == 0 ? new Dictionary<Guid, Recipe>()
-            : (await data.LibraryRecipesAsync(householdId, recipeIds, ct)).ToDictionary(r => r.Id);
-        var ingredientFoodIds = recipes.Values.SelectMany(r => r.Ingredients).Select(i => i.FoodItemId);
-        var allFoodIds = foodIds.Concat(ingredientFoodIds).ToHashSet();
-        var foods = allFoodIds.Count == 0 ? new Dictionary<Guid, FoodItem>()
-            : (await data.FoodsAsync(householdId, allFoodIds, ct)).ToDictionary(f => f.Id);
-
-        var built = elements.Select(input => Build(content, input, recipes, foods)).ToList();
-        content.Replace(built, now);
-        return ToDto(content);
+        var library = await LibraryAsync(householdId, elements, true, ct);
+        refs ??= new MealDishRefs();
+        content.Replace(elements.Select(input => Build(householdId, content, input, library, refs, now)).ToList(), now);
+        return content.Id;
     }
 
     /// <summary>The household's contents with these ids, by id; unknown ids are left out.</summary>
-    public async Task<IReadOnlyDictionary<Guid, MealContentDto>> ReadAsync(Guid householdId, IReadOnlyCollection<Guid> ids, CancellationToken ct) =>
-        ids.Count == 0 ? new Dictionary<Guid, MealContentDto>()
-            : (await data.ReadAsync(householdId, ids, ct)).ToDictionary(c => c.Id, c => ToDto(c));
+    public async Task<IReadOnlyDictionary<Guid, MealContentDto>> ReadAsync(Guid householdId, IReadOnlyCollection<Guid> ids, CancellationToken ct)
+    {
+        if (ids.Count == 0) return new Dictionary<Guid, MealContentDto>();
+        var read = await data.ReadAsync(householdId, ids, ct);
+        var dishes = await DishesOfAsync(householdId, read, ct);
+        return read.ToDictionary(c => c.Id, c => ToDto(c, dishes));
+    }
 
     /// <summary>The same contents with the price of each element (ADR 0047), at today's reference prices.</summary>
     public async Task<IReadOnlyDictionary<Guid, MealContentDto>> ReadPricedAsync(Guid householdId, IReadOnlyCollection<Guid> ids, CancellationToken ct)
     {
         if (ids.Count == 0) return new Dictionary<Guid, MealContentDto>();
         var read = await data.ReadAsync(householdId, ids, ct);
-        // Meals planned before ADR 0047 kept no food id in their snapshot: they are priced on the recipe as it is now.
-        var old = read.SelectMany(c => c.Elements)
-            .Where(e => e is { RecipeId: not null, Quantity: not null } && e.SnapshotIngredients.Any(i => i.FoodItemId is null))
-            .Select(e => e.RecipeId!.Value).ToHashSet();
-        var current = await CurrentRecipesAsync(householdId, old, ct);
+        var dishes = await DishesOfAsync(householdId, read, ct);
+        var recipes = await RecipesOfOldDishesAsync(householdId, dishes.Values, ct);
         var elements = read.SelectMany(c => c.Elements).ToList();
-        var costs = await CostsAsync(householdId, elements.Select(e => new Priceable(Lines(e, current), e.EstimatedCost)).ToList(), ct);
+        var costs = await CostsAsync(householdId, elements.Select(e => new Priceable(
+            e is { FoodItemId: { } food, Quantity: { } quantity } ? [new MealCostLine(food, e.SnapshotName ?? "?", quantity, e.Unit ?? "")]
+                : e.DishId is { } dish && dishes.TryGetValue(dish, out var found) ? Shared(LinesOf(found, recipes), e.Share) : [],
+            e.EstimatedCost)).ToList(), ct);
         var byElement = elements.Zip(costs).ToDictionary(x => x.First.Id, x => x.Second);
-        return read.ToDictionary(c => c.Id, c => ToDto(c, byElement));
+        return read.ToDictionary(c => c.Id, c => ToDto(c, dishes, byElement));
     }
 
     /// <summary>The prices these elements would have, in order, without saving anything (the meal window while it is edited).</summary>
     public async Task<IReadOnlyList<MealElementCostDto>> PriceAsync(Guid householdId, IReadOnlyList<MealElementInput> elements, CancellationToken ct)
     {
         if (elements.Count > MealContent.MaxElements) throw new ArgumentException($"Un repas a au plus {MealContent.MaxElements} éléments.");
-        var recipes = await CurrentRecipesAsync(householdId,
-            elements.Where(e => e is { Kind: "recipe", RecipeId: not null, Quantity: > 0 }).Select(e => e.RecipeId!.Value).ToHashSet(), ct);
-        var foodIds = elements.Where(e => e is { Kind: "food", FoodId: not null, Quantity: > 0 }).Select(e => e.FoodId!.Value).ToHashSet();
-        var foods = foodIds.Count == 0 ? [] : (await data.FoodsAsync(householdId, foodIds, ct)).ToDictionary(f => f.Id, f => f.Name);
+        var library = await LibraryAsync(householdId, elements, false, ct);
+        var recipes = await RecipesOfOldDishesAsync(householdId, library.Dishes.Values, ct);
+        IReadOnlyList<MealCostLine> Food(Guid? id, decimal? quantity, string? unit) =>
+            id is { } food && quantity is > 0 and { } amount && library.Foods.TryGetValue(food, out var found)
+                ? [new MealCostLine(food, found.Name, amount, unit ?? "")] : [];
+        IReadOnlyList<MealCostLine> Dish(MealElementInput e)
+        {
+            if (e.Ingredients is { } given)
+            {
+                var lines = given.SelectMany(i => Food(i.FoodId, i.Quantity, i.Unit)).ToList();
+                return lines.Count == given.Count ? lines : [];
+            }
+            if (e.DishId is { } id) return library.Dishes.TryGetValue(id, out var dish) ? LinesOf(dish, recipes) : [];
+            return e.RecipeId is { } recipe && library.Recipes.TryGetValue(recipe, out var found)
+                ? found.Ingredients.SelectMany(i => Food(i.FoodItemId, i.Quantity, i.Unit)).ToList() : [];
+        }
         return await CostsAsync(householdId, elements.Select(e => new Priceable(
-            e is { Kind: "food", FoodId: { } food, Quantity: > 0 and { } amount } && foods.TryGetValue(food, out var name)
-                ? [new MealCostLine(food, name, amount, e.Unit ?? "")]
-                : e is { Kind: "recipe", RecipeId: { } recipe, Quantity: > 0 and { } portions } && recipes.TryGetValue(recipe, out var found)
-                    ? Scaled(found.Ingredients, portions, found.Servings) : [],
-            e.EstimatedCost)).ToList(), ct);
+            e.Kind == "food" ? Food(e.FoodId, e.Quantity, e.Unit) : e.Kind == "dish" ? Shared(Dish(e), e.Share) : [], e.EstimatedCost)).ToList(), ct);
     }
 
-    /// <summary>
-    /// The current preparation text of these library recipes (ADR 0037: the calendar feed shows it), by id; a recipe without
-    /// one, or no longer in the library, is left out. Unlike the ingredients, it is not snapshotted.
-    /// </summary>
-    public async Task<IReadOnlyDictionary<Guid, string>> InstructionsAsync(Guid householdId, IReadOnlyCollection<Guid> recipeIds, CancellationToken ct) =>
-        recipeIds.Count == 0 ? new Dictionary<Guid, string>()
-            : (await data.LibraryRecipesAsync(householdId, recipeIds, ct)).Where(r => !string.IsNullOrWhiteSpace(r.Instructions))
-                .ToDictionary(r => r.Id, r => r.Instructions!.Trim());
+    /// <summary>Who holds these dishes: the planner tells which of their meals still count.</summary>
+    public async Task<IReadOnlyList<MealDishUse>> DishUsesAsync(Guid householdId, IReadOnlyCollection<Guid> dishIds, CancellationToken ct) =>
+        dishIds.Count == 0 ? [] : await data.DishUsesAsync(householdId, dishIds, ct);
+
+    /// <summary>Deletes the dishes no meal holds any more; called once the caller's changes are saved.</summary>
+    public Task CleanDishesAsync(Guid householdId, CancellationToken ct) => data.DeleteUnusedDishesAsync(householdId, ct);
+
+    /// <summary>What lists and calendars show, names only (ADR 0049): « Lasagnes », and the count of a food in pieces, « Clémentine × 3 ».</summary>
+    public static string ShownName(MealElementDto element) => element is { Label.Length: > 0, Quantity: { } count, Unit: Measures.Piece }
+        ? $"{element.Label}\u00a0×\u00a0{count.ToString("0.##", CultureInfo.GetCultureInfo("fr-FR"))}" : element.Label ?? "";
+
+    /// <summary>« la moitié du plat », as the app says it; empty while nobody said the share.</summary>
+    public static string ShareLabel(decimal? share) => share switch
+    {
+        null => "",
+        0.25m => "un quart du plat",
+        0.5m => "la moitié du plat",
+        0.75m => "les trois quarts du plat",
+        1m => "tout le plat",
+        { } part => $"{decimal.Round(part * 100):0} % du plat",
+    };
 
     /// <summary>The French label of a food role (protein → Protéine), or the code itself.</summary>
     public static string RoleLabel(string role) => FoodClassification.Roles.GetValueOrDefault(role, role);
@@ -171,27 +217,34 @@ public sealed class MealContentContract(IMealContentData data, TimeProvider cloc
         foreach (var content in await data.TrackedAsync(householdId, ids, ct)) data.Remove(content);
     }
 
-    private static MealElement Build(MealContent content, MealElementInput input, Dictionary<Guid, Recipe> recipes, Dictionary<Guid, FoodItem> foods)
+    private sealed record Library(IReadOnlyDictionary<Guid, MealDish> Dishes, IReadOnlyDictionary<Guid, Recipe> Recipes, IReadOnlyDictionary<Guid, FoodItem> Foods);
+
+    /// <summary>The household's dishes, recipes and foods these elements name; what is not the household's is simply not there.</summary>
+    private async Task<Library> LibraryAsync(Guid householdId, IReadOnlyList<MealElementInput> elements, bool tracked, CancellationToken ct)
+    {
+        var dishInputs = elements.Where(e => e.Kind == "dish").ToList();
+        var dishIds = dishInputs.Select(e => e.DishId).OfType<Guid>().ToHashSet();
+        var recipeIds = dishInputs.Where(e => e.DishId is null).Select(e => e.RecipeId).OfType<Guid>().ToHashSet();
+        var dishes = dishIds.Count == 0 ? [] : (await data.DishesAsync(householdId, dishIds, tracked, ct)).ToDictionary(d => d.Id);
+        var recipes = recipeIds.Count == 0 ? [] : (await data.LibraryRecipesAsync(householdId, recipeIds, ct)).ToDictionary(r => r.Id);
+        var foodIds = elements.Where(e => e.Kind == "food").Select(e => e.FoodId)
+            .Concat(dishInputs.SelectMany(e => e.Ingredients ?? []).Select(i => i.FoodId)).OfType<Guid>()
+            .Concat(recipes.Values.SelectMany(r => r.Ingredients).Select(i => i.FoodItemId)).ToHashSet();
+        var foods = foodIds.Count == 0 ? [] : (await data.FoodsAsync(householdId, foodIds, ct)).ToDictionary(f => f.Id);
+        return new Library(dishes, recipes, foods);
+    }
+
+    private MealElement Build(Guid householdId, MealContent content, MealElementInput input, Library library, MealDishRefs refs, DateTimeOffset now)
     {
         switch (input.Kind?.Trim())
         {
-            case "recipe":
-            {
-                var recipeId = input.RecipeId ?? throw new ArgumentException("Un élément recette donne sa recette (recipeId).");
-                if (content.ElementOfRecipe(recipeId) is { } kept) return Measured(kept.Again(input.Role, input.Ready, input.ReadyNote), input);
-                if (!recipes.TryGetValue(recipeId, out var recipe) || recipe.IsArchived)
-                    throw new ArgumentException("Recette introuvable dans la bibliothèque de ton foyer (une recette suggérée ou écartée ne se planifie pas).");
-                var ingredients = recipe.Ingredients.Select(i => new MealIngredientSnapshot(
-                    foods.TryGetValue(i.FoodItemId, out var food) ? food.Name : "?", i.Quantity, i.Unit, i.FoodItemId));
-                return Measured(MealElement.OfRecipe(recipe.Id, recipe.Name, recipe.Servings, ingredients, input.Role, input.Ready, input.ReadyNote), input);
-            }
+            case "dish":
+                return Measured(MealElement.OfDish(DishOf(householdId, input, library, refs, now).Id, input.Share, input.Role, input.Ready, input.ReadyNote), input);
             case "food":
             {
                 var foodId = input.FoodId ?? throw new ArgumentException("Un élément aliment donne son aliment (foodId).");
-                if (content.ElementOfFood(foodId) is { } kept) return Measured(kept.Again(input.Role, input.Ready, input.ReadyNote), input);
-                if (!foods.TryGetValue(foodId, out var food) || food.IsArchived)
-                    throw new ArgumentException("Aliment introuvable dans la bibliothèque de ton foyer.");
-                return Measured(MealElement.OfFood(food.Id, food.Name, input.Role, input.Ready, input.ReadyNote), input);
+                var name = content.ElementOfFood(foodId)?.SnapshotName ?? ActiveFood(foodId, library).Name;
+                return Measured(MealElement.OfFood(foodId, name, input.Role, input.Ready, input.ReadyNote), input);
             }
             case "text":
                 return Measured(MealElement.OfText(input.Text ?? "", input.Role, input.Ready, input.ReadyNote), input);
@@ -202,36 +255,80 @@ public sealed class MealContentContract(IMealContentData data, TimeProvider cloc
         }
     }
 
+    private MealDish DishOf(Guid householdId, MealElementInput input, Library library, MealDishRefs refs, DateTimeOffset now)
+    {
+        var label = string.IsNullOrWhiteSpace(input.DishRef) ? null : input.DishRef.Trim();
+        if (input.DishId is { } id)
+        {
+            if (!library.Dishes.TryGetValue(id, out var dish)) throw new ArgumentException("Plat introuvable dans ton foyer.");
+            if (input.Name is not null || input.Ingredients is not null)
+                dish.Change(input.Name ?? dish.Name, input.Ingredients is { } changed ? Ingredients(changed, dish, library) : dish.Ingredients, now);
+            return dish;
+        }
+        if (label is not null && refs.Known.TryGetValue(label, out var known)) return known;
+        Recipe? recipe = null;
+        if (input.RecipeId is { } recipeId && (!library.Recipes.TryGetValue(recipeId, out recipe) || recipe.IsArchived))
+            throw new ArgumentException("Recette introuvable dans la bibliothèque de ton foyer (une recette suggérée ou écartée ne se planifie pas).");
+        if (recipe is null && (string.IsNullOrWhiteSpace(input.Name) || input.Ingredients is null))
+            throw new ArgumentException("Un plat donne sa recette (recipeId), un plat déjà prévu (dishId), ou son nom (name) et ses ingrédients (ingredients).");
+        var ingredients = input.Ingredients is { } given ? Ingredients(given, null, library)
+            : recipe!.Ingredients.Select(i => new MealIngredientSnapshot(library.Foods.GetValueOrDefault(i.FoodItemId)?.Name ?? "?", i.Quantity, i.Unit, i.FoodItemId)).ToList();
+        var created = MealDish.Create(householdId, recipe?.Id, string.IsNullOrWhiteSpace(input.Name) ? recipe!.Name : input.Name, ingredients, now);
+        data.Add(created);
+        if (label is not null) refs.Known[label] = created;
+        return created;
+    }
+
+    /// <summary>An ingredient the dish or its recipe already has stays, archived or not; another one is an active food.</summary>
+    private static List<MealIngredientSnapshot> Ingredients(IReadOnlyList<MealIngredientInput> inputs, MealDish? dish, Library library) => inputs.Select(input =>
+    {
+        var kept = dish?.Ingredients.FirstOrDefault(i => input.FoodId is { } id ? i.FoodItemId == id : i.FoodItemId is null && i.Name == input.Name);
+        if (kept is null && input.FoodId is null) throw new ArgumentException("Un ingrédient est un aliment de la bibliothèque (foodId).");
+        var inRecipe = library.Recipes.Values.Any(r => r.Ingredients.Any(i => i.FoodItemId == input.FoodId));
+        var name = kept?.Name ?? (inRecipe && library.Foods.TryGetValue(input.FoodId!.Value, out var food) ? food.Name : ActiveFood(input.FoodId!.Value, library).Name);
+        return new MealIngredientSnapshot(name, input.Quantity, input.Unit?.Trim() ?? "", input.FoodId);
+    }).ToList();
+
+    private static FoodItem ActiveFood(Guid id, Library library) => library.Foods.TryGetValue(id, out var food) && !food.IsArchived ? food
+        : throw new ArgumentException("Aliment introuvable dans la bibliothèque de ton foyer.");
+
     private static MealElement Measured(MealElement element, MealElementInput input) =>
         element.Measured(input.Quantity, input.Unit, input.EstimatedCost, input.EstimateNote);
 
-    // Prices (ADR 0047)
+    private async Task<IReadOnlyDictionary<Guid, MealDish>> DishesOfAsync(Guid householdId, IReadOnlyList<MealContent> contents, CancellationToken ct)
+    {
+        var ids = contents.SelectMany(c => c.Elements).Select(e => e.DishId).OfType<Guid>().ToHashSet();
+        return ids.Count == 0 ? new Dictionary<Guid, MealDish>() : (await data.DishesAsync(householdId, ids, false, ct)).ToDictionary(d => d.Id);
+    }
 
-    private sealed record RecipeNow(int Servings, IReadOnlyList<MealCostLine> Ingredients);
+    // Prices (ADR 0047)
 
     private sealed record Priceable(IReadOnlyList<MealCostLine> Lines, decimal? Estimate);
 
-    private async Task<IReadOnlyDictionary<Guid, RecipeNow>> CurrentRecipesAsync(Guid householdId, IReadOnlyCollection<Guid> ids, CancellationToken ct)
+    private static bool LacksFoods(MealDish dish) => dish.Ingredients.Any(i => i.FoodItemId is null);
+
+    /// <summary>
+    /// Dishes planned before ADR 0047 know no food: while nobody changed them, they are priced on their recipe as it is now.
+    /// </summary>
+    private async Task<IReadOnlyDictionary<Guid, IReadOnlyList<MealCostLine>>> RecipesOfOldDishesAsync(Guid householdId, IEnumerable<MealDish> dishes, CancellationToken ct)
     {
-        if (ids.Count == 0) return new Dictionary<Guid, RecipeNow>();
+        var ids = dishes.Where(d => LacksFoods(d) && !d.IsEdited).Select(d => d.RecipeId).OfType<Guid>().ToHashSet();
+        if (ids.Count == 0) return new Dictionary<Guid, IReadOnlyList<MealCostLine>>();
         var recipes = await data.LibraryRecipesAsync(householdId, ids, ct);
         var foods = (await data.FoodsAsync(householdId, recipes.SelectMany(r => r.Ingredients).Select(i => i.FoodItemId).ToHashSet(), ct))
             .ToDictionary(f => f.Id, f => f.Name);
-        return recipes.ToDictionary(r => r.Id, r => new RecipeNow(r.Servings,
-            r.Ingredients.Select(i => new MealCostLine(i.FoodItemId, foods.GetValueOrDefault(i.FoodItemId, "?"), i.Quantity, i.Unit)).ToList()));
+        return recipes.ToDictionary(r => r.Id, r => (IReadOnlyList<MealCostLine>)
+            r.Ingredients.Select(i => new MealCostLine(i.FoodItemId, foods.GetValueOrDefault(i.FoodItemId, "?"), i.Quantity, i.Unit)).ToList());
     }
 
-    private static IReadOnlyList<MealCostLine> Lines(MealElement element, IReadOnlyDictionary<Guid, RecipeNow> current)
-    {
-        if (element.Quantity is not { } quantity) return [];
-        if (element.FoodItemId is { } food) return [new MealCostLine(food, element.SnapshotName ?? "?", quantity, element.Unit ?? "")];
-        if (element.RecipeId is { } id && current.TryGetValue(id, out var recipe)) return Scaled(recipe.Ingredients, quantity, recipe.Servings);
-        return element.SnapshotServings is { } servings && element.SnapshotIngredients.All(i => i.FoodItemId is not null)
-            ? Scaled(element.SnapshotIngredients.Select(i => new MealCostLine(i.FoodItemId!.Value, i.Name, i.Quantity, i.Unit)), quantity, servings) : [];
-    }
+    /// <summary>The foods of the whole dish; none when one of them is unknown, so that a partial price never passes for the price.</summary>
+    private static IReadOnlyList<MealCostLine> LinesOf(MealDish dish, IReadOnlyDictionary<Guid, IReadOnlyList<MealCostLine>> recipes) =>
+        !LacksFoods(dish) ? dish.Ingredients.Select(i => new MealCostLine(i.FoodItemId!.Value, i.Name, i.Quantity, i.Unit)).ToList()
+            : !dish.IsEdited && dish.RecipeId is { } id ? recipes.GetValueOrDefault(id, []) : [];
 
-    private static List<MealCostLine> Scaled(IEnumerable<MealCostLine> ingredients, decimal portions, int servings) =>
-        ingredients.Select(i => i with { Quantity = i.Quantity * portions / servings }).ToList();
+    /// <summary>What the meal eats of the dish; nothing to price while nobody said the share.</summary>
+    private static IReadOnlyList<MealCostLine> Shared(IReadOnlyList<MealCostLine> dish, decimal? share) =>
+        share is > 0 and <= 1 and { } part ? dish.Select(l => l with { Quantity = l.Quantity * part }).ToList() : [];
 
     private async Task<IReadOnlyList<MealElementCostDto>> CostsAsync(Guid householdId, IReadOnlyList<Priceable> elements, CancellationToken ct)
     {
@@ -248,10 +345,14 @@ public sealed class MealContentContract(IMealContentData data, TimeProvider cloc
                 null, null, null, null, false, price.Missing)).ToList();
     }
 
-    private static MealContentDto ToDto(MealContent content, IReadOnlyDictionary<Guid, MealElementCostDto>? costs = null) => new(content.Id, content.Elements.OrderBy(e => e.Position)
-        .Select(e => new MealElementDto(e.Kind, e.Role, e.RecipeId, e.FoodItemId, e.SnapshotName ?? (e.Kind == "text" ? e.Text : null),
-            e.Kind == "text" ? null : e.Text, e.Ready, e.ReadyNote, e.SnapshotServings,
-            e.Kind == "recipe" ? e.SnapshotIngredients.Select(i => new MealIngredientDto(i.Name, i.Quantity, i.Unit)).ToList() : null,
-            e.Quantity, e.Unit, e.EstimatedCost, e.EstimateNote, costs?.GetValueOrDefault(e.Id)))
-        .ToList());
+    private static MealContentDto ToDto(MealContent content, IReadOnlyDictionary<Guid, MealDish> dishes,
+        IReadOnlyDictionary<Guid, MealElementCostDto>? costs = null) => new(content.Id, content.Elements.OrderBy(e => e.Position).Select(e =>
+        {
+            var dish = e.DishId is { } id ? dishes.GetValueOrDefault(id) : null;
+            return new MealElementDto(e.Kind, e.Role, e.FoodItemId, dish?.Name ?? e.SnapshotName ?? (e.Kind == "text" ? e.Text : null),
+                e.Kind == "text" ? null : e.Text, e.Ready, e.ReadyNote,
+                dish is null ? null : new MealDishDto(dish.Id, dish.Name, dish.RecipeId,
+                    dish.Ingredients.Select(i => new MealIngredientDto(i.FoodItemId, i.Name, i.Quantity, i.Unit)).ToList()),
+                e.Share, e.Quantity, e.Unit, e.EstimatedCost, e.EstimateNote, costs?.GetValueOrDefault(e.Id));
+        }).ToList());
 }

@@ -1,3 +1,4 @@
+import { shareLabel } from './planner-rules.ts'
 import type { MealCostDto, MealElementCostDto, PlannedMealDto } from './planning.models'
 
 /** Prices of the planned meals (ADR 0047): computed from the app's prices, else estimated by Claude, else unknown. */
@@ -51,15 +52,21 @@ export function elementAmount(cost: MealElementCostDto): string {
   return cost.amount === null ? '–' : (cost.source === 'estimated' ? '≈ ' : '') + price(cost.amount)
 }
 
-export interface PricedElement { kind: string, quantity: number | null, unit: string | null, estimateNote: string | null }
+/** The short price under a name: « 3,36 € », « ≈ 0,35 €, estimé » or « sans prix ». */
+export function shortPrice(cost: MealElementCostDto): string {
+  return cost.amount === null ? 'sans prix' : elementAmount(cost) + (cost.source === 'estimated' ? ', estimé' : '')
+}
+
+export interface PricedElement { kind: string, share?: number | null, quantity: number | null, unit: string | null, estimateNote: string | null }
 
 /** Where the price comes from: « 150 g × 2,59 €/kg · Riz basmati, Biocoop », Claude's note, or what is missing. */
 export function costDetail(element: PricedElement, cost: MealElementCostDto): string {
   const missing = cost.missingPrices.length ? `Il manque le prix de : ${cost.missingPrices.join(', ')}` : ''
   if (cost.source === 'estimated') return [element.estimateNote, missing].filter(Boolean).join(' · ')
   if (cost.source === 'none')
-    return missing || (element.kind === 'food' || element.kind === 'recipe' ? 'Donne la quantité mangée pour le calculer.' : 'Précise l’aliment et la quantité, ou demande à Claude de l’estimer.')
-  if (element.kind === 'recipe') return `${number.format(element.quantity ?? 0)} portion${(element.quantity ?? 0) >= 2 ? 's' : ''}, au prix de ses ingrédients`
+    return missing || (element.kind === 'dish' ? (element.share ? 'Les ingrédients de ce plat ne permettent pas de calculer son prix.' : 'Dis quelle part du plat est mangée pour le calculer.')
+      : element.kind === 'food' ? 'Donne la quantité mangée pour le calculer.' : 'Précise l’aliment et la quantité, ou demande à Claude de l’estimer.')
+  if (element.kind === 'dish') return `${shareLabel(element.share ?? null)}, au prix de ses ingrédients`
   const from = [cost.productName, cost.storeName].filter(Boolean).join(', ')
   return `${number.format(element.quantity ?? 0)} ${element.unit} × ${price(cost.unitPrice ?? 0)}/${cost.perUnit} · ${from}${cost.usual ? '' : ' (dernier prix noté)'}`
 }
