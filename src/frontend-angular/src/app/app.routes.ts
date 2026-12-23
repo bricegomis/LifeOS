@@ -75,6 +75,7 @@ export const routes: Routes = [
       { path: 'routine/:id', outlet: 'panel', loadComponent: () => import('@/app/tasks/routine-page.component').then(module => module.RoutinePageComponent) },
       { path: 'supplement/:id', outlet: 'panel', loadComponent: () => import('@/app/health/supplement-page.component').then(module => module.SupplementPageComponent) },
       { path: 'notifications', loadComponent: () => import('@/app/household/notifications-page.component').then(module => module.NotificationsPageComponent) },
+      { path: 'notifications/:id', loadComponent: () => import('@/app/household/notification-page.component').then(module => module.NotificationPageComponent) },
       { path: 'disabled', loadComponent: () => import('@/app/shell/usage-off-page.component').then(module => module.UsageOffPageComponent) },
       // Paramètres: a summary of six groups, each its own page (2026-12-15).
       {

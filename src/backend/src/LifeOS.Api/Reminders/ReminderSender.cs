@@ -14,8 +14,8 @@ namespace LifeOS.Api.Reminders;
 public sealed class ReminderPush(PushServiceClient client, IOptions<WebPushOptions> options, LifeOSDbContext db, ILogger<ReminderPush> logger)
 {
     /// <summary>
-    /// The payload the Angular service worker shows, opening the notification's page on a tap. Its own tag: a notification
-    /// never replaces another one on the device.
+    /// The payload the Angular service worker shows, opening the notification's message on a tap (the message leads to
+    /// its page). Its own tag: a notification never replaces another one on the device.
     /// </summary>
     public static string Payload(SentNotification notification) => JsonSerializer.Serialize(new
     {
@@ -25,7 +25,7 @@ public sealed class ReminderPush(PushServiceClient client, IOptions<WebPushOptio
             body = notification.Body,
             icon = "icon-192.png",
             tag = $"lifeos-{notification.Id:N}",
-            data = new { onActionClick = new { @default = new { operation = "navigateLastFocusedOrOpen", url = notification.Url } } },
+            data = new { onActionClick = new { @default = new { operation = "navigateLastFocusedOrOpen", url = $"#/notifications/{notification.Id}" } } },
         },
     });
 

@@ -7,8 +7,8 @@ import { NotificationsService } from '@/app/core/notifications/notifications.ser
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
 
 /**
- * The bell's page (ADR 0034): « À traiter » first (what stays until treated), then the notifications of the last 30 days by day, unread ones marked; a tap marks it read and
- * opens its page. They are kept even when no device received them.
+ * The bell's page (ADR 0034): « À traiter » first (what stays until treated), then the notifications of the last 30 days by day, unread ones marked; a tap opens
+ * its message (`notification-page.component.ts`), which leads to its page. They are kept even when no device received them.
  */
 @Component({
   selector: 'app-notifications-page',
@@ -55,7 +55,7 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
             <div class="lo-section-head"><h2>{{ day.label }}</h2></div>
             <div class="lo-list">
               @for (item of day.items; track item.id) {
-                <button type="button" class="lo-row lo-row-main notification" [class.is-unread]="!item.read" (click)="open(item)">
+                <a class="lo-row lo-row-main notification" [class.is-unread]="!item.read" [routerLink]="['/notifications', item.id]">
                   <span class="lo-lead-icon" aria-hidden="true"><mat-icon [svgIcon]="icon(item)" /></span>
                   <span class="lo-row-text">
                     <span class="head"><span class="lo-row-title">{{ item.title }}</span><span class="lo-muted when">{{ time(item) }}</span></span>
@@ -63,7 +63,7 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
                     <span class="lo-help">{{ label(item) }}@if (!item.read) { · non lue }</span>
                   </span>
                   @if (!item.read) { <span class="dot" aria-hidden="true"></span> }
-                </button>
+                </a>
               }
             </div>
           </section>
@@ -98,11 +98,6 @@ export class NotificationsPageComponent implements OnInit {
   icon(item: NotificationDto): string { return kindIcon(item.kind) }
   label(item: NotificationDto): string { return kindLabel(item.kind) }
   time(item: NotificationDto): string { return parisTime(item.sentAt) }
-
-  open(item: NotificationDto): void {
-    void this.bell.markRead(item.id)
-    void this.router.navigateByUrl(routeOf(item.url))
-  }
 
   pendingIcon(item: PendingItemDto): string { return pendingIcon(item.group, item.key) }
 

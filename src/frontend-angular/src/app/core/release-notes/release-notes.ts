@@ -13,6 +13,9 @@ export interface Release {
 
 /** Newest first. */
 export const RELEASES: Release[] = [
+  { id: 12, date: '2026-12-23', items: [
+    'Toucher une notification ouvre son message en entier, avec un bouton vers la page concernée.',
+  ] },
   { id: 11, date: '2026-12-22', items: [
     'Les compteurs s’accordent au singulier : « 1 complément suivi », « 1 épisode coché ».',
   ] },

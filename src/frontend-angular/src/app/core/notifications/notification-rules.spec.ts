@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { badgeCount, byDay, parisDay, pendingIcon, routeOf, type NotificationDto, type PendingItemDto } from './notification-rules.ts'
+import { badgeCount, byDay, dayTimeLabel, openLabel, parisDay, pendingIcon, routeOf, type NotificationDto, type PendingItemDto } from './notification-rules.ts'
 
 const item = (id: string, sentAt: string): NotificationDto => ({ id, kind: 'task', title: id, body: '', url: '#/tasks', sentAt, read: false })
 
@@ -14,6 +14,15 @@ describe('notification rules (ADR 0034)', () => {
     assert.equal(parisDay('2026-12-08T23:30:00Z'), '2026-12-09')
     assert.equal(routeOf('#/tasks/todo/7'), '/tasks/todo/7')
     assert.equal(routeOf('https://example.com'), '/today')
+  })
+
+  it('says when a notification came and names the page it leads to', () => {
+    assert.equal(dayTimeLabel('2026-12-09T19:00:00Z', '2026-12-09'), 'Aujourd’hui à 20:00')
+    assert.equal(dayTimeLabel('2026-12-08T19:00:00Z', '2026-12-09'), 'Hier à 20:00')
+    assert.equal(openLabel('#/tasks/todo/7'), 'Ouvrir la tâche')
+    assert.equal(openLabel('#/tasks/routine/7'), 'Ouvrir la routine')
+    assert.equal(openLabel('#/now'), 'Ouvrir Maintenant')
+    assert.equal(openLabel('#/recipes?tab=suggested'), 'Ouvrir la page concernée')
   })
 })
 
