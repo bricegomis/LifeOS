@@ -73,10 +73,13 @@ test('the phone has one tab for the day, titled with the date, and an old notifi
   await expect(page).toHaveURL(/#\/today$/)
   await expect(page.locator('.top-title')).toHaveText('Lundi 21 décembre')
   await expect(page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('button')).toHaveText(['Aujourd’hui', 'Semainier', 'Tâches', 'Sport', 'Plus'])
-  // The longest date fits beside the buttons, and nothing is wider than the screen.
-  expect(await page.locator('.top-title').evaluate(element => {
-    element.textContent = 'Mercredi 23 septembre'
-    return element.scrollWidth <= element.clientWidth
-  })).toBe(true)
+  // The app uses the device's font: the longest date is never cut, in a narrow or a wide one, and nothing is wider than the screen.
+  for (const font of ['sans-serif', 'monospace']) {
+    expect(await page.locator('.top-title').evaluate((element, family) => {
+      element.style.fontFamily = family
+      element.textContent = 'Mercredi 23 septembre'
+      return element.scrollWidth <= element.clientWidth && element.scrollHeight <= element.clientHeight
+    }, font), font).toBe(true)
+  }
   expect(await page.locator('mat-sidenav-content').evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true)
 })
