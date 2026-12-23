@@ -13,8 +13,11 @@ export interface Release {
 
 /** Newest first. */
 export const RELEASES: Release[] = [
-  { id: 14, date: '2026-12-23', items: [
+  { id: 15, date: '2026-12-23', items: [
     'La cloche annonce les repas et les séances que Claude te propose dans le Semainier, tant que tu n’as pas répondu.',
+  ] },
+  { id: 14, date: '2026-12-23', items: [
+    'Supprime une notification avec la corbeille ou, sur téléphone, en la glissant vers la gauche ; « Annuler » la fait revenir.',
   ] },
   { id: 13, date: '2026-12-23', items: [
     'Budget : coche une opération pour valider son rangement, et retrouve dans « À valider » celles qu’une règle ou Claude a rangées.',

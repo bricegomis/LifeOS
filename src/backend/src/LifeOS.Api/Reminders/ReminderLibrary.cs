@@ -262,8 +262,13 @@ public sealed class ReminderLibrary(LifeOSDbContext db, TaskReadContract tasks, 
         return (tasksOn ? todos.Concat(routines) : []).Concat(sessionsOn ? sessions : []).ToList();
     }
 
+    /// <summary>Everything sent to the account, deleted notifications included (keys already sent, messages of the day).</summary>
     private IQueryable<SentNotification> Notifications(Guid householdId, Guid userId) =>
         db.SentNotifications.Where(n => n.HouseholdId == householdId && n.OwnerUserId == userId);
+
+    /// <summary>What the bell shows: the notifications the user has not deleted.</summary>
+    private IQueryable<SentNotification> Bell(HouseholdContext household) =>
+        Notifications(household.HouseholdId, household.UserId).Where(n => n.DeletedAt == null);
 
     /// <summary>
     /// Keeps the notification for the bell and pushes it to the account's devices, once per key: a key already sent sends
@@ -305,7 +310,7 @@ public sealed class ReminderLibrary(LifeOSDbContext db, TaskReadContract tasks, 
     public async Task<NotificationsDto> NotificationsAsync(HouseholdContext household, CancellationToken ct)
     {
         var since = clock.GetUtcNow() - SentNotification.KeptFor;
-        var items = await Notifications(household.HouseholdId, household.UserId).AsNoTracking().Where(n => n.SentAt >= since)
+        var items = await Bell(household).AsNoTracking().Where(n => n.SentAt >= since)
             .OrderByDescending(n => n.SentAt).ThenByDescending(n => n.Id)
             .Select(n => new NotificationDto(n.Id, n.Kind, n.Title, n.Body, n.Url, n.SentAt, n.ReadAt != null))
             .ToListAsync(ct);
@@ -316,9 +321,20 @@ public sealed class ReminderLibrary(LifeOSDbContext db, TaskReadContract tasks, 
 
     public async Task<bool> MarkReadAsync(HouseholdContext household, Guid id, CancellationToken ct)
     {
-        var notification = await Notifications(household.HouseholdId, household.UserId).FirstOrDefaultAsync(n => n.Id == id, ct);
+        var notification = await Bell(household).FirstOrDefaultAsync(n => n.Id == id, ct);
         if (notification is null) return false;
         notification.MarkRead(clock.GetUtcNow());
+        await db.SaveChangesAsync(ct);
+        return true;
+    }
+
+    /// <summary>Takes a notification out of the bell, or brings it back (« Annuler »).</summary>
+    public async Task<bool> SetDeletedAsync(HouseholdContext household, Guid id, bool deleted, CancellationToken ct)
+    {
+        var notification = await Notifications(household.HouseholdId, household.UserId).FirstOrDefaultAsync(n => n.Id == id, ct);
+        if (notification is null) return false;
+        if (deleted) notification.Delete(clock.GetUtcNow());
+        else notification.Restore();
         await db.SaveChangesAsync(ct);
         return true;
     }
@@ -327,7 +343,7 @@ public sealed class ReminderLibrary(LifeOSDbContext db, TaskReadContract tasks, 
     {
         await SeeProposalsAsync(household, null, ct);
         var now = clock.GetUtcNow();
-        await Notifications(household.HouseholdId, household.UserId).Where(n => n.ReadAt == null)
+        await Bell(household).Where(n => n.ReadAt == null)
             .ExecuteUpdateAsync(set => set.SetProperty(n => n.ReadAt, now), ct);
     }
 

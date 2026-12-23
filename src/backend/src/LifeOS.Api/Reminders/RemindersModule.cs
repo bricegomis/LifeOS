@@ -50,11 +50,17 @@ public static class RemindersModule
             return Results.Ok(new { Devices = devices.Count });
         });
 
-        // The bell (ADR 0034): notifications of the last 30 days, read one by one or all at once.
+        // The bell (ADR 0034): notifications of the last 30 days, read one by one or all at once, deleted and brought back.
         g.MapGet("/notifications", async (HouseholdContext household, ReminderLibrary reminders, CancellationToken ct) =>
             Results.Ok(await reminders.NotificationsAsync(household, ct))).Produces<NotificationsDto>();
         g.MapPost("/notifications/{id:guid}/read", async (Guid id, HouseholdContext household, ReminderLibrary reminders, CancellationToken ct) =>
             await reminders.MarkReadAsync(household, id, ct) ? Results.NoContent() : Results.NotFound())
+            .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status404NotFound);
+        g.MapDelete("/notifications/{id:guid}", async (Guid id, HouseholdContext household, ReminderLibrary reminders, CancellationToken ct) =>
+            await reminders.SetDeletedAsync(household, id, true, ct) ? Results.NoContent() : Results.NotFound())
+            .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status404NotFound);
+        g.MapPost("/notifications/{id:guid}/restore", async (Guid id, HouseholdContext household, ReminderLibrary reminders, CancellationToken ct) =>
+            await reminders.SetDeletedAsync(household, id, false, ct) ? Results.NoContent() : Results.NotFound())
             .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status404NotFound);
         // Claude's proposals leave « À traiter » once seen (the suggestions stay in their module): by kind (recipes, exercises,
         // screen, books, games, video-games).
