@@ -12,6 +12,7 @@ import { firstValueFrom } from 'rxjs'
 import { apiErrorMessage } from '@/app/core/api/lifeos-api.service'
 import { openEditor } from '@/app/shared/ui/editor-dialog'
 import { ProjectCardComponent } from './project-card.component'
+import { ProjectNotesComponent } from './project-notes.component'
 import { ProjectDialogComponent, type ProjectDialogData, type ProjectDialogResult } from './project-dialog.component'
 import { TaskImageComponent } from './task-image.component'
 import { dayLabel, projectProgress } from './task-format'
@@ -30,7 +31,7 @@ import { parisToday } from '@/app/core/paris-day'
 @Component({
   selector: 'app-project-page',
   standalone: true,
-  imports: [SkeletonComponent, FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, ProjectCardComponent, RouterLink, TaskImageComponent, TodoCardComponent],
+  imports: [SkeletonComponent, FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, ProjectCardComponent, ProjectNotesComponent, RouterLink, TaskImageComponent, TodoCardComponent],
   template: `
     <div class="lo-page project-page">
       @if (error()) { <p class="lo-empty" role="alert">{{ error() }}</p> }
@@ -121,6 +122,8 @@ import { parisToday } from '@/app/core/paris-day'
             <p class="lo-muted">Aucun todo ouvert.</p>
           }
         </section>
+
+        <app-project-notes [projectId]="p.id" />
 
         @if (closed().length) {
           <section class="lo-section">

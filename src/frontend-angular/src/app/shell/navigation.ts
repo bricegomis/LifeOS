@@ -83,6 +83,12 @@ export const NAVIGATION_BLOCKS: NavigationBlock[] = [
     ],
   },
   {
+    id: 'notes',
+    title: 'Notes',
+    icon: 'stylus_note',
+    items: [{ path: '/notes', label: 'Notes', exact: true }],
+  },
+  {
     id: 'health',
     title: 'Santé',
     icon: 'favorite',
@@ -156,7 +162,7 @@ export function phoneTabs(off: ReadonlySet<string> = new Set()): PhoneTab[] {
     ...domains,
     {
       id: 'more', label: 'Plus', icon: 'more_horiz', path: null,
-      blocks: [...TAB_CANDIDATES.map(tab => tab.id), 'leisure', 'settings'].filter(id => !taken.has(id)),
+      blocks: [...TAB_CANDIDATES.map(tab => tab.id), 'notes', 'leisure', 'settings'].filter(id => !taken.has(id)),
     },
   ]
 }

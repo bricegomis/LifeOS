@@ -4,15 +4,17 @@ export const API = 'http://localhost:4311'
 const SESSION_KEY = 'lifeos.auth.session'
 
 interface Answer { status: number, body?: unknown }
+/** Answers a request, given its JSON body and its query. */
+type Handler = (body: unknown, query: URLSearchParams) => Answer
 
 /** A LifeOS API in memory: an empty household with one supplement and one todo; a test overrides what it needs. */
 export class FakeApi {
   readonly calls: string[] = []
   /** Every request fails as without network. */
   offline = false
-  private readonly overrides = new Map<string, () => Answer>()
+  private readonly overrides = new Map<string, Handler>()
 
-  on(request: string, answer: () => Answer): void { this.overrides.set(request, answer) }
+  on(request: string, answer: Handler): void { this.overrides.set(request, answer) }
 
   count(request: string): number { return this.calls.filter(call => call === request).length }
 
@@ -28,7 +30,7 @@ export class FakeApi {
     const key = `${request.method()} ${new URL(request.url()).pathname}`
     this.calls.push(key)
     if (this.offline) return route.abort('internetdisconnected')
-    const { status, body } = this.overrides.get(key)?.() ?? { status: 200, body: this.usual(key) }
+    const { status, body } = this.overrides.get(key)?.(json(request.postData()), new URL(request.url()).searchParams) ?? { status: 200, body: this.usual(key) }
     await route.fulfill({ status, headers, contentType: 'application/json', body: JSON.stringify(body ?? {}) })
   }
 
@@ -47,6 +49,10 @@ export class FakeApi {
       default: return []
     }
   }
+}
+
+function json(text: string | null): unknown {
+  try { return JSON.parse(text ?? 'null') } catch { return text }
 }
 
 /** Signs in without Google: the session the app stores, valid for `minutes` (negative: to renew at once). */

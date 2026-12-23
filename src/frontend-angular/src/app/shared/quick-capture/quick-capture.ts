@@ -1,4 +1,25 @@
-/** Quick capture of the home page (ADR 0023): a todo (title and when) or a symptom (type and intensity, now). */
+/** Quick capture (ADR 0023, ADR 0046), from every page: a note, a todo (title and when) or a symptom (type and intensity, now). */
+
+export type CaptureKind = 'note' | 'todo' | 'symptom'
+
+/** What can be noted, given the usages switched off (ADR 0044). */
+export function captureKinds(off: ReadonlySet<string>): { kind: CaptureKind, label: string }[] {
+  return ([
+    { kind: 'note', label: 'Note', usage: 'notes' }, { kind: 'todo', label: 'Todo', usage: 'tasks' }, { kind: 'symptom', label: 'Symptôme', usage: 'health' },
+  ] as const).filter(item => !off.has(item.usage)).map(({ kind, label }) => ({ kind, label }))
+}
+
+export interface QuickNoteRequest { id: string, title: string | null, content: string, inbox: true }
+
+/** The note to create in « À trier », or the message to show. Its id is chosen here: sent twice, it is created once. */
+export function quickNoteRequest(text: string, title: string, id: string): QuickNoteRequest | string {
+  const content = text.trim()
+  const name = title.trim()
+  if (!content && !name) return 'Écris d’abord ta note.'
+  if (name.length > 200) return 'Titre : 200 caractères au plus.'
+  if (content.length > 200_000) return 'Une note fait 200 000 caractères au plus.'
+  return { id, title: name || null, content, inbox: true }
+}
 
 export type QuickWhen = 'today' | 'tomorrow' | 'weekend' | 'none'
 

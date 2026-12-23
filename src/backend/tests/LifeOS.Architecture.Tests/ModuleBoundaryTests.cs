@@ -14,7 +14,7 @@ public sealed class ModuleBoundaryTests
 {
     private const string Core = "Households";
     /// <summary>Domain modules. Add a module here when its folder is created.</summary>
-    private static readonly string[] DomainModules = ["Food", "Sports", "Tasks", "Health", "Reading", "Screen", "Games", "VideoGames"];
+    private static readonly string[] DomainModules = ["Food", "Sports", "Tasks", "Notes", "Health", "Reading", "Screen", "Games", "VideoGames"];
     private const string Planning = "Planning";
     /// <summary>Synthesis modules (ADR 0020) read published contracts only; no domain module reads them, Reminders reads Budget's (ADR 0034).
     /// The planner (ADR 0009, ADR 0035) is one of them: it reads and writes a meal's content through Food's published contract.</summary>

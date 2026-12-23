@@ -145,6 +145,11 @@ export const ASSISTANT_TIPS: Record<string, AssistantTip> = {
   '/budget/trend': { label: 'Évolution', examples: [
     'Comment évoluent mes courses depuis six mois ?',
   ] },
+  '/notes': { label: 'Notes', examples: [
+    'Range mes notes « À trier » : propose-moi une place pour chacune, puis déplace-les',
+    'Résume ma page « Filtration d’eau » et ajoute les pièces à acheter à la fin',
+    'Retrouve mes notes sur le chalet et crée une page qui les relie',
+  ] },
   '/reading': { label: 'Livres et BD', examples: [
     'Voici ma liste Babelio, ajoute ces livres comme lus avec leur note : [colle la liste]',
     'Suggère-moi trois livres d’après mes notes',

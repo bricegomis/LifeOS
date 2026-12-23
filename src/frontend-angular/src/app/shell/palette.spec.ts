@@ -23,6 +23,9 @@ describe('palette', () => {
     ])
     assert.deepEqual(paletteEntries('pates', sources).filter(e => e.group === 'Éléments').map(e => e.link), ['/recipes/r'])
     assert.deepEqual(paletteEntries('routines', sources).filter(e => e.group === 'Aller à').map(e => e.link), ['/sports/routines', '/tasks/routines'])
+    // Notes are searched by the API, in their text too: what it found is shown as it is.
+    const note: PaletteSource = { kind: 'note', label: 'Note', icon: 'stylus_note', link: id => `/notes/page/${id}`, items: [{ id: 'n', label: 'Chalet' }], matched: true }
+    assert.deepEqual(paletteEntries('étanchéité', [note]).map(e => e.link), ['/notes/page/n', '/tasks?new=%C3%A9tanch%C3%A9it%C3%A9'])
     assert.equal(paletteEntries('sport', []).find(e => e.group === 'Aller à')?.label, 'Sport')
   })
 })

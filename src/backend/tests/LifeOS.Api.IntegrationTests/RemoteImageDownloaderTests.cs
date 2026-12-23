@@ -42,7 +42,7 @@ public sealed class RemoteImageDownloaderTests
     [InlineData("::ffff:192.168.0.1", false)]
     [InlineData("64:ff9b::a00:1", false)]
     public void Private_and_local_addresses_are_refused(string address, bool isPublic) =>
-        Assert.Equal(isPublic, RemoteImageDownloader.IsPublicAddress(IPAddress.Parse(address)));
+        Assert.Equal(isPublic, PublicNetwork.IsPublicAddress(IPAddress.Parse(address)));
 
     [Fact]
     public void The_image_type_is_read_from_the_file_signature()

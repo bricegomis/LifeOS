@@ -12,13 +12,14 @@ import { moreSummaries, type MoreSummaries } from './more-summaries'
 export interface MoreSheetData { today: string, month: string, tabs: string[] }
 export type MoreSheetResult = 'sign-out' | undefined
 
-interface MoreEntry { key: keyof MoreSummaries | 'food' | 'videogames' | 'planning' | 'tasks' | 'sport' | 'settings', path: string, label: string, icon: string }
+interface MoreEntry { key: keyof MoreSummaries | 'food' | 'videogames' | 'notes' | 'planning' | 'tasks' | 'sport' | 'settings', path: string, label: string, icon: string }
 
 const ENTRIES: MoreEntry[] = [
   { key: 'planning', path: '/planning', label: 'Semainier', icon: 'calendar_month' },
   { key: 'tasks', path: '/tasks', label: 'Tâches', icon: 'task_alt' },
   { key: 'sport', path: '/sports', label: 'Sport', icon: 'fitness_center' },
   { key: 'food', path: '/recipes', label: 'Alimentation', icon: 'restaurant' },
+  { key: 'notes', path: '/notes', label: 'Notes', icon: 'stylus_note' },
   { key: 'health', path: '/health', label: 'Santé', icon: 'favorite' },
   { key: 'budget', path: '/budget', label: 'Budget', icon: 'account_balance_wallet' },
   { key: 'reading', path: '/reading', label: 'Livres et BD', icon: 'menu_book' },
@@ -74,7 +75,7 @@ export class MoreSheetComponent implements OnInit {
 
   sub(entry: MoreEntry): string {
     const fixed: Partial<Record<MoreEntry['key'], string>> = {
-      settings: 'Profils, Garmin, accès', food: 'Recettes, aliments, besoins', videogames: 'Bibliothèque',
+      settings: 'Profils, Garmin, accès', food: 'Recettes, aliments, besoins', videogames: 'Bibliothèque', notes: 'Pages, idées, à trier',
       planning: 'Repas et séances', tasks: 'Todos et routines', sport: 'Séances et routines',
     }
     return fixed[entry.key] ?? this.summaries()[entry.key as keyof MoreSummaries]

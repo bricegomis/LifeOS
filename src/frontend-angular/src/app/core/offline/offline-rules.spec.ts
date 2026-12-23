@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { isCachedRead, offlineTick, pruneReads, queuedMarks, readKey, replayOutcome, type QueuedTick } from './offline-rules.ts'
+import { isCachedRead, offlineTick, pruneReads, queuedMarks, readKey, replayOutcome, type QueuedTick, waitingText } from './offline-rules.ts'
 
 describe('offline', () => {
   it('keeps the reads of the home page only', () => {
@@ -24,6 +24,12 @@ describe('offline', () => {
     assert.equal(offlineTick('session', 'p', false, '2026-11-29'), null)
     assert.equal(offlineTick('task-routine', 'r', false, '2026-11-29'), null)
     assert.equal(offlineTick('challenge', 'c', true, '2026-11-29'), null)
+  })
+
+  it('says what waits for the network', () => {
+    assert.equal(waitingText([]), '')
+    assert.equal(waitingText([{ itemKey: 'todo-1' }, { itemKey: 'todo-2' }, { itemKey: 'note-3' }]), '2 coches et 1 note en attente')
+    assert.equal(waitingText([{ itemKey: 'note-3' }]), '1 note en attente')
   })
 
   it('shows the last queued state of each item and decides what a replay does', () => {
