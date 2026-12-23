@@ -1,18 +1,13 @@
-import { BreakpointObserver } from '@angular/cdk/layout'
-import { Component, computed, inject, OnInit, signal, viewChild } from '@angular/core'
-import { MatBottomSheet } from '@angular/material/bottom-sheet'
-import { MatDialog } from '@angular/material/dialog'
-import { MatSnackBar } from '@angular/material/snack-bar'
+import { Component, computed, effect, inject, OnInit, signal, untracked, viewChild } from '@angular/core'
 import { MatButtonModule } from '@angular/material/button'
 import { MatIconModule } from '@angular/material/icon'
-import { Router, RouterLink } from '@angular/router'
+import { RouterLink } from '@angular/router'
 import { firstValueFrom } from 'rxjs'
 import { DayService } from '@/app/core/navigation/day.service'
 import { parisToday } from '@/app/core/paris-day'
 import { apiErrorMessage, LifeosApiService } from '@/app/core/api/lifeos-api.service'
 import { UsagesService } from '@/app/core/usages/usages.service'
-import { HANDSET_QUERY } from '@/app/shared/ui/breakpoints'
-import { QuickCaptureComponent, type QuickCaptureResult } from './quick-capture.component'
+import { QuickCaptureService } from '@/app/shared/quick-capture/quick-capture.service'
 import { TodayAgendaComponent } from './today-agenda.component'
 import { goalAmount, hrvText, nightLine, sleepText, stepsText, type TodayGoal, type TodayNight } from './today-rules'
 
@@ -34,7 +29,7 @@ interface TodayGarmin { state: string, stateLabel: string, waitsForCode: boolean
     <div class="lo-page is-wide">
       <header class="lo-page-head"><div class="lo-page-title"><h1 class="lo-bar-title">Aujourd’hui</h1>
         @if (health() && nightLine()) { <p class="lo-intro"><a class="night" routerLink="/health/sleep">{{ nightLine() }}</a></p> }</div>
-        @if (canNote()) { <button mat-stroked-button type="button" class="lo-desktop-only" (click)="capture()"><mat-icon svgIcon="add" />Noter…</button> }</header>
+        @if (canNote()) { <button mat-stroked-button type="button" class="lo-desktop-only" (click)="note()"><mat-icon svgIcon="add" />Noter…</button> }</header>
       @if (error()) { <p class="lo-error" role="alert">{{ error() }}</p> }
       @if ((sport() || health()) && garminWarning(); as warning) {
         <p class="lo-notice warn" role="status"><mat-icon svgIcon="mark_email_unread" /><span>{{ warning }}</span>
@@ -103,7 +98,7 @@ interface TodayGarmin { state: string, stateLabel: string, waitsForCode: boolean
       </div>
       </div>
       @if (canNote()) {
-      <button type="button" class="capture-bar lo-phone-only" (click)="capture()">
+      <button type="button" class="capture-bar lo-phone-only" (click)="note()">
         <span class="plus"><mat-icon svgIcon="add" /></span>{{ !health() ? 'Noter un todo…' : !tasksOn() ? 'Noter un symptôme…' : 'Noter un todo, un symptôme…' }}</button>
       }
     </div>
@@ -139,11 +134,7 @@ export class TodayPageComponent implements OnInit {
   readonly sport = computed(() => !this.usages.off().has('sport'))
   readonly tasksOn = computed(() => !this.usages.off().has('tasks'))
   readonly canNote = computed(() => this.health() || this.tasksOn())
-  private readonly sheet = inject(MatBottomSheet)
-  private readonly dialog = inject(MatDialog)
-  private readonly snack = inject(MatSnackBar)
-  private readonly router = inject(Router)
-  private readonly breakpoints = inject(BreakpointObserver)
+  private readonly capture = inject(QuickCaptureService)
   private readonly agenda = viewChild<TodayAgendaComponent>('agenda')
   readonly wellness = signal<TodayWellness[]>([])
   readonly sessions = signal<TodaySession[]>([])
@@ -170,37 +161,19 @@ export class TodayPageComponent implements OnInit {
   readonly amount = goalAmount
   percent(progress: TodayGoal): number { return Math.min(100, Math.round(progress.achieved * 100 / progress.target)) }
 
-  /** Quick capture (ADR 0023): a bottom sheet on the phone, a small window on the computer. */
-  capture(): void {
-    const data = { today: this.today() }
-    if (this.breakpoints.isMatched(HANDSET_QUERY)) {
-      const ref = this.sheet.open<QuickCaptureComponent, unknown, QuickCaptureResult>(QuickCaptureComponent, { ariaLabel: 'Noter', autoFocus: 'input' })
-      ref.instance.data = data
-      ref.instance.close = result => ref.dismiss(result)
-      ref.afterDismissed().subscribe(result => void this.captured(result))
-    } else {
-      const ref = this.dialog.open<QuickCaptureComponent, unknown, QuickCaptureResult>(QuickCaptureComponent, {
-        width: 'min(480px, calc(100vw - 32px))', autoFocus: 'input', ariaLabel: 'Noter',
-      })
-      ref.componentInstance.data = data
-      ref.componentInstance.close = result => ref.close(result)
-      ref.afterClosed().subscribe(result => void this.captured(result))
-    }
-  }
+  /** Quick capture (ADR 0023), opened here on a todo; the top bar opens it on a note. */
+  note(): void { void this.capture.open('todo') }
 
-  private async captured(result: QuickCaptureResult | undefined): Promise<void> {
-    if (!result) return
-    if ('saved' in result) {
-      this.snack.open(result.saved, undefined, { duration: 4000 })
-      await this.agenda()?.refresh()
-    } else if (result.details === 'todo') {
-      await this.router.navigate(['/tasks'], { queryParams: { new: result.title, due: result.dueOn ?? '' } })
-    } else {
-      await this.router.navigate(['/health/symptoms'])
-    }
+  constructor() {
+    inject(DayService).onReload(() => this.load())
+    let seen = this.capture.saved()
+    effect(() => {
+      const saved = this.capture.saved()
+      if (saved === seen) return
+      seen = saved
+      untracked(() => void this.agenda()?.refresh())
+    })
   }
-
-  constructor() { inject(DayService).onReload(() => this.load()) }
 
   async ngOnInit(): Promise<void> { await this.load() }
 

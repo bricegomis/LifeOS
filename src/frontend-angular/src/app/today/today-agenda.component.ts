@@ -14,7 +14,7 @@ import {
 } from './today-items'
 import { CheckRowComponent, type CheckRowTone } from '@/app/shared/ui/check-row.component'
 import { PostponeChoiceComponent, type PostponeChoiceData, type PostponeChoiceResult } from './postpone-choice.component'
-import { postponedTodo } from './quick-capture'
+import { postponedTodo } from '@/app/shared/quick-capture/quick-capture'
 import { SetDialogComponent, type SetDialogData, type SetDialogResult } from '@/app/shared/ui/set-dialog.component'
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
 import { PanelEvents } from '@/app/shared/ui/panel-events'

@@ -12,6 +12,7 @@ using LifeOS.Domain.Households;
 using LifeOS.Domain.Sports;
 using LifeOS.Domain.Health;
 using LifeOS.Domain.Reading;
+using LifeOS.Domain.Notes;
 using LifeOS.Domain.Games;
 using LifeOS.Domain.VideoGames;
 using LifeOS.Domain.Planning;
@@ -73,6 +74,10 @@ public sealed class LifeOSDbContext(DbContextOptions<LifeOSDbContext> options) :
     public DbSet<TaskRoutine> TaskRoutines => Set<TaskRoutine>();
     public DbSet<TaskProject> TaskProjects => Set<TaskProject>();
 
+    // Notes module (ADR 0046): private per account
+    public DbSet<NotePage> NotePages => Set<NotePage>();
+    public DbSet<NoteLink> NoteLinks => Set<NoteLink>();
+
     // Health module (ADR 0018): private per account and profile
     public DbSet<Supplement> Supplements => Set<Supplement>();
     public DbSet<SymptomType> SymptomTypes => Set<SymptomType>();
@@ -123,5 +128,19 @@ public sealed class LifeOSDbContext(DbContextOptions<LifeOSDbContext> options) :
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(LifeOSDbContext).Assembly);
         OpenIddictModel.Configure(modelBuilder);
+        LinkModules(modelBuilder);
     }
+
+    /// <summary>
+    /// Foreign keys between two modules: neither knows the other (ADR 0009), so the shared context ties them. A note may be
+    /// attached to a project of its household (ADR 0046).
+    /// </summary>
+    private static void LinkModules(ModelBuilder modelBuilder) =>
+        modelBuilder.Entity<NotePage>().HasOne<TaskProject>().WithMany().HasForeignKey(p => new { p.ProjectId, p.HouseholdId })
+            .HasPrincipalKey(p => new { p.Id, p.HouseholdId }).HasConstraintName(NotesForeignKeys.Project).OnDelete(DeleteBehavior.Restrict);
+}
+
+public static class NotesForeignKeys
+{
+    public const string Project = "FK_notes_pages_project";
 }

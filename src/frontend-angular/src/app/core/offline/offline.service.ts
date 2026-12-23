@@ -6,6 +6,8 @@ import { isOfflineStatus, pruneReads, queuedMarks, replayOutcome, type QueuedTic
 
 const READS_KEY = 'lifeos.offline.reads'
 const QUEUE_KEY = 'lifeos.offline.queue'
+/** Texts being written, kept until the API has them (notes, ADR 0046). */
+const DRAFT_PREFIX = 'lifeos.offline.draft.'
 
 function read<T>(key: string, fallback: T): T {
   try { return JSON.parse(localStorage.getItem(key) ?? 'null') as T ?? fallback } catch { return fallback }
@@ -57,11 +59,20 @@ export class OfflineService {
     return saved.body
   }
 
-  enqueue(tick: Omit<QueuedTick, 'id' | 'method' | 'createdAt'>): void {
+  /** False when the device could not keep it: what was typed must then stay on the screen. */
+  enqueue(tick: Omit<QueuedTick, 'id' | 'method' | 'createdAt'>): boolean {
     const next: QueuedTick = { ...tick, id: crypto.randomUUID(), method: 'POST', createdAt: new Date().toISOString() }
     this.queue.update(queue => [...queue, next])
-    write(QUEUE_KEY, this.queue())
     this.online.set(false)
+    return write(QUEUE_KEY, this.queue())
+  }
+
+  draft<T>(key: string): T | null { return read<T | null>(DRAFT_PREFIX + key, null) }
+
+  /** Keeps a text being written, or forgets it (null) once it is saved. */
+  keepDraft(key: string, value: unknown): void {
+    if (value !== null) { write(DRAFT_PREFIX + key, value); return }
+    try { localStorage.removeItem(DRAFT_PREFIX + key) } catch { /* nothing kept */ }
   }
 
   /** Sends the queued ticks in order; stops when the API cannot be reached, drops (and returns) the refused ones. */
@@ -99,7 +110,11 @@ export class OfflineService {
 
   /** Sign-out: nothing of the account stays on the device. */
   clear(): void {
-    try { localStorage.removeItem(READS_KEY); localStorage.removeItem(QUEUE_KEY) } catch { /* nothing to clear */ }
+    try {
+      localStorage.removeItem(READS_KEY)
+      localStorage.removeItem(QUEUE_KEY)
+      for (const key of Object.keys(localStorage)) if (key.startsWith(DRAFT_PREFIX)) localStorage.removeItem(key)
+    } catch { /* nothing to clear */ }
     this.queue.set([])
     this.staleSince.set(null)
   }

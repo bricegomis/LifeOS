@@ -167,6 +167,18 @@ import KitchenIcon from '@material-symbols/svg-400/rounded/kitchen.svg'
 import SentimentNeutralIcon from '@material-symbols/svg-400/rounded/sentiment_neutral.svg'
 import ScienceIcon from '@material-symbols/svg-400/rounded/science.svg'
 import StarShineIcon from '@material-symbols/svg-400/rounded/star_shine.svg'
+import TitleIcon from '@material-symbols/svg-400/rounded/title.svg'
+import FormatBoldIcon from '@material-symbols/svg-400/rounded/format_bold.svg'
+import FormatListBulletedIcon from '@material-symbols/svg-400/rounded/format_list_bulleted.svg'
+import TableIcon from '@material-symbols/svg-400/rounded/table.svg'
+import CodeIcon from '@material-symbols/svg-400/rounded/code.svg'
+import UnfoldMoreIcon from '@material-symbols/svg-400/rounded/unfold_more.svg'
+import MoreVertIcon from '@material-symbols/svg-400/rounded/more_vert.svg'
+import DriveFileMoveIcon from '@material-symbols/svg-400/rounded/drive_file_move.svg'
+import EditSquareIcon from '@material-symbols/svg-400/rounded/edit_square.svg'
+import StylusNoteIcon from '@material-symbols/svg-400/rounded/stylus_note.svg'
+import VisibilityIcon from '@material-symbols/svg-400/rounded/visibility.svg'
+import UnarchiveIcon from '@material-symbols/svg-400/rounded/unarchive.svg'
 import EditNoteIcon from '@material-symbols/svg-400/rounded/edit_note.svg'
 import ShuffleIcon from '@material-symbols/svg-400/rounded/shuffle.svg'
 import BackpackIcon from '@material-symbols/svg-400/rounded/backpack.svg'
@@ -351,6 +363,18 @@ export const ICONS: Record<string, string> = {
   science: ScienceIcon,
   star_shine: StarShineIcon,
   link: LinkIcon,
+  title: TitleIcon,
+  format_bold: FormatBoldIcon,
+  format_list_bulleted: FormatListBulletedIcon,
+  table: TableIcon,
+  code: CodeIcon,
+  unfold_more: UnfoldMoreIcon,
+  more_vert: MoreVertIcon,
+  drive_file_move: DriveFileMoveIcon,
+  edit_square: EditSquareIcon,
+  stylus_note: StylusNoteIcon,
+  visibility: VisibilityIcon,
+  unarchive: UnarchiveIcon,
   edit_note: EditNoteIcon,
   shuffle: ShuffleIcon,
   backpack: BackpackIcon,

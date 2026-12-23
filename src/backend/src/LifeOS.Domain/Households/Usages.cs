@@ -8,6 +8,7 @@ public static class Usages
 {
     public const string Planning = "planning";
     public const string Tasks = "tasks";
+    public const string Notes = "notes";
     public const string Budget = "budget";
     public const string Food = "food";
     public const string Sport = "sport";
@@ -17,7 +18,7 @@ public static class Usages
     public const string Games = "games";
     public const string VideoGames = "video-games";
 
-    public static readonly IReadOnlyList<string> All = [Planning, Tasks, Budget, Food, Sport, Health, Reading, Screen, Games, VideoGames];
+    public static readonly IReadOnlyList<string> All = [Planning, Tasks, Notes, Budget, Food, Sport, Health, Reading, Screen, Games, VideoGames];
 
     /// <summary>What is really off: the planner holds only meals and sessions, so it goes with Food and Sport together.</summary>
     public static IReadOnlySet<string> Effective(IEnumerable<string> disabled)

@@ -1,7 +1,7 @@
 # ADR 0046 — Module Notes : pages Markdown, arborescence, liens wiki
 
-Statut : plan accepté le 2026-12-23, maquette en attente de validation. Livraison ensuite d'une traite, par lots
-(A pages et saisie, B recherche et liens, C fichiers et projets, D outils de Claude).
+Statut : accepté, maquette validée le 2026-12-23. Livré le 2026-12-23 : pages, saisie, recherche, liens, projets et
+outils de Claude. Les fichiers (images et PDF) suivent, une fois le volume `lifeos_note_files` monté sur le serveur.
 
 ## Contexte
 
@@ -31,7 +31,8 @@ une autre page.
 
 ### Liens wiki
 - Le texte enregistré porte l'identifiant de la page visée : `[[identifiant|Titre]]`. L'écran montre toujours le titre
-  actuel : un renommage ne casse rien et ne réécrit aucune autre page.
+  actuel : un renommage ne casse rien. Le titre recopié dans le texte des pages qui citent suit le nouveau, sans changer
+  leur version ni leur date de modification.
 - `[[Titre]]` est accepté à l'écriture. Il devient un lien quand **une seule** page de l'auteur porte ce titre, choisie
   par une saisie explicite et non par un rapprochement entre modules ; sinon il reste « à créer ».
 - La table des liens (source, cible) est recalculée à chaque enregistrement et sert aux « Pages qui citent celle-ci ».
@@ -49,7 +50,7 @@ une autre page.
   Hors connexion, la note attend sur l'appareil et part au retour du réseau, une seule fois.
 - Un lien collé seul est enregistré aussitôt ; **l'API lit ensuite le titre de la page**. C'est un appel sortant autorisé
   par cet ADR : HTTPS seulement, adresses locales et privées refusées à chaque redirection, délai court, taille
-  plafonnée, sans cookie ni identité. En cas d'échec, l'adresse sert de titre.
+  plafonnée, sans cookie ni identité. Pour YouTube, le titre vient de son adresse publique oEmbed. En cas d'échec, l'adresse sert de titre.
 
 ### Fichiers
 - Images et PDF, 20 Mo au plus, par glisser-déposer, collage ou photo, dans le volume `lifeos_note_files`. Le type est

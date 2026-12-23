@@ -25,6 +25,8 @@
 .top-title { flex: 1 1 auto; }
 .bell-icon { display: inline-flex; }
 /* Computer: a todo, routine or supplement opens next to its list (ADR 0023). */
+/* The closed detail panel waits beyond the right edge: `clip`, as a hidden overflow may still be scrolled to it by a focus. */
+mat-sidenav-container.shell-body { overflow: clip; }
 .detail-panel { width: min(440px, 40vw); border-left: 1px solid var(--mat-sys-outline-variant); border-radius: 0; background: var(--mat-sys-surface); }
 .panel-bar { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; padding: 8px; background: var(--mat-sys-surface); }
 .detail-panel ::ng-deep .lo-page { padding: 0 20px 32px; }

@@ -49,6 +49,10 @@
   BoardGameGeek pill and window `games/bgg-dialog.component.ts`, extensions; boxes through `games/game-box.component.ts`; rules
   in `games/games-rules.ts`),
   `video-games` (ADR 0042, menu « Loisirs »: library `/video-games` with state tabs (À jouer, En cours, Envies, « Suggérés », Terminés, Abandonnés, Pas envie), search, platform, Coop and « Aimé de tous » chips, sort by title, mean or a profile, grid of covers (progress bar for games in progress) or ratings table; one page per game `video-games/game/:id` with the state actions, time played and progress, ten stars per profile, the IGDB pill and window `video-games/igdb-dialog.component.ts`; covers through `video-games/video-game-cover.component.ts`; rules in `video-games/video-games-rules.ts`),
+  `notes` (ADR 0046: `/notes`, the tree and lists with the page `/notes/page/:id` beside them on the computer, in their place on the phone;
+  `note-session.ts` saves, keeps the unsent text on the device and never overwrites a change made elsewhere; `note-editor.component.ts` is
+  CodeMirror, `note-view.component.ts` the only place that shows a note's HTML, always through DOMPurify; `note-markdown.ts` renders no HTML but
+  `<details>`; rules in `note-tree.ts`, `note-text.ts`, `wiki-links.ts`),
   `planning` (Semainier, ADR 0035: the week page `/planning` (`?date=` opens on that day, the calendar feed's links), a calendar from 6:00 to 21:00, seven days on the computer
   and one day by quarter hours on the phone (day strip, arrows, swipe), meals and the main profile's sport sessions (ADR 0036) dragged to
   move or resized by their edges (long press on the phone), side by side when they overlap, a session added by a click or a pull on an empty
@@ -63,8 +67,8 @@
   what is left to tick today, then the night and energy; it reads and ticks through the Tasks, Sport, Health and Planning endpoints (today's meals, ADR 0035; the sport sessions, ADR 0036:
   « À valider » first with « Pas faite » and « Faite », today's in their moment)
   with the API client, without importing their modules; rules in `today/today-items.ts`; « Maintenant » `/now`, the phone's first tab and start page,
-  ADR 0024, tiles from `today/now-rules.ts` (the meal of now and « Ensuite », the session of now or next, among them) over the agenda filtered with `only`; quick capture of a todo or a symptom
-  `today/quick-capture*.ts`, ADR 0023, whose « Détails… » opens `/tasks?new=<title>&due=<day>`). Garmin (ADR 0019):
+  ADR 0024, tiles from `today/now-rules.ts` (the meal of now and « Ensuite », the session of now or next, among them) over the agenda filtered with `only`; quick capture of a note, a todo or a symptom
+  `shared/quick-capture/` (ADR 0023, ADR 0046), opened by `QuickCaptureService` from the top bar of every page (on a note, kept offline if needed) and the home page (on a todo), whose « Détails… » opens `/tasks?new=<title>&due=<day>`). Garmin (ADR 0019):
   `sports/standing` (« Où j'en suis », ADR 0045: texts and drawings in `sports/standing-rules.ts`, « Défis de la semaine » `?vue=defis` in `sports/challenge-levels.ts`),
   `sports/session/:id` (with its notes, photos, loads and « Suites de la séance », ADR 0036, windows in
   `sports/session-follow-up-dialogs.component.ts`, rules in `sports/session-follow-up.ts`; the goals page is « Objectifs et

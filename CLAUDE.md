@@ -154,7 +154,7 @@ code, identifiers and code comments are English.
   after the video games) and ADR 0042 (video games: household library with platforms, modes, PEGI, play time, progress, a note per
   profile, IGDB data and rating, Claude's suggestions; menu « Loisirs »; new volume `lifeos_video_game_images`; delivered by lots — lot 1
   2026-12-21: library API and screens; lot 2: IGDB; lot 3: Claude's tools, all delivered 2026-12-21).
-- Usages per account (ADR 0044, accepted and delivered 2026-12-22, mockup validated): each account switches the ten usages
+- Usages per account (ADR 0044, accepted and delivered 2026-12-22, mockup validated): each account switches the eleven usages
   on or off (first connection screen, then Paramètres › Usages); a switched-off usage is hidden everywhere, including
   reminders, calendars and Claude's proposal tools, and deletes nothing. A new module is on by default and adds its usage
   (`Domain/Households/Usages`, `core/usages/usages.ts`).
@@ -163,6 +163,11 @@ code, identifiers and code comments are English.
   10 % over the longest of 30 days, stops with an optional reason (the only stored data), VO2max by sex and age, hours per week and
   sport; sourced figures shipped in `Api/Sports/Catalog/standing.json`; weekly levels on daily challenges, proposed one by one
   after a won week, never reset, and a pause of the challenges that breaks nothing).
+- Notes (step 12, accepted 2026-12-23, mockup validated, delivered 2026-12-23 except files): ADR 0046 (Markdown pages private to
+  the account, in a tree of any depth; « À trier », favourites, labels, archives; wiki links kept as `[[id|Titre]]`, backlinks; versioned
+  autosave: a 409 never overwrites, the user keeps mine, theirs or both; « Noter » in the top bar of every page, offline too; the API reads the
+  title of a link pasted alone (https, public addresses only); optional project; Claude's tools never delete for good; images and PDF
+  come with the volume `lifeos_note_files`).
 - Step 1 bis target: ADR 0011 (conversational assistant through an MCP endpoint in the
   API; Supabase removed, the API signs users in with Google and becomes the OAuth
   server; the assistant acts with the account's rights, writes libraries directly
@@ -271,7 +276,7 @@ code, identifiers and code comments are English.
   touch the VPS (a merged migration is applied by the API at startup). The user already backs the whole VPS up, service by
   service (2026-12-22): LifeOS has no backup of its own, don't add one. Once the app holds
   critical data, the user backs up PostgreSQL **and** the `lifeos_receipts`,
-  `lifeos_food_images`, `lifeos_sport_images`, `lifeos_task_images`, `lifeos_book_images`, `lifeos_screen_images`, `lifeos_game_images`, `lifeos_video_game_images`, `lifeos_health_files`, `lifeos_dataprotection_keys` and `lifeos_garmin_tokens` volumes, plus the
+  `lifeos_food_images`, `lifeos_sport_images`, `lifeos_task_images`, `lifeos_book_images`, `lifeos_screen_images`, `lifeos_game_images`, `lifeos_video_game_images`, `lifeos_note_files`, `lifeos_health_files`, `lifeos_dataprotection_keys` and `lifeos_garmin_tokens` volumes, plus the
   `HEALTH_FILES_KEY` encryption key kept apart, then refreshes the containers themselves. A change that needs the compose
   (a new volume, variable or service) ships in two PRs: first one touching only `docker-compose.yaml`
   (harmless for the running image), merged, then the user runs « Pull and redeploy » in Portainer; only
