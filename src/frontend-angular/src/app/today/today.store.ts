@@ -1,126 +1,34 @@
-import { Component, computed, effect, inject, input, OnInit, signal, untracked } from '@angular/core'
-import { MatButtonModule } from '@angular/material/button'
+import { computed, DestroyRef, effect, inject, Injectable, signal, untracked } from '@angular/core'
 import { MatDialog } from '@angular/material/dialog'
-import { MatIconModule } from '@angular/material/icon'
 import { MatSnackBar } from '@angular/material/snack-bar'
-import { RouterLink } from '@angular/router'
 import { defer, firstValueFrom, type Observable } from 'rxjs'
-import { DayService } from '@/app/core/navigation/day.service'
 import { apiErrorMessage, LifeosApiService } from '@/app/core/api/lifeos-api.service'
-import { UsagesService } from '@/app/core/usages/usages.service'
-import {
-  challengeAmount, challengeItems, daySummary, quickSetAmount, doneItems, openSections, sessionItems, sportRoutineItems, supplementItems, taskItems,
-  VALIDATE_DAYS, withMarks, type TodayChallenge, type TodaySession, type TodaySectionKey, type TodayItem, type TodaySportRoutine, type TodaySupplement, type TodayTasks,
-} from './today-items'
-import { CheckRowComponent, type CheckRowTone } from '@/app/shared/ui/check-row.component'
-import { PostponeChoiceComponent, type PostponeChoiceData, type PostponeChoiceResult } from './postpone-choice.component'
-import { postponedTodo } from '@/app/shared/quick-capture/quick-capture'
-import { SetDialogComponent, type SetDialogData, type SetDialogResult } from '@/app/shared/ui/set-dialog.component'
-import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
-import { PanelEvents } from '@/app/shared/ui/panel-events'
+import { DayService } from '@/app/core/navigation/day.service'
 import { offlineTick } from '@/app/core/offline/offline-rules'
 import { isOffline, OfflineService } from '@/app/core/offline/offline.service'
+import { parisClock } from '@/app/core/paris-day'
+import { UsagesService } from '@/app/core/usages/usages.service'
+import { postponedTodo, type PostponedTodo, postponeOptions } from '@/app/shared/quick-capture/quick-capture'
+import { QuickCaptureService } from '@/app/shared/quick-capture/quick-capture.service'
+import { PanelEvents } from '@/app/shared/ui/panel-events'
+import { SetDialogComponent, type SetDialogData, type SetDialogResult } from '@/app/shared/ui/set-dialog.component'
+import { RowChoiceComponent, type RowChoiceData } from './row-choice.component'
+import {
+  challengeAmount, challengeItems, dayCards, daySummary, doneItems, freeSessionItems, momentAt, quickSetAmount, sessionItems, sportRoutineItems, supplementItems,
+  taskItems, VALIDATE_DAYS, withMarks, type TodayChallenge, type TodayDoneSession, type TodayItem, type TodaySession, type TodaySportRoutine, type TodaySupplement,
+  type TodayTasks,
+} from './today-items'
 
 interface RoutinePasses { passes: { id: string, kind: 'done' | 'skipped', day: string }[] }
 const enc = encodeURIComponent
 
 /**
- * What is left to tick today (ADR 0021): household todos and routines, sport routines and
- * challenges, supplements, the Semainier's sport sessions, those left « à valider » first (ADR 0036). Read from the Tasks, Sport, Health and Planning endpoints; ticks call the same
- * endpoints as the module pages. Ticked items fold into « Fait aujourd'hui ». Meals are not ticked: they show in `app-next-meal`.
+ * What there is to do today (ADR 0021): household todos and routines, sport routines and challenges, supplements, the Semainier's
+ * sport sessions and those left to validate (ADR 0036). Read from the Tasks, Sport, Health and Planning endpoints; ticks call the
+ * same endpoints as the module pages. Provided by the home page, whose cards all read it. Meals are not ticked: `app-next-meal`.
  */
-@Component({
-  selector: 'app-today-agenda',
-  standalone: true,
-  imports: [CheckRowComponent, SkeletonComponent, MatButtonModule, MatIconModule, RouterLink],
-  template: `
-    <div class="agenda">
-      <div class="day">
-        <p class="lo-muted">{{ dateLabel() }} · {{ summary().text }}</p>
-        <div class="bar" role="progressbar" aria-label="Avancement de la journée" aria-valuemin="0"
-          [attr.aria-valuemax]="items().length" [attr.aria-valuenow]="summary().done"><span [style.width.%]="summary().percent"></span></div>
-      </div>
-      @if (!loaded()) { <app-skeleton [rows]="5" /> }
-      @if (loaded() && items().length && !summary().open) {
-        <p class="lo-notice all-done"><mat-icon svgIcon="task_alt" />Tout est fait pour aujourd’hui.</p>
-      }
-      @for (section of sections(); track section.key) {
-        <section class="lo-section" [attr.aria-labelledby]="'agenda-' + section.key">
-          <div class="head" [class.is-late]="section.key === 'late'">
-            <mat-icon [svgIcon]="section.icon" /><h2 [id]="'agenda-' + section.key">{{ section.label }}</h2><span class="count">{{ section.count }}</span>
-          </div>
-          <div class="lo-list">
-            @for (group of section.groups; track $index) {
-              @if (group.label) { <div class="moment">{{ group.label }}</div> }
-              @for (item of group.items; track item.key) {
-                <app-check-row [title]="item.title" [sub]="item.sub" [late]="item.section === 'late'" [link]="item.link" [tone]="tone(item)" [panel]="panelOf(item)"
-                  [checkable]="item.kind !== 'sport-routine' && item.kind !== 'challenge' && item.section !== 'validate'" [busy]="pending().has(item.key)"
-                  [checkLabel]="item.kind === 'session' ? 'Marquer « ' + item.title + ' » faite' : ''"
-                  [percent]="item.percent ?? null" [holdable]="item.kind === 'todo' || item.kind === 'task-routine'"
-                  [holdLabel]="item.kind === 'todo' ? 'Reporter' : 'Sauter cette fois'" [holdIcon]="item.kind === 'todo' ? 'event_repeat' : 'redo'" (hold)="hold(item)" (check)="check(item)">
-                  @if (item.kind === 'sport-routine') {
-                    <a rowAction mat-flat-button class="tonal" [routerLink]="item.link" [attr.aria-label]="(item.inProgress ? 'Continuer' : 'Démarrer') + ' la routine « ' + item.title + ' »'">
-                      <mat-icon svgIcon="play_arrow" />{{ item.inProgress ? 'Continuer' : 'Démarrer' }}</a>
-                  }
-                  @if (item.section === 'validate') {
-                    <span rowAction class="set-actions">
-                      <button mat-button type="button" [disabled]="pending().has(item.key)" (click)="notDone(item)"
-                        [attr.aria-label]="'« ' + item.title + ' » pas faite'">Pas faite</button>
-                      <button mat-flat-button type="button" class="tonal" [disabled]="pending().has(item.key)" (click)="check(item)"
-                        [attr.aria-label]="'« ' + item.title + ' » faite'"><mat-icon svgIcon="check" />Faite</button>
-                    </span>
-                  }
-                  @if (item.kind === 'challenge') {
-                    <span rowAction class="set-actions">
-                      <button mat-flat-button type="button" class="tonal" [disabled]="pending().has(item.key)" (click)="quickSet(item)"
-                        [attr.aria-label]="'Ajouter ' + quickAmount(item) + ' au défi « ' + item.title + ' »'">+{{ quickAmount(item) }}</button>
-                      <button mat-icon-button type="button" [disabled]="pending().has(item.key)" (click)="addSet(item)"
-                        [attr.aria-label]="'Autre série pour « ' + item.title + ' »'" title="Autre valeur"><mat-icon svgIcon="more_horiz" /></button>
-                    </span>
-                  }
-                </app-check-row>
-              }
-            }
-          </div>
-        </section>
-      }
-      @if (done().length) {
-        <section class="done-section" aria-labelledby="agenda-done">
-          <button mat-button type="button" class="done-toggle" [attr.aria-expanded]="doneOpen()" (click)="doneOpen.set(!doneOpen())">
-            <mat-icon svgIcon="chevron_right" [class.open]="doneOpen()" /><span id="agenda-done">Fait aujourd’hui ({{ done().length }})</span></button>
-          @if (doneOpen()) {
-            <div class="lo-list">
-              @for (item of done(); track item.key) {
-                <app-check-row [title]="item.title" [sub]="item.sub" [link]="item.link" [tone]="tone(item)" [done]="true"
-                  [checkable]="item.kind !== 'sport-routine' && (item.kind !== 'session' || !!item.byHand)" [busy]="pending().has(item.key)"
-                  [uncheckLabel]="uncheckLabel(item)" (check)="uncheck(item)" />
-              }
-            </div>
-          }
-        </section>
-      }
-    </div>
-  `,
-  styles: [`
-    .agenda { display: flex; flex-direction: column; gap: 16px; }
-    .day { display: flex; flex-direction: column; gap: 8px; }
-    .bar { display: block; height: 8px; overflow: hidden; border-radius: 4px; background: var(--mat-sys-secondary-container); }
-    .bar span { display: block; height: 100%; background: var(--mat-sys-primary); }
-    .all-done { display: flex; align-items: center; gap: 8px; }
-    .head { display: flex; align-items: center; gap: 8px; }
-    .head h2 { margin: 0; font: var(--mat-sys-title-medium); font-weight: 600; }
-    .head .count { color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-label-large); }
-    .head.is-late { color: var(--mat-sys-error); }
-    .set-actions { display: flex; align-items: center; }
-    .moment + app-check-row { border-top: 0; }
-    .moment { padding: 10px 16px 2px; color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-label-medium); text-transform: uppercase; letter-spacing: .04em; }
-    .tonal { flex: 0 0 auto; --mat-button-filled-container-color: var(--mat-sys-secondary-container); --mat-button-filled-label-text-color: var(--mat-sys-on-secondary-container); }
-    .done-section { display: flex; flex-direction: column; gap: 8px; }
-    .done-toggle { align-self: flex-start; }
-    .done-toggle mat-icon { transition: transform .15s; } .done-toggle mat-icon.open { transform: rotate(90deg); }
-  `],
-})
-export class TodayAgendaComponent implements OnInit {
+@Injectable()
+export class TodayStore {
   /** Reloads when the computer's side panel closes after changing an item (ADR 0023). */
   private readonly panelEvents = inject(PanelEvents)
   private readonly offline = inject(OfflineService)
@@ -139,12 +47,16 @@ export class TodayAgendaComponent implements OnInit {
   readonly challenges = signal<TodayChallenge[]>([])
   readonly supplements = signal<TodaySupplement[]>([])
   readonly sessions = signal<TodaySession[]>([])
+  readonly doneSessions = signal<TodayDoneSession[]>([])
   readonly loaded = signal(false)
   /** Items waiting for the server: only their own button is disabled. */
   readonly pending = signal(new Set<string>())
   /** Ticks shown before the server answers (ADR 0021 « Cocher depuis l'accueil »). */
   private readonly marks = signal(new Map<string, boolean>())
-  readonly doneOpen = signal(false)
+  /** Supplements ticked since the page opened. */
+  private readonly kept = signal(new Set<string>())
+  private readonly now = signal(new Date())
+  readonly time = computed(() => parisClock(this.now()))
 
   readonly items = computed<TodayItem[]>(() => withMarks([
     ...(this.tasks() ? taskItems(this.tasks()!) : []),
@@ -152,26 +64,38 @@ export class TodayAgendaComponent implements OnInit {
     ...challengeItems(this.challenges()),
     ...supplementItems(this.supplements()),
     ...sessionItems(this.sessions(), this.day.today()),
+    ...freeSessionItems(this.doneSessions(), this.sessions()),
   ], new Map([...this.offline.marks(), ...this.marks()])))
-  /** « Maintenant » (ADR 0024) shows only some moments; all of them by default. */
-  readonly only = input<TodaySectionKey[] | null>(null)
-  readonly sections = computed(() => openSections(this.items()).filter(section => !this.only() || this.only()!.includes(section.key)))
+  readonly cards = computed(() => dayCards(this.items(), momentAt(this.time()), this.kept()))
   readonly done = computed(() => doneItems(this.items()))
   readonly summary = computed(() => daySummary(this.items()))
-  readonly dateLabel = signal(this.formatDate(new Date()))
 
-  constructor() { this.day.onReload(() => this.load()) }
+  constructor() {
+    this.day.onReload(() => { this.now.set(new Date()); this.kept.set(new Set()); return this.load() })
+    // The moment of the day moves on while the page stays open.
+    const timer = setInterval(() => this.now.set(new Date()), 60_000)
+    inject(DestroyRef).onDestroy(() => clearInterval(timer))
+    // Something was added from « Noter ».
+    const capture = inject(QuickCaptureService)
+    let seen = capture.saved()
+    effect(() => {
+      const saved = capture.saved()
+      if (saved === seen) return
+      seen = saved
+      untracked(() => void this.load())
+    })
+    void this.load()
+  }
 
-  async ngOnInit(): Promise<void> { await this.load() }
-
-  /** Reloads the day after something was added from the quick capture. */
-  refresh(): Promise<void> { return this.load() }
+  /** Whether « Fait aujourd'hui » can take it back; a finished routine pass or a session of the watch is undone on its own page. */
+  undoable(item: TodayItem): boolean { return item.kind !== 'sport-routine' && (item.kind !== 'session' || !!item.byHand) }
 
   uncheckLabel(item: TodayItem): string {
     return item.kind === 'challenge' ? `Retirer la dernière série de « ${item.title} »` : `Remettre « ${item.title} » à faire`
   }
 
   async check(item: TodayItem): Promise<void> {
+    if (item.kind === 'supplement') this.keep([item])
     await this.tick(item, true, async () => {
       if (item.kind === 'todo') {
         await this.call(this.api.post(`/tasks/todos/${enc(item.id)}/complete`, { doneOn: null }))
@@ -211,6 +135,31 @@ export class TodayAgendaComponent implements OnInit {
     if (ok) this.snack.open(item.kind === 'challenge' ? `Dernière série de « ${item.title} » retirée` : `« ${item.title} » remis à faire`, undefined, { duration: 4000 })
   }
 
+  /** « Tout cocher » of a group of supplements, or « Tout décocher »: one message and one undo for all of them. */
+  async takeAll(group: TodayItem[], taken: boolean): Promise<void> {
+    const items = group.filter(item => item.done !== taken && !this.pending().has(item.key))
+    if (!items.length) return
+    this.keep(items)
+    for (const item of items) { this.setPending(item.key, true); this.setMark(item.key, taken) }
+    const today = this.day.today()
+    let queued = 0, failure = ''
+    await Promise.all(items.map(async item => {
+      try { await this.call(this.api.post(`/health/supplements/${enc(item.id)}/intakes`, { day: null, taken })) }
+      catch (error) {
+        if (!isOffline(error)) { failure = apiErrorMessage(error); return }
+        this.offline.enqueue({ ...offlineTick('supplement', item.id, taken, today)!, itemKey: item.key, done: taken, label: item.title })
+        queued++
+      }
+    }))
+    try { if (queued < items.length) await this.reload('supplement') } catch (error) { failure ||= apiErrorMessage(error) }
+    for (const item of items) { this.setMark(item.key, null); this.setPending(item.key, false) }
+    if (failure) { this.snack.open(failure, undefined, { duration: 6000 }); return }
+    const count = `${items.length} complément${items.length > 1 ? 's' : ''}`
+    if (queued) { this.snack.open(`Hors ligne : ${count} partiront au retour du réseau`, undefined, { duration: 4000 }); return }
+    this.snack.open(`${count} ${taken ? 'pris' : 'à prendre'}`, 'Annuler', { duration: 6000 }).onAction()
+      .subscribe(() => void this.takeAll(items.map(item => ({ ...item, done: taken })), !taken))
+  }
+
   /** « Pas faite » of a session left « à valider » (ADR 0036); undone at once from the message. */
   async notDone(item: TodayItem): Promise<void> {
     await this.tick(item, true, async () => {
@@ -226,33 +175,35 @@ export class TodayAgendaComponent implements OnInit {
     await this.call(this.api.delete(`/planning/sessions/${enc(id)}/outcome`))
   }
 
-  tone(item: TodayItem): CheckRowTone {
-    return item.kind === 'todo' ? 'tasks' : item.kind === 'task-routine' ? 'home' : item.kind === 'supplement' ? 'health' : 'sport'
-  }
-
-  /** The row's button or a long press (ADR 0023): postpone a todo, skip a household routine this time. */
-  async hold(item: TodayItem): Promise<void> {
+  /** The row's « ⋯ » or a long press (ADR 0023): postpone a todo, skip a household routine this time. */
+  async more(item: TodayItem): Promise<void> {
     if (item.kind === 'todo') {
-      const today = this.day.today()
-      const ref = this.dialog.open<PostponeChoiceComponent, PostponeChoiceData, PostponeChoiceResult>(PostponeChoiceComponent, {
-        data: { title: item.title, today }, width: 'min(360px, calc(100vw - 32px))',
+      const choice = await this.choose({
+        heading: `Reporter « ${item.title} »`, options: postponeOptions(this.day.today()).map(({ label, date }) => ({ label, value: date })),
       })
-      const choice = await firstValueFrom(ref.afterClosed())
       if (!choice) return
       const postponed = await this.tick(item, null, async () => {
-        const todo = await this.call(this.api.get<Parameters<typeof postponedTodo>[0]>(`/tasks/todos/${enc(item.id)}`))
-        await this.call(this.api.put(`/tasks/todos/${enc(item.id)}`, postponedTodo(todo, choice.dueOn)))
+        const todo = await this.call(this.api.get<PostponedTodo>(`/tasks/todos/${enc(item.id)}`))
+        await this.call(this.api.put(`/tasks/todos/${enc(item.id)}`, postponedTodo(todo, choice.value)))
         return null
       }, false)
-      if (postponed) this.snack.open(choice.dueOn ? `« ${item.title} » reporté` : `« ${item.title} » sans échéance`, undefined, { duration: 4000 })
+      if (postponed) this.snack.open(choice.value ? `« ${item.title} » reporté` : `« ${item.title} » sans échéance`, undefined, { duration: 4000 })
     } else if (item.kind === 'task-routine') {
+      const choice = await this.choose({ heading: item.title, note: 'La série repart de zéro.', options: [{ label: 'Sauter cette fois', value: true }] })
+      if (!choice) return
       await this.tick(item, null, async () => {
         const detail = await this.call(this.api.post<RoutinePasses>(`/tasks/routines/${enc(item.id)}/skip`, {}))
         const pass = detail.passes.find(p => p.kind === 'skipped')
-        this.offerUndo(item, `« ${item.title} » sauté, série remise à zéro`, pass ? () => this.api.delete(`/tasks/routines/${enc(item.id)}/passes/${enc(pass.id)}`) : null, null)
+        this.offerUndo(item, `« ${item.title} » sauté`, pass ? () => this.api.delete(`/tasks/routines/${enc(item.id)}/passes/${enc(pass.id)}`) : null, null)
         return null
       }, false)
     }
+  }
+
+  private choose<T>(data: RowChoiceData<T>): Promise<{ label: string, value: T } | undefined> {
+    return firstValueFrom(this.dialog.open<RowChoiceComponent, RowChoiceData<T>, { label: string, value: T }>(RowChoiceComponent, {
+      data, width: 'min(360px, calc(100vw - 32px))',
+    }).afterClosed())
   }
 
   /** Todos, household routines and supplements open in the computer's side panel (ADR 0023). */
@@ -265,7 +216,7 @@ export class TodayAgendaComponent implements OnInit {
   /** « +20 »: the last set of the day again, or the middle proposed amount. */
   async quickSet(item: TodayItem): Promise<void> { await this.postSet(item, quickSetAmount(item)) }
 
-  /** « ⋯ » of a challenge: another amount, or removing the day's last set. */
+  /** A tap on a challenge's ring: another amount, or removing the day's last set. */
   async addSet(item: TodayItem): Promise<void> {
     const unit = item.unit ?? 'reps'
     const data: SetDialogData = {
@@ -312,7 +263,7 @@ export class TodayAgendaComponent implements OnInit {
     try {
       const undo = await work()
       await this.reload(item.kind)
-      if (undoable) this.offerUndo(item, `« ${item.title} » ${item.kind === 'session' ? 'faite' : 'fait'}`, undo, mark === null ? null : !mark)
+      if (undoable) this.offerUndo(item, `« ${item.title} » ${item.kind === 'session' ? 'faite' : item.kind === 'supplement' ? 'pris' : 'fait'}`, undo, mark === null ? null : !mark)
       return true
     } catch (error) {
       // Without network, a tick of a todo, a household routine, a supplement or a session waits on the device (ADR 0024).
@@ -342,6 +293,8 @@ export class TodayAgendaComponent implements OnInit {
     })
   }
 
+  private keep(items: TodayItem[]): void { this.kept.update(set => new Set([...set, ...items.map(item => item.key)])) }
+
   private setPending(key: string, on: boolean): void {
     this.pending.update(set => { const next = new Set(set); if (on) next.add(key); else next.delete(key); return next })
   }
@@ -357,7 +310,11 @@ export class TodayAgendaComponent implements OnInit {
     if (kind === 'todo' || kind === 'task-routine') this.tasks.set(await this.call(this.api.get<TodayTasks>('/tasks/today')))
     else if (kind === 'supplement') this.supplements.set((await this.call(this.api.get<{ supplements: TodaySupplement[] }>('/health/supplements', { includeStopped: false }))).supplements)
     else if (kind === 'challenge') this.challenges.set(await this.call(this.api.get<TodayChallenge[]>('/sport/challenges', { calendarWeeks: 1, includeStopped: false })))
-    else if (kind === 'session') this.sessions.set(await this.call(this.sessionsToShow()))
+    else if (kind === 'session') {
+      const [planned, done] = await Promise.all([this.call(this.sessionsToShow()), this.call(this.doneToday())])
+      this.sessions.set(planned)
+      this.doneSessions.set(done)
+    }
   }
 
   /** Today's sessions and those of the last days, for the ones left « à valider ». */
@@ -366,6 +323,11 @@ export class TodayAgendaComponent implements OnInit {
     const from = new Date(`${today}T00:00:00Z`)
     from.setUTCDate(from.getUTCDate() - VALIDATE_DAYS)
     return this.api.get<TodaySession[]>('/planning/sessions', { from: from.toISOString().slice(0, 10), to: today })
+  }
+
+  private doneToday(): Observable<TodayDoneSession[]> {
+    const today = this.day.today()
+    return this.api.get<TodayDoneSession[]>('/sport/sessions', { from: today, to: today })
   }
 
   private async load(): Promise<void> {
@@ -380,15 +342,10 @@ export class TodayAgendaComponent implements OnInit {
       off.has('sport') ? null : load(this.api.get<TodaySportRoutine[]>('/sport/routines', { calendarWeeks: 1 }), value => this.sportRoutines.set(value)),
       off.has('sport') ? null : load(this.api.get<TodayChallenge[]>('/sport/challenges', { calendarWeeks: 1, includeStopped: false }), value => this.challenges.set(value)),
       off.has('health') ? null : load(this.api.get<{ supplements: TodaySupplement[] }>('/health/supplements', { includeStopped: false }), value => this.supplements.set(value.supplements)),
+      off.has('sport') ? null : load(this.doneToday(), value => this.doneSessions.set(value)),
       sessions ? load(this.sessionsToShow(), value => this.sessions.set(value)) : null,
     ])
-    this.dateLabel.set(this.formatDate(this.tasks() ? new Date(`${this.tasks()!.today}T12:00:00Z`) : new Date()))
     this.loaded.set(true)
     if (errors.length) this.snack.open(errors[0]!, undefined, { duration: 6000 })
-  }
-
-  private formatDate(date: Date): string {
-    const text = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long' }).format(date)
-    return text.charAt(0).toUpperCase() + text.slice(1)
   }
 }

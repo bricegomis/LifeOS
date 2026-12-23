@@ -7,7 +7,7 @@ saisie rapide ; palette Ctrl K et panneau de détail ; accueil par moments avec 
 (migration `RoutineMoments`) (2026-11-28). Modifie
 l'[ADR 0015](0015-sport-pages-and-routine-sessions.md) (plus de barre d'onglets sur téléphone),
 l'[ADR 0016](0016-angular-material-ui-kit.md) (conventions d'écran), l'[ADR 0017](0017-tasks-module.md)
-(saisie rapide) et l'[ADR 0021](0021-today-home.md) (accueil rangé par moment). Modifiée par
+(saisie rapide) et l'[ADR 0021](0021-today-home.md) (accueil rangé par moment, puis en cartes). Modifiée par
 l'[ADR 0035](0035-meal-planner.md) (onglet Semainier) et
 l'[ADR 0044](0044-usages-per-account.md) (onglets et menus selon les usages du compte).
 
@@ -25,9 +25,8 @@ coche immédiate, chargement, tutoiement) est livré ; ce plan traite la navigat
 ### Téléphone : barre d'onglets
 
 - Une barre d'onglets en bas remplace le menu ☰ : **Aujourd'hui, Tâches, Sport, Alimentation,
-  Plus** (choix de l'utilisateur, 2026-11-28). Depuis l'[ADR 0024](0024-iphone-web-app.md), le premier
-  onglet est « Maintenant », qui mène aussi à toute la journée. À la livraison du semainier, la barre devient
-  Maintenant, **Semainier**, Tâches, Sport, Plus : l'Alimentation passe dans « Plus » ([ADR 0035](0035-meal-planner.md)).
+  Plus** (choix de l'utilisateur, 2026-11-28). À la livraison du semainier, la barre devient
+  Aujourd'hui, **Semainier**, Tâches, Sport, Plus : l'Alimentation passe dans « Plus » ([ADR 0035](0035-meal-planner.md)).
 - **Plus** ouvre une feuille avec Santé, Budget, Lecture et Paramètres, chacun avec ce qui
   l'attend (prises du jour, opérations à ranger, livres en cours).
 - Dans un module, les pages sont des **puces** en haut de page (Sport : Aujourd'hui, Séances,
@@ -40,28 +39,27 @@ coche immédiate, chargement, tutoiement) est livré ; ce plan traite la navigat
 ### Une seule ligne à cocher
 
 - Un composant partagé (`app-check-row`) : case à gauche, point de couleur du module, titre,
-  détail, action à droite (« Démarrer », « +20 »). Il sert à l'accueil et aux pages du jour de
-  Tâches, Sport et Santé.
+  détail, action à droite (« Démarrer », « +20 »). Il sert aux pages du jour de Tâches, Sport et Santé et, sans point de
+  couleur, aux todos et routines du foyer de l'accueil.
 - Sans photo, plus de pastille d'initiale : le point de couleur suffit.
 - Sur téléphone, **glisser une ligne vers la gauche** la coche (comme sur iOS), ou décoche une ligne
   faite ; un **appui long** reporte un todo (demain, lundi prochain, dans une semaine, sans date) ou
   saute une routine du foyer cette fois ; un bouton au bout de la ligne fait la même chose, car rien n'annonce un geste. La case reste pour l'accessibilité et pour la souris.
 - Au clavier, ↑ ↓ passent d'une ligne à l'autre et Espace coche la ligne choisie.
 - **Défi compact** : « +n » refait la dernière série ; « ⋯ » ouvre les autres valeurs et le retrait.
-  La carte complète reste sur la page du défi.
+  La carte complète reste sur la page du défi. Sur l'accueil, un défi est un anneau ([ADR 0021](0021-today-home.md)).
 
-### Accueil rangé par moment
+### Accueil
 
-- L'accueil range ce qui reste à faire par moment : **En retard, Matin, Dans la journée, Soir**,
-  puis la semaine (objectifs, pas). La nuit et l'énergie tiennent en une ligne sous la date.
-- Les compléments gardent leur moment. Les todos vont dans « Dans la journée ». Le moment des
-  routines du foyer et des routines sportives est à trancher (point ouvert ci-dessous).
+- L'accueil a d'abord rangé tout ce qui reste à faire par moment ; depuis le 2026-12-23, il le range **par sorte**, en cartes
+  ([ADR 0021](0021-today-home.md)). Le moment des routines et des compléments sert à les ordonner et à mettre à part ce qui est
+  pour plus tard.
 - Les pages du jour de Tâches, Sport et Santé **restent** (choix de l'utilisateur), avec la même
   ligne et les mêmes gestes que l'accueil.
 
 ### Saisie rapide
 
-- Une barre « Noter… » en bas de l'accueil ouvre une feuille courte :
+- « Noter », dans la barre du haut de toutes les pages ([ADR 0046](0046-notes-module.md)), ouvre une feuille courte :
   - **Todo** : titre et quand (Aujourd'hui, Demain, Ce week-end, Sans date) ;
   - **Symptôme** : type et intensité 1 à 10, maintenant.
 - « Détails… » ouvre la fenêtre complète actuelle. Pas de boîte de réception, pas d'analyse du

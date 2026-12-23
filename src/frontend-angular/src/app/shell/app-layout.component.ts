@@ -15,7 +15,8 @@ import { type IsActiveMatchOptions, NavigationEnd, NavigationStart, Router, Rout
 import { filter, firstValueFrom, map } from 'rxjs'
 import { AuthService } from '@/app/core/auth/auth.service'
 import { SignOutService } from '@/app/core/auth/sign-out.service'
-import { parisToday } from '@/app/core/paris-day'
+import { DayService } from '@/app/core/navigation/day.service'
+import { dayTitle, parisToday } from '@/app/core/paris-day'
 import { LifeosApiService } from '@/app/core/api/lifeos-api.service'
 import { NativeSyncService } from '@/app/core/native/native-sync.service'
 import { readSeenRelease, RELEASES, unseenReleases, writeSeenRelease } from '@/app/core/release-notes/release-notes'
@@ -67,7 +68,10 @@ export class AppLayoutComponent implements OnInit {
   private readonly url = signal(this.router.url)
   /** The only scrolling area of the app; brought back to the top when the page changes. */
   private readonly content = viewChild(MatSidenavContent)
-  readonly title = computed(() => pageTitle(this.url()))
+  private readonly today = inject(DayService).today
+  /** The home page is titled with the date (ADR 0021). */
+  readonly home = computed(() => pathOf(this.url()) === '/today')
+  readonly title = computed(() => this.home() ? dayTitle(this.today()) : pageTitle(this.url()))
   /** Phone: a detail page shows a back arrow in the top bar instead of the menu button. */
   readonly detail = computed(() => this.handset() && isDetailPage(this.url()))
   readonly activeTab = computed(() => phoneTabOf(this.url(), this.tabs()))

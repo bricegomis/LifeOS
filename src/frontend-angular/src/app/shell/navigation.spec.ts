@@ -87,11 +87,9 @@ describe('navigation', () => {
     assert.deepEqual([...openBlocksAfterNavigation('/settings')], [])
   })
 
-  it('puts the phone tab bar on Maintenant, Semainier, Tâches, Sport and Plus', () => {
-    assert.deepEqual(phoneTabs().map(tab => tab.label), ['Maintenant', 'Semainier', 'Tâches', 'Sport', 'Plus'])
-    assert.equal(phoneTabOf('/today'), 'now')
-    assert.equal(phoneTabOf('/now'), 'now')
-    assert.equal(pageTitle('/now'), 'Maintenant')
+  it('puts the phone tab bar on Aujourd’hui, Semainier, Tâches, Sport and Plus', () => {
+    assert.deepEqual(phoneTabs().map(tab => tab.label), ['Aujourd’hui', 'Semainier', 'Tâches', 'Sport', 'Plus'])
+    assert.equal(phoneTabOf('/today'), 'today')
     assert.equal(phoneTabOf('/tasks/todo/3'), 'tasks')
     assert.equal(phoneTabOf('/sports/routine/4/run'), 'sport')
     assert.equal(phoneTabOf('/planning'), 'planning')
@@ -108,10 +106,10 @@ describe('navigation', () => {
 
   it('gives the phone tabs to the first three domains left on, the others to « Plus » (ADR 0044)', () => {
     const tabs = phoneTabs(new Set(['planning', 'sport']))
-    assert.deepEqual(tabs.map(tab => tab.label), ['Maintenant', 'Tâches', 'Alimentation', 'Santé', 'Plus'])
+    assert.deepEqual(tabs.map(tab => tab.label), ['Aujourd’hui', 'Tâches', 'Alimentation', 'Santé', 'Plus'])
     assert.equal(phoneTabOf('/foods/12', tabs), 'food')
     assert.equal(phoneTabOf('/budget', tabs), 'more')
-    assert.deepEqual(phoneTabs(new Set(['planning', 'tasks', 'sport', 'food', 'health'])).map(tab => tab.label), ['Maintenant', 'Budget', 'Plus'])
+    assert.deepEqual(phoneTabs(new Set(['planning', 'tasks', 'sport', 'food', 'health'])).map(tab => tab.label), ['Aujourd’hui', 'Budget', 'Plus'])
   })
 
   it('drops the switched-off domains and pages from the menu', () => {
@@ -164,6 +162,5 @@ describe('navigation', () => {
     assert.equal(assistantTipPage('/sports/routine/42'), null)
     assert.equal(assistantTipPage('/tasks(panel:todo/7)'), '/tasks')
     assert.equal(assistantTipPage('/settings'), null)
-    assert.equal(assistantTipPage('/now'), null)
   })
 })

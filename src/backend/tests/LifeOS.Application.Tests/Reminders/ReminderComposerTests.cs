@@ -16,7 +16,7 @@ public sealed class ReminderComposerTests
             [new("Mobilité", "matin"), new("Étirements", null)], today: 3, late: 1));
         Assert.Equal("Ce matin", message!.Title);
         Assert.Equal("2 prises à faire\nMobilité à faire\n3 tâches aujourd'hui, 1 en retard", message.Body);
-        Assert.Equal("#/now", message.Url);
+        Assert.Equal("#/today", message.Url);
     }
 
     [Fact]

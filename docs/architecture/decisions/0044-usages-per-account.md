@@ -14,7 +14,7 @@ choisir dès sa première connexion.
 ### Les usages
 
 - Dix usages, activables un par un : Semainier, Tâches, Budget, Alimentation, Sport, Santé, Livres et BD,
-  Films et séries, Jeux de société, Jeux vidéo. Aujourd'hui, Maintenant, Notifications et Paramètres restent toujours.
+  Films et séries, Jeux de société, Jeux vidéo. Aujourd'hui, Notifications et Paramètres restent toujours.
 - Le Semainier ne contient que des repas et des séances : il est indisponible si l'Alimentation **et** le Sport sont
   désactivés. Avec un seul des deux, il ne montre que sa part.
 - Au moins un usage reste activé.
@@ -33,7 +33,7 @@ Rien n'est supprimé ; réactiver retrouve tout.
 
 - **Navigation** : menu, onglets, feuille « Plus », puces, palette Ctrl K, saisie rapide, astuces de l'assistant.
   Une adresse directe affiche « Cet usage est désactivé » avec un bouton « Activer ».
-- **Journée** : accueil, « Maintenant », notifications et résumés, « À traiter », la cloche.
+- **Journée** : accueil, notifications et résumés, « À traiter », la cloche.
 - **Liens entre modules** : le Semainier, le flux .ics et le calendrier Outlook n'affichent plus sa part ; le Budget
   n'affiche plus le coût des compléments si la Santé est désactivée. Le flux et Outlook, partagés par le foyer,
   suivent le compte propriétaire.
@@ -44,7 +44,7 @@ Rien n'est supprimé ; réactiver retrouve tout.
 
 ### Onglets du téléphone
 
-« Maintenant », puis les trois premiers usages activés parmi Semainier, Tâches, Sport, Alimentation, Santé, Budget,
+« Aujourd'hui », puis les trois premiers usages activés parmi Semainier, Tâches, Sport, Alimentation, Santé, Budget,
 puis « Plus » avec le reste. Tout activé, la barre est celle d'aujourd'hui.
 
 ### Architecture

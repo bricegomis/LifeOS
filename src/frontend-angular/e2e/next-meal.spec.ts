@@ -10,9 +10,9 @@ const meal = (id: string, date: string, moment: string, start: string, end: stri
   elements: [element(text)], state: 'planned', proposalId: null, refuseReason: null, skipped: false, sessionOverlaps: [], workday: null, cost: null, dishUses: [],
 })
 
-/** The home pages show the next meal, nothing to tick, and its window opens there, not on the Semainier. */
-for (const [path, viewport] of [['today', { width: 1360, height: 1000 }], ['now', { width: 390, height: 844 }]] as const) {
-  test(`the next meal opens its window from « ${path} », and a past one is noted « pas pris »`, async ({ page }) => {
+/** The home page shows the next meal, nothing to tick, and its window opens there, not on the Semainier. */
+for (const [device, viewport] of [['computer', { width: 1360, height: 1000 }], ['phone', { width: 390, height: 844 }]] as const) {
+  test(`the next meal opens its window from the home page on the ${device}, and a past one is noted « pas pris »`, async ({ page }) => {
     const meals = [meal('l', TODAY, 'lunch', '12:30:00', '13:30:00', 'Lasagnes'), meal('d', TODAY, 'dinner', '19:00:00', '20:00:00', 'Soupe de courge, pain et fromage'),
       meal('b', TOMORROW, 'breakfast', '08:00:00', '09:00:00', 'Porridge')]
     const api = new FakeApi()
@@ -27,21 +27,21 @@ for (const [path, viewport] of [['today', { width: 1360, height: 1000 }], ['now'
     await page.clock.install({ time: now })
     await api.install(page)
     await signIn(page, now, 60)
-    await page.goto(`/#/${path}`)
+    await page.goto('/#/today')
 
     const card = page.getByRole('region', { name: 'Repas' })
-    const next = card.getByRole('button', { name: /Prochain repas · à 19 h/ })
+    const next = card.getByRole('button', { name: /^Dîner à 19 h/ })
     await expect(next).toContainText('Soupe de courge')
-    await expect(card.getByRole('button', { name: /Ensuite · demain à 8 h/ })).toContainText('Porridge')
     await expect(page.getByRole('button', { name: /Marquer « (Lasagnes|Soupe)/ })).toHaveCount(0)
 
     await next.click()
     const dialog = page.getByRole('dialog')
     await expect(dialog.getByLabel('Début')).toHaveValue('19:00')
-    await expect(page).toHaveURL(new RegExp(`#/${path}$`))
-    await dialog.getByRole('button', { name: path === 'now' ? 'Fermer la fenêtre' : 'Annuler' }).click()
+    await expect(page).toHaveURL(/#\/today$/)
+    await dialog.getByRole('button', { name: device === 'phone' ? 'Fermer la fenêtre' : 'Annuler' }).click()
 
-    await card.getByRole('button', { name: 'Autres repas du jour (1)' }).click()
+    await card.getByRole('button', { name: 'Les autres repas' }).click()
+    await expect(card.getByRole('button', { name: /Demain 8 h/ })).toContainText('Porridge')
     await card.getByRole('button', { name: /Lasagnes/ }).click()
     await dialog.getByRole('button', { name: 'Pas pris' }).click()
     await expect(card.getByRole('button', { name: /Lasagnes.*Pas pris/ })).toBeVisible()

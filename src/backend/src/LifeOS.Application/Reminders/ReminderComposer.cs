@@ -52,7 +52,7 @@ public static class ReminderComposer
             if (!day.CheckinDone) lines.Add("Bilan santé du jour à faire");
         }
         if (choices.Goals && moment == "soir") lines.AddRange(day.GoalLines ?? []);
-        return lines.Count == 0 ? null : new ReminderMessage(title, string.Join("\n", lines.Distinct()), "#/now");
+        return lines.Count == 0 ? null : new ReminderMessage(title, string.Join("\n", lines.Distinct()), "#/today");
     }
 
     private static string TasksLine(int today, int late) => (today, late) switch

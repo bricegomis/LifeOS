@@ -14,6 +14,8 @@ export interface TodayTodo {
   isLate: boolean
   checklist: { done: boolean }[]
   projectTitle: string | null
+  /** Optional time on the due day (ADR 0034), « HH:MM:SS ». */
+  dueAt?: string | null
 }
 
 export interface TodayTaskRoutine {
@@ -25,6 +27,8 @@ export interface TodayTaskRoutine {
   streak: number
   doneToday: boolean
   moment?: TodayMoment | null
+  at?: string | null
+  durationMinutes?: number | null
 }
 
 export interface TodayTasks { today: string, todos: TodayTodo[], routines: TodayTaskRoutine[] }
@@ -79,23 +83,26 @@ export interface TodaySession {
   doneSession: { id: string, sport: string, sportLabel: string, durationMinutes: number, distanceKm: number | null, source: string } | null
 }
 
+/** A done sport session of the day, as `/sport/sessions` returns it: those done without having been planned show too. */
+export interface TodayDoneSession { id: string, sport: string, sportLabel: string, durationMinutes: number }
+
 /** Days read back for the sessions left « à valider », as far as « À traiter » looks (ADR 0034). */
 export const VALIDATE_DAYS = 28
 
 export type TodayItemKind = 'todo' | 'task-routine' | 'sport-routine' | 'challenge' | 'supplement' | 'session'
 /** Moment of a routine (ADR 0023); none means « dans la journée ». */
 export type TodayMoment = 'matin' | 'midi' | 'soir'
-/**
- * The home is grouped by moment of the day (ADR 0023): the sport sessions to validate first (ADR 0036), what is late, then
- * morning, noon, the rest of the day, evening.
- */
-export type TodaySectionKey = 'validate' | 'late' | 'matin' | 'midi' | 'journee' | 'soir'
+/** Moment of the day, in its order. */
+export type DayMoment = 'matin' | 'midi' | 'journee' | 'soir'
+/** What an open item is: a sport session to validate (ADR 0036), something late, or something of today, in its moment. */
+export type TodaySectionKey = 'validate' | 'late' | DayMoment
 
 export interface TodayItem {
   key: string
   kind: TodayItemKind
   id: string
   title: string
+  /** One short useful detail; the card already says what kind of thing it is. */
   sub: string
   section: TodaySectionKey
   done: boolean
@@ -105,23 +112,23 @@ export interface TodayItem {
   /** Challenges: today's progress (0 to 100) and the proposed amounts for one set. */
   percent?: number
   steps?: number[]
+  total?: number
+  target?: number
   unit?: 'reps' | 'minutes'
   /** Challenges: quantity of the day's last set, offered again by « +n ». */
   lastQuantity?: number
   /** Sport routines: a pass is started and not finished. */
   inProgress?: boolean
-  /** Sessions: start and end « HH:MM ». */
+  /** Start « HH:MM » of a session, time of a todo or a routine. */
   start?: string
-  end?: string
-  /** Sessions: their sport's code, for the icon. */
-  sport?: string
+  /** Sessions to validate: « de mardi », « du 2 déc. ». */
+  day?: string
+  /** What « Fait aujourd'hui » says instead of the title: « Course, 32 min ». */
+  doneTitle?: string
   /** Sessions: marked « Faite » by hand, so it can be undone; the done session « Faite » created, removed with it. */
   byHand?: boolean
   createdSessionId?: string
 }
-
-export interface TodayGroup { label: string | null, items: TodayItem[] }
-export interface TodaySection { key: TodaySectionKey, label: string, icon: string, groups: TodayGroup[], count: number }
 
 const DAY_MS = 86_400_000
 const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.']
@@ -137,7 +144,7 @@ function shortDay(iso: string): string {
 
 function lateLabel(dueOn: string, today: string): string {
   const days = daysBetween(dueOn, today)
-  return days === 1 ? 'prévu hier' : `en retard de ${days} jours`
+  return days === 1 ? 'Prévu hier' : `En retard de ${days} jours`
 }
 
 function durationLabel(minutes: number | null): string {
@@ -147,6 +154,15 @@ function durationLabel(minutes: number | null): string {
 
 function joined(parts: string[]): string { return parts.filter(Boolean).join(' · ') }
 
+const MOMENT_LABELS: Record<TodayMoment, string> = { matin: 'Ce matin', midi: 'Ce midi', soir: 'Ce soir' }
+
+/** « À 20 h », « Ce soir à 20 h » or « Ce soir ». */
+function momentText(moment: TodayMoment | null | undefined, at: string | null | undefined): string {
+  const hour = at ? hourLabel(at) : ''
+  if (!moment) return hour && `À ${hour}`
+  return hour ? `${MOMENT_LABELS[moment]} à ${hour}` : MOMENT_LABELS[moment]
+}
+
 export function taskItems(tasks: TodayTasks): TodayItem[] {
   const today = tasks.today
   const todos = tasks.todos.flatMap((todo): TodayItem[] => {
@@ -154,26 +170,22 @@ export function taskItems(tasks: TodayTasks): TodayItem[] {
     const due = todo.state === 'open' && todo.dueOn !== null && todo.dueOn <= today
     if (!done && !due) return []
     const late = !done && todo.dueOn !== null && todo.dueOn < today
+    const steps = todo.checklist.length
     const checked = todo.checklist.filter(item => item.done).length
-    const sub = joined([
-      'Todo',
-      late ? lateLabel(todo.dueOn!, today) : '',
-      durationLabel(todo.durationMinutes),
-      todo.checklist.length ? `checklist ${checked}/${todo.checklist.length}` : '',
-      todo.projectTitle ?? '',
-    ])
-    return [{ key: `todo-${todo.id}`, kind: 'todo', id: todo.id, title: todo.title, sub, section: late ? 'late' : 'journee', done, link: `/tasks/todo/${todo.id}` }]
+    const sub = (late ? lateLabel(todo.dueOn!, today) : momentText(null, todo.dueAt))
+      || (steps ? `${checked} étape${checked > 1 ? 's' : ''} sur ${steps}` : '') || durationLabel(todo.durationMinutes) || (todo.projectTitle ?? '')
+    const at = todo.dueAt?.slice(0, 5)
+    return [{ key: `todo-${todo.id}`, kind: 'todo', id: todo.id, title: todo.title, sub, start: at, section: late ? 'late' : at ? momentAt(at) : 'journee', done, link: `/tasks/todo/${todo.id}` }]
   })
   const routines = tasks.routines.flatMap((routine): TodayItem[] => {
     const due = routine.state === 'active' && !routine.doneToday && routine.nextDueOn !== null && routine.nextDueOn <= today
     if (!routine.doneToday && !due) return []
     const late = due && routine.nextDueOn! < today
-    const sub = joined([
-      'Routine du foyer',
-      late ? (daysBetween(routine.nextDueOn!, today) === 1 ? 'prévue hier' : `prévue le ${shortDay(routine.nextDueOn!)}`) : '',
-      routine.streak > 0 ? `série ${routine.streak}` : '',
-    ])
-    return [{ key: `task-routine-${routine.id}`, kind: 'task-routine', id: routine.id, title: routine.title, sub, section: late ? 'late' : routine.moment ?? 'journee', done: routine.doneToday, link: `/tasks/routine/${routine.id}` }]
+    const sub = (late ? (daysBetween(routine.nextDueOn!, today) === 1 ? 'Prévue hier' : `Prévue le ${shortDay(routine.nextDueOn!)}`) : momentText(routine.moment, routine.at))
+      || durationLabel(routine.durationMinutes ?? null) || (routine.streak > 1 ? `${routine.streak} fois de suite` : '')
+    const at = routine.at?.slice(0, 5)
+    const section = late ? 'late' : routine.moment ?? (at ? momentAt(at) : 'journee')
+    return [{ key: `task-routine-${routine.id}`, kind: 'task-routine', id: routine.id, title: routine.title, sub, start: at, section, done: routine.doneToday, link: `/tasks/routine/${routine.id}` }]
   })
   return [...todos, ...routines]
 }
@@ -183,11 +195,9 @@ export function sportRoutineItems(reports: TodaySportRoutine[]): TodayItem[] {
     if (!report.plannedToday && !report.completedToday) return []
     const open = report.todaySessions.find(session => !session.finished)
     const exercises = report.routine.lines.length
-    const sub = report.completedToday
-      ? joined(['Routine sportive', report.streak > 0 ? `série ${report.streak} j` : ''])
-      : open
-        ? `Passage en cours · ${open.exercisesDone}/${open.exercisesTotal} exercices`
-        : joined([`${exercises} exercice${exercises > 1 ? 's' : ''}`, report.streak > 0 ? `série ${report.streak} j` : ''])
+    const sub = open
+      ? `${open.exercisesDone} exercice${open.exercisesDone > 1 ? 's' : ''} sur ${open.exercisesTotal}`
+      : joined([`${exercises} exercice${exercises > 1 ? 's' : ''}`, momentText(report.routine.moment, null).toLowerCase()])
     return [{
       key: `sport-routine-${report.routine.id}`, kind: 'sport-routine', id: report.routine.id, title: report.routine.name, sub,
       section: report.routine.moment ?? 'journee', done: report.completedToday, link: `/sports/routine/${report.routine.id}`, inProgress: Boolean(open),
@@ -216,7 +226,8 @@ export function challengeItems(reports: TodayChallenge[]): TodayItem[] {
       sub: joined([`${total} aujourd’hui`, report.week ? `semaine ${report.week.total} / ${report.week.target}` : report.streak > 0 ? `série ${report.streak} j` : '']),
       section: 'journee', done: report.reachedToday, link: '/sports',
       percent: Math.min(100, Math.round(report.todayTotal * 100 / Math.max(1, report.todayTarget))),
-      steps: challengeSteps(unit, report.todayTarget), unit,
+      steps: challengeSteps(unit, report.todayTarget), unit, total: report.todayTotal, target: report.todayTarget,
+      doneTitle: `${report.challenge.name}, ${challengeAmount(unit, report.todayTotal)}`,
       lastQuantity: report.todayEntries.reduce<{ quantity: number, loggedAt: string } | null>((last, e) => !last || e.loggedAt >= last.loggedAt ? e : last, null)?.quantity,
     }
   })
@@ -239,7 +250,7 @@ function doseText(dose: number, unit: string): string {
 
 export function supplementItems(supplements: TodaySupplement[]): TodayItem[] {
   return supplements.filter(s => !s.isStopped && s.status.active).map((s): TodayItem => ({
-    key: `supplement-${s.id}`, kind: 'supplement', id: s.id, title: s.name, sub: `Complément · ${doseText(s.dose, s.unit)}`,
+    key: `supplement-${s.id}`, kind: 'supplement', id: s.id, title: s.name, sub: doseText(s.dose, s.unit),
     section: s.moment === 'choix' ? 'journee' : s.moment, done: s.takenToday, link: `/health/supplement/${s.id}`, moment: s.moment,
   }))
 }
@@ -251,15 +262,21 @@ export function hourLabel(time: string): string {
 }
 
 /** Moment of the day at a Paris time « HH:MM » (ADR 0024): before 11 h matin, before 14 h midi, before 18 h the day, then soir. */
-export function momentAt(time: string): Exclude<TodaySectionKey, 'late' | 'validate'> {
+export function momentAt(time: string): DayMoment {
   if (time < '11:00') return 'matin'
   if (time < '14:00') return 'midi'
   if (time < '18:00') return 'journee'
   return 'soir'
 }
 
-const WEEKDAYS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.']
-const DONE_BY: Record<string, string> = { garmin: 'Garmin', session: 'séance faite', routine: 'passage de routine', hand: 'à la main' }
+const WEEKDAYS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi']
+
+/** « d'hier », « de mardi », then « du 2 déc. » once the weekday alone would be unclear. */
+function dayOf(iso: string, today: string): string {
+  const days = daysBetween(iso, today)
+  if (days === 1) return 'd’hier'
+  return days < 7 ? `de ${WEEKDAYS[new Date(`${iso}T00:00:00Z`).getUTCDay()]}` : `du ${shortDay(iso)}`
+}
 
 /** « 45 min », « 1 h 30 » and « 8 km »: what a session is. */
 function sessionSize(minutes: number, km: number | null): string {
@@ -276,44 +293,75 @@ export function sessionItems(sessions: TodaySession[], today: string): TodayItem
     .filter(s => s.state === 'tovalidate' ? s.date < today : s.date === today && (s.state === 'planned' || s.state === 'done'))
     .sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start))
     .map((s): TodayItem => {
-      const start = s.start.slice(0, 5), end = s.end.slice(0, 5)
+      const start = s.start.slice(0, 5)
       const done = s.state === 'done'
       const real = done && s.doneBy !== 'routine' ? s.doneSession : null
       const title = s.routineName ?? s.templateName ?? real?.sportLabel ?? s.sportLabel
-      const sub = s.state === 'tovalidate'
-        ? joined([`${WEEKDAYS[new Date(`${s.date}T00:00:00Z`).getUTCDay()]} ${shortDay(s.date)}`, hourLabel(start), sessionSize(s.durationMinutes, s.distanceKm)])
-        : done ? joined([`Faite · ${DONE_BY[s.doneBy ?? ''] ?? 'séance faite'}`, real ? sessionSize(real.durationMinutes, real.distanceKm) : ''])
-        : joined(['Séance', hourLabel(start), sessionSize(s.durationMinutes, s.distanceKm)])
+      const past = s.state === 'tovalidate'
       return {
-        key: `session-${s.id}`, kind: 'session', id: s.id, title, sub, section: s.state === 'tovalidate' ? 'validate' : momentAt(start),
-        done, link: '/planning', start, end, sport: real?.sport ?? s.sport, byHand: s.doneBy === 'hand',
+        key: `session-${s.id}`, kind: 'session', id: s.id, title, section: past ? 'validate' : momentAt(start), done, start,
+        sub: past ? `${s.distanceKm ? sessionSize(0, s.distanceKm) : sessionSize(s.durationMinutes, null)} à ${hourLabel(start)}`
+          : joined([`À ${hourLabel(start)}`, sessionSize(s.durationMinutes, s.distanceKm)]),
+        day: past ? dayOf(s.date, today) : undefined,
+        doneTitle: real ? `${title}, ${durationLabel(real.durationMinutes)}` : undefined,
+        link: real ? `/sports/session/${real.id}` : '/planning', byHand: s.doneBy === 'hand',
         createdSessionId: s.doneBy === 'hand' && s.doneSession?.source === 'manual' ? s.doneSession.id : undefined,
       }
     })
 }
 
-const SECTIONS: { key: TodaySectionKey, label: string, icon: string }[] = [
-  { key: 'validate', label: 'À valider', icon: 'pending_actions' },
-  { key: 'late', label: 'En retard', icon: 'schedule' },
-  { key: 'matin', label: 'Matin', icon: 'wb_twilight' },
-  { key: 'midi', label: 'Midi', icon: 'lunch_dining' },
-  { key: 'journee', label: 'Dans la journée', icon: 'light_mode' },
-  { key: 'soir', label: 'Soir', icon: 'bedtime' },
-]
-
-/** Items with a time (sessions) in the order of their start, each in a place a timed item held; the others stay put. */
-function byTime(items: TodayItem[]): TodayItem[] {
-  const timed = items.filter(item => item.start).sort((a, b) => a.start!.localeCompare(b.start!))
-  return items.map(item => item.start ? timed.shift()! : item)
+/** The day's done sessions that no planned one already shows. */
+export function freeSessionItems(done: TodayDoneSession[], planned: TodaySession[]): TodayItem[] {
+  const shown = new Set(planned.map(s => s.doneSession?.id))
+  return done.filter(s => !shown.has(s.id)).map((s): TodayItem => ({
+    key: `sport-session-${s.id}`, kind: 'session', id: s.id, title: s.sportLabel, sub: '', section: 'journee', done: true,
+    doneTitle: `${s.sportLabel}, ${durationLabel(s.durationMinutes)}`, link: `/sports/session/${s.id}`,
+  }))
 }
 
-/** Open items by moment of the day, in the page's order (ADR 0023); empty moments are left out. */
-export function openSections(items: TodayItem[]): TodaySection[] {
+export interface SupplementGroup { label: string, items: TodayItem[] }
+
+/** The cards of the home page (ADR 0021), each kind of thing always in the same one. */
+export interface DayCards {
+  validate: TodayItem[]
+  late: TodayItem[]
+  /** Todos and household routines of today, in the order of the day. */
+  todo: TodayItem[]
+  sessions: TodayItem[]
+  sportRoutines: TodayItem[]
+  /** Reached ones stay: their full ring, and one more set. */
+  challenges: TodayItem[]
+  supplements: SupplementGroup[]
+}
+
+const MOMENTS: DayMoment[] = ['matin', 'midi', 'journee', 'soir']
+
+/** In the order of the day; inside a moment, what has a time in its order, then the rest as it came. */
+function byMoment(items: TodayItem[]): TodayItem[] {
+  const rank = (item: TodayItem) => MOMENTS.indexOf(item.section as DayMoment)
+  return [...items].sort((a, b) => rank(a) - rank(b) || (a.start ?? '99').localeCompare(b.start ?? '99'))
+}
+
+/** `kept` are the supplements ticked since the page opened: they stay in place, so nothing moves under the finger. */
+export function dayCards(items: TodayItem[], now: DayMoment, kept: ReadonlySet<string> = new Set()): DayCards {
   const open = items.filter(item => !item.done)
-  return SECTIONS.flatMap((section): TodaySection[] => {
-    const list = byTime(open.filter(item => item.section === section.key))
-    return list.length ? [{ ...section, groups: [{ label: null, items: list }], count: list.length }] : []
-  })
+  const today = byMoment(open.filter(item => item.section !== 'late' && item.section !== 'validate'))
+  return {
+    validate: open.filter(item => item.section === 'validate'),
+    late: open.filter(item => item.section === 'late'),
+    todo: today.filter(item => item.kind === 'todo' || item.kind === 'task-routine'),
+    sessions: today.filter(item => item.kind === 'session'),
+    sportRoutines: today.filter(item => item.kind === 'sport-routine'),
+    challenges: items.filter(item => item.kind === 'challenge'),
+    supplements: supplementGroups(items.filter(item => item.kind === 'supplement' && (!item.done || kept.has(item.key))), now),
+  }
+}
+
+/** « À prendre » holds what is due by now and what has no moment; what comes later in the day waits in its own group. */
+function supplementGroups(items: TodayItem[], now: DayMoment): SupplementGroup[] {
+  const later = (item: TodayItem) => item.moment !== 'choix' && MOMENTS.indexOf(item.section as DayMoment) > MOMENTS.indexOf(now)
+  const group = (moment: TodayMoment): SupplementGroup => ({ label: MOMENT_LABELS[moment], items: items.filter(item => later(item) && item.moment === moment) })
+  return [{ label: 'À prendre', items: items.filter(item => !later(item)) }, group('midi'), group('soir')].filter(g => g.items.length)
 }
 
 /**
@@ -330,6 +378,6 @@ export function doneItems(items: TodayItem[]): TodayItem[] { return items.filter
 export function daySummary(items: TodayItem[]): { open: number, done: number, percent: number, text: string } {
   const done = items.filter(item => item.done).length
   const open = items.length - done
-  const text = !items.length ? 'rien de prévu' : !open ? 'tout est fait' : `${open} à faire, ${done} fait${done > 1 ? 's' : ''}`
+  const text = !items.length ? 'Rien de prévu aujourd’hui' : !open ? 'Tout est fait pour aujourd’hui' : `Encore ${open} chose${open > 1 ? 's' : ''} à faire`
   return { open, done, percent: items.length ? Math.round(done * 100 / items.length) : 0, text }
 }

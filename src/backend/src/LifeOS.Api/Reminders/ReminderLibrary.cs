@@ -288,7 +288,7 @@ public sealed class ReminderLibrary(LifeOSDbContext db, TaskReadContract tasks, 
     /// <summary>
     /// A message of Claude (MCP tool <c>send_notification</c>, ADR 0034): kept for the bell and pushed, at most 5 a Paris day,
     /// refused when the account switched Claude's messages off. <paramref name="page"/> is an app address (« /tasks »
-    /// or « #/tasks »), the « Maintenant » page by default.
+    /// or « #/tasks »), the home page by default.
     /// </summary>
     public async Task<NotificationDto> ClaudeMessageAsync(HouseholdContext household, string title, string text, string? page, CancellationToken ct)
     {
@@ -301,7 +301,7 @@ public sealed class ReminderLibrary(LifeOSDbContext db, TaskReadContract tasks, 
         var sentToday = await Notifications(household.HouseholdId, household.UserId).CountAsync(n => n.Kind == "claude" && n.SentAt >= dayStart, ct);
         if (sentToday >= SentNotification.MaxClaudeMessagesPerDay)
             throw new ArgumentException($"Déjà {SentNotification.MaxClaudeMessagesPerDay} messages aujourd'hui : regroupe-les en un seul demain.");
-        var url = string.IsNullOrWhiteSpace(page) ? "#/now" : page.Trim().StartsWith('/') ? "#" + page.Trim() : page.Trim();
+        var url = string.IsNullOrWhiteSpace(page) ? "#/today" : page.Trim().StartsWith('/') ? "#" + page.Trim() : page.Trim();
         var sent = await NotifyAsync(household.HouseholdId, household.UserId, "claude", $"claude:{Guid.NewGuid():N}",
             new ReminderMessage(title, text, url), ct);
         return new NotificationDto(sent!.Id, sent.Kind, sent.Title, sent.Body, sent.Url, sent.SentAt, false);

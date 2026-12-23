@@ -265,8 +265,8 @@ l'[ADR 0038](architecture/decisions/0038-planner-outlook-sync.md) (calendrier Ou
   de l'utilisateur.
 - Chaque repas proposé est accepté, modifié ou refusé à part.
 - Ordinateur : calendrier de la semaine de 6 h à 21 h, un repas se glisse pour changer d'heure, de jour ou de durée.
-- Téléphone : l'onglet Semainier vient juste après « Maintenant », l'Alimentation passe dans « Plus » ; le prochain repas est en haut de
-  l'accueil et de « Maintenant », lisible hors ligne ; un repas prévu compte comme pris, sauf « Pas pris ».
+- Téléphone : l'onglet Semainier vient juste après « Aujourd'hui », l'Alimentation passe dans « Plus » ; le prochain repas est en haut de
+  l'accueil, lisible hors ligne ; un repas prévu compte comme pris, sauf « Pas pris ».
 
 **Déroulé.**
 
@@ -274,7 +274,7 @@ l'[ADR 0038](architecture/decisions/0038-planner-outlook-sync.md) (calendrier Ou
 2. **Maquette cliquable** : page semaine sur ordinateur, vue téléphone, popup d'un repas, bandeau de proposition,
    repas sur l'accueil « Aujourd'hui ». Validée le 2026-12-13.
 3. **Repas planifiés, propositions et règles**, en trois lots : l'API (module Planning, contenu des repas dans
-   l'Alimentation, outils de l'assistant), la page Semainier, puis l'accueil, « Maintenant », le hors-ligne et la
+   l'Alimentation, outils de l'assistant), la page Semainier, puis l'accueil, le hors-ligne et la
    barre d'onglets. Livré le 2026-12-13.
 4. **Sport dans le semainier** ([ADR 0036](architecture/decisions/0036-sport-in-planner.md)) : séances prévues
    validées par Garmin, par une routine ou à la main, routines placées par Claude. Livré le 2026-12-13.
@@ -341,7 +341,7 @@ calorique, symptômes ↔ repas et sport) se fait quand l'usage le demande (éta
 
 **Livré par la web app**, sans Capacitor ([ADR 0024](architecture/decisions/0024-iphone-web-app.md),
 2026-11-29 ; [ADR 0034](architecture/decisions/0034-notifications.md), 2026-12-12) : accueil et repas du jour
-hors ligne, coches mises en file, notifications, onglet « Maintenant ».
+hors ligne, coches mises en file, notifications.
 
 **Reste.** Widget « à faire aujourd'hui » à la place du widget « prochain événement », vide aujourd'hui (la Live
 Activity de cuisine a été retirée le 2026-12-22). Demande macOS et Xcode ; l'installation réelle reste une
