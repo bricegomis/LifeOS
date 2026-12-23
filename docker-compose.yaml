@@ -48,6 +48,9 @@ services:
       # Durable storage for optional video game covers (ADR 0042)
       VideoGameImages__StoragePath: /data/videogames
       VideoGameImages__MaxFileBytes: 10485760
+      # Durable storage for images and PDFs attached to notes (ADR 0046)
+      NoteFiles__StoragePath: /data/notes
+      NoteFiles__MaxFileBytes: 20971520
       # Health files (documents, photos), encrypted at rest. The key (32 bytes, base64:
       # `openssl rand -base64 32`) is backed up apart: without it the files are unreadable.
       HealthFiles__StoragePath: /data/health
@@ -85,6 +88,7 @@ services:
       - screen_images:/data/screen
       - game_images:/data/games
       - video_game_images:/data/videogames
+      - note_files:/data/notes
       - health_files:/data/health
       - dataprotection_keys:/data/dataprotection
   web:
@@ -141,6 +145,8 @@ volumes:
     name: lifeos_game_images
   video_game_images:
     name: lifeos_video_game_images
+  note_files:
+    name: lifeos_note_files
   health_files:
     name: lifeos_health_files
   dataprotection_keys:
