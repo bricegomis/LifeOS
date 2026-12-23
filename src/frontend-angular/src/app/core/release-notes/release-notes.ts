@@ -13,6 +13,11 @@ export interface Release {
 
 /** Newest first. */
 export const RELEASES: Release[] = [
+  { id: 22, date: '2026-12-23', items: [
+    'Aujourd’hui et Maintenant : les repas ne sont plus à cocher ; ils comptent comme pris.',
+    'Aujourd’hui et Maintenant : le prochain repas s’affiche en haut, et le toucher ouvre sa fenêtre pour le modifier.',
+    'Repas : « Pas pris », dans la fenêtre d’un repas du jour ou passé, note celui que tu as sauté.',
+  ] },
   { id: 21, date: '2026-12-23', items: [
     'Semainier : fini les portions. Un repas liste des aliments avec leur quantité et des plats qui gardent leur nom.',
     'Semainier : ouvre un plat pour voir ce qu’il faut cuisiner, le diviser ou le doubler, changer ses ingrédients et dire quelle part est mangée.',

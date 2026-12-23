@@ -175,24 +175,24 @@ public sealed class PlanningTests(PostgresContainerFixture postgres)
     }
 
     [Fact]
-    public async Task A_meal_of_today_is_ticked_on_the_home_page_but_not_a_meal_to_come()
+    public async Task A_meal_of_today_is_noted_not_eaten_but_not_a_meal_to_come()
     {
         await using var factory = new LifeOSApiFactory(postgres.ConnectionString);
         using var http = factory.CreateClient().AsUser(Guid.NewGuid());
         var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Europe/Paris")).DateTime);
         var meal = await Read<PlannedMealDto>(await http.PostAsJsonAsync(Meals, Text(today, "Soupe", "dinner")));
-        Assert.False(meal.Eaten);
-        Assert.True((await Read<PlannedMealDto>(await http.PostAsJsonAsync($"{Meals}/{meal.Id}/eaten", new MealEatenRequest(true)))).Eaten);
-        Assert.Contains(await List(http, today, today), m => m.Id == meal.Id && m.Eaten);
-        Assert.False((await Read<PlannedMealDto>(await http.PostAsJsonAsync($"{Meals}/{meal.Id}/eaten", new MealEatenRequest(false)))).Eaten);
+        Assert.False(meal.Skipped);
+        Assert.True((await Read<PlannedMealDto>(await http.PostAsJsonAsync($"{Meals}/{meal.Id}/skipped", new MealSkippedRequest(true)))).Skipped);
+        Assert.Contains(await List(http, today, today), m => m.Id == meal.Id && m.Skipped);
+        Assert.False((await Read<PlannedMealDto>(await http.PostAsJsonAsync($"{Meals}/{meal.Id}/skipped", new MealSkippedRequest(false)))).Skipped);
 
         var later = await Read<PlannedMealDto>(await http.PostAsJsonAsync(Meals, Text(today.AddDays(2), "Gratin", "lunch")));
-        Assert.Equal(HttpStatusCode.BadRequest, (await http.PostAsJsonAsync($"{Meals}/{later.Id}/eaten", new MealEatenRequest(true))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await http.PostAsJsonAsync($"{Meals}/{later.Id}/skipped", new MealSkippedRequest(true))).StatusCode);
         var proposal = await Read<MealProposalDto>(await http.PostAsJsonAsync("/api/planning/proposals",
             new MealProposalRequest("x", [Text(today, "Omelette", "lunch")])));
-        Assert.Equal(HttpStatusCode.BadRequest, (await http.PostAsJsonAsync($"{Meals}/{proposal.Meals[0].Id}/eaten", new MealEatenRequest(true))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await http.PostAsJsonAsync($"{Meals}/{proposal.Meals[0].Id}/skipped", new MealSkippedRequest(true))).StatusCode);
         using var other = factory.CreateClient().AsUser(Guid.NewGuid());
-        Assert.Equal(HttpStatusCode.NotFound, (await other.PostAsJsonAsync($"{Meals}/{meal.Id}/eaten", new MealEatenRequest(true))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.PostAsJsonAsync($"{Meals}/{meal.Id}/skipped", new MealSkippedRequest(true))).StatusCode);
     }
 
     [Fact]

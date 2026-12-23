@@ -169,7 +169,7 @@ export function mealSummary(meal: PlannedMealDto, profiles: MealProfile[]): Meal
   const ready = meal.elements.filter(e => e.ready).map(e => e.readyNote || elementLabel(e))
   return {
     title: meal.elements.map(elementLabel).join(', ') || 'Rien de prévu',
-    meta: [place.label, peopleLabel(meal.profileIds, profiles), meal.note ?? ''].filter(Boolean).join(' · '),
+    meta: [meal.skipped ? 'Pas pris' : '', place.label, peopleLabel(meal.profileIds, profiles), meal.note ?? ''].filter(Boolean).join(' · '),
     ready: ready.join(', '),
     icon: place.icon,
   }

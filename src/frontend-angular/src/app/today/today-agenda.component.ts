@@ -9,8 +9,8 @@ import { DayService } from '@/app/core/navigation/day.service'
 import { apiErrorMessage, LifeosApiService } from '@/app/core/api/lifeos-api.service'
 import { UsagesService } from '@/app/core/usages/usages.service'
 import {
-  challengeAmount, challengeItems, daySummary, mealItems, quickSetAmount, doneItems, openSections, sessionItems, sportRoutineItems, supplementItems, taskItems,
-  VALIDATE_DAYS, withMarks, type TodayChallenge, type TodayMeal, type TodaySession, type TodaySectionKey, type TodayItem, type TodaySportRoutine, type TodaySupplement, type TodayTasks,
+  challengeAmount, challengeItems, daySummary, quickSetAmount, doneItems, openSections, sessionItems, sportRoutineItems, supplementItems, taskItems,
+  VALIDATE_DAYS, withMarks, type TodayChallenge, type TodaySession, type TodaySectionKey, type TodayItem, type TodaySportRoutine, type TodaySupplement, type TodayTasks,
 } from './today-items'
 import { CheckRowComponent, type CheckRowTone } from '@/app/shared/ui/check-row.component'
 import { PostponeChoiceComponent, type PostponeChoiceData, type PostponeChoiceResult } from './postpone-choice.component'
@@ -26,8 +26,8 @@ const enc = encodeURIComponent
 
 /**
  * What is left to tick today (ADR 0021): household todos and routines, sport routines and
- * challenges, supplements, the Semainier's meals (ADR 0035) and sport sessions, those left « à valider » first (ADR 0036). Read from the Tasks, Sport, Health and Planning endpoints; ticks call the same
- * endpoints as the module pages. Ticked items fold into « Fait aujourd'hui ».
+ * challenges, supplements, the Semainier's sport sessions, those left « à valider » first (ADR 0036). Read from the Tasks, Sport, Health and Planning endpoints; ticks call the same
+ * endpoints as the module pages. Ticked items fold into « Fait aujourd'hui ». Meals are not ticked: they show in `app-next-meal`.
  */
 @Component({
   selector: 'app-today-agenda',
@@ -138,7 +138,6 @@ export class TodayAgendaComponent implements OnInit {
   readonly sportRoutines = signal<TodaySportRoutine[]>([])
   readonly challenges = signal<TodayChallenge[]>([])
   readonly supplements = signal<TodaySupplement[]>([])
-  readonly meals = signal<TodayMeal[]>([])
   readonly sessions = signal<TodaySession[]>([])
   readonly loaded = signal(false)
   /** Items waiting for the server: only their own button is disabled. */
@@ -152,7 +151,6 @@ export class TodayAgendaComponent implements OnInit {
     ...sportRoutineItems(this.sportRoutines()),
     ...challengeItems(this.challenges()),
     ...supplementItems(this.supplements()),
-    ...mealItems(this.meals(), this.day.today()),
     ...sessionItems(this.sessions(), this.day.today()),
   ], new Map([...this.offline.marks(), ...this.marks()])))
   /** « Maintenant » (ADR 0024) shows only some moments; all of them by default. */
@@ -184,10 +182,6 @@ export class TodayAgendaComponent implements OnInit {
         const pass = detail.passes.find(p => p.kind === 'done')
         return pass ? () => this.api.delete(`/tasks/routines/${enc(item.id)}/passes/${enc(pass.id)}`) : null
       }
-      if (item.kind === 'meal') {
-        await this.call(this.api.post(`/planning/meals/${enc(item.id)}/eaten`, { eaten: true }))
-        return () => this.api.post(`/planning/meals/${enc(item.id)}/eaten`, { eaten: false })
-      }
       if (item.kind === 'session') {
         const session = await this.call(this.api.post<TodaySession>(`/planning/sessions/${enc(item.id)}/done`, {}))
         const created = session.doneSession?.source === 'manual' ? session.doneSession.id : undefined
@@ -202,7 +196,6 @@ export class TodayAgendaComponent implements OnInit {
     const ok = await this.tick(item, item.kind === 'challenge' ? null : false, async () => {
       if (item.kind === 'todo') await this.call(this.api.post(`/tasks/todos/${enc(item.id)}/reopen`, {}))
       else if (item.kind === 'supplement') await this.call(this.api.post(`/health/supplements/${enc(item.id)}/intakes`, { day: null, taken: false }))
-      else if (item.kind === 'meal') await this.call(this.api.post(`/planning/meals/${enc(item.id)}/eaten`, { eaten: false }))
       else if (item.kind === 'session') await this.forgetDone(item.id, item.createdSessionId)
       else if (item.kind === 'task-routine') {
         const today = this.day.today()
@@ -234,7 +227,7 @@ export class TodayAgendaComponent implements OnInit {
   }
 
   tone(item: TodayItem): CheckRowTone {
-    return item.kind === 'todo' ? 'tasks' : item.kind === 'task-routine' ? 'home' : item.kind === 'supplement' ? 'health' : item.kind === 'meal' ? 'food' : 'sport'
+    return item.kind === 'todo' ? 'tasks' : item.kind === 'task-routine' ? 'home' : item.kind === 'supplement' ? 'health' : 'sport'
   }
 
   /** The row's button or a long press (ADR 0023): postpone a todo, skip a household routine this time. */
@@ -322,7 +315,7 @@ export class TodayAgendaComponent implements OnInit {
       if (undoable) this.offerUndo(item, `« ${item.title} » ${item.kind === 'session' ? 'faite' : 'fait'}`, undo, mark === null ? null : !mark)
       return true
     } catch (error) {
-      // Without network, a tick of a todo, a household routine, a supplement, a meal or a session waits on the device (ADR 0024).
+      // Without network, a tick of a todo, a household routine, a supplement or a session waits on the device (ADR 0024).
       const queued = mark !== null && isOffline(error) ? offlineTick(offlineKind, item.id, mark, this.day.today()) : null
       if (queued) {
         this.offline.enqueue({ ...queued, itemKey: item.key, done: mark!, label: item.title })
@@ -364,7 +357,6 @@ export class TodayAgendaComponent implements OnInit {
     if (kind === 'todo' || kind === 'task-routine') this.tasks.set(await this.call(this.api.get<TodayTasks>('/tasks/today')))
     else if (kind === 'supplement') this.supplements.set((await this.call(this.api.get<{ supplements: TodaySupplement[] }>('/health/supplements', { includeStopped: false }))).supplements)
     else if (kind === 'challenge') this.challenges.set(await this.call(this.api.get<TodayChallenge[]>('/sport/challenges', { calendarWeeks: 1, includeStopped: false })))
-    else if (kind === 'meal') this.meals.set(await this.call(this.mealsOfToday()))
     else if (kind === 'session') this.sessions.set(await this.call(this.sessionsToShow()))
   }
 
@@ -376,25 +368,18 @@ export class TodayAgendaComponent implements OnInit {
     return this.api.get<TodaySession[]>('/planning/sessions', { from: from.toISOString().slice(0, 10), to: today })
   }
 
-  private mealsOfToday(): Observable<TodayMeal[]> {
-    const today = this.day.today()
-    return this.api.get<TodayMeal[]>('/planning/meals', { from: today, to: today })
-  }
-
   private async load(): Promise<void> {
     const errors: string[] = []
     const load = async <T>(request: Observable<T>, set: (value: T) => void) => {
       try { set(await firstValueFrom(request)) } catch (error) { errors.push(apiErrorMessage(error)) }
     }
     const off = this.usages.off()
-    const meals = !off.has('food') && !off.has('planning')
     const sessions = !off.has('sport') && !off.has('planning')
     await Promise.all([
       off.has('tasks') ? null : load(this.api.get<TodayTasks>('/tasks/today'), value => this.tasks.set(value)),
       off.has('sport') ? null : load(this.api.get<TodaySportRoutine[]>('/sport/routines', { calendarWeeks: 1 }), value => this.sportRoutines.set(value)),
       off.has('sport') ? null : load(this.api.get<TodayChallenge[]>('/sport/challenges', { calendarWeeks: 1, includeStopped: false }), value => this.challenges.set(value)),
       off.has('health') ? null : load(this.api.get<{ supplements: TodaySupplement[] }>('/health/supplements', { includeStopped: false }), value => this.supplements.set(value.supplements)),
-      meals ? load(this.mealsOfToday(), value => this.meals.set(value)) : null,
       sessions ? load(this.sessionsToShow(), value => this.sessions.set(value)) : null,
     ])
     this.dateLabel.set(this.formatDate(this.tasks() ? new Date(`${this.tasks()!.today}T12:00:00Z`) : new Date()))

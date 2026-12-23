@@ -134,11 +134,11 @@
               @let meal = b.meal!;
               @let s = summary(meal);
               <div class="block meal" role="button" tabindex="0"
-                [class.is-pending]="meal.state === 'pending'" [class.is-nothing]="meal.nothing" [class.is-short]="short" [class.is-tight]="!short && heightOf(b) < 80" [class.is-dragging]="!!g || gestures.armed(b)"
+                [class.is-pending]="meal.state === 'pending'" [class.is-nothing]="meal.nothing" [class.is-skipped]="meal.skipped" [class.is-short]="short" [class.is-tight]="!short && heightOf(b) < 80" [class.is-dragging]="!!g || gestures.armed(b)"
                 [style.top.px]="g ? g.top : top(b.start)" [style.height.px]="heightOf(b)" [style.left]="left(b)" [style.width]="width(b)"
                 [style.transform]="g ? 'translateX(' + g.shift + 'px)' : null"
                 (pointerdown)="gestures.start($event, b, 'move')" (contextmenu)="$event.preventDefault()" (click)="openBlock(b)" (keydown.enter)="openBlock(b)"
-                [attr.aria-label]="range(b) + ', ' + s.title + (mealPrice(meal) ? ', ' + mealPrice(meal) : '') + (meal.state === 'pending' ? ', proposé par Claude' : '') + (warns(b) ? ', chevauche une séance' : '')">
+                [attr.aria-label]="range(b) + ', ' + s.title + (mealPrice(meal) ? ', ' + mealPrice(meal) : '') + (meal.state === 'pending' ? ', proposé par Claude' : '') + (meal.skipped ? ', pas pris' : '') + (warns(b) ? ', chevauche une séance' : '')">
                 <span class="grip top" (pointerdown)="gestures.start($event, b, 'top')" aria-hidden="true"></span>
                 <span class="time">
                   @if (meal.state === 'pending') { <mat-icon svgIcon="star_shine" /> } @else { <mat-icon svgIcon="restaurant" /> }

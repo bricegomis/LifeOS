@@ -24,6 +24,8 @@ export class PlanningApiService {
   update(mealId: string, request: PlannedMealRequest): Observable<PlannedMealDto> { return this.api.put<PlannedMealDto>(`${meals}/${id(mealId)}`, request) }
   move(mealId: string, request: MealMoveRequest): Observable<PlannedMealDto> { return this.api.post<PlannedMealDto>(`${meals}/${id(mealId)}/move`, request) }
   delete(mealId: string): Observable<void> { return this.api.delete(`${meals}/${id(mealId)}`) }
+  /** « Pas pris », or taken back. */
+  setSkipped(mealId: string, skipped: boolean): Observable<PlannedMealDto> { return this.api.post<PlannedMealDto>(`${meals}/${id(mealId)}/skipped`, { skipped }) }
   /** The price each element would have, in order; nothing is saved (ADR 0047). */
   mealPrices(elements: MealElementInput[]): Observable<MealElementCostDto[]> { return this.api.post<MealElementCostDto[]>('/planning/meal-prices', { elements }) }
   accept(mealId: string): Observable<PlannedMealDto> { return this.api.post<PlannedMealDto>(`${meals}/${id(mealId)}/accept`, {}) }

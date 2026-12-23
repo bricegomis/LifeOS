@@ -9,7 +9,7 @@ const review: ReviewDto = {
     { sport: 'crossfit', label: 'Crossfit', sessions: 1, minutes: 58, distanceKm: 0 }], planned: 6, plannedDone: 5, upcoming: 0, previousSessions: 1, previousMinutes: 45 },
   sleep: { nights: 2, averageSeconds: 30600, averageScore: 82, shortestDate: '2026-12-20', shortestSeconds: 22800, restingHeartRate: 51, hrv: null,
     previousAverageSeconds: null, previousAverageScore: null },
-  meals: { planned: 17, eaten: 5 },
+  meals: { planned: 17, skipped: 2 },
   tasks: null,
 }
 
@@ -23,6 +23,7 @@ describe('week review', () => {
     const cards = reviewCards(review)
     assert.deepEqual(cards.map(card => card.id), ['sport', 'sleep', 'meals'])
     assert.deepEqual(cards[0]!.lines, [{ label: 'Course', value: '1 · 14,3 km' }, { label: 'Crossfit', value: '1 · 58 min' }, { label: 'Prévues faites', value: '5 sur 6' }])
+    assert.deepEqual(cards[2]!.lines, [{ label: 'Pas pris', value: '2' }])
     assert.equal(cards[1]!.big, '8 h 30')
     assert.deepEqual(cards[1]!.lines[0], { label: 'Nuit la plus courte', value: '6 h 20 (dimanche)' })
     assert.equal(cards[1]!.note, '')

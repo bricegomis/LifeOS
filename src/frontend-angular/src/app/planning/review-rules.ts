@@ -65,8 +65,8 @@ export function reviewCards(review: ReviewDto): ReviewCard[] {
   if (meals) {
     cards.push({
       id: 'meals', icon: 'restaurant', title: 'Repas', big: `${meals.planned} repas`, unit: 'prévus',
-      lines: meals.planned ? [{ label: 'Cochés « Mangé »', value: `${meals.eaten} sur ${meals.planned}` }] : [],
-      note: meals.eaten < meals.planned ? 'Un repas non coché n’est pas forcément sauté' : '',
+      lines: meals.planned ? [{ label: 'Pas pris', value: meals.skipped ? String(meals.skipped) : 'aucun' }] : [],
+      note: '',
     })
   }
   if (tasks) {

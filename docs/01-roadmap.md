@@ -265,8 +265,8 @@ l'[ADR 0038](architecture/decisions/0038-planner-outlook-sync.md) (calendrier Ou
   de l'utilisateur.
 - Chaque repas proposé est accepté, modifié ou refusé à part.
 - Ordinateur : calendrier de la semaine de 6 h à 21 h, un repas se glisse pour changer d'heure, de jour ou de durée.
-- Téléphone : l'onglet Semainier vient juste après « Maintenant », l'Alimentation passe dans « Plus » ; le repas du moment a sa tuile dans « Maintenant », les
-  repas du jour sont sur l'accueil et lisibles hors ligne.
+- Téléphone : l'onglet Semainier vient juste après « Maintenant », l'Alimentation passe dans « Plus » ; le prochain repas est en haut de
+  l'accueil et de « Maintenant », lisible hors ligne ; un repas prévu compte comme pris, sauf « Pas pris ».
 
 **Déroulé.**
 

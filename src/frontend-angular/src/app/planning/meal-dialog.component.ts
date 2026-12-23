@@ -1,7 +1,8 @@
 import { Component, inject, OnInit, signal } from '@angular/core'
 import { FormsModule } from '@angular/forms'
+import { MatButtonModule } from '@angular/material/button'
 import { MatCheckboxModule } from '@angular/material/checkbox'
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog'
+import { MAT_DIALOG_DATA, type MatDialog, MatDialogRef } from '@angular/material/dialog'
 import { MatFormFieldModule } from '@angular/material/form-field'
 import { MatIconModule } from '@angular/material/icon'
 import { MatInputModule } from '@angular/material/input'
@@ -10,12 +11,14 @@ import { Router } from '@angular/router'
 import { firstValueFrom } from 'rxjs'
 import { apiErrorMessage } from '@/app/core/api/lifeos-api.service'
 import { formSnapshot, hasChanges } from '@/app/shared/dialog/dialog-guard'
+import { parisToday } from '@/app/core/paris-day'
 import { ConfirmService } from '@/app/shared/ui/confirm'
+import { openEditor } from '@/app/shared/ui/editor-dialog'
 import { EditorFrameComponent } from '@/app/shared/ui/editor-frame.component'
 import { PlanningApiService } from './planning-api.service'
 import { MealElementsComponent } from './meal-elements.component'
 import type { MealMoment, MealProfile, PlannedMealDto } from './planning.models'
-import { addDays, type CalendarDay, mealDraft, mealRequest, minutesOf, momentAt, momentLabel, PLACES } from './planner-rules'
+import { addDays, type CalendarDay, daysFrom, mealDraft, mealRequest, minutesOf, momentAt, momentLabel, mondayOf, PLACES } from './planner-rules'
 
 export interface MealDialogData {
   meal: PlannedMealDto | null
@@ -28,6 +31,11 @@ export interface MealDialogData {
 }
 export interface MealDialogResult { message: string }
 
+/** Opens the window of a meal, movable from the week before its day to the week after. */
+export function openMealDialog(dialog: MatDialog, data: Omit<MealDialogData, 'days'>): MatDialogRef<MealDialogComponent, MealDialogResult> {
+  return openEditor<MealDialogComponent, MealDialogData, MealDialogResult>(dialog, MealDialogComponent, { ...data, days: daysFrom(addDays(mondayOf(data.date), -7), 21) })
+}
+
 /**
  * A meal of the Semainier (ADR 0035): day, start and end, « Rien à prévoir », place, people present, what is eaten
  * (`MealElementsComponent`) and a note. A meal Claude proposes is accepted, with the changes
@@ -36,7 +44,7 @@ export interface MealDialogResult { message: string }
 @Component({
   selector: 'app-meal-dialog',
   standalone: true,
-  imports: [EditorFrameComponent, FormsModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule,
+  imports: [EditorFrameComponent, FormsModule, MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule,
     MealElementsComponent],
   template: `
     <app-editor-frame [heading]="heading" formId="meal-form" [saveLabel]="saveLabel()" [cancelLabel]="proposed ? 'Plus tard' : 'Annuler'"
@@ -46,6 +54,17 @@ export interface MealDialogResult { message: string }
         @if (proposed) {
           <p class="lo-notice proposal"><mat-icon svgIcon="star_shine" />Proposé par Claude. Accepté, il remplace le repas prévu à ce moment ;
             refusé, le repas prévu reste.</p>
+        }
+        @if (canSkip) {
+          <div class="skip">
+            @if (meal?.skipped) {
+              <span class="lo-tag is-off">Pas pris</span>
+              <button mat-stroked-button type="button" [disabled]="busy()" (click)="setSkipped(false)"><mat-icon svgIcon="check" />Finalement pris</button>
+            } @else {
+              <button mat-stroked-button type="button" [disabled]="busy()" (click)="setSkipped(true)"><mat-icon svgIcon="close" />Pas pris</button>
+              <span class="lo-help">Sans rien dire, le repas compte comme pris.</span>
+            }
+          </div>
         }
         <div class="lo-form-row">
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
@@ -109,6 +128,7 @@ export interface MealDialogResult { message: string }
   `,
   styles: [`
     .time { max-width: 130px; }
+    .skip { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
     .proposal { display: flex; gap: 8px; align-items: center; }
   `],
 })
@@ -120,6 +140,8 @@ export class MealDialogComponent implements OnInit {
   readonly data = inject<MealDialogData>(MAT_DIALOG_DATA)
   readonly meal = this.data.meal
   readonly proposed = this.meal?.state === 'pending'
+  /** « Pas pris » : a meal of the plan, today or before. */
+  readonly canSkip = this.meal?.state === 'planned' && !this.meal.nothing && this.meal.date <= parisToday()
   readonly places = PLACES
   readonly busy = signal(false)
   readonly error = signal('')
@@ -172,6 +194,17 @@ export class MealDialogComponent implements OnInit {
     await this.run(async () => {
       await firstValueFrom(this.api.refuse(this.meal!.id, this.reason.trim() || null))
       return this.reason.trim() ? 'Repas refusé, Claude lira ta raison' : 'Repas refusé'
+    })
+  }
+
+  /** « Pas pris » or taken back, at once; what was changed in the window is saved with it. */
+  async setSkipped(skipped: boolean): Promise<void> {
+    const request = this.dirty() ? mealRequest(this.draft) : null
+    if (typeof request === 'string') { this.error.set(request); return }
+    await this.run(async () => {
+      if (request) await firstValueFrom(this.api.update(this.meal!.id, request))
+      await firstValueFrom(this.api.setSkipped(this.meal!.id, skipped))
+      return skipped ? 'Repas noté « pas pris »' : 'Repas de nouveau compté comme pris'
     })
   }
 

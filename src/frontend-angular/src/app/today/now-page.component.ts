@@ -8,18 +8,18 @@ import { LifeosApiService } from '@/app/core/api/lifeos-api.service'
 import { UsagesService } from '@/app/core/usages/usages.service'
 import { sportIcon } from '@/app/shared/ui/sport-icons'
 import { MOMENT_GREETING, momentAt, nowSections, nowTiles } from './now-rules'
+import { NextMealComponent } from './next-meal.component'
 import { TodayAgendaComponent } from './today-agenda.component'
 import { nightLine, type TodayNight } from './today-rules'
 
 /**
- * « Maintenant » (ADR 0024), the phone's first tab: the present moment in big tiles (the meal of now with the next one,
- * ADR 0035, the sport session of now or next, ADR 0036, the routine to start, the challenge, the supplements of this moment, the night), then what is late and what remains from now
+ * « Maintenant » (ADR 0024), the phone's first tab: the meal of now or next (ADR 0035), the present moment in big tiles (the sport session of now or next, ADR 0036, the routine to start, the challenge, the supplements of this moment, the night), then what is late and what remains from now
  * on, with the same rows and gestures as « Aujourd'hui ». The full day stays one tap away.
  */
 @Component({
   selector: 'app-now-page',
   standalone: true,
-  imports: [MatButtonModule, MatIconModule, RouterLink, TodayAgendaComponent],
+  imports: [MatButtonModule, MatIconModule, RouterLink, NextMealComponent, TodayAgendaComponent],
   template: `
     <div class="lo-page now">
       <header class="lo-page-head">
@@ -27,17 +27,11 @@ import { nightLine, type TodayNight } from './today-rules'
           @if (health() && night()) { <p class="lo-intro">{{ night() }}</p> }</div>
       </header>
 
+      <app-next-meal />
       <div class="tiles">
         @if (tiles().routine; as r) {
           <a class="tile is-main" [routerLink]="r.link + '/run'">
             <mat-icon svgIcon="play_arrow" /><strong>{{ r.title }}</strong><span>{{ r.inProgress ? 'Continuer' : 'Démarrer' }} · {{ r.sub }}</span></a>
-        }
-        @if (tiles().meal; as m) {
-          <div class="tile">
-            <mat-icon svgIcon="restaurant" /><strong>{{ m.item.title }}</strong><span>{{ m.when }}</span>
-            @if (m.next) { <span>{{ m.next }}</span> }
-            <button mat-flat-button type="button" class="tonal" (click)="agenda()?.check(m.item)"><mat-icon svgIcon="check" />Mangé</button>
-          </div>
         }
         @if (tiles().session; as t) {
           <div class="tile">

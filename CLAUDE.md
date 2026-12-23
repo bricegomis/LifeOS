@@ -118,8 +118,8 @@ code, identifiers and code comments are English.
   rules are free text read and written by Claude, not checked by the app; Claude reads Google Agenda, the API never does;
   stock, shopping and batch stay in the conversation, preparations become todos the user agrees to; phone tab
   « Semainier » comes 2nd after Maintenant and Alimentation moves into « Plus » (amends ADR 0023 and 0024), the
-  computer page is a week calendar from 6:00 to 21:00 with drag to move or resize, the current meal gets a « Maintenant » tile and today's
-  meals show on the home page and offline; Planning module owns slots, proposals and rules, Food owns the meal content;
+  computer page is a week calendar from 6:00 to 21:00 with drag to move or resize, the next meal shows on top of the home page and « Maintenant »,
+  offline too, and opens its window there; nothing to tick, a planned meal counts as eaten unless noted « Pas pris »; Planning module owns slots, proposals and rules, Food owns the meal content;
   sport sessions and routines come in the next lot).
 - Sport in the planner (step 4 bis, accepted 2026-12-13, mockup validated, delivered 2026-12-13 in four lots):
   ADR 0036 (planned sessions of the main profile in the Semainier, validated by the Garmin session that matches them,
@@ -234,7 +234,7 @@ code, identifiers and code comments are English.
 - Reviews: optional integer 0..10 and/or comment, per food or recipe and per household
   profile. 0 ≠ "non noté". Strong FKs, no polymorphic target.
 - The week planner (ADR 0035) holds meals and, through its API and Claude's tools, the main profile's sport sessions (ADR 0036, shown
-  on the Semainier page); today's meals and sessions show on the home page. Whether a planned session is done is computed on read from the
+  on the Semainier page); the next meal and today's sessions show on the home page. Whether a planned session is done is computed on read from the
   Sport contract, never written into Sport except the session « Faite » creates. A planned
   dish has its own ingredients: editing a recipe never rewrites planned weeks, nor the reverse. A meal element points only to a dish or a
   food (a real household FK, never matched by name); a dish is copied from a library recipe, never a suggested or rejected one.

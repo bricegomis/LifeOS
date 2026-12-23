@@ -14,7 +14,7 @@ import { openEditor } from '@/app/shared/ui/editor-dialog'
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
 import { sportIcon } from '@/app/shared/ui/sport-icons'
 import { PlanningTabsComponent } from './planning-tabs.component'
-import { MealDialogComponent, type MealDialogData, type MealDialogResult } from './meal-dialog.component'
+import { openMealDialog } from './meal-dialog.component'
 import { type GarminLine, PlanningApiService } from './planning-api.service'
 import type {
   ExtraSessionDto, MealMoment, MealProfile, MealProposalDto, PlannedMealDto, PlannedSessionDto, PlannerSportWeekDto, RoutineChoice, SportChoice, TemplateChoice,
@@ -386,10 +386,7 @@ export class WeekPageComponent implements OnInit, OnDestroy {
 
   open(meal: PlannedMealDto | null, date: string, moment: MealMoment): void {
     if (this.gestures.drag() || this.gestures.justDragged) return
-    const days = daysFrom(addDays(mondayOf(date), -7), 21)
-    const ref = openEditor<MealDialogComponent, MealDialogData, MealDialogResult>(this.dialog, MealDialogComponent,
-      { meal, date, moment, days, profiles: this.profiles(), draggable: !this.phone() })
-    ref.afterClosed().subscribe(result => {
+    openMealDialog(this.dialog, { meal, date, moment, profiles: this.profiles(), draggable: !this.phone() }).afterClosed().subscribe(result => {
       if (!result) return
       const left = this.pending().filter(m => m.id !== meal?.id).length
       this.snack.open(result.message + (meal?.state === 'pending' && left ? ` · ${pendingLabel(left)}` : ''), undefined, { duration: 3000 })

@@ -89,8 +89,8 @@ public sealed class PlannedMeal : Entity
     public string? Decision { get; private set; }
     public string? RefuseReason { get; private set; }
     public DateTimeOffset? DecidedAt { get; private set; }
-    /// <summary>Ticked on the home page « Aujourd'hui »: the meal was eaten.</summary>
-    public bool Eaten { get; private set; }
+    /// <summary>« Pas pris » : a planned meal counts as eaten unless the user says otherwise in its window.</summary>
+    public bool Skipped { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset UpdatedAt { get; private set; }
 
@@ -139,6 +139,8 @@ public sealed class PlannedMeal : Entity
             throw new ArgumentException($"Un repas dure au moins {MealMoments.MinDuration} minutes, par pas de {MealMoments.Step}.");
         if (start < MealMoments.DayStart || start.ToTimeSpan() + TimeSpan.FromMinutes(duration) > MealMoments.DayEnd.ToTimeSpan())
             throw new ArgumentException("Un repas se tient entre 6 h et 21 h.");
+        // Eaten another day instead: « pas pris » was about the former day.
+        if (date != Date) Skipped = false;
         Date = date;
         Start = start;
         DurationMinutes = duration;
@@ -162,6 +164,7 @@ public sealed class PlannedMeal : Entity
     public void MarkNothing(string? note, DateTimeOffset now)
     {
         Nothing = true;
+        Skipped = false;
         NothingNote = Clean(note, MaxNothingNoteLength, "Précision de « Rien à prévoir »");
         ContentId = null;
         UpdatedAt = now;
@@ -190,12 +193,13 @@ public sealed class PlannedMeal : Entity
         UpdatedAt = now;
     }
 
-    /// <summary>Ticks or unticks a meal of the plan on the home page; a meal of a day to come is not ticked.</summary>
-    public void MarkEaten(bool eaten, DateOnly today, DateTimeOffset now)
+    /// <summary>Says that a meal of the plan was not eaten, or takes it back; a meal of a day to come is removed instead.</summary>
+    public void MarkSkipped(bool skipped, DateOnly today, DateTimeOffset now)
     {
-        if (!IsInPlan) throw new ArgumentException("Seul un repas du semainier se coche.");
-        if (eaten && Date > today) throw new ArgumentException("Un repas d'un jour à venir ne se coche pas.");
-        Eaten = eaten;
+        if (!IsInPlan) throw new ArgumentException("Seul un repas du semainier se note « pas pris ».");
+        if (skipped && Nothing) throw new ArgumentException("« Rien à prévoir » : il n'y a pas de repas à noter « pas pris ».");
+        if (skipped && Date > today) throw new ArgumentException("Un repas d'un jour à venir ne se note pas « pas pris ».");
+        Skipped = skipped;
         UpdatedAt = now;
     }
 

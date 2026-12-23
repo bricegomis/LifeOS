@@ -41,7 +41,8 @@ public sealed class PlanningAssistantTools
         "attendent une réponse (pending), avec leurs éléments (un plat, dish, porte ses ingrédients pour tout le plat ; share, la part mangée ; dishUses, les autres repas du même plat). " +
         "decided = true ajoute les repas proposés refusés (avec la raison donnée) ou expirés. workday donne le statut du jour du profil " +
         "principal (office, remote, travel, off ; absent = rien de noté). cost donne le prix de chaque élément : source computed (calculé), estimated " +
-        "(votre estimation) ou none, avec missingPrices, les aliments mesurés dont il manque un prix. Lisez les semaines passées pour varier.")]
+        "(votre estimation) ou none, avec missingPrices, les aliments mesurés dont il manque un prix. skipped = true : l'utilisateur a noté le repas « pas pris » ; " +
+        "sinon un repas passé est supposé pris. Lisez les semaines passées pour varier.")]
     public static async Task<List<PlannedMealDto>> GetPlannedMeals(IHttpContextAccessor accessor, MealPlanLibrary library,
         DateOnly from, DateOnly to, bool decided = false, CancellationToken ct = default)
     {
@@ -104,7 +105,7 @@ public sealed class PlanningAssistantTools
     [McpServerTool(Name = "get_week_review", ReadOnly = true, Title = "Bilan de la semaine")]
     [Description("Le bilan d'une semaine (day = un jour de la semaine ; la semaine en cours par défaut) : sport fait et prévu, sommeil, repas, " +
         "tâches, chacun comparé à la semaine d'avant, le ressenti écrit par l'utilisateur (note) et le commentaire déjà écrit (comment). " +
-        "Un usage coupé n'a pas de bloc. eaten compte les repas cochés « Mangé » : un repas non coché n'est pas forcément sauté.")]
+        "Un usage coupé n'a pas de bloc. skipped compte les repas notés « pas pris » : les autres sont supposés pris une fois leur heure passée.")]
     public static async Task<WeekReviewDto> GetWeekReview(IHttpContextAccessor accessor, WeekReviewLibrary library, DateOnly? day = null,
         CancellationToken ct = default)
     {

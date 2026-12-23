@@ -29,7 +29,7 @@ public sealed record PlannedMealRequest(
 
 public sealed record MealMoveRequest(DateOnly Date, TimeOnly Start, [property: Range(15, 900)] int DurationMinutes);
 
-public sealed record MealEatenRequest(bool Eaten);
+public sealed record MealSkippedRequest(bool Skipped);
 
 public sealed record MealRefuseRequest([property: StringLength(PlannedMeal.MaxReasonLength)] string? Reason = null);
 
@@ -47,13 +47,14 @@ public sealed record MealProposalRequest(
 public sealed record PlannerRulesRequest([property: StringLength(PlannerRules.MaxTextLength)] string? Text);
 
 /// <param name="State">planned (in the plan), pending (proposed, waiting), refused or expired.</param>
+/// <param name="Skipped">« Pas pris »: noted by the user; otherwise a planned meal counts as eaten.</param>
 /// <param name="SessionOverlaps">Sport sessions of the plan whose time overlaps this meal (ADR 0036): a warning, nothing is moved.</param>
 /// <param name="Workday">The status of the meal's day for the main profile (ADR 0039): office, remote, travel, off, or null.</param>
 /// <param name="Cost">What the meal costs, computed or estimated element by element (ADR 0047); null for « Rien à prévoir ».</param>
 /// <param name="DishUses">The other meals that share a dish with this one, in time order (ADR 0049).</param>
 public sealed record PlannedMealDto(Guid Id, DateOnly Date, string Moment, TimeOnly Start, TimeOnly End, int DurationMinutes,
     string Place, IReadOnlyList<Guid> ProfileIds, bool Nothing, string? NothingNote, string? Note,
-    IReadOnlyList<MealElementDto> Elements, string State, Guid? ProposalId, string? RefuseReason, bool Eaten,
+    IReadOnlyList<MealElementDto> Elements, string State, Guid? ProposalId, string? RefuseReason, bool Skipped,
     IReadOnlyList<Guid> SessionOverlaps, string? Workday, MealCostDto? Cost, IReadOnlyList<DishUseDto> DishUses);
 
 /// <summary>Another meal eating a dish of this one, in the plan or proposed (ADR 0049).</summary>
@@ -213,12 +214,12 @@ public sealed class MealPlanLibrary(LifeOSDbContext db, MealContentContract cont
         return await GetAsync(householdId, id, ct);
     }
 
-    /// <summary>Ticks or unticks a meal of the plan (« Aujourd'hui »).</summary>
-    public async Task<PlannedMealDto?> MarkEatenAsync(Guid householdId, Guid id, bool eaten, CancellationToken ct)
+    /// <summary>Notes a meal of the plan « pas pris », or takes it back.</summary>
+    public async Task<PlannedMealDto?> MarkSkippedAsync(Guid householdId, Guid id, bool skipped, CancellationToken ct)
     {
         var meal = await db.PlannedMeals.SingleOrDefaultAsync(m => m.HouseholdId == householdId && m.Id == id, ct);
         if (meal is null) return null;
-        meal.MarkEaten(eaten, Today, clock.GetUtcNow());
+        meal.MarkSkipped(skipped, Today, clock.GetUtcNow());
         await db.SaveChangesAsync(ct);
         return await GetAsync(householdId, id, ct);
     }
@@ -430,7 +431,7 @@ public sealed class MealPlanLibrary(LifeOSDbContext db, MealContentContract cont
         return meals.Select(m => new PlannedMealDto(m.Id, m.Date, m.Moment, m.Start, m.End, m.DurationMinutes, m.Place,
             m.ProfileIds.Where(profiles.Contains).ToList(), m.Nothing, m.NothingNote, m.Note,
             m.ContentId is { } c && read.TryGetValue(c, out var content) ? content.Elements : [],
-            m.StateOn(today), m.ProposalId, m.RefuseReason, m.Eaten,
+            m.StateOn(today), m.ProposalId, m.RefuseReason, m.Skipped,
             m.IsInPlan ? planned.Where(s => s.Date == m.Date && SessionPlanLibrary.Overlap(m.Start, m.DurationMinutes, s.Start, s.DurationMinutes))
                 .Select(s => s.Id).ToList() : [],
             main is { } p ? workdays.GetValueOrDefault((p, m.Date)) : null,

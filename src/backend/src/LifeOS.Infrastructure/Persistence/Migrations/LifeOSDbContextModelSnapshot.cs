@@ -2522,9 +2522,6 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                     b.Property<int>("DurationMinutes")
                         .HasColumnType("integer");
 
-                    b.Property<bool>("Eaten")
-                        .HasColumnType("boolean");
-
                     b.Property<Guid>("HouseholdId")
                         .HasColumnType("uuid");
 
@@ -2559,6 +2556,9 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                     b.Property<string>("RefuseReason")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
+
+                    b.Property<bool>("Skipped")
+                        .HasColumnType("boolean");
 
                     b.Property<TimeOnly>("Start")
                         .HasColumnType("time without time zone");

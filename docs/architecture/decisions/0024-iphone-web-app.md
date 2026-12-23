@@ -67,10 +67,9 @@ L'expérience iPhone passe par **la web app**, pas par Capacitor (décision de l
 - Sur téléphone, un premier onglet **Maintenant** (choix de l'utilisateur) montre le moment présent
   en grandes tuiles : la routine sportive à démarrer, les prises du moment, le défi du jour, la nuit,
   puis les deux ou trois choses suivantes. L'onglet Aujourd'hui garde la journée complète.
-- Semainier ([ADR 0035](0035-meal-planner.md)) : le repas du moment, sinon le prochain repas du jour pas encore mangé,
-  a sa tuile dans « Maintenant » avec « Mangé » et le repas suivant (« Ensuite »), l'onglet Semainier vient juste après
-  « Maintenant », et les repas du jour sont gardés sur l'appareil comme les autres lectures de l'accueil ; un repas
-  coché hors ligne part au retour du réseau.
+- Semainier ([ADR 0035](0035-meal-planner.md)) : la carte du prochain repas de l'accueil ([ADR 0021](0021-today-home.md)) est en haut de
+  « Maintenant », l'onglet Semainier vient juste après
+  « Maintenant », et les repas du jour et du lendemain sont gardés sur l'appareil comme les autres lectures de l'accueil.
 
 ## Conséquences
 

@@ -123,7 +123,7 @@ Un repas planifié a une date, un moment (petit-déjeuner, midi, soir ; au plus 
 heure de début et une durée (par défaut 8 h, 12 h 30 ou 18 h 30 et 1 h ; entre 6 h et 21 h, par pas de 15 minutes ;
 l'heure décide du moment, et déplacer un repas sur un moment pris échange les deux repas), un
 lieu (Maison, Travail, À emporter), les profils présents, une note, et un à plusieurs **éléments**, ou l'état « Rien à
-prévoir ». Il se coche « mangé » depuis l'accueil, à partir de son jour. Un élément a un rôle facultatif (rôles des aliments) et un contenu : un **plat** ou un aliment, par un
+prévoir ». Un repas du plan compte comme pris ; l'utilisateur peut le noter « pas pris » dans sa fenêtre, à partir de son jour (le déplacer à un autre jour l'oublie). Un élément a un rôle facultatif (rôles des aliments) et un contenu : un **plat** ou un aliment, par un
 vrai lien du foyer ; un texte libre ; ou « À choisir » avec une indication. La marque « Déjà prêt » dit qu'il n'y a qu'à réchauffer ou sortir (batch, restes).
 Un aliment porte la **quantité mangée** (g, ml, pièce) par tous les présents, que Claude calcule avec leur coefficient de portion.
 Un **plat** ([ADR 0049](architecture/decisions/0049-meals-dishes-and-weighed-foods.md)) a un nom et ses ingrédients pour le plat entier, copiés

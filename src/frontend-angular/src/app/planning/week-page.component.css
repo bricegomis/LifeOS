@@ -111,6 +111,10 @@
 .meal.is-pending { background: var(--mat-sys-tertiary-container); color: var(--mat-sys-on-tertiary-container); border-left: 3px dashed var(--mat-sys-tertiary); }
 .meal.is-nothing { background: var(--mat-sys-surface-container-high); color: var(--mat-sys-on-surface-variant); border-left-color: var(--mat-sys-outline); }
 
+/* « Pas pris » : struck like a skipped session. */
+.meal.is-skipped { background: var(--mat-sys-surface-container-high); color: var(--mat-sys-on-surface-variant); border-left-color: var(--mat-sys-outline); }
+.meal.is-skipped .title { text-decoration: line-through; }
+
 /* Sport sessions (ADR 0036): outlined while planned, filled once done, ringed when to validate, struck when skipped. */
 .session.is-planned {
   background: var(--mat-sys-surface-container-lowest); color: var(--mat-sys-on-surface);

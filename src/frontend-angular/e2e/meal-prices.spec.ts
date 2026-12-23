@@ -12,7 +12,7 @@ const sardines = { ...element, kind: 'food', foodId: 'f1', label: 'Sardines', qu
 const rice = { ...element, label: 'Riz', estimatedCost: 0.35, estimateNote: 'environ 80 g cru', cost: { ...cost, source: 'estimated', amount: 0.35 } }
 const meal = {
   id: 'm1', date: MONDAY, moment: 'lunch', start: '12:30:00', end: '13:30:00', durationMinutes: 60, place: 'home', profileIds: [], nothing: false,
-  nothingNote: null, note: null, state: 'planned', proposalId: null, refuseReason: null, sessionOverlaps: [], workday: null,
+  nothingNote: null, note: null, state: 'planned', proposalId: null, refuseReason: null, skipped: false, sessionOverlaps: [], workday: null,
   elements: [sardines, rice], cost: { total: 3.71, computed: 3.36, estimated: 0.35, unpriced: 0 }, dishUses: [],
 }
 
