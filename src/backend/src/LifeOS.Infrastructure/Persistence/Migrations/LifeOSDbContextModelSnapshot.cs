@@ -2526,6 +2526,41 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                     b.ToTable("planner_rules", "planning");
                 });
 
+            modelBuilder.Entity("LifeOS.Domain.Planning.WeekReview", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Comment")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.Property<DateTimeOffset?>("CommentedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("HouseholdId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("Monday")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Note")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<Guid>("OwnerUserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HouseholdId", "OwnerUserId", "Monday")
+                        .IsUnique();
+
+                    b.ToTable("week_reviews", "planning");
+                });
+
             modelBuilder.Entity("LifeOS.Domain.Planning.Workday", b =>
                 {
                     b.Property<Guid>("Id")
@@ -5665,6 +5700,15 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                 });
 
             modelBuilder.Entity("LifeOS.Domain.Planning.PlannerRules", b =>
+                {
+                    b.HasOne("LifeOS.Domain.Households.Household", null)
+                        .WithMany()
+                        .HasForeignKey("HouseholdId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("LifeOS.Domain.Planning.WeekReview", b =>
                 {
                     b.HasOne("LifeOS.Domain.Households.Household", null)
                         .WithMany()

@@ -113,6 +113,9 @@ Statut des jours ([ADR 0039](architecture/decisions/0039-planner-workdays.md)) :
 par jour (`office`, `remote`, `travel`, `off`) avec une note facultative ; lu par Claude avant de proposer, montré pour le
 profil principal sur la page Semainier ; l'application n'en déduit rien et ne retire aucune séance ni aucun repas.
 
+Bilan de la semaine ([ADR 0046](architecture/decisions/0046-week-review.md)) : `week_reviews`, un par foyer, compte et lundi : le
+ressenti de l’utilisateur et le commentaire de Claude. Les chiffres ne sont pas stockés.
+
 Un repas planifié a une date, un moment (petit-déjeuner, midi, soir ; au plus un repas par date et par moment), une
 heure de début et une durée (par défaut 8 h, 12 h 30 ou 18 h 30 et 1 h ; entre 6 h et 21 h, par pas de 15 minutes ;
 l'heure décide du moment, et déplacer un repas sur un moment pris échange les deux repas), un

@@ -13,6 +13,7 @@ import { HANDSET_QUERY } from '@/app/shared/ui/breakpoints'
 import { openEditor } from '@/app/shared/ui/editor-dialog'
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
 import { sportIcon } from '@/app/shared/ui/sport-icons'
+import { PlanningTabsComponent } from './planning-tabs.component'
 import { MealDialogComponent, type MealDialogData, type MealDialogResult } from './meal-dialog.component'
 import { type GarminLine, PlanningApiService } from './planning-api.service'
 import type {
@@ -51,7 +52,7 @@ const parisDay = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' })
 @Component({
   selector: 'app-week-page',
   standalone: true,
-  imports: [MatButtonModule, MatIconModule, RouterLink, SkeletonComponent, WeekSportStripComponent],
+  imports: [MatButtonModule, MatIconModule, PlanningTabsComponent, RouterLink, SkeletonComponent, WeekSportStripComponent],
   templateUrl: './week-page.component.html',
   styleUrl: './week-page.component.css',
 })

@@ -3,7 +3,7 @@ import { map, type Observable } from 'rxjs'
 import { LifeosApiService } from '@/app/core/api/lifeos-api.service'
 import type {
   LibraryChoice, MealMoveRequest, MealProfile, MealProposalDto, PlannedMealDto, PlannedMealRequest, PlannedSessionDto, PlannedSessionRequest,
-  PlannerRulesDto, PlannerSportWeekDto, RoutineChoice, SportChoice, TemplateChoice, WorkdayDto, WorkdayRequest,
+  PlannerRulesDto, PlannerSportWeekDto, ReviewDto, RoutineChoice, SportChoice, TemplateChoice, WorkdayDto, WorkdayRequest,
 } from './planning.models'
 
 const id = (value: string) => encodeURIComponent(value)
@@ -26,6 +26,9 @@ export class PlanningApiService {
   delete(mealId: string): Observable<void> { return this.api.delete(`${meals}/${id(mealId)}`) }
   accept(mealId: string): Observable<PlannedMealDto> { return this.api.post<PlannedMealDto>(`${meals}/${id(mealId)}/accept`, {}) }
   refuse(mealId: string, reason: string | null): Observable<PlannedMealDto> { return this.api.post<PlannedMealDto>(`${meals}/${id(mealId)}/refuse`, { reason }) }
+
+  review(monday: string): Observable<ReviewDto> { return this.api.get<ReviewDto>(`/planning/reviews/${id(monday)}`) }
+  saveReviewNote(monday: string, note: string): Observable<ReviewDto> { return this.api.put<ReviewDto>(`/planning/reviews/${id(monday)}/note`, { note }) }
 
   sessions(from: string, to: string): Observable<PlannedSessionDto[]> { return this.api.get<PlannedSessionDto[]>(sessions, { from, to }) }
   createSession(request: PlannedSessionRequest): Observable<PlannedSessionDto> { return this.api.post<PlannedSessionDto>(sessions, request) }

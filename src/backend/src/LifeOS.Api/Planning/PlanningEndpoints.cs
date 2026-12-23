@@ -11,7 +11,7 @@ public static class PlanningModule
     /// whose port is computed by <see cref="SessionPlanLibrary"/>.
     /// </summary>
     public static IServiceCollection AddPlanningLibraries(this IServiceCollection services) =>
-        services.AddScoped<MealPlanLibrary>().AddScoped<SessionPlanLibrary>().AddScoped<WorkdayLibrary>()
+        services.AddScoped<MealPlanLibrary>().AddScoped<SessionPlanLibrary>().AddScoped<WorkdayLibrary>().AddScoped<WeekReviewLibrary>()
             .AddScoped<IPlanningReadData, PlanningReadData>().AddScoped<PlanningReadContract>()
             .AddScoped<CalendarFeedLibrary>()
             .AddScoped<OutlookSyncLibrary>().AddSingleton<OutlookTokenCache>().AddSingleton<OutlookSyncSignal>()
@@ -88,6 +88,15 @@ public static class PlanningModule
         sessions.MapDelete("/{id:guid}/outcome", async (Guid id, HouseholdContext household, SessionPlanLibrary library, CancellationToken ct) =>
             Found(await library.ClearOutcomeAsync(household.HouseholdId, id, ct)))
             .Produces<PlannedSessionDto>().ProducesProblem(StatusCodes.Status404NotFound);
+        // The week's review (ADR 0046): figures computed on read, the account's note and Claude's comment
+        var reviews = app.MapGroup("/api/planning/reviews").RequireAuthorization().WithTags("Semainier").AddRequestValidation();
+        reviews.MapGet("/{monday}", async (DateOnly monday, HouseholdContext household, WeekReviewLibrary library, CancellationToken ct) =>
+            Results.Ok(await library.GetAsync(household, monday, ct)))
+            .Produces<WeekReviewDto>().ProducesValidationProblem();
+        reviews.MapPut("/{monday}/note", async (DateOnly monday, WeekNoteRequest request, HouseholdContext household, WeekReviewLibrary library,
+                CancellationToken ct) =>
+            Results.Ok(await library.SetNoteAsync(household, monday, request.Note, ct)))
+            .Produces<WeekReviewDto>().ProducesValidationProblem();
         app.MapGet("/api/planning/sport-weeks/{day}", async (DateOnly day, HouseholdContext household, SessionPlanLibrary library, CancellationToken ct) =>
             Results.Ok(await library.WeekAsync(household.HouseholdId, day, ct)))
             .RequireAuthorization().WithTags("Semainier").Produces<PlannerSportWeekDto>().ProducesValidationProblem();

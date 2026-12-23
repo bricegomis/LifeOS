@@ -211,3 +211,19 @@ export interface WorkdayDto {
 }
 
 export interface WorkdayRequest { date: string, status: WorkdayStatus, note: string | null, profileId?: string | null }
+
+/** The week's review (ADR 0046): a block is null when its usage is switched off. */
+export interface ReviewSportLineDto { sport: string, label: string, sessions: number, minutes: number, distanceKm: number }
+export interface ReviewSportDto {
+  sessions: number, minutes: number, distanceKm: number, bySport: ReviewSportLineDto[], planned: number, plannedDone: number, upcoming: number,
+  previousSessions: number, previousMinutes: number,
+}
+export interface ReviewSleepDto {
+  nights: number, averageSeconds: number | null, averageScore: number | null, shortestDate: string | null, shortestSeconds: number | null,
+  restingHeartRate: number | null, hrv: number | null, previousAverageSeconds: number | null, previousAverageScore: number | null,
+}
+export interface ReviewDto {
+  monday: string, sunday: string, current: boolean, note: string, comment: string, commentedAt: string | null,
+  sport: ReviewSportDto | null, sleep: ReviewSleepDto | null, meals: { planned: number, eaten: number } | null,
+  tasks: { todos: number, routines: number, late: number | null, previousTodos: number, previousRoutines: number } | null,
+}
