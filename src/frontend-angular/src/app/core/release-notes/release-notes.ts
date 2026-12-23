@@ -13,6 +13,9 @@ export interface Release {
 
 /** Newest first. */
 export const RELEASES: Release[] = [
+  { id: 19, date: '2026-12-23', items: [
+    'Semainier : un onglet « Bilan » rassemble ta semaine (sport, sommeil, repas, tâches), avec le mot de Claude et un champ pour ton ressenti.',
+  ] },
   { id: 18, date: '2026-12-23', items: [
     'Budget : rouvre une ligne arrêtée depuis sa page, ou demande-le à Claude.',
     'Budget : une ligne dont l’arrêt est à venir affiche « S’arrête en … » et reste dans l’évolution tant qu’elle compte.',

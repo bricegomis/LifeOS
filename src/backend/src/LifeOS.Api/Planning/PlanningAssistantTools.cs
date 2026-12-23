@@ -93,6 +93,29 @@ public sealed class PlanningAssistantTools
         return await library.ClearAsync(household.HouseholdId, date, profileId, ct) ? "Statut retiré." : "Rien n'était noté ce jour-là.";
     }
 
+    [McpServerTool(Name = "get_week_review", ReadOnly = true, Title = "Bilan de la semaine")]
+    [Description("Le bilan d'une semaine (day = un jour de la semaine ; la semaine en cours par défaut) : sport fait et prévu, sommeil, repas, " +
+        "tâches, chacun comparé à la semaine d'avant, le ressenti écrit par l'utilisateur (note) et le commentaire déjà écrit (comment). " +
+        "Un usage coupé n'a pas de bloc. eaten compte les repas cochés « Mangé » : un repas non coché n'est pas forcément sauté.")]
+    public static async Task<WeekReviewDto> GetWeekReview(IHttpContextAccessor accessor, WeekReviewLibrary library, DateOnly? day = null,
+        CancellationToken ct = default)
+    {
+        var household = await AssistantRequest.HouseholdAsync(accessor);
+        return await library.GetAsync(household, library.MondayOf(day), ct);
+    }
+
+    [McpServerTool(Name = "set_week_review_comment", Title = "Écrire le commentaire du bilan")]
+    [Description("Écrit ou remplace le commentaire de la semaine, affiché sur la page Bilan du semainier (day = un jour de la semaine ; la semaine " +
+        "en cours par défaut ; comment vide = le retirer). Lisez d'abord get_week_review, dont le ressenti de l'utilisateur. En français, tutoiement, " +
+        "court (quelques phrases puis deux ou trois ajustements pour la semaine suivante, un par ligne), texte simple sans Markdown, aucun diagnostic " +
+        "médical, rien d'inventé : une donnée absente se dit. 4000 caractères au plus.")]
+    public static async Task<WeekReviewDto> SetWeekReviewComment(IHttpContextAccessor accessor, WeekReviewLibrary library, string comment,
+        DateOnly? day = null, CancellationToken ct = default)
+    {
+        var household = await AssistantRequest.HouseholdAsync(accessor);
+        return await library.SetCommentAsync(household, library.MondayOf(day), comment, ct);
+    }
+
     [McpServerTool(Name = "propose_meals", Title = "Proposer des repas")]
     [Description("Propose des repas sur les jours demandés ; rien ne change dans le plan tant que l'utilisateur n'a pas accepté, repas par " +
         "repas, sur la page Semainier ou en vous le demandant. Avant de proposer : lisez get_food_needs, get_planner_rules, les repas des " +

@@ -129,6 +129,20 @@ internal sealed class WorkdayConfiguration : IEntityTypeConfiguration<Workday>
     }
 }
 
+internal sealed class WeekReviewConfiguration : IEntityTypeConfiguration<WeekReview>
+{
+    public void Configure(EntityTypeBuilder<WeekReview> builder)
+    {
+        builder.ToTable("week_reviews", PlanningSchema.Name);
+        builder.HasKey(r => r.Id);
+        builder.Property(r => r.Id).ValueGeneratedNever();
+        builder.Property(r => r.Note).HasMaxLength(WeekReview.MaxNoteLength).IsRequired();
+        builder.Property(r => r.Comment).HasMaxLength(WeekReview.MaxCommentLength).IsRequired();
+        builder.HasOne<Household>().WithMany().HasForeignKey(r => r.HouseholdId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasIndex(r => new { r.HouseholdId, r.OwnerUserId, r.Monday }).IsUnique();
+    }
+}
+
 internal sealed class CalendarFeedConfiguration : IEntityTypeConfiguration<CalendarFeed>
 {
     public void Configure(EntityTypeBuilder<CalendarFeed> builder)

@@ -108,6 +108,7 @@ public sealed class LifeOSDbContext(DbContextOptions<LifeOSDbContext> options) :
     public DbSet<PlannedSession> PlannedSessions => Set<PlannedSession>();
     public DbSet<PlannerRules> PlannerRules => Set<PlannerRules>();
     public DbSet<Workday> Workdays => Set<Workday>();
+    public DbSet<WeekReview> WeekReviews => Set<WeekReview>();
     public DbSet<CalendarFeed> CalendarFeeds => Set<CalendarFeed>();
     public DbSet<OutlookConnection> OutlookConnections => Set<OutlookConnection>();
     public DbSet<OutlookEvent> OutlookEvents => Set<OutlookEvent>();
