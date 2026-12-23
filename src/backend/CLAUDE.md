@@ -267,7 +267,9 @@
   A `BudgetOperation` comes from an OFX statement (`OfxStatement`: OFX 2 XML or OFX 1 SGML; unique per owner, account and
   FITID; the purchase day is read from "CARTE dd/mm/yy" labels) or is typed by hand; it may be spread over 1 to 36 months.
   `BudgetRule`s (label contains, ignoring case and accents; direction; first in order wins) classify imports and the
-  unclassified operations when a rule is saved. Months, trend and line history are computed on read by
+  unclassified operations when a rule is saved. `Validated` is the user's own check of a classified operation (`PUT
+  /operations/{id}/validation`, filter `tovalidate`): set by a classification by hand, cleared when a rule or the assistant changes
+  the line or spread; it changes no computation and has no assistant tool. Months, trend and line history are computed on read by
   `Application/Budget/BudgetReports`; management code is `BudgetLibrary` (`Api/Budget`), shared with `BudgetAssistantTools`.
 - Reminders (ADR 0024): a synthesis module like Budget, private to an account. `ReminderSettings` (times of matin, midi,
   soir chosen by the user, null = no reminder; four switches; the last day each moment was sent) and `PushDevice` (Web Push

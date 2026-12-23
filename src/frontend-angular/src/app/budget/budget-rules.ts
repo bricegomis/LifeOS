@@ -1,4 +1,4 @@
-import type { AmountPeriod, BudgetLineDto, BudgetLineRequest, BudgetOperationDto, LineKind, RuleDirection } from './budget.models'
+import type { AmountPeriod, BudgetLineDto, BudgetLineRequest, BudgetOperationDto, BudgetOperationListDto, LineKind, RuleDirection } from './budget.models'
 
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre']
 const SHORT = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.']
@@ -67,6 +67,19 @@ export function classifiedLabel(o: BudgetOperationDto): string {
   if (!o.lineId) return 'à ranger'
   return o.classifiedBy === 'rule' ? 'rangée par règle' : o.classifiedBy === 'assistant' ? 'rangée par Claude' : 'rangée à la main'
 }
+
+/** The list with one operation ticked or unticked: the row stays in place, even under « À valider », so a tick can be undone. */
+export function withValidation(list: BudgetOperationListDto, operationId: string, validated: boolean): BudgetOperationListDto {
+  const current = list.operations.find(o => o.id === operationId)
+  if (!current || current.validated === validated) return list
+  return {
+    ...list, toValidateCount: Math.max(0, list.toValidateCount + (inMonth(current, list.month) ? (validated ? -1 : 1) : 0)),
+    operations: list.operations.map(o => o.id === operationId ? { ...o, validated } : o),
+  }
+}
+
+/** « Étalées » also lists purchases of earlier months, which the month's counters leave out. */
+function inMonth(o: BudgetOperationDto, month: string): boolean { return monthOf(o.date) === month }
 
 export function amountLabel(line: BudgetLineDto): string {
   if (line.kind === 'extra') return 'Extra · non prévu'

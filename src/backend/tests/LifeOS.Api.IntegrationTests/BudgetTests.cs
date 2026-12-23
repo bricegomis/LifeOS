@@ -82,6 +82,18 @@ public sealed class BudgetTests(PostgresContainerFixture postgres)
         var expenseInIncome = await client.PutAsJsonAsync($"/api/budget/operations/{transfer.Id}/classification", new BudgetClassifyRequest(salary.Id));
         Assert.Equal(HttpStatusCode.BadRequest, expenseInIncome.StatusCode);
 
+        // What the rules classified waits for the user's check; a line chosen by hand is checked already.
+        var toValidate = await Read<BudgetOperationListDto>(await client.GetAsync("/api/budget/operations?month=2026-10&filter=tovalidate"));
+        Assert.Equal((3, 3), (toValidate.ToValidateCount, toValidate.Operations.Count));
+        Assert.All(toValidate.Operations, o => Assert.Equal(("rule", false), (o.ClassifiedBy, o.Validated)));
+        var validation = $"/api/budget/operations/{toValidate.Operations[0].Id}/validation";
+        Assert.True((await Read<BudgetOperationDto>(await client.PutAsJsonAsync(validation, new BudgetValidationRequest(true)))).Validated);
+        Assert.Equal(2, (await Read<BudgetOperationListDto>(await client.GetAsync("/api/budget/operations?month=2026-10"))).ToValidateCount);
+        Assert.False((await Read<BudgetOperationDto>(await client.PutAsJsonAsync(validation, new BudgetValidationRequest(false)))).Validated);
+        var paypal = list.Operations.Single(o => o.Label.Contains("PayPal", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await client.PutAsJsonAsync($"/api/budget/operations/{paypal.Id}/validation", new BudgetValidationRequest(true))).StatusCode);
+
         // A purchase typed by hand and spread over six months.
         await Read<BudgetOperationDto>(await client.PostAsJsonAsync("/api/budget/operations",
             new BudgetManualOperationRequest(new DateOnly(2026, 9, 12), "Compléments pour 6 mois", -412.2m, supplements.Id, 6)));
@@ -143,6 +155,7 @@ public sealed class BudgetTests(PostgresContainerFixture postgres)
             Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync($"/api/budget/lines/{line.Id}")).StatusCode);
             Assert.Equal(HttpStatusCode.NotFound, (await other.PutAsJsonAsync($"/api/budget/lines/{line.Id}", new BudgetLineRequest("X", "Y", "extra"))).StatusCode);
             Assert.Equal(HttpStatusCode.NotFound, (await other.PutAsJsonAsync($"/api/budget/operations/{operation.Id}/classification", new BudgetClassifyRequest(null))).StatusCode);
+            Assert.Equal(HttpStatusCode.NotFound, (await other.PutAsJsonAsync($"/api/budget/operations/{operation.Id}/validation", new BudgetValidationRequest(true))).StatusCode);
             Assert.Equal(HttpStatusCode.NotFound, (await other.DeleteAsync($"/api/budget/rules/{rule.Id}")).StatusCode);
             // Their own line cannot point to the owner's operations or rules, nor theirs to the owner's line.
             var theirs = await Read<BudgetLineDto>(await AddLine(other, "Mes courses", "envelope", "Alimentation", 100));
@@ -179,6 +192,10 @@ public sealed class BudgetTests(PostgresContainerFixture postgres)
         var paypal = pending.GetProperty("operations")[0].GetProperty("id").GetString();
         var result = await Call(mcp, "classify_budget_operation", new() { ["operationId"] = paypal, ["lineId"] = giftsId });
         Assert.Equal("assistant", result.GetProperty("operation").GetProperty("classifiedBy").GetString());
+
+        // What Claude classifies still waits for the user's check, like what the rule classified.
+        var toValidate = await Call(mcp, "list_budget_operations", new() { ["month"] = "2026-10", ["filter"] = "tovalidate" });
+        Assert.Equal((2, 2), (toValidate.GetProperty("count").GetInt32(), toValidate.GetProperty("toValidateCount").GetInt32()));
 
         var month = await Call(mcp, "get_budget_month", new() { ["month"] = "2026-10" });
         Assert.Equal(112, month.GetProperty("extras").GetDecimal());

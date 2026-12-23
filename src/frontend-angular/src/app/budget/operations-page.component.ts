@@ -12,17 +12,15 @@ import { SearchFieldComponent } from '@/app/shared/ui/search-field.component'
 import { matchesQuery } from '@/app/shared/ui/list-page.component'
 import { BudgetApiService } from './budget-api.service'
 import { selectedMonth } from './budget-month'
-import { classifiedLabel, cleanLabel, dayLabel, euro } from './budget-rules'
-import type { BudgetImportDto, BudgetLineDto, BudgetOperationDto, BudgetOperationListDto } from './budget.models'
+import { classifiedLabel, cleanLabel, dayLabel, euro, withValidation } from './budget-rules'
+import type { BudgetImportDto, BudgetLineDto, BudgetOperationDto, BudgetOperationListDto, OperationFilter } from './budget.models'
 import { ClassifyDialogComponent, type ClassifyDialogData } from './classify-dialog.component'
 import { MonthSwitchComponent } from './month-switch.component'
 import { OperationDialogComponent, type OperationDialogData } from './operation-dialog.component'
 import { parisToday } from '@/app/core/paris-day'
 import { plural } from '@/app/shared/plural'
 
-type Filter = 'all' | 'unclassified' | 'spread'
-
-/** Operations of a month (ADR 0020): OFX import, typed operations, classification and spreading. */
+/** Operations of a month (ADR 0020): OFX import, typed operations, classification, spreading, and the tick of what the user has checked. */
 @Component({
   selector: 'app-budget-operations-page',
   standalone: true,
@@ -53,7 +51,7 @@ type Filter = 'all' | 'unclassified' | 'spread'
         <app-search-field [(query)]="query" placeholder="Rechercher dans les libellés" label="Rechercher dans les libellés" />
         @for (f of filters; track f.value) {
           <button type="button" class="lo-filter-chip" [class.is-on]="filter() === f.value" [attr.aria-pressed]="filter() === f.value" (click)="filter.set(f.value)">
-            @if (filter() === f.value) { <mat-icon svgIcon="check" /> }{{ f.label }}{{ f.value === 'unclassified' && list() ? ' (' + list()!.unclassifiedCount + ')' : '' }}</button>
+            @if (filter() === f.value) { <mat-icon svgIcon="check" /> }{{ f.label }}{{ countOf(f.value) }}</button>
         }
       </div>
       @if (error()) { <p class="lo-error" role="alert">{{ error() }}</p> }
@@ -63,6 +61,11 @@ type Filter = 'all' | 'unclassified' | 'spread'
           <div class="lo-list">
             @for (o of shown(); track o.id) {
               <div class="lo-row">
+                @if (o.lineId) {
+                  <button mat-icon-button type="button" class="check" [class.is-on]="o.validated" [disabled]="pending().has(o.id)" [attr.aria-pressed]="o.validated"
+                    [attr.aria-label]="'Valider « ' + cleanLabel(o.label) + ' »'" [attr.title]="o.validated ? 'Validée : retirer la coche' : 'Valider le rangement'" (click)="validate(o)">
+                    <mat-icon [svgIcon]="o.validated ? 'check_circle' : 'radio_button_unchecked'" /></button>
+                } @else { <span class="check-space" aria-hidden="true"></span> }
                 <button type="button" class="lo-row-main" (click)="classify(o)" [attr.aria-label]="cleanLabel(o.label) + ', ' + euro(o.amount, true) + ', ' + (o.lineName ?? 'non classée')">
                   <span class="lo-lead-icon" [class.is-pending]="!o.lineId"><mat-icon [svgIcon]="o.lineId ? icon(o) : 'help'" /></span>
                   <span class="lo-row-text">
@@ -75,8 +78,10 @@ type Filter = 'all' | 'unclassified' | 'spread'
             }
           </div>
         } @else {
-          <p class="lo-empty">{{ filter() === 'unclassified' ? 'Tout est rangé pour ce mois.' : 'Aucune opération. Importe un relevé OFX de ta banque.' }}</p>
+          <p class="lo-empty">{{ filter() === 'unclassified' ? 'Tout est rangé pour ce mois.' : filter() === 'tovalidate' ? 'Tout ce qui est rangé est validé pour ce mois.' : 'Aucune opération. Importe un relevé OFX de ta banque.' }}</p>
         }
+        @if (filter() === 'tovalidate') { <p class="lo-help">Coche une opération quand elle est dans la bonne ligne. Sinon, ouvre-la pour la ranger ailleurs.
+          Ce que tu ranges toi-même est validé d’office.</p> }
         @if (filter() === 'spread') { <p class="lo-help">Une opération étalée compte pour une part dans chacun des mois qu’elle couvre, à partir de son mois.</p> }
         <p class="lo-help">La date est celle de l’achat lue dans le libellé (« CARTE 29/10/26 … »), sinon la date de débit.
           @for (a of l.accounts; track a.account) { Compte ····{{ a.account.slice(-4) }}{{ a.balance !== null ? ' : solde ' + euro(a.balance) + (a.balanceOn ? ' au ' + dayLabel(a.balanceOn) : '') : '' }}. }</p>
@@ -86,6 +91,17 @@ type Filter = 'all' | 'unclassified' | 'spread'
   styles: [`
     .import { display: flex; align-items: center; gap: 8px; }
     .import span { flex: 1 1 auto; }
+    .check { flex: 0 0 auto; margin-left: 4px; color: var(--mat-sys-on-surface-variant); }
+    .check.is-on { color: var(--mat-sys-primary); }
+    .check-space { flex: 0 0 44px; }
+    .check + .lo-row-main, .check-space + .lo-row-main { padding-left: 4px; }
+    .lo-row-text { overflow-wrap: anywhere; }
+    /* The phone leaves the room to the label: the right column already says who classified; what is left to classify keeps its icon, in the tick's place. */
+    @media (max-width: 760px) {
+      .lo-row-main { gap: 12px; padding-right: 12px; }
+      .check + .lo-row-main { padding-left: 12px; }
+      .check-space, .lo-lead-icon:not(.is-pending) { display: none; }
+    }
     .amount { display: flex; flex: 0 0 auto; flex-direction: column; align-items: flex-end; text-align: right; }
     .is-positive { color: var(--mat-sys-primary); }
     .lo-lead-icon.is-pending { background: var(--mat-sys-error-container); color: var(--mat-sys-on-error-container); }
@@ -98,13 +114,16 @@ export class BudgetOperationsPageComponent implements OnInit {
   private readonly snack = inject(MatSnackBar)
   private readonly route = inject(ActivatedRoute)
   readonly month = selectedMonth()
-  readonly filter = signal<Filter>('all')
+  readonly filter = signal<OperationFilter>('all')
   readonly query = signal('')
   readonly list = signal<BudgetOperationListDto | null>(null)
   readonly imported = signal<BudgetImportDto | null>(null)
   readonly importing = signal(false)
   readonly error = signal('')
-  readonly filters: { value: Filter, label: string }[] = [{ value: 'all', label: 'Toutes' }, { value: 'unclassified', label: 'Non classées' }, { value: 'spread', label: 'Étalées' }]
+  readonly filters: { value: OperationFilter, label: string }[] = [{ value: 'all', label: 'Toutes' }, { value: 'unclassified', label: 'Non classées' },
+    { value: 'tovalidate', label: 'À valider' }, { value: 'spread', label: 'Étalées' }]
+  /** Operations whose tick is being saved. */
+  readonly pending = signal<ReadonlySet<string>>(new Set())
   readonly euro = euro
   readonly dayLabel = dayLabel
   readonly cleanLabel = cleanLabel
@@ -117,7 +136,7 @@ export class BudgetOperationsPageComponent implements OnInit {
 
   async ngOnInit(): Promise<void> {
     const f = this.route.snapshot.queryParamMap.get('filter')
-    if (f === 'unclassified' || f === 'spread') this.filter.set(f)
+    if (f === 'unclassified' || f === 'tovalidate' || f === 'spread') this.filter.set(f)
     try { this.lines = (await firstValueFrom(this.api.lines(true))).lines } catch { this.lines = [] }
   }
 
@@ -130,7 +149,26 @@ export class BudgetOperationsPageComponent implements OnInit {
 
   shown(): BudgetOperationDto[] { return (this.list()?.operations ?? []).filter(o => matchesQuery(o.label, this.query())) }
   total(): number { return this.shown().reduce((t, o) => t + o.amount, 0) }
+  countOf(filter: OperationFilter): string {
+    const l = this.list()
+    return !l ? '' : filter === 'unclassified' ? ` (${l.unclassifiedCount})` : filter === 'tovalidate' ? ` (${l.toValidateCount})` : ''
+  }
   icon(o: BudgetOperationDto): string { return o.classifiedBy === 'rule' ? 'rule' : o.classifiedBy === 'assistant' ? 'smart_toy' : 'touch_app' }
+
+  /** The tick shows at once; it comes back if the API refuses. */
+  async validate(o: BudgetOperationDto): Promise<void> {
+    if (this.pending().has(o.id)) return
+    const validated = !o.validated
+    this.pending.update(ids => new Set(ids).add(o.id))
+    this.list.update(l => l && withValidation(l, o.id, validated))
+    try { await firstValueFrom(this.api.validateOperation(o.id, validated)); this.error.set('') }
+    catch (error) {
+      this.list.update(l => l && withValidation(l, o.id, !validated))
+      this.error.set(apiErrorMessage(error))
+    } finally {
+      this.pending.update(ids => new Set([...ids].filter(id => id !== o.id)))
+    }
+  }
 
   async importFile(event: Event): Promise<void> {
     const input = event.target as HTMLInputElement
@@ -171,7 +209,7 @@ export class BudgetOperationsPageComponent implements OnInit {
     await this.load(this.month(), this.filter())
   }
 
-  private async load(month: string, filter: Filter): Promise<void> {
+  private async load(month: string, filter: OperationFilter): Promise<void> {
     try { this.list.set(await firstValueFrom(this.api.operations(month, filter))); this.error.set('') }
     catch (error) { this.error.set(apiErrorMessage(error)) }
   }
