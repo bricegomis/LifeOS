@@ -16,6 +16,7 @@ using LifeOS.Api.Budget;
 using LifeOS.Api.Reminders;
 using LifeOS.Api.Health;
 using LifeOS.Api.Reading;
+using LifeOS.Api.Notes;
 using LifeOS.Api.Games;
 using LifeOS.Api.VideoGames;
 using LifeOS.Api.Planning;
@@ -37,6 +38,7 @@ builder.Services.AddFoodLibraries();
 builder.Services.AddScoped<GarminLinks>();
 builder.Services.AddSportLibraries();
 builder.Services.AddTaskLibraries();
+builder.Services.AddNoteLibraries(builder.Configuration);
 builder.Services.AddHealthLibraries();
 builder.Services.AddReadingLibraries();
 builder.Services.AddScoped<HouseholdProfilesReader>();
@@ -176,6 +178,8 @@ app.MapReceiptsEndpoints();
 app.MapSportEndpoints();
 // Tasks module
 app.MapTaskEndpoints();
+// Notes module (ADR 0046)
+app.MapNoteEndpoints();
 // Health module
 app.MapHealthEndpoints();
 // Reading module (ADR 0022)

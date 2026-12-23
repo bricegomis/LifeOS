@@ -1,6 +1,6 @@
 import type { ReviewDto, ReviewSleepDto } from './planning.models'
 
-/** A card of the week's review (ADR 0046): a big figure, its lines and the comparison with the week before. */
+/** A card of the week's review (ADR 0048): a big figure, its lines and the comparison with the week before. */
 export interface ReviewCard {
   id: 'sport' | 'sleep' | 'meals' | 'tasks'
   icon: string

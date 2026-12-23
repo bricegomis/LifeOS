@@ -58,6 +58,8 @@ export const routes: Routes = [
       { path: 'sports', loadChildren: () => import('@/app/sports/sports.routes').then(module => module.SPORT_ROUTES) },
       // Tasks module: today, all tasks, one page per todo (ADR 0017).
       { path: 'tasks', loadChildren: () => import('@/app/tasks/tasks.routes').then(module => module.TASK_ROUTES) },
+      // Notes module: private to its account (ADR 0046).
+      { path: 'notes', loadChildren: () => import('@/app/notes/notes.routes').then(module => module.NOTES_ROUTES) },
       // Health module: private to its account (ADR 0018).
       { path: 'health', loadChildren: () => import('@/app/health/health.routes').then(module => module.HEALTH_ROUTES) },
       // Budget module: private to its account, reads published contracts (ADR 0020).

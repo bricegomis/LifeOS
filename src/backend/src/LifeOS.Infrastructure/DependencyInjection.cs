@@ -26,11 +26,13 @@ using LifeOS.Infrastructure.Reading;
 using LifeOS.Application.Reading.Contracts;
 using LifeOS.Application.Games;
 using LifeOS.Application.Games.Contracts;
+using LifeOS.Application.Notes;
 using LifeOS.Application.VideoGames;
 using LifeOS.Application.VideoGames.Contracts;
 using LifeOS.Application.Screen;
 using LifeOS.Application.Screen.Contracts;
 using LifeOS.Infrastructure.Games;
+using LifeOS.Infrastructure.Notes;
 using LifeOS.Infrastructure.VideoGames;
 using LifeOS.Infrastructure.Food.Meals;
 using LifeOS.Infrastructure.Screen;
@@ -116,6 +118,9 @@ public static class DependencyInjection
         // Budget module: published read contract, read by Reminders only (ADR 0020, ADR 0034)
         services.AddScoped<IBudgetReadData, EfBudgetReadData>();
         services.AddScoped<BudgetReadContract>();
+
+        // Notes module: the title of a link noted alone (ADR 0046): https and public addresses only.
+        services.AddSingleton<ILinkTitleSource, LinkTitleClient>();
 
         // Food module files
         services.Configure<FoodImageStorageOptions>(configuration.GetSection("FoodImages"));

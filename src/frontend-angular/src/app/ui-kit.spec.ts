@@ -28,8 +28,9 @@ describe('UI kit (ADR 0016)', () => {
   it('uses Material form fields instead of native selects, inputs and text areas', () => {
     // A file picker stays a hidden native input opened by a Material button; the library search bar
     // (app-search-field, also in app-list-page) and the Ctrl K palette (ADR 0023) are the LifeOS search fields.
+    // The checkboxes written in a note (ADR 0046) are Markdown turned into HTML, not a form.
     const nativeFields = offenders(/<(select|textarea)\b(?![^>]*\bmatInput\b)[^>]*>|<input\b(?![^>]*\bmatInput\b)(?![^>]*type="file")[^>]*>/g,
-      ['app/shared/ui/search-field.component.ts', 'app/shell/command-palette.component.ts'])
+      ['app/shared/ui/search-field.component.ts', 'app/shell/command-palette.component.ts', 'app/notes/note-markdown.ts'])
     assert.deepEqual(nativeFields, [])
   })
 

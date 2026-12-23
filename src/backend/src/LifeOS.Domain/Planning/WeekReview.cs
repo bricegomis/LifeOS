@@ -3,7 +3,7 @@ using LifeOS.Domain.Common;
 namespace LifeOS.Domain.Planning;
 
 /// <summary>
-/// What is written about one week (ADR 0046): the account's own note (« Mon ressenti ») and Claude's comment. Private to its
+/// What is written about one week (ADR 0048): the account's own note (« Mon ressenti ») and Claude's comment. Private to its
 /// account, since the comment speaks of its sleep. The figures of the week are never stored: they are computed on read.
 /// </summary>
 public sealed class WeekReview : Entity

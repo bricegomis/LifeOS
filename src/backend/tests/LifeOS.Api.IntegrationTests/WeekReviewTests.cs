@@ -7,7 +7,7 @@ using ModelContextProtocol.Protocol;
 
 namespace LifeOS.Api.IntegrationTests;
 
-/// <summary>ADR 0046: the week's review, its figures computed on read, the account's note and Claude's comment.</summary>
+/// <summary>ADR 0048: the week's review, its figures computed on read, the account's note and Claude's comment.</summary>
 [Collection(PostgresCollection.Name)]
 public sealed class WeekReviewTests(PostgresContainerFixture postgres)
 {

@@ -2,7 +2,7 @@ import { Component } from '@angular/core'
 import { MatTabsModule } from '@angular/material/tabs'
 import { RouterLink, RouterLinkActive } from '@angular/router'
 
-/** The two pages of the Semainier: the week's calendar and its review (ADR 0046). */
+/** The two pages of the Semainier: the week's calendar and its review (ADR 0048). */
 @Component({
   selector: 'app-planning-tabs',
   standalone: true,

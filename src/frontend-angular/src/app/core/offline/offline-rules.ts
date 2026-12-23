@@ -38,6 +38,14 @@ export function queuedMarks(queue: QueuedTick[]): Map<string, boolean> {
   return marks
 }
 
+/** « 2 coches et 1 note en attente ». */
+export function waitingText(queue: readonly Pick<QueuedTick, 'itemKey'>[]): string {
+  const notes = queue.filter(tick => tick.itemKey.startsWith('note-')).length
+  const count = (n: number, word: string) => n ? `${n} ${word}${n > 1 ? 's' : ''}` : ''
+  const parts = [count(queue.length - notes, 'coche'), count(notes, 'note')].filter(Boolean)
+  return parts.length ? `${parts.join(' et ')} en attente` : ''
+}
+
 /** The request of a tick made offline on the home page, with the day it was made; null when it cannot wait. */
 export function offlineTick(kind: string, id: string, done: boolean, today: string): Pick<QueuedTick, 'path' | 'body'> | null {
   const enc = encodeURIComponent

@@ -8,7 +8,7 @@
 - Modules (ADR 0009): `Households` (core: households, members, profiles), `Food`
   (foods, recipes, reviews, stores, products and prices, receipts), `Sports` (session
   templates, logged sessions, weekly goals, daily challenges; ADR 0013; exercises and
-  daily routines and their passes; ADR 0014, ADR 0015), `Tasks` (todos with checklist, household routines, projects; ADR 0017), `Health` (supplements, symptoms, analyses, body measures, documents, appointments; ADR 0018), `Reading` (books, readings, quotes, series; ADR 0022), `Screen` (films and series; ADR 0025), `Games` (board games; ADR 0029), `VideoGames` (video games; ADR 0042), and the synthesis modules `Budget` (ADR 0020), `Reminders` (ADR 0024) and `Planning` (the meal planner, ADR 0035). Each has a folder in every project: `Domain/Food/Recipes` (entities and
+  daily routines and their passes; ADR 0014, ADR 0015), `Tasks` (todos with checklist, household routines, projects; ADR 0017), `Health` (supplements, symptoms, analyses, body measures, documents, appointments; ADR 0018), `Reading` (books, readings, quotes, series; ADR 0022), `Screen` (films and series; ADR 0025), `Games` (board games; ADR 0029), `VideoGames` (video games; ADR 0042), `Notes` (Markdown pages; ADR 0046), and the synthesis modules `Budget` (ADR 0020), `Reminders` (ADR 0024) and `Planning` (the meal planner, ADR 0035). Each has a folder in every project: `Domain/Food/Recipes` (entities and
   rules), `Infrastructure/Food/Recipes` (EF mapping), `Api/Food/Recipes` (endpoints and
   DTOs). Plain management endpoints use the DbContext directly on their own module's
   tables; actions with real rules, or called by another module, are use cases in
@@ -28,7 +28,7 @@
   Domain/Application reference EF or HTTP. Add a new module's name to its list when
   you create the folder.
 - Routes (ADR 0031): `/api/{module}/{resource-plural-kebab}[/{id}[/{sub-resource or action}]]`, one prefix per
-  module (`food`, `sport`, `tasks`, `health`, `reading`, `screen`, `games`, `video-games`, `planning`, `budget`, `reminders`, `households`,
+  module (`food`, `sport`, `tasks`, `health`, `reading`, `screen`, `games`, `video-games`, `notes`, `planning`, `budget`, `reminders`, `households`,
   `account`); nest only where the foreign key requires it; CRUD by the HTTP method, never a CRUD verb in the path,
   other actions after the id (`POST /{id}/archive`); an external service imports through `/api/{module}/import/{source}/…`,
   the only routes taking the import token. Exceptions (`/mcp`, `/.well-known/*`, `/connect/*`, `/api/version`) are
@@ -241,6 +241,13 @@
   than 30 days. Search (`GameLibrary.SearchAsync`) runs in memory: a state tab lists base games and the extensions whose state
   differs from their base game's. Endpoints `/api/games/*`, tools in `GamesAssistantTools` (no deletion); read contract
   `Application/Games/Contracts/GamesReadContract` (games at home with players, duration, age and ratings).
+- Notes (ADR 0046, module `Notes`, schema `notes`): a `NotePage` belongs to an account (`OwnerUserId`) in its household; every query
+  filters both. `NoteLibrary` (`Api/Notes`, `/api/notes/pages`) serves the app and the tools. The text keeps links as `[[id|Titre]]`
+  (`Domain/Notes/WikiLinks`): `[[Titre]]` gets the id of the only page of that exact title, `notes.links` is computed again at each save, a
+  new title is copied in the citing pages without a new version. `Version` is the concurrency token: a save on an old one is a 409.
+  A client may choose the id of a new page: sent twice, it is created once. `LinkTitleWorker` reads the title of a link noted alone through
+  `ILinkTitleSource` (off in tests, `Notes:LinkTitles`). Outgoing calls to an address the user typed go through `PublicNetwork`
+  (public addresses only, checked at each connection). `NoteAssistantTools` has no permanent deletion.
 - Video games (ADR 0042, module `VideoGames`): a `VideoGame` belongs to the household (no profile), with fixed lists of platforms and
   modes (`text[]` codes), PEGI 3/7/12/16/18, free genres (10 at most), a description and notes. Its state is stored: `suggested`
   (`SuggestedOn`, reason kept once accepted), `wanted` (`VeryWanted`), `toplay`, `playing`, `done`, `dropped` (reason), `notwanted` (reason);

@@ -1,4 +1,4 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core'
+import { Component, computed, effect, inject, OnInit, signal } from '@angular/core'
 import { MatDialogRef } from '@angular/material/dialog'
 import { MatIconModule } from '@angular/material/icon'
 import { firstValueFrom } from 'rxjs'
@@ -76,7 +76,26 @@ export class CommandPaletteComponent implements OnInit {
   readonly query = signal('')
   readonly active = signal(0)
   private readonly sources = signal<PaletteSource[]>([])
-  readonly entries = computed<PaletteEntry[]>(() => paletteEntries(this.query(), this.sources(), this.usages.off()))
+  /** Notes found by the API in their title, text and labels (ADR 0046). */
+  private readonly notes = signal<PaletteSource | null>(null)
+  readonly entries = computed<PaletteEntry[]>(() => {
+    const notes = this.notes()
+    return paletteEntries(this.query(), notes ? [notes, ...this.sources()] : this.sources(), this.usages.off())
+  })
+
+  constructor() {
+    effect(onCleanup => {
+      const query = this.query().trim()
+      if (query.length < 2 || this.usages.off().has('notes')) { this.notes.set(null); return }
+      let current = true
+      const timer = setTimeout(() => void firstValueFrom(this.api.get<Named[]>('/notes/pages', { query })).then(found => {
+        if (!current) return
+        const items = found.slice(0, 5).map(note => ({ id: note.id, label: note.name ?? '' }))
+        this.notes.set({ kind: 'note', label: 'Note', icon: 'stylus_note', link: id => `/notes/page/${id}`, items, matched: true })
+      }).catch(() => undefined), 200)
+      onCleanup(() => { current = false; clearTimeout(timer) })
+    })
+  }
 
   async ngOnInit(): Promise<void> {
     const lists = await Promise.all(SOURCES.filter(source => isPageOn(source.link(''), this.usages.off())).map(async source => {

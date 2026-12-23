@@ -116,7 +116,7 @@ Statut des jours ([ADR 0039](architecture/decisions/0039-planner-workdays.md)) :
 par jour (`office`, `remote`, `travel`, `off`) avec une note facultative ; lu par Claude avant de proposer, montré pour le
 profil principal sur la page Semainier ; l'application n'en déduit rien et ne retire aucune séance ni aucun repas.
 
-Bilan de la semaine ([ADR 0046](architecture/decisions/0046-week-review.md)) : `week_reviews`, un par foyer, compte et lundi : le
+Bilan de la semaine ([ADR 0048](architecture/decisions/0048-week-review.md)) : `week_reviews`, un par foyer, compte et lundi : le
 ressenti de l’utilisateur et le commentaire de Claude. Les chiffres ne sont pas stockés.
 
 Un repas planifié a une date, un moment (petit-déjeuner, midi, soir ; au plus un repas par date et par moment), une

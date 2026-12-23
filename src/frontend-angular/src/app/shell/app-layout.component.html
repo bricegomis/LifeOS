@@ -6,6 +6,7 @@
       }
       <span class="top-title" [class.is-root]="!detail()">{{ title() }}</span>
       <app-assistant-tip [page]="tipPage()" [handset]="true" />
+      <ng-container [ngTemplateOutlet]="captureButton" />
       <ng-container [ngTemplateOutlet]="bellButton" />
       <button mat-icon-button type="button" class="top-search" (click)="openPalette()" aria-label="Rechercher"><mat-icon svgIcon="search" /></button>
     } @else {
@@ -14,9 +15,17 @@
         <mat-icon svgIcon="menu" />
       </button>
       <span class="top-title">LifeOS</span>
+      <ng-container [ngTemplateOutlet]="captureButton" />
       <ng-container [ngTemplateOutlet]="bellButton" />
     }
   </mat-toolbar>
+
+  <!-- « Noter » (ADR 0046): a note in « À trier » from any page. -->
+  <ng-template #captureButton>
+    @if (capture.available()) {
+      <button mat-icon-button type="button" (click)="capture.open('note')" aria-label="Noter" title="Noter"><mat-icon svgIcon="edit_square" /></button>
+    }
+  </ng-template>
 
   <!-- The bell (ADR 0034): unread notifications, opens the Notifications page. -->
   <ng-template #bellButton>

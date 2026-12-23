@@ -18,7 +18,7 @@ import { noteHint, reviewCards } from './review-rules'
 const written = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
 
 /**
- * The week's review (ADR 0046): the figures of the week from the planner, Sport, Health and Tasks next to the week before,
+ * The week's review (ADR 0048): the figures of the week from the planner, Sport, Health and Tasks next to the week before,
  * Claude's comment and the account's own note. `?week=` opens on the week of that day.
  */
 @Component({

@@ -27,7 +27,9 @@ import { HANDSET_QUERY } from '@/app/shared/ui/breakpoints'
 import { MatDialog } from '@angular/material/dialog'
 import { openReleaseNotes } from '@/app/shared/release-notes/release-notes-dialog.component'
 import { PanelEvents } from '@/app/shared/ui/panel-events'
+import { QuickCaptureService } from '@/app/shared/quick-capture/quick-capture.service'
 import { UsagesService } from '@/app/core/usages/usages.service'
+import { waitingText } from '@/app/core/offline/offline-rules'
 import { OfflineService } from '@/app/core/offline/offline.service'
 import { MatSnackBar } from '@angular/material/snack-bar'
 import { AssistantTipComponent } from './assistant-tip.component'
@@ -77,15 +79,15 @@ export class AppLayoutComponent implements OnInit {
   private readonly dialog = inject(MatDialog)
   private readonly panelEvents = inject(PanelEvents)
   readonly offline = inject(OfflineService)
+  readonly capture = inject(QuickCaptureService)
   private readonly snack = inject(MatSnackBar)
   /** « Hors ligne · données de 7 h 40 · 2 coches en attente » (ADR 0024). */
   readonly offlineText = computed(() => {
     const since = this.offline.staleSince()
-    const waiting = this.offline.queue().length
     return [
-      this.offline.online() ? 'Envoi des coches' : 'Hors ligne',
+      this.offline.online() ? 'Envoi en cours' : 'Hors ligne',
       since ? `données de ${new Intl.DateTimeFormat('fr-FR', { hour: 'numeric', minute: '2-digit' }).format(new Date(since)).replace(':', ' h ')}` : '',
-      waiting ? `${waiting} coche${waiting > 1 ? 's' : ''} en attente` : '',
+      waitingText(this.offline.queue()),
     ].filter(Boolean).join(' · ')
   })
   /** Menu links: what follows « ? » (a library's tab, a search) never makes a page inactive. */
@@ -158,6 +160,8 @@ export class AppLayoutComponent implements OnInit {
     void this.bell.refresh()
     void this.offline.replay()
     this.showReleaseNotes()
+    // Once the page is shown: « Noter » then opens with its keyboard.
+    setTimeout(() => void this.capture.prepare().catch(() => undefined), 2000)
   }
 
   /** The « Nouveautés » window after an update (ADR 0024), until it is closed once on this device. */

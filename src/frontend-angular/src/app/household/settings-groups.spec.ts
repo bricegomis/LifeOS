@@ -54,7 +54,7 @@ describe('Settings groups', () => {
     assert.equal(lines.household.sub, '2 profils · Moi, Mia')
     assert.equal(lines.calendar.sub, 'Outlook à jour · .ics inactive')
     assert.equal(lines.calendar.alert, false)
-    assert.equal(lines.usages.sub, '10 activés sur 10')
+    assert.equal(lines.usages.sub, '11 activés sur 11')
     assert.equal(lines.assistant.sub, 'Claude connecté · astuces activées')
     assert.equal(lines.account.sub, 'moi@exemple.fr · versions')
   })

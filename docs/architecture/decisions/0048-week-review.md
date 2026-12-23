@@ -1,4 +1,4 @@
-# ADR 0046 — Bilan de la semaine
+# ADR 0048 — Bilan de la semaine
 
 Statut : accepté, maquette validée et code livré le 2026-12-23. Étend l'[ADR 0035](0035-meal-planner.md) (semainier).
 

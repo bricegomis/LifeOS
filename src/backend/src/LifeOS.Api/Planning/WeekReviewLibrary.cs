@@ -36,7 +36,7 @@ public sealed record WeekReviewDto(DateOnly Monday, DateOnly Sunday, bool Curren
     ReviewSport? Sport, ReviewSleep? Sleep, ReviewMeals? Meals, ReviewTasks? Tasks);
 
 /// <summary>
-/// The week's review (ADR 0046) of the account and the household's main profile: figures computed on read from the planner and
+/// The week's review (ADR 0048) of the account and the household's main profile: figures computed on read from the planner and
 /// the published read contracts of Sport, Health and Tasks, next to the stored note and Claude's comment.
 /// </summary>
 public sealed class WeekReviewLibrary(LifeOSDbContext db, MealPlanLibrary meals, SessionPlanLibrary sessions, SportReadContract sport,
