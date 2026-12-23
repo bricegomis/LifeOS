@@ -23,6 +23,7 @@ import {
   addDays, type CalendarDay, calendarDay, clock, DAY_END, DAY_START, daysFrom, dragTarget, freeMoments, mealSummary, minutesOf,
   momentAt, mondayOf, pendingLabel, shownMeals, timeOf, topOf, weekTitle,
 } from './planner-rules'
+import { costText, splitText, sumCosts } from './meal-prices'
 import { RulesDialogComponent } from './rules-dialog.component'
 import { SessionDialogComponent, type SessionDialogData, type SessionDialogResult } from './session-dialog.component'
 import {
@@ -119,6 +120,15 @@ export class WeekPageComponent implements OnInit, OnDestroy {
   readonly pending = computed(() => this.food() ? this.meals().filter(m => m.state === 'pending') : [])
   readonly isCurrent = computed(() => this.days().some(d => d.date === this.today()))
 
+  // Prices of the meals shown (ADR 0047)
+
+  readonly weekCost = computed(() => sumCosts(this.shown()))
+  readonly weekPrice = computed(() => costText(this.weekCost()))
+  readonly weekSplit = computed(() => splitText(this.weekCost(), this.weekCost().mealsUnpriced))
+  private readonly dayPrices = computed(() => new Map(daysFrom(this.monday(), 7).map(d => [d.date, costText(sumCosts(this.shown().filter(m => m.date === d.date)))])))
+  dayPrice(day: string): string { return this.dayPrices().get(day) ?? '' }
+  mealPrice(meal: PlannedMealDto): string { return costText(meal.cost) }
+
   /** Every block of a day, meals and sessions, with its lane. */
   readonly blocks = computed(() => {
     const byDay = new Map<string, Block[]>()
@@ -193,12 +203,12 @@ export class WeekPageComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void { clearInterval(this.timer) }
 
   async load(): Promise<void> {
-    const days = this.days(), monday = this.monday()
+    const monday = this.monday()
     this.error.set('')
     try {
-      // Sessions are read for the whole week: the goals strip counts those to validate even when the phone shows one day.
+      // Meals and sessions are read for the whole week, even when the phone shows one day: its price and the sessions to validate.
       const [meals, sessions, proposals, sportWeek, workdays] = await Promise.all([
-        firstValueFrom(this.api.meals(days[0]!.date, days[days.length - 1]!.date)),
+        firstValueFrom(this.api.meals(monday, addDays(monday, 6))),
         firstValueFrom(this.api.sessions(monday, addDays(monday, 6))),
         firstValueFrom(this.api.proposals()),
         firstValueFrom(this.api.sportWeek(monday)).catch(() => null),

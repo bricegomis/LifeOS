@@ -321,6 +321,11 @@
   `/api/planning/{meals,proposals,rules}`, tools in `PlanningAssistantTools`: `get_planned_meals`, `get_planner_rules`,
   `set_planner_rules`, `propose_meals`, `list_meal_proposals`, `accept_proposed_meals`, `refuse_proposed_meals`,
   `update_planned_meal`).
+  Prices (ADR 0047): an element has an optional `Quantity`/`Unit` (portions without unit for a recipe) and Claude's `EstimatedCost`/`EstimateNote`;
+  `MealContentContract.ReadPricedAsync` computes each `MealElementCostDto` on read with `MealCostCalculator` and `ReferencePrice` (Domain/Food/Costs;
+  the usual product, `Product.ReferenceStoreId`, `PUT`/`DELETE /api/food/products/{id}/usual`, tool `set_usual_product`, else the latest price on the
+  same dimension); nothing computed is stored. `POST /api/planning/meal-prices` prices a meal being edited without saving. Budget reads
+  `PlanningReadContract.WeeklyMealsCostAsync` for the envelopes with `ShowsMeals`.
 - Planned sport sessions (ADR 0036): a `PlannedSession` (table `planning.sessions`) belongs to the main profile, with a day,
   a start and a duration (the meals' bounds), a sport code, a template or a routine (plain ids, names copied, values never
   followed), a distance, a note, `RemindMinutesBefore` (0, 15, 60), the meals' proposal fields (`MealProposal` holds meals and

@@ -39,6 +39,10 @@ internal sealed class MealContentConfiguration : IEntityTypeConfiguration<MealCo
             elements.Property(e => e.Role).HasMaxLength(20);
             elements.Property(e => e.Text).HasMaxLength(MealElement.MaxTextLength);
             elements.Property(e => e.ReadyNote).HasMaxLength(MealElement.MaxReadyNoteLength);
+            elements.Property(e => e.Quantity).HasPrecision(16, 6);
+            elements.Property(e => e.Unit).HasMaxLength(10);
+            elements.Property(e => e.EstimatedCost).HasPrecision(8, 2);
+            elements.Property(e => e.EstimateNote).HasMaxLength(MealElement.MaxEstimateNoteLength);
             elements.Property(e => e.SnapshotName).HasMaxLength(300);
             elements.Property(e => e.SnapshotIngredients).HasColumnType("jsonb").IsRequired()
                 .HasConversion(

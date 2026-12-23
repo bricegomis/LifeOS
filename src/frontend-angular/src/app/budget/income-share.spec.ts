@@ -10,7 +10,7 @@ const postes = [
 ]
 
 function line(category: string, kind: BudgetLineDto['kind'], planned: number, active = true): BudgetLineDto {
-  return { id: category + kind + planned, name: category, category, kind, reduce: false, fromSupplements: false, notes: null, stoppedFrom: null,
+  return { id: category + kind + planned, name: category, category, kind, reduce: false, fromSupplements: false, showsMeals: false, notes: null, stoppedFrom: null,
     active, amount: null, planned, history: [] }
 }
 

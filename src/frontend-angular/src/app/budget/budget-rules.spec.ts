@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { addMonths, cleanLabel, euro, lineDraftOf, lineRequest, monthLabel, monthlyOf, needsJudgement, parseAmount, ruleTextOf, withValidation } from './budget-rules.ts'
+import { addMonths, cleanLabel, euro, lineDraftOf, lineRequest, monthLabel, monthlyOf, needsJudgement, parseAmount, ruleTextOf, withValidation, mealWeekText } from './budget-rules.ts'
 import type { BudgetLineDto, BudgetOperationDto, BudgetOperationListDto } from './budget.models.ts'
 
 describe('budget rules', () => {
@@ -51,7 +51,7 @@ describe('budget rules', () => {
     Object.assign(draft, { amount: '300', period: 'year' })
     assert.equal(monthlyOf(draft), 25)
 
-    const line: BudgetLineDto = { id: '1', name: 'Courses', category: 'Alimentation', kind: 'envelope', reduce: true, fromSupplements: false, notes: null,
+    const line: BudgetLineDto = { id: '1', name: 'Courses', category: 'Alimentation', kind: 'envelope', reduce: true, fromSupplements: false, showsMeals: false, notes: null,
       stoppedFrom: null, active: true, amount: { fromMonth: '2000-01', amount: 800, period: 'month', months: 1 }, planned: 800, history: [] }
     const same = lineRequest(lineDraftOf(line, '2026-11'), line)
     assert.ok(typeof same !== 'string')
@@ -60,5 +60,15 @@ describe('budget rules', () => {
     assert.ok(typeof changed !== 'string')
     assert.deepEqual([changed.amount, changed.fromMonth], [600, '2026-11'])
     assert.equal(lineRequest({ ...lineDraftOf(null, '2026-11'), name: 'Salaire', kind: 'income' }, null) !== 'Indique le montant prévu.', true)
+  })
+})
+
+describe('planned meals under an envelope', () => {
+  it('says what is computed, estimated and missing', () => {
+    const week = { from: '2026-12-28', to: '2027-01-03', computed: 22.47, estimated: 9.15, meals: 5, incomplete: 1 }
+    assert.deepEqual(mealWeekText(week), { title: 'Repas prévus, semaine du 28 décembre', total: 'environ 31,62 €',
+      split: '22,47 € calculés, 9,15 € estimés, 1 repas sans prix complet' })
+    assert.equal(mealWeekText({ ...week, estimated: 0, incomplete: 0 }).total, '22,47 €')
+    assert.equal(mealWeekText({ ...week, computed: 0, estimated: 0 }).total, 'sans prix')
   })
 })

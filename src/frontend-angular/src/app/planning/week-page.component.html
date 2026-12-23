@@ -62,6 +62,11 @@
 
   @if (!loading() && sport()) { <app-week-sport-strip [goals]="goals()" [toValidate]="toValidate()" [phone]="phone()" /> }
 
+  @if (!loading() && weekPrice()) {
+    <p class="week-price"><mat-icon svgIcon="sell" /><span>Repas de la semaine : <strong>{{ weekPrice() }}</strong></span>
+      @if (weekSplit()) { <span class="week-split">{{ weekSplit() }}</span> }</p>
+  }
+
   @if (phone() && !loading()) {
     <div class="phone-workday">
       @if (workdayOf(first()); as w) {
@@ -86,6 +91,7 @@
         <div class="day-head" [class.is-today]="d.date === today()" [class.is-sore]="!!soreOf(d.date)">
           <span class="dow">{{ d.dow }}</span><span class="num">{{ d.num }}</span>
           <span class="day-note">{{ noteOf(d.date) }}</span>
+          @if (dayPrice(d.date)) { <span class="day-price">{{ dayPrice(d.date) }}</span> }
           @if (workdayOf(d.date); as w) {
             <button type="button" class="workday" [attr.data-status]="w.status" [attr.title]="workdayTitle(w)"
               [attr.aria-label]="'Statut du ' + d.label + ' : ' + workdayTitle(w) + '. Modifier'" (click)="openWorkday(d.date)">
@@ -127,11 +133,11 @@
               @let meal = b.meal!;
               @let s = summary(meal);
               <div class="block meal" role="button" tabindex="0"
-                [class.is-pending]="meal.state === 'pending'" [class.is-nothing]="meal.nothing" [class.is-short]="short" [class.is-dragging]="!!g || gestures.armed(b)"
+                [class.is-pending]="meal.state === 'pending'" [class.is-nothing]="meal.nothing" [class.is-short]="short" [class.is-tight]="!short && heightOf(b) < 80" [class.is-dragging]="!!g || gestures.armed(b)"
                 [style.top.px]="g ? g.top : top(b.start)" [style.height.px]="heightOf(b)" [style.left]="left(b)" [style.width]="width(b)"
                 [style.transform]="g ? 'translateX(' + g.shift + 'px)' : null"
                 (pointerdown)="gestures.start($event, b, 'move')" (contextmenu)="$event.preventDefault()" (click)="openBlock(b)" (keydown.enter)="openBlock(b)"
-                [attr.aria-label]="range(b) + ', ' + s.title + (meal.state === 'pending' ? ', proposé par Claude' : '') + (warns(b) ? ', chevauche une séance' : '')">
+                [attr.aria-label]="range(b) + ', ' + s.title + (mealPrice(meal) ? ', ' + mealPrice(meal) : '') + (meal.state === 'pending' ? ', proposé par Claude' : '') + (warns(b) ? ', chevauche une séance' : '')">
                 <span class="grip top" (pointerdown)="gestures.start($event, b, 'top')" aria-hidden="true"></span>
                 <span class="time">
                   @if (meal.state === 'pending') { <mat-icon svgIcon="star_shine" /> } @else { <mat-icon svgIcon="restaurant" /> }
@@ -139,7 +145,7 @@
                   @if (warns(b)) { <mat-icon svgIcon="warning" class="warn" /> }
                 </span>
                 <span class="title">{{ s.title }}</span>
-                @if (s.meta) { <span class="meta"><mat-icon [svgIcon]="s.icon" />{{ s.meta }}</span> }
+                @if (s.meta) { <span class="meta">@if (mealPrice(meal)) { <span class="price">{{ mealPrice(meal) }}</span> }<mat-icon [svgIcon]="s.icon" />{{ s.meta }}</span> }
                 @if (s.ready) { <span class="ready"><mat-icon svgIcon="check_circle" />{{ s.ready }}</span> }
                 <span class="grip bottom" (pointerdown)="gestures.start($event, b, 'bottom')" aria-hidden="true"></span>
               </div>

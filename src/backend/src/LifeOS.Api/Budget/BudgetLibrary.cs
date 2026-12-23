@@ -3,6 +3,7 @@ using LifeOS.Api.Households;
 using LifeOS.Application.Budget;
 using LifeOS.Application.Health.Contracts;
 using LifeOS.Application.Households;
+using LifeOS.Application.Planning.Contracts;
 using LifeOS.Domain.Households;
 using LifeOS.Domain.Budget;
 using LifeOS.Infrastructure.Persistence;
@@ -13,6 +14,7 @@ namespace LifeOS.Api.Budget;
 /// <param name="Kind">fixed, envelope, extra, off or income.</param>
 /// <param name="Category">Poste; ignored for income ("Revenus") and off ("Hors budget").</param>
 /// <param name="FromSupplements">The planned amount is the monthly cost of the account's supplements, computed by Health.</param>
+/// <param name="ShowsMeals">An envelope that shows what the planned meals cost, for information (ADR 0047).</param>
 /// <param name="Amount">Planned amount, for fixed, envelope and income lines that do not follow the supplements.</param>
 /// <param name="Period">month, year or months (every <paramref name="Months"/> months); an income is per month.</param>
 /// <param name="FromMonth">aaaa-mm: the amount applies from this month on (earlier months keep theirs). On creation, from the start.</param>
@@ -26,7 +28,8 @@ public sealed record BudgetLineRequest(
     decimal? Amount = null,
     string? Period = null,
     int? Months = null,
-    string? FromMonth = null);
+    string? FromMonth = null,
+    bool ShowsMeals = false);
 
 /// <param name="FromMonth">aaaa-mm: first month the line no longer counts; the current month when omitted.</param>
 public sealed record BudgetStopRequest(string? FromMonth);
@@ -59,7 +62,7 @@ public sealed record BudgetOwner(Guid HouseholdId, Guid UserId, Guid ProfileId);
 /// and the account. The monthly cost of supplements comes from the Health read contract, never from health tables.
 /// A null result means "not one of the caller's rows".
 /// </summary>
-public sealed class BudgetLibrary(LifeOSDbContext db, HealthReadContract health, AccountUsages usages, TimeProvider clock)
+public sealed class BudgetLibrary(LifeOSDbContext db, HealthReadContract health, PlanningReadContract planning, AccountUsages usages, TimeProvider clock)
 {
     private const int HistoryMonths = 12;
     private static readonly DateOnly Beginning = new(2000, 1, 1);
@@ -119,7 +122,7 @@ public sealed class BudgetLibrary(LifeOSDbContext db, HealthReadContract health,
     {
         var owner = await OwnerAsync(household, ct);
         var now = clock.GetUtcNow();
-        var line = BudgetLine.Create(owner.HouseholdId, owner.UserId, owner.ProfileId, r.Name, r.Category, r.Kind, r.Reduce, r.FromSupplements, r.Notes, now);
+        var line = BudgetLine.Create(owner.HouseholdId, owner.UserId, owner.ProfileId, r.Name, r.Category, r.Kind, r.Reduce, r.FromSupplements, r.Notes, now, r.ShowsMeals);
         ApplyAmount(line, r, Beginning, now);
         db.BudgetLines.Add(line);
         await db.SaveChangesAsync(ct);
@@ -130,7 +133,7 @@ public sealed class BudgetLibrary(LifeOSDbContext db, HealthReadContract health,
         ChangeLineAsync(household, id, line =>
         {
             var now = clock.GetUtcNow();
-            line.Update(r.Name, r.Category, r.Kind, r.Reduce, r.FromSupplements, r.Notes, now);
+            line.Update(r.Name, r.Category, r.Kind, r.Reduce, r.FromSupplements, r.Notes, now, r.ShowsMeals);
             ApplyAmount(line, r, CurrentMonth, now);
         }, ct);
 
@@ -373,7 +376,10 @@ public sealed class BudgetLibrary(LifeOSDbContext db, HealthReadContract health,
         var m = MonthOr(month, CurrentMonth);
         var lines = await Lines(household).ToListAsync(ct);
         var operations = await Operations(household).Where(o => o.Date < m.AddMonths(1) && o.Date >= m.AddMonths(-BudgetOperation.MaxSpread)).ToListAsync(ct);
-        return BudgetReports.Month(lines, operations, m, Today, await SupplementsCostAsync(household, ct));
+        var report = BudgetReports.Month(lines, operations, m, Today, await SupplementsCostAsync(household, ct));
+        // Read only when an envelope shows it, on the current month, and not with Food switched off (ADR 0044).
+        return m == CurrentMonth && lines.Any(l => l.ShowsMeals && l.ActiveIn(m)) && !(await usages.OffAsync(household.UserId, ct)).Contains(Usages.Food)
+            ? report with { MealWeeks = await planning.WeeklyMealsCostAsync(household.HouseholdId, ct) } : report;
     }
 
     public async Task<BudgetTrendDto> TrendAsync(HouseholdContext household, int months, string? until, CancellationToken ct)

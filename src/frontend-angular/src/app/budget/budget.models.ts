@@ -6,14 +6,16 @@ export interface BudgetAmountDto { fromMonth: string, amount: number, period: Am
 
 export interface BudgetLineDto {
   id: string, name: string, category: string, kind: LineKind, reduce: boolean, fromSupplements: boolean, notes: string | null,
-  stoppedFrom: string | null, active: boolean, amount: BudgetAmountDto | null, planned: number, history: BudgetAmountDto[]
+  stoppedFrom: string | null, active: boolean, amount: BudgetAmountDto | null, planned: number, history: BudgetAmountDto[],
+  /** The envelope shows what the planned meals cost, for information (ADR 0047). */
+  showsMeals: boolean
 }
 
 export interface BudgetLineListDto { month: string, supplementsMonthlyCost: number, categories: string[], lines: BudgetLineDto[] }
 
 export interface BudgetLineRequest {
   name: string, category: string | null, kind: LineKind, reduce: boolean, fromSupplements: boolean, notes: string | null,
-  amount: number | null, period: AmountPeriod | null, months: number | null, fromMonth: string | null
+  amount: number | null, period: AmountPeriod | null, months: number | null, fromMonth: string | null, showsMeals: boolean
 }
 
 export interface BudgetOperationDto {
@@ -46,8 +48,13 @@ export interface BudgetMonthCategoryDto { category: string, planned: number, rea
 export interface BudgetMonthDto {
   month: string, status: 'past' | 'current' | 'future', plannedIncome: number, received: number, plannedExpenses: number, spent: number,
   plannedRest: number, rest: number, extras: number, unclassifiedCount: number, unclassifiedTotal: number, off: number, supplementsMonthlyCost: number,
-  envelopes: BudgetMonthLineDto[], categories: BudgetMonthCategoryDto[], incomes: BudgetMonthLineDto[], offLines: BudgetMonthLineDto[]
+  envelopes: BudgetMonthLineDto[], categories: BudgetMonthCategoryDto[], incomes: BudgetMonthLineDto[], offLines: BudgetMonthLineDto[],
+  /** Planned meals of this week and the next, on the current month, when an envelope shows them. */
+  mealWeeks: PlannedMealsCost[]
 }
+
+/** `incomplete`: meals with an element without a price, the total being below the truth. */
+export interface PlannedMealsCost { from: string, to: string, computed: number, estimated: number, meals: number, incomplete: number }
 
 export interface BudgetTrendMonthDto { month: string, spent: number, planned: number, extras: number, received: number, byCategory: Record<string, number> }
 export interface BudgetTrendLineDto { lineId: string, name: string, values: number[] }

@@ -9,6 +9,7 @@ l'[ADR 0011](0011-conversational-assistant-mcp.md) (l'assistant propose, l'utili
 l'[ADR 0030](0030-food-needs-and-suggested-recipes.md) (besoins de chacun, cuisine du foyer), l'[ADR 0017](0017-tasks-module.md)
 et l'[ADR 0034](0034-notifications.md) (todos à l'heure, avec rappel). Tient compte de
 [semainier-retour-experience.md](../../semainier-retour-experience.md).
+Complété par l'[ADR 0047](0047-planned-meal-prices.md) : quantité mangée et prix de chaque élément.
 
 ## Contexte
 
@@ -69,9 +70,8 @@ Un repas planifié a :
   18 h 30) et 1 h. Le repas reste entre 6 h et 21 h, par pas de 15 minutes, et dure au moins 15 minutes. L'heure décide
   du moment : avant 10 h 30 petit-déjeuner, jusqu'à 16 h midi, ensuite soir ;
 - un **lieu** : Maison, Travail ou À emporter (pique-nique, sortie) ;
-- les **profils présents** (Moi, Mia, Léo), pour savoir qui mange. **Pas de portions en V1** : c'est jugé trop
-  complexe. Claude adapte les quantités dans la conversation (courses, todos de préparation), avec le coefficient de
-  portion de chaque profil présent (page Foyer) ;
+- les **profils présents** (Moi, Mia, Léo), pour savoir qui mange. Claude adapte les quantités avec le coefficient de portion de
+  chaque profil présent (page Foyer) ; chaque élément peut porter la quantité mangée, tous présents confondus (ADR 0047) ;
 - de **1 à plusieurs éléments** (ci-dessous), ou l'état **« Rien à prévoir »** avec une précision facultative
   (« au restaurant », « chez les grands-parents ») : Claude ne remplit pas un créneau marqué ainsi ;
 - une **note** facultative.
@@ -211,7 +211,7 @@ Fixés par la maquette validée :
 ## Hors V1
 
 - Stock, liste de courses et batch modélisé dans l'appli.
-- Portions et quantités par repas.
+- Portions par profil présent.
 - Règles structurées vérifiées par l'appli, et échange automatique d'un repas contre un autre compatible.
 - Bilan énergétique.
 - Tâches, santé et loisirs dans le semainier. Les séances de sport viennent au lot suivant, cadré par l'[ADR 0036](0036-sport-in-planner.md).

@@ -116,6 +116,7 @@ import TrendingDownIcon from '@material-symbols/svg-400/rounded/trending_down.sv
 import TrendingFlatIcon from '@material-symbols/svg-400/rounded/trending_flat.svg'
 import RuleIcon from '@material-symbols/svg-400/rounded/rule.svg'
 import ChevronLeftIcon from '@material-symbols/svg-400/rounded/chevron_left.svg'
+import CalculateIcon from '@material-symbols/svg-400/rounded/calculate.svg'
 import HelpIcon from '@material-symbols/svg-400/rounded/help.svg'
 import TouchAppIcon from '@material-symbols/svg-400/rounded/touch_app.svg'
 import SmartToyIcon from '@material-symbols/svg-400/rounded/smart_toy.svg'
@@ -321,6 +322,7 @@ export const ICONS: Record<string, string> = {
   trending_flat: TrendingFlatIcon,
   rule: RuleIcon,
   chevron_left: ChevronLeftIcon,
+  calculate: CalculateIcon,
   help: HelpIcon,
   touch_app: TouchAppIcon,
   smart_toy: SmartToyIcon,

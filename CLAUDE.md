@@ -168,6 +168,10 @@ code, identifiers and code comments are English.
   autosave: a 409 never overwrites, the user keeps mine, theirs or both; « Noter » in the top bar of every page, offline too; the API reads the
   title of a link pasted alone (https, public addresses only); optional project; Claude's tools never delete for good; images and PDF
   come with the volume `lifeos_note_files`).
+- Prices of planned meals (accepted and delivered 2026-12-23, mockup validated): ADR 0047 (a meal element may carry the quantity eaten —
+  g, ml, pièce, or portions of a recipe; its price is computed on read at the food's reference price, else Claude's estimate with a note, else
+  unknown; « Mon prix de référence » on the food page marks one product and store per food, else the latest price typed; shown per element, meal,
+  day and week, « environ » as soon as something is estimated or missing; an envelope of Budget may show it, for information; no unit conversion).
 - Step 1 bis target: ADR 0011 (conversational assistant through an MCP endpoint in the
   API; Supabase removed, the API signs users in with Google and becomes the OAuth
   server; the assistant acts with the account's rights, writes libraries directly
@@ -232,7 +236,7 @@ code, identifiers and code comments are English.
 - The planner changes only through a direct user action or a user-accepted proposal.
   Planning is computed by an external agent; the API never calls an AI provider.
 - Budget (ADR 0020) is private to its account like health; it is a synthesis module: it may read the
-  published contracts of domain modules (today the supplements' monthly cost from Health); no domain module reads it,
+  published contracts of domain modules (the supplements' monthly cost from Health) and of Planning (the price of the planned meals, ADR 0047); no domain module reads it,
   only Reminders reads its own published contract (missing bank statements, ADR 0034).
   Imported operations are unique per account, bank account and FITID; only user rules (label contains)
   classify them, the API guesses nothing else.

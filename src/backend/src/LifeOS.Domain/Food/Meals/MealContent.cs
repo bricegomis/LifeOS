@@ -49,8 +49,11 @@ public sealed class MealContent : Entity
     public MealElement? ElementOfFood(Guid foodId) => _elements.FirstOrDefault(e => e.FoodItemId == foodId);
 }
 
-/// <summary>An ingredient as the recipe had it when the meal was planned: food name, quantity for the whole yield, unit.</summary>
-public sealed record MealIngredientSnapshot(string Name, decimal Quantity, string Unit);
+/// <summary>
+/// An ingredient as the recipe had it when the meal was planned: food name, quantity for the whole yield, unit, and the food to
+/// price it (null in the meals planned before ADR 0047).
+/// </summary>
+public sealed record MealIngredientSnapshot(string Name, decimal Quantity, string Unit, Guid? FoodItemId = null);
 
 /// <summary>
 /// One element of a meal. <see cref="Kind"/> is <c>recipe</c> (a library recipe and its snapshot), <c>food</c> (a library food
@@ -61,6 +64,8 @@ public sealed class MealElement
 {
     public const int MaxTextLength = 200;
     public const int MaxReadyNoteLength = 200;
+    public const int MaxEstimateNoteLength = 100;
+    public const decimal MaxEstimatedCost = 1000;
 
     public static readonly IReadOnlyList<string> Kinds = ["recipe", "food", "text", "choose"];
 
@@ -81,6 +86,14 @@ public sealed class MealElement
     /// <summary>The recipe's yield when it was planned.</summary>
     public int? SnapshotServings { get; private set; }
     public List<MealIngredientSnapshot> SnapshotIngredients { get; private set; } = [];
+    /// <summary>What is eaten at this meal, all present together (ADR 0047): of a food in <see cref="Unit"/>, of a recipe in portions.</summary>
+    public decimal? Quantity { get; private set; }
+    /// <summary>g, ml or pièce for a food; null for a recipe.</summary>
+    public string? Unit { get; private set; }
+    /// <summary>Claude's estimate in euros, used only while the price cannot be computed.</summary>
+    public decimal? EstimatedCost { get; private set; }
+    /// <summary>What the estimate counted (« environ 200 g »).</summary>
+    public string? EstimateNote { get; private set; }
 
     private MealElement() { }
 
@@ -122,6 +135,26 @@ public sealed class MealElement
             e.SnapshotServings = SnapshotServings;
             e.SnapshotIngredients = SnapshotIngredients.ToList();
         });
+
+    /// <summary>Sets what is eaten and Claude's estimate; only a food or a recipe is measured, a free text says it in its estimate.</summary>
+    public MealElement Measured(decimal? quantity, string? unit, decimal? estimatedCost, string? estimateNote)
+    {
+        var code = string.IsNullOrWhiteSpace(unit) ? null : unit.Trim();
+        if (quantity is { } amount)
+        {
+            if (Kind is not ("food" or "recipe")) throw new ArgumentException("Une quantité va avec un aliment ou une recette de la bibliothèque.");
+            Measures.RequirePositive(amount, "Quantité positive requise.");
+            if (Kind == "food" && (code is null || !Measures.IngredientUnits.Contains(code)))
+                throw new ArgumentException("Unité de la quantité : g, ml ou pièce.");
+            if (Kind == "recipe" && code is not null) throw new ArgumentException("La quantité d'une recette est un nombre de portions, sans unité.");
+        }
+        if (estimatedCost is < 0 or > MaxEstimatedCost) throw new ArgumentException($"Prix estimé entre 0 et {MaxEstimatedCost} €.");
+        Quantity = quantity;
+        Unit = quantity is null ? null : code;
+        EstimatedCost = estimatedCost is { } cost ? decimal.Round(cost, 2, MidpointRounding.AwayFromZero) : null;
+        EstimateNote = estimatedCost is null ? null : Clean(estimateNote, MaxEstimateNoteLength, "Précision de l'estimation");
+        return this;
+    }
 
     internal void Place(Guid householdId, int position)
     {

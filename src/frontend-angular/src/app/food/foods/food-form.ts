@@ -96,6 +96,10 @@ export interface FoodPriceLine {
   product: string
   detail: string
   unitPrice: string
+  productId: string
+  storeId: string
+  /** The food's usual purchase: its price counts in the planned meals (ADR 0047). */
+  usual: boolean
 }
 
 /** Food sheet summary: price range per comparison unit, then the latest price of each product and store. */
@@ -118,6 +122,7 @@ export function foodPriceSummary(products: readonly ProductDto[], stores: readon
         product: product.name,
         detail: `${storeName(price.storeId)} · ${formatEuro(price.price)} · ${formatDate(price.observedOn)}`,
         unitPrice: `${formatEuro(price.unitPrice)}/${price.unitLabel}`,
+        productId: product.id, storeId: price.storeId, usual: product.referenceStoreId === price.storeId,
       })),
   }
 }
