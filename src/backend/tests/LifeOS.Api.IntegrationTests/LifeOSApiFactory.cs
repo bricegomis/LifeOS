@@ -43,6 +43,7 @@ public sealed class LifeOSApiFactory(
                 ["ScreenImages:StoragePath"] = Path.Combine(Path.GetTempPath(), $"lifeos-screen-images-{Guid.NewGuid():N}"),
                 ["GameImages:StoragePath"] = Path.Combine(Path.GetTempPath(), $"lifeos-game-images-{Guid.NewGuid():N}"),
                 ["VideoGameImages:StoragePath"] = Path.Combine(Path.GetTempPath(), $"lifeos-video-game-images-{Guid.NewGuid():N}"),
+                ["NoteFiles:StoragePath"] = Path.Combine(Path.GetTempPath(), $"lifeos-note-files-{Guid.NewGuid():N}"),
                 ["HealthFiles:StoragePath"] = Path.Combine(Path.GetTempPath(), $"lifeos-health-files-{Guid.NewGuid():N}"),
                 // The reminder sender runs by hand in the tests (ReminderSender.RunOnceAsync), never in the background.
                 ["Reminders:Sender"] = "false",

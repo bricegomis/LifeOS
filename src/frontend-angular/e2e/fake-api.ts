@@ -3,7 +3,7 @@ import type { Page, Route } from '@playwright/test'
 export const API = 'http://localhost:4311'
 const SESSION_KEY = 'lifeos.auth.session'
 
-interface Answer { status: number, body?: unknown }
+interface Answer { status: number, body?: unknown, /** Served as it is, with its type (a picture). */ file?: { type: string, bytes: Buffer } }
 /** Answers a request, given its JSON body and its query. */
 type Handler = (body: unknown, query: URLSearchParams) => Answer
 
@@ -30,7 +30,8 @@ export class FakeApi {
     const key = `${request.method()} ${new URL(request.url()).pathname}`
     this.calls.push(key)
     if (this.offline) return route.abort('internetdisconnected')
-    const { status, body } = this.overrides.get(key)?.(json(request.postData()), new URL(request.url()).searchParams) ?? { status: 200, body: this.usual(key) }
+    const { status, body, file } = this.overrides.get(key)?.(json(request.postData()), new URL(request.url()).searchParams) ?? { status: 200, body: this.usual(key) }
+    if (file) return route.fulfill({ status, headers, contentType: file.type, body: file.bytes })
     await route.fulfill({ status, headers, contentType: 'application/json', body: JSON.stringify(body ?? {}) })
   }
 

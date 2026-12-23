@@ -247,4 +247,57 @@ public sealed class NotesTests(PostgresContainerFixture postgres)
         unknown = await Get(client, unknown.Id);
         Assert.Equal(("https://muet.example/", false), (unknown.Name, unknown.WantsLinkTitle));
     }
+
+    private static readonly byte[] Png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0];
+
+    private static Task<HttpResponseMessage> Attach(HttpClient client, Guid page, byte[] bytes, string type, string name)
+    {
+        var file = new ByteArrayContent(bytes);
+        file.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(type);
+        return client.PostAsync($"{Pages}/{page}/files", new MultipartFormDataContent { { file, "file", name } });
+    }
+
+    [Fact]
+    public async Task Files_are_checked_kept_with_their_page_and_served_to_their_author_only()
+    {
+        await using var factory = new LifeOSApiFactory(postgres.ConnectionString);
+        using var client = factory.CreateClient().AsUser(Guid.NewGuid());
+        using var stranger = factory.CreateClient().AsUser(Guid.NewGuid());
+        var note = await Create(client, "Chalet");
+        var photo = await Read<NoteFileDto>(await Attach(client, note.Id, Png, "image/png", "Schéma pompe.png"));
+        var quote = await Read<NoteFileDto>(await Attach(client, note.Id, "%PDF-1.7 devis"u8.ToArray(), "application/pdf", "Devis.pdf"));
+        Assert.Equal(("Schéma pompe.png", "image/png", 12L, $"files/{photo.Id}"), (photo.Name, photo.ContentType, photo.Size, photo.Path));
+
+        // The content decides, not the announced type; other types and strangers are refused.
+        Assert.Equal(HttpStatusCode.BadRequest, (await Attach(client, note.Id, "<svg onload=x>"u8.ToArray(), "image/png", "a.png")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Attach(client, note.Id, "<html>"u8.ToArray(), "application/pdf", "a.pdf")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Attach(client, note.Id, "<svg/>"u8.ToArray(), "image/svg+xml", "a.svg")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await Attach(stranger, note.Id, Png, "image/png", "a.png")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await stranger.GetAsync($"/api/notes/files/{photo.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await stranger.DeleteAsync($"/api/notes/files/{photo.Id}")).StatusCode);
+
+        var served = await client.GetAsync($"/api/notes/files/{quote.Id}");
+        Assert.Equal("application/pdf", served.Content.Headers.ContentType!.MediaType);
+        Assert.Equal("%PDF-1.7 devis", await served.Content.ReadAsStringAsync());
+        Assert.Equal([photo.Id, quote.Id], (await Get(client, note.Id)).Files.Select(f => f.Id));
+
+        // Neither the ids nor the folder of the files are found by a search; their name in the text is.
+        await Read<NoteDto>(await Write(client, note, "Chalet", $"![Schéma pompe]({photo.Path})"));
+        Assert.Empty(await List(client, "?query=files"));
+        Assert.Equal("Schéma pompe", Assert.Single(await List(client, "?query=schema")).Excerpt);
+
+        // The page goes with its files, except the one another page shows.
+        var other = await Create(client, "Pompe", $"![Schéma]({photo.Path})");
+        await client.PostAsync($"{Pages}/{note.Id}/archive", null);
+        Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync($"{Pages}/{note.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync($"/api/notes/files/{photo.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/api/notes/files/{quote.Id}")).StatusCode);
+        Assert.Equal(photo.Id, Assert.Single((await Get(client, other.Id)).Files).Id);
+        var folder = factory.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<LifeOS.Infrastructure.Notes.NoteFileStorageOptions>>().Value.StoragePath;
+        Assert.Single(Directory.GetFiles(folder));
+
+        Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync($"/api/notes/files/{photo.Id}")).StatusCode);
+        Assert.Empty(Directory.GetFiles(folder));
+        Assert.Empty((await Get(client, other.Id)).Files);
+    }
 }

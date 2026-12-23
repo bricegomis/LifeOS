@@ -40,6 +40,14 @@ describe('Markdown of a note (ADR 0046)', () => {
     assert.doesNotMatch(renderNote('<details onclick="x">', []), /<details/)
   })
 
+  it('names the files of the page by their id, for the view to load', () => {
+    const id = '3f2a8b1c-0000-4000-8000-00000000000a'
+    assert.match(renderNote(`![Schéma "pompe"](files/${id})`, []), new RegExp(`<img class="file" data-file="${id}" alt="Schéma &quot;pompe&quot;">`))
+    assert.match(renderNote(`[Devis.pdf](files/${id})`, []), new RegExp(`<a class="file" href="#/notes" data-file="${id}">Devis\\.pdf</a>`))
+    // Anything else than an id is not one of the page's files.
+    assert.doesNotMatch(renderNote('![x](files/../../secret)', []), /data-file/)
+  })
+
   it('turns an outside picture into a link and opens links apart', () => {
     assert.match(renderNote('![plan](https://exemple.fr/a.png)', []), /<a class="outside-image" href="https:\/\/exemple\.fr\/a\.png" target="_blank" rel="noopener noreferrer">plan<\/a>/)
     assert.match(renderNote('https://exemple.fr et notes.md', []), /<a href="https:\/\/exemple\.fr" target="_blank" rel="noopener noreferrer">https:\/\/exemple\.fr<\/a> et notes\.md/)

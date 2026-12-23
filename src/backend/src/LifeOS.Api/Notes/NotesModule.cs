@@ -10,7 +10,7 @@ public static class NotesModule
     /// <summary>Management code shared by the Notes endpoints and the assistant tools (ADR 0046).</summary>
     public static IServiceCollection AddNoteLibraries(this IServiceCollection services, IConfiguration configuration)
     {
-        services.AddScoped<NoteLibrary>().AddSingleton<LinkTitleSignal>();
+        services.AddScoped<NoteLibrary>().AddScoped<NoteFiles>().AddSingleton<LinkTitleSignal>();
         if (configuration.GetValue("Notes:LinkTitles", true)) services.AddHostedService<LinkTitleWorker>();
         return services;
     }

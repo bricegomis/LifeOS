@@ -4,10 +4,11 @@ import { replaceLinks } from './wiki-links.ts'
 
 /**
  * Markdown of a note to HTML (ADR 0046). HTML written in a note is shown as text, except `<details>` and `<summary>`
- * lines; an outside picture becomes a link, so reading a note calls no other site. The result still goes through
+ * lines; the page's own files are named by their id (`data-file`) and loaded by the view; an outside picture becomes a link, so reading a note calls no other site. The result still goes through
  * DOMPurify before it reaches the page (`note-view.component.ts`).
  */
 const LINK = /^\[\[([^[\]\n]{1,250})\]\]/
+const FILE = /^files\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i
 const ID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/
 
 type Env = { pages: Map<string, NoteRefDto>, editable: boolean }
@@ -85,6 +86,8 @@ md.renderer.rules['task_box'] = (tokens, index, _options, env) => {
 
 const openLink = md.renderer.rules.link_open
 md.renderer.rules.link_open = (tokens, index, options, env, self) => {
+  const file = FILE.exec(String(tokens[index]!.attrGet('href') ?? ''))
+  if (file) return `<a class="file" href="#/notes" data-file="${file[1]}">`
   tokens[index]!.attrSet('target', '_blank')
   tokens[index]!.attrSet('rel', 'noopener noreferrer')
   return openLink ? openLink(tokens, index, options, env, self) : self.renderToken(tokens, index, options)
@@ -94,6 +97,8 @@ md.renderer.rules.image = (tokens, index) => {
   const token = tokens[index]!
   const src = String(token.attrGet('src') ?? '')
   const label = md.utils.escapeHtml(token.content || src)
+  const file = FILE.exec(src)
+  if (file) return `<img class="file" data-file="${file[1]}" alt="${md.utils.escapeHtml(token.content || 'Image')}">`
   return `<a class="outside-image" href="${md.utils.escapeHtml(src)}" target="_blank" rel="noopener noreferrer">${label}</a>`
 }
 
@@ -113,10 +118,10 @@ export function renderNote(content: string, links: readonly NoteRefDto[], editab
 /** What DOMPurify lets through: the tags written above and nothing else. */
 export const SAFE_HTML = {
   ALLOWED_TAGS: ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'br', 'hr', 'strong', 'em', 's', 'a', 'span', 'ul', 'ol', 'li', 'input', 'blockquote', 'pre', 'code',
-    'div', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'details', 'summary'],
-  ALLOWED_ATTR: ['href', 'target', 'rel', 'class', 'title', 'type', 'checked', 'disabled', 'open', 'start', 'aria-label', 'style', 'data-line', 'data-note', 'data-create'],
+    'div', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'details', 'summary', 'img'],
+  ALLOWED_ATTR: ['href', 'target', 'rel', 'class', 'title', 'type', 'checked', 'disabled', 'open', 'start', 'aria-label', 'style', 'data-line', 'data-note', 'data-create', 'data-file', 'alt'],
   // Only `href` holds an address; the other attributes are written by the renderer above.
-  ADD_URI_SAFE_ATTR: ['target', 'rel', 'class', 'title', 'type', 'start', 'aria-label', 'style', 'data-line', 'data-note', 'data-create'],
+  ADD_URI_SAFE_ATTR: ['target', 'rel', 'class', 'title', 'type', 'start', 'aria-label', 'style', 'data-line', 'data-note', 'data-create', 'data-file', 'alt'],
   ALLOWED_URI_REGEXP: /^(?:https?:|mailto:|tel:|#\/notes)/i,
   ALLOW_DATA_ATTR: false,
   ALLOW_ARIA_ATTR: false,

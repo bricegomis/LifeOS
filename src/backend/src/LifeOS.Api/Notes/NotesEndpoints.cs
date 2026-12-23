@@ -1,3 +1,4 @@
+using LifeOS.Api.Files;
 using LifeOS.Api.Households;
 using LifeOS.Api.Validation;
 
@@ -6,6 +7,9 @@ namespace LifeOS.Api.Notes;
 /// <summary>The account's notes (ADR 0046), private to it.</summary>
 public static class NotesEndpoints
 {
+    /// <summary>A 20 MB file and its form.</summary>
+    private const long MaxUploadBytes = 21 * 1024 * 1024;
+
     public static IEndpointRouteBuilder MapNoteEndpoints(this IEndpointRouteBuilder app)
     {
         var g = app.MapGroup("/api/notes").RequireAuthorization().WithTags("Notes").AddRequestValidation();
@@ -40,6 +44,17 @@ public static class NotesEndpoints
         g.MapDelete("/pages/{id:guid}", async (Guid id, HouseholdContext owner, NoteLibrary notes, CancellationToken ct) =>
             await notes.DeleteAsync(owner, id, ct) ? Results.NoContent() : Results.NotFound())
             .Produces(StatusCodes.Status204NoContent).ProducesValidationProblem().ProducesProblem(StatusCodes.Status404NotFound);
+        g.MapPost("/pages/{id:guid}/files", async (Guid id, HttpRequest request, HouseholdContext owner, NoteFiles files, CancellationToken ct) =>
+            await files.AddAsync(owner, id, await request.ReadFileAsync("file", "Choisis une image ou un PDF.", ct), ct) is { } file
+                ? Results.Created($"/api/notes/files/{file.Id}", file) : Results.NotFound())
+            .WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(MaxUploadBytes),
+                new Microsoft.AspNetCore.Mvc.RequestFormLimitsAttribute { MultipartBodyLengthLimit = MaxUploadBytes })
+            .Produces<NoteFileDto>(StatusCodes.Status201Created).ProducesValidationProblem().ProducesProblem(StatusCodes.Status404NotFound);
+        g.MapGet("/files/{id:guid}", (Guid id, HouseholdContext owner, NoteFiles files, HttpContext context, CancellationToken ct) =>
+            files.ServeAsync(owner, id, context, ct));
+        g.MapDelete("/files/{id:guid}", async (Guid id, HouseholdContext owner, NoteFiles files, CancellationToken ct) =>
+            await files.DeleteAsync(owner, id, ct) ? Results.NoContent() : Results.NotFound())
+            .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status404NotFound);
         return app;
     }
 

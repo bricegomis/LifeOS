@@ -6,7 +6,7 @@ import { bothTexts, merged, NoteSession, textOf, type NoteDraft, type SaveFailur
 const text = (content: string, title = 'Eau'): NoteText => ({ title, content, icon: '', tags: [] })
 const note = (content: string, version = 1, title = 'Eau'): NoteDto => ({
   id: 'n', parentId: null, title, name: title, icon: null, tags: [], isFavorite: false, isInbox: false, archivedAt: null, projectId: null,
-  createdAt: '', updatedAt: '', content, wantsLinkTitle: false, version, ancestors: [], children: [], backlinks: [], links: [],
+  createdAt: '', updatedAt: '', content, wantsLinkTitle: false, version, ancestors: [], children: [], backlinks: [], files: [], links: [],
 })
 
 /** An API holding one note, refusing an old version as the real one does. */

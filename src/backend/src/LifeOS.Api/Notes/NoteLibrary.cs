@@ -43,17 +43,18 @@ public sealed record NoteRefDto(Guid Id, string Name, string? Icon, bool IsArchi
 public sealed record NoteBacklinkDto(Guid Id, string Name, string? Icon, string? Excerpt);
 
 /// <param name="Links">The pages its links point to, with their current title.</param>
+/// <param name="Files">Pictures and PDF files attached to the page, shown in the text or not.</param>
 /// <param name="WantsLinkTitle">A lone link whose page title is being read.</param>
 public sealed record NoteDto(Guid Id, Guid? ParentId, string Title, string Name, string Content, string? Icon, IReadOnlyList<string> Tags,
     bool IsFavorite, bool IsInbox, DateTimeOffset? ArchivedAt, Guid? ProjectId, bool WantsLinkTitle, int Version, DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt, IReadOnlyList<NoteRefDto> Ancestors, IReadOnlyList<NoteRefDto> Children, IReadOnlyList<NoteBacklinkDto> Backlinks,
-    IReadOnlyList<NoteRefDto> Links);
+    IReadOnlyList<NoteRefDto> Links, IReadOnlyList<NoteFileDto> Files);
 
 /// <summary>
 /// The notes of an account (ADR 0046), shared by the endpoints and the assistant tools; rules in <see cref="NotePage"/>. Every
 /// query filters on the household and the owner: a null result means "not one of this account's notes".
 /// </summary>
-public sealed class NoteLibrary(LifeOSDbContext db, LinkTitleSignal linkTitles, TimeProvider clock)
+public sealed class NoteLibrary(LifeOSDbContext db, LinkTitleSignal linkTitles, NoteFiles files, TimeProvider clock)
 {
     public const int MaxSearchResults = 50;
     private const string Changed = "Cette page a été modifiée ailleurs.";
@@ -202,11 +203,15 @@ public sealed class NoteLibrary(LifeOSDbContext db, LinkTitleSignal linkTitles, 
         var sources = await db.NoteLinks.Where(l => l.OwnerUserId == owner.UserId && l.TargetId != null && ids.Contains(l.TargetId.Value)
             && !ids.Contains(l.SourceId)).Select(l => l.SourceId).Distinct().ToListAsync(ct);
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        var stored = await files.LeaveAsync(owner, ids, ct);
+        // Files that follow their line leave first: the database deletes those still on the pages.
+        await db.SaveChangesAsync(ct);
         db.NotePages.RemoveRange(tree);
         await db.SaveChangesAsync(ct);
         foreach (var source in await Mine(owner).Where(p => sources.Contains(p.Id)).ToListAsync(ct)) await LinkAsync(source, ct);
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
+        foreach (var file in stored) files.Remove(file);
         return true;
     }
 
@@ -321,10 +326,12 @@ public sealed class NoteLibrary(LifeOSDbContext db, LinkTitleSignal linkTitles, 
                 p.Content.Split('\n').Where(line => line.Contains(page.Id.ToString(), StringComparison.OrdinalIgnoreCase)).Select(NoteText.Line).FirstOrDefault()))
             .OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
 
+        var attached = (await db.NoteFiles.AsNoTracking().Where(f => f.PageId == page.Id && f.OwnerUserId == page.OwnerUserId)
+            .OrderBy(f => f.CreatedAt).ToListAsync(ct)).Select(NoteFileDto.From).ToList();
         return new NoteDto(page.Id, page.ParentId, page.Title, NoteText.NameOf(page.Title, page.Content), page.Content, page.Icon, page.Tags,
             page.IsFavorite, page.IsInbox, page.ArchivedAt, page.ProjectId, page.WantsLinkTitle, page.Version, page.CreatedAt, page.UpdatedAt,
             Refs(ancestors), Refs(children).Where(c => c.IsArchived == page.IsArchived).OrderBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase).ToList(),
-            backlinks, Refs(targets));
+            backlinks, Refs(targets), attached);
 
         List<NoteRefDto> Refs(IEnumerable<Guid> ids) => ids.Where(refs.ContainsKey).Select(id => refs[id]).ToList();
     }

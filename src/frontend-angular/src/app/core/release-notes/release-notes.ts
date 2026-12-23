@@ -13,6 +13,9 @@ export interface Release {
 
 /** Newest first. */
 export const RELEASES: Release[] = [
+  { id: 18, date: '2026-12-23', items: [
+    'Notes : ajoute des images et des PDF à une page, par le bouton de l’éditeur, un collage, un glisser-déposer ou une photo du téléphone.',
+  ] },
   { id: 17, date: '2026-12-23', items: [
     'Nouveau : les Notes. Des pages en Markdown rangées en arbre, avec étiquettes, favoris, recherche et archives, visibles par toi seul.',
     '« Noter », en haut de chaque page, met une idée ou un lien dans « À trier », même sans réseau. Un lien collé seul prend le titre de sa page.',

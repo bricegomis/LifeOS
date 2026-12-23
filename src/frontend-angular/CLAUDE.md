@@ -52,7 +52,7 @@
   `notes` (ADR 0046: `/notes`, the tree and lists with the page `/notes/page/:id` beside them on the computer, in their place on the phone;
   `note-session.ts` saves, keeps the unsent text on the device and never overwrites a change made elsewhere; `note-editor.component.ts` is
   CodeMirror, `note-view.component.ts` the only place that shows a note's HTML, always through DOMPurify; `note-markdown.ts` renders no HTML but
-  `<details>`; rules in `note-tree.ts`, `note-text.ts`, `wiki-links.ts`),
+  `<details>`; the view loads the page's own files (`data-file`) with the session; rules in `note-tree.ts`, `note-text.ts`, `wiki-links.ts`),
   `planning` (Semainier, ADR 0035: the week page `/planning` (`?date=` opens on that day, the calendar feed's links), a calendar from 6:00 to 21:00, seven days on the computer
   and one day by quarter hours on the phone (day strip, arrows, swipe), meals and the main profile's sport sessions (ADR 0036) dragged to
   move or resized by their edges (long press on the phone), side by side when they overlap, a session added by a click or a pull on an empty
