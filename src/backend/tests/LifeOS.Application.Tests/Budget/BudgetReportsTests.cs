@@ -60,6 +60,25 @@ public sealed class BudgetReportsTests
     }
 
     [Fact]
+    public void The_trend_keeps_the_lines_to_reduce_until_their_stop_takes_effect()
+    {
+        BudgetLine ToReduce(string name, DateOnly? stop)
+        {
+            var line = BudgetLine.Create(Household, Owner, Profile, name, "Sorties", "envelope", true, false, null, Now);
+            if (stop is { } from) line.Stop(from, Now);
+            return line;
+        }
+        var lines = new[]
+        {
+            ToReduce("A sans arrêt", null), ToReduce("B arrêt à venir", new DateOnly(2026, 12, 1)),
+            ToReduce("C arrêtée ce mois", new DateOnly(2026, 11, 1)), ToReduce("D arrêtée avant", October),
+        };
+        var trend = BudgetReports.Trend(lines, [Op(October.AddDays(4), "CINEMA", -20, lines[1])], Today, 2, 0);
+        Assert.Equal(["A sans arrêt", "B arrêt à venir"], trend.Reduce.Select(r => r.Name));
+        Assert.Equal([20m, 0m], trend.Reduce[1].Values);
+    }
+
+    [Fact]
     public void An_import_skips_known_bank_ids_and_classifies_with_the_first_matching_rule()
     {
         var food = Line("Courses", "envelope", "Alimentation", 800);

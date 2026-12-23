@@ -81,6 +81,12 @@ export function withValidation(list: BudgetOperationListDto, operationId: string
 /** « Étalées » also lists purchases of earlier months, which the month's counters leave out. */
 function inMonth(o: BudgetOperationDto, month: string): boolean { return monthOf(o.date) === month }
 
+/** « Arrêtée depuis … » once the line no longer counts, « S’arrête en … » while its stop is to come, nothing without a stop (ADR 0020). */
+export function stopLabel(line: Pick<BudgetLineDto, 'active' | 'stoppedFrom'>): string | null {
+  if (!line.stoppedFrom) return null
+  return `${line.active ? 'S’arrête en' : 'Arrêtée depuis'} ${monthLabel(line.stoppedFrom).toLowerCase()}`
+}
+
 export function amountLabel(line: BudgetLineDto): string {
   if (line.kind === 'extra') return 'Extra · non prévu'
   if (line.kind === 'off') return 'Hors budget · ne compte pas'
