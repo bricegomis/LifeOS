@@ -18,7 +18,7 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -192,6 +192,9 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                     b.Property<int>("Spread")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("Validated")
+                        .HasColumnType("boolean");
+
                     b.HasKey("Id");
 
                     b.HasIndex("RuleId");
@@ -219,6 +222,8 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("ck_budget_operation_source", "\"Source\" IN ('ofx', 'manual')");
 
                             t.HasCheckConstraint("ck_budget_operation_spread", "\"Spread\" >= 1 AND \"Spread\" <= 36");
+
+                            t.HasCheckConstraint("ck_budget_operation_validated", "NOT \"Validated\" OR \"LineId\" IS NOT NULL");
                         });
                 });
 

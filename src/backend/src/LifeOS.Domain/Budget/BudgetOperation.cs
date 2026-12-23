@@ -34,6 +34,8 @@ public sealed class BudgetOperation : Entity
     public int Spread { get; private set; } = 1;
     public string? ClassifiedBy { get; private set; }
     public Guid? RuleId { get; private set; }
+    /// <summary>The user has checked that the operation is in the right line; a line chosen by hand is.</summary>
+    public bool Validated { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
 
     private BudgetOperation() { }
@@ -80,7 +82,10 @@ public sealed class BudgetOperation : Entity
         Amount = Math.Round(amount, 2);
     }
 
-    /// <summary>Puts the operation in a line (or back to unclassified with null), spread over 1 to 36 months.</summary>
+    /// <summary>
+    /// Puts the operation in a line (or back to unclassified with null), spread over 1 to 36 months. By hand, it is validated
+    /// at once; a rule or the assistant leaves it to validate, unless nothing changes.
+    /// </summary>
     public void Classify(BudgetLine? line, int spread, string by, Guid? ruleId = null)
     {
         if (spread is < 1 or > MaxSpread) throw new ArgumentException($"Étalement : de 1 à {MaxSpread} mois.");
@@ -90,10 +95,19 @@ public sealed class BudgetOperation : Entity
             if (line.Kind == "income" && Amount < 0) throw new ArgumentException("Une dépense ne se range pas dans un revenu.");
         }
         if (!ClassifiedBys.Contains(by)) throw new ArgumentException("Rangement : rule, hand ou assistant.");
+        var unchanged = LineId == line?.Id && Spread == spread;
+        Validated = line is not null && (by == "hand" || (Validated && unchanged));
         LineId = line?.Id;
         Spread = line is null ? 1 : spread;
         ClassifiedBy = line is null ? null : by;
         RuleId = line is null ? null : ruleId;
+    }
+
+    /// <summary>Ticks (or unticks) the operation as checked by the user; an unclassified one has nothing to validate.</summary>
+    public void Validate(bool validated)
+    {
+        if (validated && LineId is null) throw new ArgumentException("Range d'abord l'opération dans une ligne.");
+        Validated = validated;
     }
 
     public DateOnly Month => BudgetMonths.Of(Date);

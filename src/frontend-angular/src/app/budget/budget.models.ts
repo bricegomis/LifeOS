@@ -18,12 +18,14 @@ export interface BudgetLineRequest {
 
 export interface BudgetOperationDto {
   id: string, date: string, postedOn: string | null, label: string, amount: number, source: 'ofx' | 'manual', account: string | null,
-  lineId: string | null, lineName: string | null, spread: number, classifiedBy: 'rule' | 'hand' | 'assistant' | null, ruleId: string | null
+  lineId: string | null, lineName: string | null, spread: number, classifiedBy: 'rule' | 'hand' | 'assistant' | null, ruleId: string | null, validated: boolean
 }
 
 export interface BudgetAccountDto { account: string, balance: number | null, balanceOn: string | null, lastImportAt: string | null, lastFrom: string | null, lastTo: string | null }
 
-export interface BudgetOperationListDto { month: string, unclassifiedCount: number, total: number, operations: BudgetOperationDto[], accounts: BudgetAccountDto[] }
+export type OperationFilter = 'all' | 'unclassified' | 'tovalidate' | 'spread'
+
+export interface BudgetOperationListDto { month: string, unclassifiedCount: number, toValidateCount: number, total: number, operations: BudgetOperationDto[], accounts: BudgetAccountDto[] }
 
 export interface BudgetImportDto {
   account: string, from: string | null, to: string | null, read: number, duplicates: number, created: number, classified: number, unclassified: number,

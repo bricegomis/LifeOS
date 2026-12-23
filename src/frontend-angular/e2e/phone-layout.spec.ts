@@ -65,3 +65,23 @@ test('a todo is postponed from a visible button', async ({ page }) => {
   await page.getByRole('button', { name: 'Reporter « Changer le filtre »' }).click()
   await expect(page.getByRole('heading', { name: 'Reporter « Changer le filtre »' })).toBeVisible()
 })
+
+test('an operation classified by a rule is validated with a tick and stays in place', async ({ page }) => {
+  const operation = (id: string, label: string, more: object) => ({ id, date: '2026-12-03', postedOn: null, label, amount: -1045.58, source: 'ofx', account: '00099',
+    lineId: 'l', lineName: 'Courses', spread: 1, classifiedBy: 'rule', ruleId: 'r', validated: false, ...more })
+  const api = await open(page, '/budget/operations', fake => {
+    fake.on('GET /api/budget/operations', () => ({ status: 200, body: { month: '2026-12', unclassifiedCount: 1, toValidateCount: 1, total: -3136.74, accounts: [], operations: [
+      operation('a', 'CARTE 03/12/26 CARREFOUR MARKET NANTES CB*1', {}),
+      operation('b', 'PRLV SEPA PAYPAL', { lineId: null, lineName: null, classifiedBy: null, ruleId: null }),
+      operation('c', 'CARTE 02/12/26 LE PASSIONNE CB*1', { classifiedBy: 'hand', ruleId: null, validated: true })] } }))
+    fake.on('PUT /api/budget/operations/a/validation', () => ({ status: 200, body: {} }))
+  })
+  const tick = page.getByRole('button', { name: 'Valider « CARREFOUR MARKET NANTES »' })
+  await expect(page.getByRole('button', { name: 'À valider (1)' })).toBeVisible()
+  await expect(tick).toHaveAttribute('aria-pressed', 'false')
+  await tick.click()
+  await expect(tick).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', { name: 'À valider (0)' })).toBeVisible()
+  expect(api.count('PUT /api/budget/operations/a/validation')).toBe(1)
+  await expect(page.getByRole('button', { name: /Valider « PAYPAL »/ })).toHaveCount(0)
+})

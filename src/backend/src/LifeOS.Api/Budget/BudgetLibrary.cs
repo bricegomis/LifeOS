@@ -41,6 +41,9 @@ public sealed record BudgetManualOperationRequest(DateOnly Date, [property: Requ
 /// other unclassified operations.</param>
 public sealed record BudgetClassifyRequest(Guid? LineId, int Spread = 1, [property: StringLength(BudgetRule.MaxTextLength)] string? RuleText = null);
 
+/// <param name="Validated">True once the user has checked the operation's line, false to check it again.</param>
+public sealed record BudgetValidationRequest(bool Validated);
+
 /// <param name="Direction">any, out (expenses only) or in (incomes only).</param>
 /// <param name="Position">Place in the order, from 0; last when omitted.</param>
 public sealed record BudgetRuleRequest([property: Required, StringLength(BudgetRule.MaxTextLength)] string Text, Guid LineId, string? Direction = null,
@@ -169,17 +172,18 @@ public sealed class BudgetLibrary(LifeOSDbContext db, HealthReadContract health,
 
     // Operations
 
-    /// <param name="filter">all (operations of the month), unclassified, or spread (operations spread over several months that count in it).</param>
+    /// <param name="filter">all (operations of the month), unclassified, tovalidate (classified, not checked by the user), or spread (operations spread over several months that count in it).</param>
     public async Task<BudgetOperationListDto> ListOperationsAsync(HouseholdContext household, string? month, string? filter, string? query, CancellationToken ct)
     {
         var m = MonthOr(month, CurrentMonth);
         var f = string.IsNullOrWhiteSpace(filter) ? "all" : filter.Trim();
-        if (f is not ("all" or "unclassified" or "spread")) throw new ArgumentException("Filtre : all, unclassified ou spread.");
+        if (f is not ("all" or "unclassified" or "tovalidate" or "spread")) throw new ArgumentException("Filtre : all, unclassified, tovalidate ou spread.");
         var next = m.AddMonths(1);
         var source = f == "spread"
             ? Operations(household).Where(o => o.Spread > 1 && o.Date < next && o.Date >= m.AddMonths(-BudgetOperation.MaxSpread))
             : Operations(household).Where(o => o.Date >= m && o.Date < next);
         if (f == "unclassified") source = source.Where(o => o.LineId == null);
+        if (f == "tovalidate") source = source.Where(o => o.LineId != null && !o.Validated);
         var operations = await source.ToListAsync(ct);
         if (f == "spread") operations = operations.Where(o => o.CountsIn(m)).ToList();
         if (!string.IsNullOrWhiteSpace(query))
@@ -189,9 +193,10 @@ public sealed class BudgetLibrary(LifeOSDbContext db, HealthReadContract health,
         }
         var lines = await LineMapAsync(household, ct);
         var unclassified = await Operations(household).CountAsync(o => o.LineId == null && o.Date >= m && o.Date < next, ct);
+        var toValidate = await Operations(household).CountAsync(o => o.LineId != null && !o.Validated && o.Date >= m && o.Date < next, ct);
         var accounts = await db.BudgetAccounts.Where(a => a.HouseholdId == household.HouseholdId && a.OwnerUserId == household.UserId)
             .OrderBy(a => a.Account).ToListAsync(ct);
-        return new BudgetOperationListDto(BudgetMonths.Format(m), unclassified, operations.Sum(o => o.Amount),
+        return new BudgetOperationListDto(BudgetMonths.Format(m), unclassified, toValidate, operations.Sum(o => o.Amount),
             operations.OrderByDescending(o => o.Date).ThenByDescending(o => o.CreatedAt).ThenBy(o => o.Label).Select(o => BudgetOperationDto.From(o, lines)).ToList(),
             accounts.Select(a => new BudgetAccountDto(a.Account, a.Balance, a.BalanceOn, a.LastImportAt, a.LastFrom, a.LastTo)).ToList());
     }
@@ -205,6 +210,16 @@ public sealed class BudgetLibrary(LifeOSDbContext db, HealthReadContract health,
         var operation = BudgetOperation.Manual(owner.HouseholdId, owner.UserId, owner.ProfileId, r.Date, r.Label, r.Amount, clock.GetUtcNow());
         if (r.LineId is { } lineId) operation.Classify(await LineOrThrowAsync(household, lineId, ct), r.Spread, by);
         db.BudgetOperations.Add(operation);
+        await db.SaveChangesAsync(ct);
+        return BudgetOperationDto.From(operation, await LineMapAsync(household, ct));
+    }
+
+    /// <summary>Ticks an operation as checked by the user, or unticks it; its line does not change.</summary>
+    public async Task<BudgetOperationDto?> ValidateOperationAsync(HouseholdContext household, Guid id, bool validated, CancellationToken ct)
+    {
+        var operation = await Operations(household).SingleOrDefaultAsync(o => o.Id == id, ct);
+        if (operation is null) return null;
+        operation.Validate(validated);
         await db.SaveChangesAsync(ct);
         return BudgetOperationDto.From(operation, await LineMapAsync(household, ct));
     }

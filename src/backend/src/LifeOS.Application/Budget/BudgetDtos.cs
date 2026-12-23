@@ -22,18 +22,20 @@ public sealed record BudgetLineListDto(string Month, decimal SupplementsMonthlyC
 
 /// <param name="Source">ofx or manual.</param>
 /// <param name="ClassifiedBy">rule, hand or assistant; null while unclassified.</param>
+/// <param name="Validated">Checked by the user: the operation is in the right line.</param>
 public sealed record BudgetOperationDto(Guid Id, DateOnly Date, DateOnly? PostedOn, string Label, decimal Amount, string Source, string? Account,
-    Guid? LineId, string? LineName, int Spread, string? ClassifiedBy, Guid? RuleId)
+    Guid? LineId, string? LineName, int Spread, string? ClassifiedBy, Guid? RuleId, bool Validated)
 {
     public static BudgetOperationDto From(BudgetOperation o, IReadOnlyDictionary<Guid, BudgetLine> lines) => new(
         o.Id, o.Date, o.PostedOn, o.Label, o.Amount, o.Source, o.Account, o.LineId, o.LineId is { } id && lines.TryGetValue(id, out var l) ? l.Name : null,
-        o.Spread, o.ClassifiedBy, o.RuleId);
+        o.Spread, o.ClassifiedBy, o.RuleId, o.Validated);
 }
 
 public sealed record BudgetAccountDto(string Account, decimal? Balance, DateOnly? BalanceOn, DateTimeOffset? LastImportAt, DateOnly? LastFrom, DateOnly? LastTo);
 
+/// <param name="ToValidateCount">Classified operations of the month the user has not checked yet.</param>
 /// <param name="Total">Sum of the listed operations.</param>
-public sealed record BudgetOperationListDto(string Month, int UnclassifiedCount, decimal Total, IReadOnlyList<BudgetOperationDto> Operations,
+public sealed record BudgetOperationListDto(string Month, int UnclassifiedCount, int ToValidateCount, decimal Total, IReadOnlyList<BudgetOperationDto> Operations,
     IReadOnlyList<BudgetAccountDto> Accounts);
 
 /// <param name="Read">Transactions in the file.</param>

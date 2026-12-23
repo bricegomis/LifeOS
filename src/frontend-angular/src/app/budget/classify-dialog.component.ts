@@ -12,7 +12,7 @@ import { formSnapshot, hasChanges } from '@/app/shared/dialog/dialog-guard'
 import { EditorFrameComponent } from '@/app/shared/ui/editor-frame.component'
 import { BudgetApiService } from './budget-api.service'
 import { dayLabel, euro, needsJudgement, ruleTextOf, SPREADS } from './budget-rules'
-import type { BudgetClassifyResultDto, BudgetLineDto, BudgetOperationDto } from './budget.models'
+import type { BudgetClassifyResultDto, BudgetLineDto, BudgetOperationDto, BudgetRuleDto } from './budget.models'
 
 export interface ClassifyDialogData { operation: BudgetOperationDto, lines: BudgetLineDto[] }
 
@@ -22,13 +22,14 @@ export interface ClassifyDialogData { operation: BudgetOperationDto, lines: Budg
   standalone: true,
   imports: [EditorFrameComponent, FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule],
   template: `
-    <app-editor-frame heading="Ranger l’opération" formId="classify-form" saveLabel="Ranger" [busy]="busy()" [dirty]="dirty()" [error]="error()"
+    <app-editor-frame heading="Ranger l’opération" formId="classify-form" [saveLabel]="o.lineId && !o.validated ? 'Valider' : 'Ranger'" [busy]="busy()" [dirty]="dirty()" [error]="error()"
       [dangerLabel]="o.lineId ? 'Remettre en non classée' : (o.source === 'manual' ? 'Supprimer l’opération' : '')" [dangerIcon]="o.lineId ? 'undo' : 'delete'"
       (danger)="o.lineId ? unclassify() : remove()">
       <form id="classify-form" class="lo-form" (ngSubmit)="save()">
         <div class="lo-card summary">
           <span class="label">{{ o.label }}</span>
           <span class="lo-muted">{{ dayLabel(o.date) }}{{ o.postedOn && o.postedOn !== o.date ? ' (débitée le ' + dayLabel(o.postedOn) + ')' : '' }} · <strong>{{ euro(o.amount, true) }}</strong></span>
+          @if (rule(); as r) { <span class="lo-muted">Rangée par la règle « {{ r.text }} ». Si elle se trompe, corrige-la dans la page Règles.</span> }
         </div>
         <mat-form-field appearance="outline">
           <mat-label>Ligne</mat-label>
@@ -89,8 +90,12 @@ export class ClassifyDialogComponent {
   readonly judgement = needsJudgement(this.o.label)
   readonly busy = signal(false)
   readonly error = signal('')
+  /** The rule that classified the operation, to judge it. */
+  readonly rule = signal<BudgetRuleDto | null>(null)
   readonly draft = { lineId: this.o.lineId ?? '', spread: this.o.spread, makeRule: !this.o.lineId && !this.judgement, ruleText: ruleTextOf(this.o.label) }
   private readonly initial = formSnapshot(this.draft)
+
+  constructor() { if (this.o.ruleId) void this.loadRule(this.o.ruleId) }
 
   groups(): { name: string, lines: BudgetLineDto[] }[] {
     const usable = this.data.lines.filter(l => l.active && (this.o.amount > 0 || l.kind !== 'income'))
@@ -113,6 +118,10 @@ export class ClassifyDialogComponent {
     this.busy.set(true); this.error.set('')
     try { await firstValueFrom(this.api.deleteOperation(this.o.id)); this.ref.close('deleted') }
     catch (error) { this.error.set(apiErrorMessage(error)); this.busy.set(false) }
+  }
+
+  private async loadRule(ruleId: string): Promise<void> {
+    try { this.rule.set((await firstValueFrom(this.api.rules())).find(r => r.id === ruleId) ?? null) } catch { /* the window works without it */ }
   }
 
   private async run(action: () => Promise<BudgetClassifyResultDto>): Promise<void> {
