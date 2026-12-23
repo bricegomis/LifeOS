@@ -61,6 +61,9 @@ export interface LineDialogResult { line: BudgetLineDto | null, message: string 
           @if (healthOn) { <mat-checkbox name="supplements" [(ngModel)]="draft.fromSupplements">
             Prévu = coût par mois de mes compléments, calculé par la Santé ({{ euro(data.supplementsMonthlyCost) }} aujourd’hui)
           </mat-checkbox> }
+          @if (foodOn && draft.kind === 'envelope') { <mat-checkbox name="meals" [(ngModel)]="draft.showsMeals">
+            Afficher ici le prix des repas prévus dans le Semainier, pour information
+          </mat-checkbox> }
         }
         @if (hasAmount(draft.kind) && !(draft.fromSupplements && draft.kind !== 'income')) {
           <div class="lo-form-row">
@@ -106,6 +109,7 @@ export interface LineDialogResult { line: BudgetLineDto | null, message: string 
 })
 export class LineDialogComponent {
   /** The supplements' cost comes from Health: not offered without it (ADR 0044). */
+  readonly foodOn = !inject(UsagesService).off().has('food')
   readonly healthOn = !inject(UsagesService).off().has('health')
   private readonly api = inject(BudgetApiService)
   private readonly ref = inject<MatDialogRef<LineDialogComponent, LineDialogResult>>(MatDialogRef)

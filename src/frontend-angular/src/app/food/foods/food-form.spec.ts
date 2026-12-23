@@ -64,12 +64,13 @@ describe('food form', () => {
       ({ id: storeId, storeId, price: value, unitPrice, unitLabel: 'kg', observedOn: '2026-11-02' })
     const products = [
       { name: 'Emmental 400 g', isArchived: false, latestPrices: [price('s1', 5.95, 14.875)] },
-      { name: 'Emmental bio 150 g', isArchived: false, latestPrices: [price('s2', 2.85, 19)] },
+      { name: 'Emmental bio 150 g', isArchived: false, referenceStoreId: 's2', latestPrices: [price('s2', 2.85, 19)] },
       { name: 'Ancien', isArchived: true, latestPrices: [price('s1', 1, 1)] },
     ] as unknown as ProductDto[]
     const summary = foodPriceSummary(products, stores)
     assert.equal(summary.range, 'De 14,88 €/kg à 19,00 €/kg')
     assert.deepEqual(summary.lines.map(line => line.detail), ['Leclerc · 5,95 € · 02/11/2026', 'Biocoop · 2,85 € · 02/11/2026'])
+    assert.deepEqual(summary.lines.map(line => line.usual), [false, true])
     assert.equal(foodPriceSummary([], stores).range, 'Aucun prix relevé')
   })
 })

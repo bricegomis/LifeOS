@@ -84,6 +84,9 @@ reste inconnu et rend les deux totaux incomplets. La fourchette ne reflète que 
 produits enregistrés : n'enregistrer que des produits bio donne un minimum bio.
 Le calcul est informatif : il ne choisit jamais un produit pour la recette.
 
+Prix de référence ([ADR 0047](architecture/decisions/0047-planned-meal-prices.md)) : un aliment a au plus un produit habituel, dans un
+magasin où ce produit a un prix. Il sert aux repas planifiés ; sans lui, c'est le dernier prix noté dans l'unité voulue.
+
 ## Besoins
 
 Chaque profil du foyer a des règles (un sujet une fois par profil) et des notes ; le foyer a son matériel et ses
@@ -123,8 +126,9 @@ lieu (Maison, Travail, À emporter), les profils présents, une note, et un à p
 prévoir ». Il se coche « mangé » depuis l'accueil, à partir de son jour. Un élément a un rôle facultatif (rôles des aliments) et un contenu : une recette **de la bibliothèque**
 (jamais suggérée ni écartée) ou un aliment, chacun par un vrai lien du foyer avec son snapshot ; un texte libre ; ou
 « À choisir » avec une indication. La marque « Déjà prêt » dit qu'il n'y a qu'à réchauffer ou sortir (batch, restes).
-Pas de portions : Claude calcule les quantités dans la conversation avec le coefficient de portion des profils
-présents. Modifier une recette ne réécrit jamais un repas planifié ; un aliment ou une recette archivés gardent leurs
+Un aliment (g, ml, pièce) ou une recette (portions) peut porter la **quantité mangée** par tous les présents, que Claude calcule
+avec leur coefficient de portion. Le prix de l'élément est alors calculé à la lecture ; à défaut, il vient d'une **estimation** de
+Claude (montant et précision), sinon il est inconnu ([ADR 0047](architecture/decisions/0047-planned-meal-prices.md)). Modifier une recette ne réécrit jamais un repas planifié ; un aliment ou une recette archivés gardent leurs
 repas. Une proposition de Claude se décide repas par repas : accepté (il remplace le repas prévu), refusé avec une
 raison facultative (le repas prévu reste) ou en attente ; un repas proposé dont le jour est passé expire. Ni stock, ni
 liste de courses.

@@ -2,7 +2,7 @@ import { inject, Injectable } from '@angular/core'
 import { map, type Observable } from 'rxjs'
 import { LifeosApiService } from '@/app/core/api/lifeos-api.service'
 import type {
-  LibraryChoice, MealMoveRequest, MealProfile, MealProposalDto, PlannedMealDto, PlannedMealRequest, PlannedSessionDto, PlannedSessionRequest,
+  LibraryChoice, MealElementCostDto, MealElementInput, MealMoveRequest, MealProfile, MealProposalDto, PlannedMealDto, PlannedMealRequest, PlannedSessionDto, PlannedSessionRequest,
   PlannerRulesDto, PlannerSportWeekDto, ReviewDto, RoutineChoice, SportChoice, TemplateChoice, WorkdayDto, WorkdayRequest,
 } from './planning.models'
 
@@ -24,6 +24,8 @@ export class PlanningApiService {
   update(mealId: string, request: PlannedMealRequest): Observable<PlannedMealDto> { return this.api.put<PlannedMealDto>(`${meals}/${id(mealId)}`, request) }
   move(mealId: string, request: MealMoveRequest): Observable<PlannedMealDto> { return this.api.post<PlannedMealDto>(`${meals}/${id(mealId)}/move`, request) }
   delete(mealId: string): Observable<void> { return this.api.delete(`${meals}/${id(mealId)}`) }
+  /** The price each element would have, in order; nothing is saved (ADR 0047). */
+  mealPrices(elements: MealElementInput[]): Observable<MealElementCostDto[]> { return this.api.post<MealElementCostDto[]>('/planning/meal-prices', { elements }) }
   accept(mealId: string): Observable<PlannedMealDto> { return this.api.post<PlannedMealDto>(`${meals}/${id(mealId)}/accept`, {}) }
   refuse(mealId: string, reason: string | null): Observable<PlannedMealDto> { return this.api.post<PlannedMealDto>(`${meals}/${id(mealId)}/refuse`, { reason }) }
 
@@ -89,8 +91,9 @@ export class PlanningApiService {
   /** Library recipes (never a suggested or rejected one) and active foods, for an element. */
   recipes(): Observable<LibraryChoice[]> { return this.api.get<LibraryChoice[]>('/food/recipes').pipe(map(list => list.map(r => ({ id: r.id, name: r.name })))) }
   foods(): Observable<LibraryChoice[]> {
-    return this.api.get<(LibraryChoice & { isArchived?: boolean })[]>('/food/foods')
-      .pipe(map(list => list.filter(f => !f.isArchived).map(f => ({ id: f.id, name: f.name }))))
+    // The nutrition base (« 100 g », « 100 ml », « 1 pièce ») gives the unit first offered for a quantity.
+    return this.api.get<(LibraryChoice & { isArchived?: boolean, referenceUnit: string })[]>('/food/foods')
+      .pipe(map(list => list.filter(f => !f.isArchived).map(f => ({ id: f.id, name: f.name, unit: f.referenceUnit.split(' ')[1] }))))
   }
 }
 

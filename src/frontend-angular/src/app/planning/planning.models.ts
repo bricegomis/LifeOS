@@ -6,6 +6,23 @@ export type MealState = 'planned' | 'pending' | 'refused' | 'expired'
 
 export interface MealIngredientDto { name: string, quantity: number, unit: string }
 
+/** The price of an element (ADR 0047): computed at the food's reference price, estimated by Claude, or unknown. */
+export interface MealElementCostDto {
+  source: 'computed' | 'estimated' | 'none'
+  amount: number | null
+  /** For a food computed: the price per `perUnit` (kg, L or pièce) of this product in this store. */
+  unitPrice: number | null
+  perUnit: string | null
+  productName: string | null
+  storeName: string | null
+  /** The usual product the user marked, not merely the latest price. */
+  usual: boolean
+  /** Foods measured here that have no price on their unit. */
+  missingPrices: string[]
+}
+
+export interface MealCostDto { total: number, computed: number, estimated: number, unpriced: number }
+
 export interface MealElementDto {
   kind: ElementKind
   role: string | null
@@ -19,6 +36,12 @@ export interface MealElementDto {
   readyNote: string | null
   servings: number | null
   ingredients: MealIngredientDto[] | null
+  /** Eaten at the meal by all present: of a food in `unit`, of a recipe in portions. */
+  quantity: number | null
+  unit: string | null
+  estimatedCost: number | null
+  estimateNote: string | null
+  cost: MealElementCostDto | null
 }
 
 export interface PlannedMealDto {
@@ -41,6 +64,8 @@ export interface PlannedMealDto {
   sessionOverlaps: string[]
   /** The main profile's status of the day (ADR 0039), null when nothing is noted. */
   workday: WorkdayStatus | null
+  /** What the meal costs (ADR 0047), null for « Rien à prévoir ». */
+  cost: MealCostDto | null
 }
 
 /** planned, done, notdone, tovalidate (its day passed with nothing), pending (proposed), refused or expired (ADR 0036). */
@@ -105,6 +130,10 @@ export interface MealElementInput {
   role?: string | null
   ready: boolean
   readyNote?: string | null
+  quantity?: number | null
+  unit?: string | null
+  estimatedCost?: number | null
+  estimateNote?: string | null
 }
 
 export interface PlannedMealRequest {
@@ -124,7 +153,7 @@ export interface MealMoveRequest { date: string, start: string, durationMinutes:
 export interface MealProfile { id: string, displayName: string }
 
 /** A library recipe or food to pick for an element. */
-export interface LibraryChoice { id: string, name: string }
+export interface LibraryChoice { id: string, name: string, unit?: string }
 
 /** A sport session as the Semainier sends it (ADR 0036); without a sport, the template's, or « Renforcement » for a routine. */
 export interface PlannedSessionRequest {

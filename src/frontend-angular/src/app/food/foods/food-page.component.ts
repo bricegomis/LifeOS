@@ -4,6 +4,7 @@ import { MatButtonModule } from '@angular/material/button'
 import { MatFormFieldModule } from '@angular/material/form-field'
 import { MatIconModule } from '@angular/material/icon'
 import { MatInputModule } from '@angular/material/input'
+import { MatRadioModule } from '@angular/material/radio'
 import { MatSelectModule } from '@angular/material/select'
 import { Router, RouterLink } from '@angular/router'
 import { firstValueFrom } from 'rxjs'
@@ -30,7 +31,7 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
   standalone: true,
   imports: [SkeletonComponent, 
     FoodImageComponent, FoodTrialsComponent, FormsModule, HouseholdReviewsComponent, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule,
-    MatSelectModule, RouterLink,
+    MatRadioModule, MatSelectModule, RouterLink,
   ],
   templateUrl: './food-page.component.html',
   styleUrl: './food-page.css',
@@ -75,6 +76,10 @@ export class FoodPageComponent implements OnInit {
   readonly fodmapOptions = Object.entries(FODMAP_LABELS)
   readonly novaOptions = Object.entries(NOVA_LABELS)
   readonly prices = computed(() => foodPriceSummary(this.products(), this.stores()))
+  /** « product|store » of the usual purchase, empty when none is marked. */
+  readonly usualKey = computed(() => { const usual = this.prices().lines.find(line => line.usual); return usual ? `${usual.productId}|${usual.storeId}` : '' })
+  readonly usualBusy = signal(false)
+  readonly usualError = signal('')
   readonly back = computed(() => {
     if (this.from() === 'recipe' && this.recipe()) return { link: ['/recipes', this.recipe()!], label: 'Recette' }
     if (this.from() === 'products') return { link: ['/products'], label: 'Produits et prix' }
@@ -198,6 +203,18 @@ export class FoodPageComponent implements OnInit {
       await firstValueFrom(this.api.removeImage('foods', food.id))
       this.food.set({ ...food, hasImage: false, updatedAt: new Date().toISOString() })
     })
+  }
+
+  /** Saved at once (ADR 0047): « product|store », or an empty key to go back to the latest price. */
+  async setUsual(key: string): Promise<void> {
+    const [productId, storeId] = (key || this.usualKey()).split('|')
+    if (!productId) return
+    this.usualBusy.set(true)
+    this.usualError.set('')
+    try {
+      await firstValueFrom(this.api.setUsualProduct(productId, key ? storeId! : null))
+      this.products.set(await firstValueFrom(this.api.products(this.id())))
+    } catch (error) { this.usualError.set(apiErrorMessage(error)) } finally { this.usualBusy.set(false) }
   }
 
   async archive(): Promise<void> {

@@ -112,6 +112,9 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                     b.Property<bool>("Reduce")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("ShowsMeals")
+                        .HasColumnType("boolean");
+
                     b.Property<DateOnly?>("StoppedFrom")
                         .HasColumnType("date");
 
@@ -585,15 +588,26 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(10)")
                         .HasColumnName("package_unit");
 
+                    b.Property<Guid?>("ReferenceStoreId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reference_store_id");
+
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
                     b.HasKey("Id");
 
+                    b.HasIndex("FoodItemId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_product_usual_of_food")
+                        .HasFilter("reference_store_id IS NOT NULL");
+
                     b.HasIndex("FoodItemId", "HouseholdId");
 
                     b.HasIndex("HouseholdId", "FoodItemId");
+
+                    b.HasIndex("ReferenceStoreId", "HouseholdId");
 
                     b.ToTable("products", "food", t =>
                         {
@@ -4728,6 +4742,14 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                             b1.Property<Guid>("ContentId")
                                 .HasColumnType("uuid");
 
+                            b1.Property<string>("EstimateNote")
+                                .HasMaxLength(100)
+                                .HasColumnType("character varying(100)");
+
+                            b1.Property<decimal?>("EstimatedCost")
+                                .HasPrecision(8, 2)
+                                .HasColumnType("numeric(8,2)");
+
                             b1.Property<Guid?>("FoodItemId")
                                 .HasColumnType("uuid");
 
@@ -4741,6 +4763,10 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
 
                             b1.Property<int>("Position")
                                 .HasColumnType("integer");
+
+                            b1.Property<decimal?>("Quantity")
+                                .HasPrecision(16, 6)
+                                .HasColumnType("numeric(16,6)");
 
                             b1.Property<bool>("Ready")
                                 .HasColumnType("boolean");
@@ -4770,6 +4796,10 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                             b1.Property<string>("Text")
                                 .HasMaxLength(200)
                                 .HasColumnType("character varying(200)");
+
+                            b1.Property<string>("Unit")
+                                .HasMaxLength(10)
+                                .HasColumnType("character varying(10)");
 
                             b1.HasKey("Id");
 
@@ -4939,6 +4969,12 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                         .HasPrincipalKey("Id", "HouseholdId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("LifeOS.Domain.Food.Stores.Store", null)
+                        .WithMany()
+                        .HasForeignKey("ReferenceStoreId", "HouseholdId")
+                        .HasPrincipalKey("Id", "HouseholdId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("LifeOS.Domain.Food.Products.ProductPrice", b =>

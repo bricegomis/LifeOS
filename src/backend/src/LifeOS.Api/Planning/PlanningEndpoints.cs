@@ -1,3 +1,4 @@
+using LifeOS.Application.Food.Contracts;
 using LifeOS.Api.Households;
 using LifeOS.Api.Validation;
 using LifeOS.Application.Planning.Contracts;
@@ -49,6 +50,11 @@ public static class PlanningModule
         meals.MapPost("/{id:guid}/refuse", async (Guid id, MealRefuseRequest request, HouseholdContext household, MealPlanLibrary library, CancellationToken ct) =>
             Found(await library.RefuseMealAsync(household.HouseholdId, id, request.Reason, ct)))
             .Produces<PlannedMealDto>().ProducesValidationProblem().ProducesProblem(StatusCodes.Status404NotFound);
+
+        // Prices of a meal being edited (ADR 0047): nothing is saved
+        app.MapGroup("/api/planning/meal-prices").RequireAuthorization().WithTags("Semainier").AddRequestValidation().MapPost("/", async (MealPricesRequest request, HouseholdContext household, MealPlanLibrary library, CancellationToken ct) =>
+            Results.Ok(await library.PricesAsync(household.HouseholdId, request, ct)))
+            .Produces<List<MealElementCostDto>>().ProducesValidationProblem();
 
         // Sport sessions of the planner (ADR 0036)
         var sessions = app.MapGroup("/api/planning/sessions").RequireAuthorization().WithTags("Semainier").AddRequestValidation();

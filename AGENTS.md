@@ -60,6 +60,7 @@
   ADR 0044 (usages chosen per account: a switched-off usage is hidden everywhere, data kept),
   ADR 0045 (sport « Où j'en suis »: time run without a stop, distances, stops, sourced French figures; weekly challenge levels and a pause),
   ADR 0046 (week review: a « Bilan » tab in the Semainier with computed figures, Claude's comment and the user's note),
+  ADR 0047 (prices of planned meals: quantity eaten, the food's reference price, else Claude's estimate; shown in the Semainier and, on request, under a budget envelope),
   ADR 0009 (target architecture and module boundary rules).
 - Prefer simple implementations; no unnecessary dependencies or speculative features.
 - Preserve household isolation and historical snapshots, IDs, aliases, sources and prices.

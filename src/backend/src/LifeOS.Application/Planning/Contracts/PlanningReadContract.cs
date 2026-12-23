@@ -10,6 +10,11 @@ public sealed record PlannedSessionReport(Guid Id, DateOnly Date, TimeOnly Start
 /// <summary>What Claude proposed in the planner and still waits for an answer (ADR 0035, ADR 0036).</summary>
 public sealed record PlannedProposalCounts(int Meals, int Sessions);
 
+/// <summary>What the meals of the plan cost between two days (ADR 0047).</summary>
+/// <param name="Meals">Meals with a content; « Rien à prévoir » is left out.</param>
+/// <param name="Incomplete">Meals with at least one element without a price: the total is below the truth.</param>
+public sealed record PlannedMealsCost(DateOnly From, DateOnly To, decimal Computed, decimal Estimated, int Meals, int Incomplete);
+
 /// <summary>Port of the published read contract of the Planning module, implemented next to the planner's state computation.</summary>
 public interface IPlanningReadData
 {
@@ -18,6 +23,9 @@ public interface IPlanningReadData
 
     /// <summary>The meals and sessions proposed by Claude for this day or later, not decided yet.</summary>
     Task<PlannedProposalCounts> ProposalCountsAsync(Guid householdId, DateOnly from, CancellationToken ct);
+
+    /// <summary>What the meals of the plan on these days cost (proposals not accepted left out).</summary>
+    Task<PlannedMealsCost> MealsCostAsync(Guid householdId, DateOnly from, DateOnly to, CancellationToken ct);
 
     /// <summary>Since when the household's Outlook sync fails (ADR 0038); null when it goes through or is not connected.</summary>
     Task<DateTimeOffset?> OutlookFailingSinceAsync(Guid householdId, CancellationToken ct);
@@ -47,6 +55,17 @@ public sealed class PlanningReadContract(IPlanningReadData data, TimeProvider cl
 
     /// <summary>Claude's meals and sessions still to accept or refuse; a proposal whose day passed is expired and no longer counts.</summary>
     public Task<PlannedProposalCounts> ProposalCountsAsync(Guid householdId, CancellationToken ct) => data.ProposalCountsAsync(householdId, Today(), ct);
+
+    /// <summary>What the planned meals of this week (Monday to Sunday) and of the next one cost, for Budget; a week without meals is left out.</summary>
+    public async Task<IReadOnlyList<PlannedMealsCost>> WeeklyMealsCostAsync(Guid householdId, CancellationToken ct)
+    {
+        var today = Today();
+        var monday = today.AddDays(-(((int)today.DayOfWeek + 6) % 7));
+        var weeks = new List<PlannedMealsCost>();
+        foreach (var from in new[] { monday, monday.AddDays(7) })
+            if (await data.MealsCostAsync(householdId, from, from.AddDays(6), ct) is { Meals: > 0 } week) weeks.Add(week);
+        return weeks;
+    }
 
     /// <summary>Since when the Outlook sync fails (ADR 0038), for « À traiter »; null when it goes through or is not connected.</summary>
     public Task<DateTimeOffset?> OutlookFailingSinceAsync(Guid householdId, CancellationToken ct) => data.OutlookFailingSinceAsync(householdId, ct);

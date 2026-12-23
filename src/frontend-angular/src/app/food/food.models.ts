@@ -89,6 +89,8 @@ export interface ProductDto extends ProductRequest {
   latestPrices: ProductPriceDto[]
   /** Whole history, most recent first. */
   prices: ProductPriceDto[]
+  /** Set on the food's usual product (ADR 0047): the store it is bought in. */
+  referenceStoreId: string | null
   createdAt: string
   updatedAt: string
 }
