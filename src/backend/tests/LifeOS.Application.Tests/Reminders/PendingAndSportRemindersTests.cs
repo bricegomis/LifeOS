@@ -39,6 +39,24 @@ public sealed class PendingAndSportRemindersTests
     }
 
     [Fact]
+    public void Meals_and_sessions_proposed_in_the_planner_wait_first_on_one_line()
+    {
+        static string Title(int meals, int sessions) =>
+            Assert.Single(PendingItems.From(new PendingFacts(0, 0, 0, 0, null, [], PlannedMeals: meals, PlannedSessions: sessions), Now)).Title;
+        Assert.Equal("14 repas et 5 séances à accepter", Title(14, 5));
+        Assert.Equal("1 repas à accepter", Title(1, 0));
+        Assert.Equal("1 séance à accepter", Title(0, 1));
+
+        var facts = new PendingFacts(2, 0, 0, 0, null, [], PlannedMeals: 3, PlannedSessions: 2);
+        var items = PendingItems.From(facts, Now);
+        Assert.Equal(["planning", "recipes"], items.Select(i => i.Key));
+        Assert.Equal(("proposals", "#/planning"), (items[0].Group, items[0].Url));
+        Assert.Equal("2 séances à accepter", Assert.Single(PendingItems.From(facts.Without(new HashSet<string> { "food" }), Now)).Title);
+        Assert.Equal("3 repas à accepter", PendingItems.From(facts.Without(new HashSet<string> { "sport" }), Now)[0].Title);
+        Assert.Equal(["recipes"], PendingItems.From(facts.Without(new HashSet<string> { "planning" }), Now).Select(i => i.Key));
+    }
+
+    [Fact]
     public void The_outlook_sync_failing_for_an_hour_goes_with_the_syncs()
     {
         Assert.Empty(PendingItems.From(new PendingFacts(0, 0, 0, 0, null, [], OutlookFailingSince: Now.AddMinutes(-59)), Now));

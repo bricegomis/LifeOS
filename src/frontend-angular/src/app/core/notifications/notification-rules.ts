@@ -29,6 +29,12 @@ export function pendingIcon(group: PendingItemDto['group'], key = ''): string {
   return key === 'sessions' ? 'pending_actions' : GROUP_ICONS[group] ?? 'notifications'
 }
 
+/**
+ * Claude's suggestions leave « À traiter » once seen; the meals and sessions proposed in the planner (`planning`) are dated and
+ * wait until accepted, refused or expired.
+ */
+export function leavesOnceSeen(item: PendingItemDto): boolean { return item.group === 'proposals' && item.key !== 'planning' }
+
 /** The bell's badge: unread notifications plus what waits to be treated. */
 export function badgeCount(state: NotificationsDto | null): number {
   return state ? state.unread + (state.pending?.length ?? 0) : 0

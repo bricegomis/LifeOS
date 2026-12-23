@@ -34,6 +34,7 @@ import { WeekSportStripComponent } from './week-sport-strip.component'
 import { WorkdayDialogComponent, type WorkdayDialogData, type WorkdayDialogResult } from './workday-dialog.component'
 import { isAwayDay, mainWorkdays, workdayChoice, workdayTitle } from './workday-rules'
 import { parisToday } from '@/app/core/paris-day'
+import { NotificationsService } from '@/app/core/notifications/notifications.service'
 import { DayService } from '@/app/core/navigation/day.service'
 
 const parisDay = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' })
@@ -61,6 +62,7 @@ export class WeekPageComponent implements OnInit, OnDestroy {
   /** The planner holds meals and sessions: each part goes with its usage (ADR 0044). */
   readonly food = computed(() => !this.usages.off().has('food'))
   readonly sport = computed(() => !this.usages.off().has('sport'))
+  private readonly bell = inject(NotificationsService)
   private readonly snack = inject(MatSnackBar)
   private readonly router = inject(Router)
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef)
@@ -207,6 +209,8 @@ export class WeekPageComponent implements OnInit, OnDestroy {
       this.proposals.set(proposals)
       this.sportWeek.set(sportWeek)
       this.workdays.set(mainWorkdays(workdays))
+      // A meal or session just decided leaves « À traiter » without waiting for the next page (ADR 0034).
+      if (this.bell.state()?.pending.some(p => p.key === 'planning')) void this.bell.refresh()
     } catch (error) { this.error.set(apiErrorMessage(error)) }
     finally {
       this.loading.set(false)

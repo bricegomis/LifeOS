@@ -1,6 +1,7 @@
 using LifeOS.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using LifeOS.Application.Planning.Contracts;
+using LifeOS.Domain.Planning;
 
 namespace LifeOS.Api.Planning;
 
@@ -16,6 +17,10 @@ internal sealed class PlanningReadData(SessionPlanLibrary sessions, LifeOSDbCont
             .Where(s => s.State is not ("pending" or "refused" or "expired"))
             .Select(s => new PlannedSessionReport(s.Id, s.Date, s.Start, s.DurationMinutes, Title(s), s.State, s.RemindMinutesBefore))
             .ToList();
+
+    public async Task<PlannedProposalCounts> ProposalCountsAsync(Guid householdId, DateOnly from, CancellationToken ct) => new(
+        await db.PlannedMeals.CountAsync(m => m.HouseholdId == householdId && m.Decision == PlannedMeal.Pending && m.Date >= from, ct),
+        await db.PlannedSessions.CountAsync(s => s.HouseholdId == householdId && s.Decision == PlannedMeal.Pending && s.Date >= from, ct));
 
     private static string Title(PlannedSessionDto s) =>
         s.RoutineName ?? s.TemplateName ?? (s.State == "done" && s.DoneSession is { } done ? done.SportLabel : s.SportLabel);

@@ -7,11 +7,17 @@ namespace LifeOS.Application.Planning.Contracts;
 public sealed record PlannedSessionReport(Guid Id, DateOnly Date, TimeOnly Start, int DurationMinutes, string Title, string State,
     int? RemindMinutesBefore);
 
+/// <summary>What Claude proposed in the planner and still waits for an answer (ADR 0035, ADR 0036).</summary>
+public sealed record PlannedProposalCounts(int Meals, int Sessions);
+
 /// <summary>Port of the published read contract of the Planning module, implemented next to the planner's state computation.</summary>
 public interface IPlanningReadData
 {
     /// <summary>The sessions of the plan on these days (proposals not accepted left out), with their state.</summary>
     Task<IReadOnlyList<PlannedSessionReport>> SessionsAsync(Guid householdId, DateOnly from, DateOnly to, CancellationToken ct);
+
+    /// <summary>The meals and sessions proposed by Claude for this day or later, not decided yet.</summary>
+    Task<PlannedProposalCounts> ProposalCountsAsync(Guid householdId, DateOnly from, CancellationToken ct);
 
     /// <summary>Since when the household's Outlook sync fails (ADR 0038); null when it goes through or is not connected.</summary>
     Task<DateTimeOffset?> OutlookFailingSinceAsync(Guid householdId, CancellationToken ct);
@@ -19,7 +25,7 @@ public interface IPlanningReadData
 
 /// <summary>
 /// Published read contract of the Planning module (ADR 0009): what Reminders reads of the planned sport sessions (ADR 0034,
-/// ADR 0036), today's sessions for « Me prévenir » and the sessions left « à valider » for « À traiter », and the Outlook sync
+/// ADR 0036), today's sessions for « Me prévenir » and the sessions left « à valider » for « À traiter », the proposals to decide and the Outlook sync
 /// failing (ADR 0038).
 /// </summary>
 public sealed class PlanningReadContract(IPlanningReadData data, TimeProvider clock)
@@ -38,6 +44,9 @@ public sealed class PlanningReadContract(IPlanningReadData data, TimeProvider cl
         var today = Today();
         return (await data.SessionsAsync(householdId, today, today, ct)).Where(s => s.State == Planned).ToList();
     }
+
+    /// <summary>Claude's meals and sessions still to accept or refuse; a proposal whose day passed is expired and no longer counts.</summary>
+    public Task<PlannedProposalCounts> ProposalCountsAsync(Guid householdId, CancellationToken ct) => data.ProposalCountsAsync(householdId, Today(), ct);
 
     /// <summary>Since when the Outlook sync fails (ADR 0038), for « À traiter »; null when it goes through or is not connected.</summary>
     public Task<DateTimeOffset?> OutlookFailingSinceAsync(Guid householdId, CancellationToken ct) => data.OutlookFailingSinceAsync(householdId, ct);
