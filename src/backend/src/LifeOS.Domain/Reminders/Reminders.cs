@@ -160,6 +160,11 @@ public sealed class SentNotification : Entity
     public string Url { get; private set; } = "";
     public DateTimeOffset SentAt { get; private set; }
     public DateTimeOffset? ReadAt { get; private set; }
+    /// <summary>
+    /// Deleted by the user: no longer in the bell. The row stays until the 30 days pass, because its key keeps the same
+    /// notification from being sent again and Claude's messages of the day are counted.
+    /// </summary>
+    public DateTimeOffset? DeletedAt { get; private set; }
 
     private SentNotification() { }
 
@@ -184,6 +189,8 @@ public sealed class SentNotification : Entity
     }
 
     public void MarkRead(DateTimeOffset now) => ReadAt ??= now;
+    public void Delete(DateTimeOffset now) => DeletedAt ??= now;
+    public void Restore() => DeletedAt = null;
 }
 
 /// <summary>

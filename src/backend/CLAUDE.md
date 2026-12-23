@@ -277,7 +277,7 @@
   `Lib.Net.Http.WebPush` and VAPID keys `WebPush:PublicKey`/`PrivateKey`/`Subject`; without keys, devices cannot subscribe
   and nothing is pushed. Devices answered 404/410 are deleted. ADR 0034: every notification is a `SentNotification` (table
   `reminders.notifications`, kind, unique key per account, title, body, hash-route url, read time), kept 30 days for the bell
-  (`/api/reminders/notifications`, `/{id}/read`, `/read`) whether or not a device got it; `ReminderLibrary.NotifyAsync` keeps
+  (`/api/reminders/notifications`, `/{id}/read`, `/read`, `DELETE /{id}` then `/{id}/restore`: a deleted row only gets `DeletedAt`, its key still blocks a resend) whether or not a device got it; `ReminderLibrary.NotifyAsync` keeps
   then pushes, once per key. `Todo.DueAt` and `TaskRoutine.At` with `RemindMinutesBefore` (0, 15, 60, `TaskTime`) feed
   `Application/Reminders/TimedTaskReminders` through `TaskReadContract`; the sender runs without VAPID keys too, unless
   `Reminders:Sender=false` (the integration tests call `RunOnceAsync` by hand). An account with a device but settings never saved gets default settings created by the sender. « Série en jeu » (`StreakAt`, 20:00 by default, null = off; key

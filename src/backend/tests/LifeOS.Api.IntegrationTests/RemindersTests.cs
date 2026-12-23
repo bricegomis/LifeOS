@@ -117,6 +117,15 @@ public sealed class RemindersTests(PostgresContainerFixture postgres)
         Assert.Equal(HttpStatusCode.NoContent, (await mine.PostAsync($"/api/reminders/notifications/{sent.Id}/read", null)).StatusCode);
         Assert.Equal(0, (await Read<NotificationsDto>(await mine.GetAsync("/api/reminders/notifications"))).Unread);
         Assert.Equal(HttpStatusCode.NoContent, (await mine.PostAsync("/api/reminders/notifications/read", null)).StatusCode);
+
+        // Deleted, it leaves the bell, is not sent again while the task is still due, and « Annuler » brings it back.
+        Assert.Equal(HttpStatusCode.NotFound, (await other.DeleteAsync($"/api/reminders/notifications/{sent.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await mine.DeleteAsync($"/api/reminders/notifications/{sent.Id}")).StatusCode);
+        await sender.RunOnceAsync(CancellationToken.None);
+        Assert.Empty((await Read<NotificationsDto>(await mine.GetAsync("/api/reminders/notifications"))).Items);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.PostAsync($"/api/reminders/notifications/{sent.Id}/restore", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await mine.PostAsync($"/api/reminders/notifications/{sent.Id}/restore", null)).StatusCode);
+        Assert.Equal(sent.Id, Assert.Single((await Read<NotificationsDto>(await mine.GetAsync("/api/reminders/notifications"))).Items).Id);
     }
 
     [Fact]
@@ -247,6 +256,8 @@ public sealed class RemindersTests(PostgresContainerFixture postgres)
 
         for (var i = 0; i < 4; i++)
             Assert.True((await mcp.CallToolAsync("send_notification", Args(new() { ["title"] = $"Message {i}", ["text"] = "Texte" }))).IsError != true);
+        // A deleted message still counts among the five of the day.
+        Assert.Equal(HttpStatusCode.NoContent, (await mine.DeleteAsync($"/api/reminders/notifications/{sent.Id}")).StatusCode);
         var sixth = await mcp.CallToolAsync("send_notification", Args(new() { ["title"] = "Encore", ["text"] = "Texte" }));
         Assert.True(sixth.IsError);
         Assert.Contains("5 messages", Text(sixth));

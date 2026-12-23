@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { badgeCount, byDay, dayTimeLabel, openLabel, parisDay, pendingIcon, routeOf, type NotificationDto, type PendingItemDto } from './notification-rules.ts'
+import { badgeCount, byDay, dayTimeLabel, openLabel, parisDay, pendingIcon, routeOf, withoutRemoved, type NotificationDto, type PendingItemDto } from './notification-rules.ts'
 
 const item = (id: string, sentAt: string): NotificationDto => ({ id, kind: 'task', title: id, body: '', url: '#/tasks', sentAt, read: false })
 
@@ -24,6 +24,14 @@ describe('notification rules (ADR 0034)', () => {
     assert.equal(openLabel('#/now'), 'Ouvrir Maintenant')
     assert.equal(openLabel('#/recipes?tab=suggested'), 'Ouvrir la page concernée')
   })
+})
+
+it('hides the notifications just deleted, and counts them out when unread', () => {
+  const state = { unread: 2, pending: [], items: [item('a', '2026-12-09T20:00:00Z'), item('b', '2026-12-09T06:00:00Z'), { ...item('c', '2026-12-08T06:00:00Z'), read: true }] }
+  assert.equal(withoutRemoved(null, new Set(['a'])), null)
+  assert.equal(withoutRemoved(state, new Set(['z'])), state)
+  const left = withoutRemoved(state, new Set(['a', 'c']))
+  assert.deepEqual([left?.unread, left?.items.map(i => i.id)], [1, ['b']])
 })
 
 it('the bell counts unread notifications and what waits to be treated', () => {

@@ -13,6 +13,9 @@ export interface Release {
 
 /** Newest first. */
 export const RELEASES: Release[] = [
+  { id: 13, date: '2026-12-23', items: [
+    'Supprime une notification avec la corbeille ou, sur téléphone, en la glissant vers la gauche ; « Annuler » la fait revenir.',
+  ] },
   { id: 12, date: '2026-12-23', items: [
     'Toucher une notification ouvre son message en entier, avec un bouton vers la page concernée.',
   ] },

@@ -34,6 +34,13 @@ export function badgeCount(state: NotificationsDto | null): number {
   return state ? state.unread + (state.pending?.length ?? 0) : 0
 }
 
+/** The bell without the notifications just deleted on this device, which a reading started before may still hold. */
+export function withoutRemoved(state: NotificationsDto | null, removed: ReadonlySet<string>): NotificationsDto | null {
+  if (!state || !state.items.some(item => removed.has(item.id))) return state
+  const gone = state.items.filter(item => removed.has(item.id) && !item.read).length
+  return { ...state, unread: Math.max(0, state.unread - gone), items: state.items.filter(item => !removed.has(item.id)) }
+}
+
 export interface NotificationDay { label: string, items: NotificationDto[] }
 
 const KIND_ICONS: Record<NotificationDto['kind'], string> = {
