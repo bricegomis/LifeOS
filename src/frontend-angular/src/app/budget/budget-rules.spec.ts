@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { addMonths, cleanLabel, euro, lineDraftOf, lineRequest, monthLabel, monthlyOf, needsJudgement, parseAmount, ruleTextOf } from './budget-rules.ts'
-import type { BudgetLineDto } from './budget.models.ts'
+import { addMonths, cleanLabel, euro, lineDraftOf, lineRequest, monthLabel, monthlyOf, needsJudgement, parseAmount, ruleTextOf, withValidation } from './budget-rules.ts'
+import type { BudgetLineDto, BudgetOperationDto, BudgetOperationListDto } from './budget.models.ts'
 
 describe('budget rules', () => {
   it('formats euros and months in French', () => {
@@ -26,6 +26,19 @@ describe('budget rules', () => {
     assert.equal(parseAmount('-18.5'), -18.5)
     assert.equal(parseAmount(''), null)
     assert.ok(Number.isNaN(parseAmount('abc') as number))
+  })
+
+  it('ticks an operation in place and counts what is left to validate', () => {
+    const operation = (id: string, date: string): BudgetOperationDto => ({ id, date, postedOn: null, label: 'CARREFOUR', amount: -45, source: 'ofx', account: '1',
+      lineId: 'l', lineName: 'Courses', spread: 1, classifiedBy: 'rule', ruleId: 'r', validated: false })
+    const list: BudgetOperationListDto = { month: '2026-11', unclassifiedCount: 0, toValidateCount: 1, total: -90, accounts: [],
+      operations: [operation('a', '2026-11-03'), operation('b', '2026-09-12')] }
+    const ticked = withValidation(list, 'a', true)
+    assert.deepEqual([ticked.toValidateCount, ticked.operations.map(o => o.validated)], [0, [true, false]])
+    assert.equal(withValidation(ticked, 'a', true), ticked)
+    assert.equal(withValidation(ticked, 'a', false).toValidateCount, 1)
+    // A spread purchase of an earlier month is not among the month's count.
+    assert.equal(withValidation(list, 'b', true).toValidateCount, 1)
   })
 
   it('builds a line request and only sends a changed amount', () => {

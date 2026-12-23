@@ -49,6 +49,9 @@ public static class BudgetModule
             CancellationToken ct) => await budget.ClassifyAsync(household, id, request, "hand", ct) is { } r
                 ? Results.Ok(new BudgetClassifyResultDto(r.Operation, r.Rule, r.Classified)) : Results.NotFound())
             .Produces<BudgetClassifyResultDto>().ProducesValidationProblem();
+        g.MapPut("/operations/{id:guid}/validation", async (Guid id, BudgetValidationRequest request, HouseholdContext household, BudgetLibrary budget,
+            CancellationToken ct) => Found(await budget.ValidateOperationAsync(household, id, request.Validated, ct)))
+            .Produces<BudgetOperationDto>().ProducesValidationProblem();
         g.MapDelete("/operations/{id:guid}", async (Guid id, HouseholdContext household, BudgetLibrary budget, CancellationToken ct) =>
             await budget.DeleteOperationAsync(household, id, ct) is null ? Results.NotFound() : Results.NoContent())
             .Produces(StatusCodes.Status204NoContent);

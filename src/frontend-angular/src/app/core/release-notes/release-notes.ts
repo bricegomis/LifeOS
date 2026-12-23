@@ -13,6 +13,10 @@ export interface Release {
 
 /** Newest first. */
 export const RELEASES: Release[] = [
+  { id: 12, date: '2026-12-23', items: [
+    'Budget : coche une opération pour valider son rangement, et retrouve dans « À valider » celles qu’une règle ou Claude a rangées.',
+    'Budget : en ouvrant une opération, tu vois la règle qui l’a rangée.',
+  ] },
   { id: 11, date: '2026-12-22', items: [
     'Les compteurs s’accordent au singulier : « 1 complément suivi », « 1 épisode coché ».',
   ] },

@@ -70,6 +70,7 @@ internal sealed class BudgetOperationConfiguration : IEntityTypeConfiguration<Bu
             t.HasCheckConstraint("ck_budget_operation_spread", "\"Spread\" >= 1 AND \"Spread\" <= 36");
             t.HasCheckConstraint("ck_budget_operation_classified", "(\"LineId\" IS NULL) = (\"ClassifiedBy\" IS NULL)");
             t.HasCheckConstraint("ck_budget_operation_by", "\"ClassifiedBy\" IS NULL OR \"ClassifiedBy\" IN ('rule', 'hand', 'assistant')");
+            t.HasCheckConstraint("ck_budget_operation_validated", "NOT \"Validated\" OR \"LineId\" IS NOT NULL");
         });
         builder.HasKey(o => o.Id);
         builder.Property(o => o.Id).ValueGeneratedNever();
