@@ -27,6 +27,7 @@ internal sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
         b.Property(p => p.PackageQuantity).HasColumnName("package_quantity").HasPrecision(16, 6);
         b.Property(p => p.PackageUnit).HasColumnName("package_unit").HasMaxLength(10).IsRequired();
         b.Property(p => p.IsArchived).HasColumnName("is_archived");
+        b.Property(p => p.ReferenceStoreId).HasColumnName("reference_store_id");
         b.Property(p => p.CreatedAt).HasColumnName("created_at");
         b.Property(p => p.UpdatedAt).HasColumnName("updated_at");
         b.HasOne<Household>().WithMany().HasForeignKey(p => p.HouseholdId).OnDelete(DeleteBehavior.Cascade);
@@ -34,7 +35,11 @@ internal sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
             .HasPrincipalKey(f => new { f.Id, f.HouseholdId }).OnDelete(DeleteBehavior.Restrict);
         b.HasMany(p => p.Prices).WithOne().HasForeignKey(p => new { p.ProductId, p.HouseholdId })
             .HasPrincipalKey(p => new { p.Id, p.HouseholdId }).OnDelete(DeleteBehavior.Cascade);
+        b.HasOne<Store>().WithMany().HasForeignKey(p => new { p.ReferenceStoreId, p.HouseholdId })
+            .HasPrincipalKey(s => new { s.Id, s.HouseholdId }).OnDelete(DeleteBehavior.Restrict);
         b.HasIndex(p => new { p.HouseholdId, p.FoodItemId });
+        // One usual product per food (ADR 0047).
+        b.HasIndex(p => p.FoodItemId).IsUnique().HasFilter("reference_store_id IS NOT NULL").HasDatabaseName("ux_product_usual_of_food");
     }
 }
 

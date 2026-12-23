@@ -1,6 +1,7 @@
 using LifeOS.Application.Food.Contracts;
 using LifeOS.Domain.Food.Foods;
 using LifeOS.Domain.Food.Meals;
+using LifeOS.Domain.Food.Products;
 using LifeOS.Domain.Food.Recipes;
 using LifeOS.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -21,6 +22,13 @@ internal sealed class EfMealContentData(LifeOSDbContext db) : IMealContentData
 
     public async Task<IReadOnlyList<FoodItem>> FoodsAsync(Guid householdId, IReadOnlyCollection<Guid> ids, CancellationToken ct) =>
         await db.FoodItems.AsNoTracking().Where(f => f.HouseholdId == householdId && ids.Contains(f.Id)).ToListAsync(ct);
+
+    public async Task<IReadOnlyList<Product>> ProductsOfFoodsAsync(Guid householdId, IReadOnlyCollection<Guid> foodIds, CancellationToken ct) =>
+        await db.Products.AsNoTracking().Include(p => p.Prices)
+            .Where(p => p.HouseholdId == householdId && !p.IsArchived && foodIds.Contains(p.FoodItemId)).ToListAsync(ct);
+
+    public async Task<IReadOnlyDictionary<Guid, string>> StoreNamesAsync(Guid householdId, IReadOnlyCollection<Guid> ids, CancellationToken ct) =>
+        await db.Stores.AsNoTracking().Where(s => s.HouseholdId == householdId && ids.Contains(s.Id)).ToDictionaryAsync(s => s.Id, s => s.Name, ct);
 
     public void Add(MealContent content) => db.MealContents.Add(content);
 

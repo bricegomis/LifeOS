@@ -19,6 +19,8 @@ public sealed class Product : Entity
     public decimal PackageQuantity { get; private set; }
     public string PackageUnit { get; private set; } = "";
     public bool IsArchived { get; private set; }
+    /// <summary>The store where this product is the food's usual purchase (ADR 0047); null for the others. One product per food.</summary>
+    public Guid? ReferenceStoreId { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
     public DateTimeOffset UpdatedAt { get; private set; }
     public List<ProductPrice> Prices { get; private set; } = [];
@@ -47,6 +49,7 @@ public sealed class Product : Entity
         Measures.RequirePositive(packageQuantity, "Contenance positive requise (6 décimales maximum).");
         if (brand?.Trim().Length > 100 || barcode?.Trim().Length > 50)
             throw new ArgumentException("Marque (100 caractères) ou code-barres (50 caractères) trop long.");
+        if (FoodItemId != foodItemId) ReferenceStoreId = null;
         FoodItemId = foodItemId;
         Name = name.Trim();
         PackageQuantity = packageQuantity;
@@ -71,6 +74,7 @@ public sealed class Product : Entity
         var price = Prices.SingleOrDefault(p => p.Id == priceId);
         if (price is null) return false;
         Prices.Remove(price);
+        if (Prices.All(p => p.StoreId != ReferenceStoreId)) ReferenceStoreId = null;
         UpdatedAt = DateTimeOffset.UtcNow;
         return true;
     }
@@ -81,5 +85,16 @@ public sealed class Product : Entity
         .Select(g => g.OrderByDescending(p => p.ObservedOn).ThenByDescending(p => p.CreatedAt).ThenBy(p => p.Id).First())
         .ToList();
 
-    public void Archive() { IsArchived = true; UpdatedAt = DateTimeOffset.UtcNow; }
+    /// <summary>Marks this product, at a store where it has a price, as the food's usual purchase; the caller clears the former one.</summary>
+    public void MarkUsual(Guid storeId, DateTimeOffset? now = null)
+    {
+        if (IsArchived) throw new ArgumentException("Produit archivé : choisis un produit actif.");
+        if (Prices.All(p => p.StoreId != storeId)) throw new ArgumentException("Ce produit n'a pas de prix dans ce magasin.");
+        ReferenceStoreId = storeId;
+        UpdatedAt = now ?? DateTimeOffset.UtcNow;
+    }
+
+    public void ClearUsual(DateTimeOffset? now = null) { ReferenceStoreId = null; UpdatedAt = now ?? DateTimeOffset.UtcNow; }
+
+    public void Archive() { IsArchived = true; ReferenceStoreId = null; UpdatedAt = DateTimeOffset.UtcNow; }
 }

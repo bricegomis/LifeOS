@@ -1,4 +1,4 @@
-import type { AmountPeriod, BudgetLineDto, BudgetLineRequest, BudgetOperationDto, BudgetOperationListDto, LineKind, RuleDirection } from './budget.models'
+import type { AmountPeriod, BudgetLineDto, BudgetLineRequest, BudgetOperationDto, BudgetOperationListDto, LineKind, RuleDirection, PlannedMealsCost } from './budget.models'
 
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre']
 const SHORT = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.']
@@ -107,14 +107,14 @@ export function parseAmount(text: string | number | null | undefined): number | 
 }
 
 export interface LineDraft {
-  name: string, category: string, kind: LineKind, reduce: boolean, fromSupplements: boolean, notes: string,
+  name: string, category: string, kind: LineKind, reduce: boolean, fromSupplements: boolean, showsMeals: boolean, notes: string,
   amount: string, period: AmountPeriod, months: string, fromMonth: string
 }
 
 export function lineDraftOf(line: BudgetLineDto | null, currentMonth: string): LineDraft {
   return {
     name: line?.name ?? '', category: line && line.kind !== 'income' && line.kind !== 'off' ? line.category : '', kind: line?.kind ?? 'envelope',
-    reduce: line?.reduce ?? false, fromSupplements: line?.fromSupplements ?? false, notes: line?.notes ?? '',
+    reduce: line?.reduce ?? false, fromSupplements: line?.fromSupplements ?? false, showsMeals: line?.showsMeals ?? false, notes: line?.notes ?? '',
     amount: line?.amount ? String(line.amount.amount).replace('.', ',') : '', period: line?.amount?.period ?? 'month',
     months: String(line?.amount?.months && line.amount.period === 'months' ? line.amount.months : 3), fromMonth: currentMonth,
   }
@@ -143,8 +143,17 @@ export function lineRequest(d: LineDraft, existing: BudgetLineDto | null): Budge
   return {
     name, category: expense ? d.category.trim() : null, kind: d.kind, reduce: expense && d.reduce, fromSupplements: supplements,
     notes: d.notes.trim() || null, amount: changed ? amount : null, period: changed ? period : null, months: changed ? months : null,
-    fromMonth: existing && changed ? d.fromMonth : null,
+    fromMonth: existing && changed ? d.fromMonth : null, showsMeals: d.kind === 'envelope' && d.showsMeals,
   }
+}
+
+/** « Repas prévus, semaine du 28 décembre » and « environ 31,62 € : 22,47 € calculés, 9,15 € estimés, 1 repas sans prix complet ». */
+export function mealWeekText(week: PlannedMealsCost): { title: string, total: string, split: string } {
+  const day = new Date(`${week.from}T12:00:00Z`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: 'UTC' })
+  const total = week.computed + week.estimated
+  const split = [week.computed ? `${euro(week.computed)} calculés` : '', week.estimated ? `${euro(week.estimated)} estimés` : '',
+    week.incomplete ? `${week.incomplete} repas sans prix complet` : ''].filter(Boolean).join(', ')
+  return { title: `Repas prévus, semaine du ${day}`, total: total ? (week.estimated || week.incomplete ? 'environ ' : '') + euro(total) : 'sans prix', split }
 }
 
 /** Monthly amount shown while typing. */

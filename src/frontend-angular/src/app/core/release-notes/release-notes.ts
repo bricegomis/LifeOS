@@ -13,9 +13,14 @@ export interface Release {
 
 /** Newest first. */
 export const RELEASES: Release[] = [
-  { id: 16, date: '2026-12-23', items: [
+  { id: 17, date: '2026-12-23', items: [
     'Budget : rouvre une ligne arrêtée depuis sa page, ou demande-le à Claude.',
     'Budget : une ligne dont l’arrêt est à venir affiche « S’arrête en … » et reste dans l’évolution tant qu’elle compte.',
+  ] },
+  { id: 16, date: '2026-12-23', items: [
+    'Semainier : chaque repas affiche son prix, calculé avec tes prix notés ou estimé par Claude, avec le total du jour et de la semaine.',
+    'Aliments : choisis « Mon prix de référence », le produit que tu achètes d’habitude ; il sert à calculer tes repas.',
+    'Budget : une enveloppe peut afficher le prix des repas prévus. Coche la case en modifiant ta ligne « Courses ».',
   ] },
   { id: 15, date: '2026-12-23', items: [
     'La cloche annonce les repas et les séances que Claude te propose dans le Semainier, tant que tu n’as pas répondu.',

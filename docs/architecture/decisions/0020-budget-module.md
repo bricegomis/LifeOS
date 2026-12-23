@@ -201,11 +201,11 @@ les lignes « à diminuer » encore actives le dernier mois montrent leur tendan
   d'un montant saisi ; ce prévu suit les compléments actuels, pour tous les mois. Le réel vient des achats rangés dans cette ligne, étalés sur la durée
   couverte.
 - **Alimentation.** Le prévu reste une enveloppe saisie et le réel vient des paiements
-  par carte. Quand le semainier existera, le coût des repas planifiés (fourchette
-  ADR 0010) pourra devenir le prévu de l'enveloppe ; à cadrer à l'étape 4.
+  par carte. Une enveloppe peut afficher, pour information, le prix des repas prévus du
+  semainier ([ADR 0047](0047-planned-meal-prices.md)) ; son prévu ne change pas.
 
 Frontière (complète l'ADR 0009) : le Budget est un **module de synthèse**. Comme le
-Planning, il peut lire les contrats publiés des modules de domaine, jamais leurs tables,
+Planning, il peut lire les contrats publiés des modules de domaine et du Planning, jamais leurs tables,
 et aucun module ne le lit. Il ne lit la santé que du compte connecté, à qui appartient
 aussi le budget. Le test d'architecture le vérifie.
 
