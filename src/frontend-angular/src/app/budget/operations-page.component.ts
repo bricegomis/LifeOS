@@ -20,7 +20,7 @@ import { ShowMoreComponent } from '@/app/shared/ui/show-more.component'
 import { matchesQuery } from '@/app/shared/ui/list-page.component'
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
 import { BudgetApiService } from './budget-api.service'
-import { classifiedLabel, cleanLabel, dayLabel, euro, withValidation } from './budget-rules'
+import { classifiedLabel, cleanLabel, dayLabel, euro, matchesFilter, withValidation } from './budget-rules'
 import type { BudgetImportDto, BudgetLineDto, BudgetOperationDto, BudgetOperationListDto, OperationFilter } from './budget.models'
 import { ClassifyDialogComponent, type ClassifyDialogData } from './classify-dialog.component'
 import { ALL_DATES, covers, isInverted, monthsPeriod, PERIOD_PRESETS, periodLabel, presetPeriod, type OperationPeriod, type PeriodPreset } from './operation-period'
@@ -165,7 +165,10 @@ export class BudgetOperationsPageComponent implements OnInit {
   readonly filter = signal<OperationFilter>('all')
   readonly query = signal('')
   readonly list = signal<BudgetOperationListDto | null>(null)
-  readonly shown = computed(() => (this.list()?.operations ?? []).filter(o => matchesQuery(o.label, this.query())))
+  /** What the search finds in the list read, whatever the chip. */
+  private readonly found = computed(() => (this.list()?.operations ?? []).filter(o => matchesQuery(o.label, this.query())))
+  /** Search and chip together: under « À valider » a ticked row leaves at once, without waiting for the next read. */
+  readonly shown = computed(() => this.found().filter(o => matchesFilter(o, this.filter())))
   readonly total = computed(() => this.shown().reduce((t, o) => t + o.amount, 0))
   /** What « Tout valider » ticks: every row of the list, those not drawn yet included. */
   readonly toValidate = computed(() => this.shown().filter(o => o.lineId && !o.validated))
@@ -216,7 +219,9 @@ export class BudgetOperationsPageComponent implements OnInit {
   }
   setDay(bound: 'from' | 'to', day: string): void { this.custom.update(period => ({ ...period, [bound]: day || null })) }
   emptyText(): string {
-    if (this.query().trim() && this.list()?.operations.length) return `Aucun libellé ne contient « ${this.query().trim()} ».`
+    const query = this.query().trim()
+    if (query && !this.found().length && this.list()?.operations.length) return `Aucun libellé ne contient « ${query} ».`
+    if (query && this.filter() === 'tovalidate') return `Plus rien à valider avec « ${query} ».`
     const all = this.preset() === 'all'
     if (this.filter() === 'unclassified') return all ? 'Tout est rangé.' : 'Tout est rangé sur cette période.'
     if (this.filter() === 'tovalidate') return all ? 'Tout ce qui est rangé est validé.' : 'Tout ce qui est rangé est validé sur cette période.'
@@ -232,7 +237,14 @@ export class BudgetOperationsPageComponent implements OnInit {
   /** The tick shows at once; it comes back if the API refuses. */
   async validate(o: BudgetOperationDto): Promise<void> {
     if (this.pending().has(o.id)) return
-    await this.tick(new Set([o.id]), !o.validated, () => firstValueFrom(this.api.validateOperation(o.id, !o.validated)))
+    const leaves = this.filter() === 'tovalidate' && !o.validated
+    if (await this.tick(new Set([o.id]), !o.validated, () => firstValueFrom(this.api.validateOperation(o.id, !o.validated))) && leaves)
+      this.snack.open('Opération validée', 'Annuler', { duration: 5000 }).onAction().subscribe(() => void this.unvalidate(o.id))
+  }
+
+  /** « Annuler » brings back a row that left « À valider ». */
+  private async unvalidate(id: string): Promise<void> {
+    if (await this.tick(new Set([id]), false, () => firstValueFrom(this.api.validateOperation(id, false)))) await this.reload()
   }
 
   /** Ticks every classified operation of the list at once, search and filters included. */

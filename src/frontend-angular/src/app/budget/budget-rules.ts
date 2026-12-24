@@ -1,4 +1,4 @@
-import type { AmountPeriod, BudgetLineDto, BudgetLineRequest, BudgetOperationDto, BudgetOperationListDto, LineKind, RuleDirection, PlannedMealsCost } from './budget.models'
+import type { AmountPeriod, BudgetLineDto, BudgetLineRequest, BudgetOperationDto, BudgetOperationListDto, LineKind, OperationFilter, RuleDirection, PlannedMealsCost } from './budget.models'
 
 const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre']
 const SHORT = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.']
@@ -71,7 +71,17 @@ export function classifiedLabel(o: BudgetOperationDto): string {
   return o.classifiedBy === 'rule' ? 'rangée par règle' : o.classifiedBy === 'assistant' ? 'rangée par Claude' : 'rangée à la main'
 }
 
-/** The list with operations ticked or unticked: the rows stay in place, even under « À valider », so a tick can be undone. */
+/**
+ * Whether a row still belongs under the chip. The page checks what it shows, whatever it read: a row ticked since, or a list
+ * read under another chip and not yet replaced, never appears where the chip excludes it.
+ */
+export function matchesFilter(o: BudgetOperationDto, filter: OperationFilter): boolean {
+  if (filter === 'unclassified') return !o.lineId
+  if (filter === 'tovalidate') return !!o.lineId && !o.validated
+  return filter !== 'spread' || o.spread > 1
+}
+
+/** The list with operations ticked or unticked: the rows stay in the list, so a tick the API refuses or the user undoes comes back in place. */
 export function withValidation(list: BudgetOperationListDto, ids: ReadonlySet<string>, validated: boolean): BudgetOperationListDto {
   const changed = list.operations.filter(o => ids.has(o.id) && o.validated !== validated)
   if (!changed.length) return list

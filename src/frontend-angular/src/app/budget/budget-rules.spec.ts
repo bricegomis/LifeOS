@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { addMonths, cleanLabel, dayLabel, euro, lineDraftOf, lineRequest, monthLabel, monthlyOf, needsJudgement, parseAmount, ruleTextOf, stopLabel, withValidation, mealWeekText } from './budget-rules.ts'
-import type { BudgetLineDto, BudgetOperationDto, BudgetOperationListDto } from './budget.models.ts'
+import { addMonths, cleanLabel, dayLabel, euro, lineDraftOf, lineRequest, monthLabel, monthlyOf, needsJudgement, parseAmount, ruleTextOf, stopLabel, withValidation, matchesFilter, mealWeekText } from './budget-rules.ts'
+import type { BudgetLineDto, BudgetOperationDto, BudgetOperationListDto, OperationFilter } from './budget.models.ts'
 
 describe('budget rules', () => {
   it('formats euros and months in French', () => {
@@ -48,6 +48,17 @@ describe('budget rules', () => {
     assert.equal(withValidation(list, new Set(['b']), true).toValidateCount, 1)
     const both = withValidation({ ...list, from: null, to: null, toValidateCount: 2 }, new Set(['a', 'b']), true)
     assert.deepEqual([both.toValidateCount, both.operations.map(o => o.validated)], [0, [true, true]])
+  })
+
+  it('keeps under a chip only the rows that still belong there', () => {
+    const operation = (more: Partial<BudgetOperationDto>): BudgetOperationDto => ({ id: 'a', date: '2026-11-03', postedOn: null, label: 'A', amount: -45, source: 'ofx',
+      account: '1', lineId: 'l', lineName: 'Courses', spread: 1, classifiedBy: 'rule', ruleId: 'r', validated: false, ...more })
+    const rows = [operation({}), operation({ validated: true }), operation({ lineId: null }), operation({ spread: 3, validated: true })]
+    const kept = (filter: OperationFilter) => rows.map(o => matchesFilter(o, filter))
+    assert.deepEqual(kept('all'), [true, true, true, true])
+    assert.deepEqual(kept('tovalidate'), [true, false, false, false])
+    assert.deepEqual(kept('unclassified'), [false, false, true, false])
+    assert.deepEqual(kept('spread'), [false, false, false, true])
   })
 
   it('builds a line request and only sends a changed amount', () => {

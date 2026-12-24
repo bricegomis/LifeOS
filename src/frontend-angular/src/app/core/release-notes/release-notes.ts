@@ -13,6 +13,10 @@ export interface Release {
 
 /** Newest first. */
 export const RELEASES: Release[] = [
+  { id: 26, date: '2026-12-24', items: [
+    'Opérations : sous « À valider », une opération cochée ou validée avec « Tout valider » disparaît aussitôt de la liste ; « Annuler » la fait revenir.',
+    'Recherche : une croix vide le champ d’un geste.',
+  ] },
   { id: 25, date: '2026-12-24', items: [
     'Films et séries : la page s’ouvre bien plus vite, même avec des centaines de titres.',
     'Longues listes (films, livres, jeux, aliments, recettes, produits, tickets, exercices, tâches, opérations) : la suite s’affiche en descendant, et les images se chargent à l’approche de l’écran.',

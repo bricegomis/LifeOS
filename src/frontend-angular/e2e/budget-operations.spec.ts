@@ -24,7 +24,8 @@ async function open(page: Page, path: string): Promise<{ asked: URLSearchParams[
     asked.push(params)
     const from = params.get('from'), to = params.get('to')
     const period = operations.filter(o => (!from || o.date >= from) && (!to || o.date <= to))
-    const listed = period.filter(o => params.get('filter') === 'unclassified' ? !o.lineId : true)
+    const filter = params.get('filter')
+    const listed = period.filter(o => filter === 'unclassified' ? !o.lineId : filter === 'tovalidate' ? !!o.lineId && !o.validated : true)
     return { status: 200, body: { from, to, unclassifiedCount: period.filter(o => !o.lineId).length, toValidateCount: period.filter(o => o.lineId && !o.validated).length,
       total: 0, accounts: [], operations: listed.map(o => ({ ...o, postedOn: null, amount: -10, source: 'ofx', account: '00099', lineName: o.lineId ? 'Abonnements' : null,
         spread: 1, classifiedBy: o.lineId ? 'rule' : null, ruleId: null })) } }
@@ -34,6 +35,10 @@ async function open(page: Page, path: string): Promise<{ asked: URLSearchParams[
     ticked.push(ids)
     for (const o of operations) if (ids.includes(o.id)) o.validated = true
     return { status: 200, body: { changed: ids.length } }
+  })
+  for (const o of operations) api.on(`PUT /api/budget/operations/${o.id}/validation`, body => {
+    o.validated = (body as { validated: boolean }).validated
+    return { status: 200, body: o }
   })
   await page.clock.setFixedTime(NOW)
   await api.install(page)
@@ -65,6 +70,52 @@ test('a search goes through every date and its results are validated at once', a
   expect(ticked).toHaveLength(1)
   // The one without a line is not sent.
   expect(ticked[0]).not.toContain('n0')
+})
+
+test('a ticked operation leaves « À valider », and the search is emptied with its cross', async ({ page }) => {
+  await open(page, '/budget/operations?filter=tovalidate')
+  const search = page.getByRole('searchbox', { name: 'Rechercher dans les libellés' })
+  await search.fill('netflix')
+  await expect(page.getByRole('heading', { name: '23 opérations' })).toBeVisible()
+  await page.locator('.check').first().click()
+  await expect(page.getByRole('heading', { name: '22 opérations' })).toBeVisible()
+  await page.getByRole('button', { name: 'Annuler' }).click()
+  await expect(page.getByRole('heading', { name: '23 opérations' })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Tout valider (23)' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Tout valider' }).click()
+  await expect(page.getByText('Plus rien à valider avec « netflix ».')).toBeVisible()
+  await expect(page.locator('.lo-row')).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Effacer la recherche' }).click()
+  await expect(search).toHaveValue('')
+  await expect(search).toBeFocused()
+  await expect(page.getByRole('button', { name: 'Effacer la recherche' })).toHaveCount(0)
+})
+
+test('the chip holds through a search, « Tout valider » and an emptied search', async ({ page }) => {
+  const { asked } = await open(page, '/budget/operations')
+  await expect(page.getByRole('heading', { name: '130 opérations' })).toBeVisible()
+  const search = page.getByRole('searchbox', { name: 'Rechercher dans les libellés' })
+  // The search first, then the chip.
+  await search.fill('netflix')
+  await page.getByRole('button', { name: 'À valider (23)' }).click()
+  await expect(page.getByRole('heading', { name: '23 opérations' })).toBeVisible()
+  await page.getByRole('button', { name: 'Tout valider (23)' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Tout valider' }).click()
+  await expect(page.getByText('Plus rien à valider avec « netflix ».')).toBeVisible()
+  await search.fill('')
+  await expect(page.getByText('Tout ce qui est rangé est validé.')).toBeVisible()
+  await expect(page.locator('.lo-row')).toHaveCount(0)
+  expect(asked.at(-1)!.get('filter')).toBe('tovalidate')
+
+  // Back to every operation, the ticked ones included, then to the chip.
+  await page.getByRole('button', { name: 'Toutes', exact: true }).click()
+  await expect(page.getByRole('heading', { name: '130 opérations' })).toBeVisible()
+  await page.getByRole('button', { name: 'Non classées (1)' }).click()
+  await expect(page.getByRole('heading', { name: '1 opération' })).toBeVisible()
+  await page.getByRole('button', { name: 'À valider (0)' }).click()
+  await expect(page.locator('.lo-row')).toHaveCount(0)
 })
 
 test('the period is a filter: presets, then dates', async ({ page }) => {
