@@ -6,7 +6,9 @@ Maquette validée le 2026-11-23 (canevas des maquettes, « Budget — ordinateur
 Complété le 2026-12-19 : chaque poste sur le revenu prévu (voir « Postes sur le revenu »),
 maquette validée le même jour (canevas, « Budget — chaque poste sur le revenu », la barre
 retenue plutôt que l'anneau) et livrée en code le même jour, sans changement d'API.
-Complété le 2026-12-23 : validation des opérations (voir « Validation »), livrée en code le même jour. Applique l'[ADR 0009](0009-modular-monolith-and-planning-core.md)
+Complété le 2026-12-23 : validation des opérations (voir « Validation »), livrée en code le même jour.
+Complété le 2026-12-24 : la page Opérations montre toutes les dates, la période y est un filtre, et « Tout valider »
+coche la liste affichée. Applique l'[ADR 0009](0009-modular-monolith-and-planning-core.md)
 (module Budget, schéma `budget`), l'[ADR 0011](0011-conversational-assistant-mcp.md)
 (outils de l'assistant) et l'[ADR 0016](0016-angular-material-ui-kit.md) (UI kit).
 
@@ -142,8 +144,10 @@ dans la bonne ligne.
   opération non classée n'a rien à valider.
 - Ce que l'utilisateur range lui-même est validé d'office. Ce qu'une règle ou Claude range est
   à valider, et le redevient si Claude change la ligne ou l'étalement.
-- Le filtre « À valider » (avec son nombre) montre les opérations rangées du mois sans coche ;
+- Le filtre « À valider » (avec son nombre) montre les opérations rangées de la période sans coche ;
   une opération cochée reste en place jusqu'au prochain affichage, pour pouvoir revenir dessus.
+- « Tout valider » coche d'un coup, après confirmation, toutes les opérations rangées de la liste affichée
+  (recherche, période et filtres compris) ; les non classées sont laissées de côté.
 - En ouvrant une opération, l'utilisateur voit la règle qui l'a rangée ; il la range ailleurs
   ou corrige la règle, qui ne change pas les opérations déjà rangées.
 - La coche ne change aucun calcul : une opération compte dès qu'elle est rangée.
@@ -221,8 +225,10 @@ Menu « Budget » dans la navigation, avec :
 - **Mois** (page d'accueil du module) : choix du mois, reste du mois, barres « Prévu »
   et « Réel » sur le revenu prévu, postes repliés avec prévu, réel et écart, enveloppes
   en barre d'avancement, extras, accès aux opérations non classées ;
-- **Opérations** : liste avec recherche et filtres (mois, non classées, à valider, étalées), coche de validation, import
-  d'un fichier OFX, saisie à la main, rangement et étalement ;
+- **Opérations** : liste de toutes les opérations, quelle que soit leur date, avec recherche et filtres (période, non
+  classées, à valider, étalées), coche de validation une par une ou pour toute la liste, import
+  d'un fichier OFX, saisie à la main, rangement et étalement. La période est un filtre : toutes les dates par défaut, ce
+  mois-ci, le mois dernier, 3, 6 ou 12 derniers mois (mois entiers, mois en cours compris), cette année, ou du… au… ;
 - **Lignes prévues** : le prévu sur le revenu (barre et chiffres), postes repliés avec
   leur part du revenu et leurs lignes, revenus, une page par ligne avec ses opérations et
   son évolution ;
@@ -235,7 +241,7 @@ ordinateur ou depuis les fichiers du téléphone).
 ### Assistant
 
 Outils MCP en lecture et en écriture : postes, lignes prévues et revenus ; lire un mois
-et l'évolution ; lister les opérations (dont les non classées et celles à valider), les ranger, les étaler,
+et l'évolution ; lister les opérations d'un mois ou d'une période (dont les non classées et celles à valider), les ranger, les étaler,
 en saisir ; créer et modifier des règles. L'import OFX se fait dans l'application.
 
 ## Conséquences

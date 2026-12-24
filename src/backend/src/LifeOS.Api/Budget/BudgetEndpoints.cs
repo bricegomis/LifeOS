@@ -6,6 +6,9 @@ using LifeOS.Domain.Budget;
 
 namespace LifeOS.Api.Budget;
 
+/// <param name="Changed">Operations whose tick changed.</param>
+public sealed record BudgetBulkValidationDto(int Changed);
+
 /// <summary>An operation classified, and the rule created at the same time if any.</summary>
 public sealed record BudgetClassifyResultDto(BudgetOperationDto Operation, BudgetRuleDto? Rule, int Classified);
 
@@ -38,8 +41,9 @@ public static class BudgetModule
             await budget.DeleteLineAsync(household, id, ct) ? Results.NoContent() : Results.NotFound())
             .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status409Conflict);
 
-        g.MapGet("/operations", async (string? month, string? filter, string? q, HouseholdContext household, BudgetLibrary budget, CancellationToken ct) =>
-            Results.Ok(await budget.ListOperationsAsync(household, month, filter, q, ct))).Produces<BudgetOperationListDto>();
+        g.MapGet("/operations", async (string? month, DateOnly? from, DateOnly? to, string? filter, string? q, HouseholdContext household, BudgetLibrary budget,
+            CancellationToken ct) => Results.Ok(await budget.ListOperationsAsync(household, month, from, to, filter, q, ct)))
+            .Produces<BudgetOperationListDto>().ProducesValidationProblem();
         g.MapPost("/operations", async (BudgetManualOperationRequest request, HouseholdContext household, BudgetLibrary budget, CancellationToken ct) =>
         {
             var operation = await budget.AddOperationAsync(household, request, "hand", ct);
@@ -52,6 +56,9 @@ public static class BudgetModule
         g.MapPut("/operations/{id:guid}/validation", async (Guid id, BudgetValidationRequest request, HouseholdContext household, BudgetLibrary budget,
             CancellationToken ct) => Found(await budget.ValidateOperationAsync(household, id, request.Validated, ct)))
             .Produces<BudgetOperationDto>().ProducesValidationProblem();
+        g.MapPut("/operations/validation", async (BudgetBulkValidationRequest request, HouseholdContext household, BudgetLibrary budget, CancellationToken ct) =>
+            Results.Ok(new BudgetBulkValidationDto(await budget.ValidateOperationsAsync(household, request.Ids, request.Validated, ct))))
+            .Produces<BudgetBulkValidationDto>().ProducesValidationProblem();
         g.MapDelete("/operations/{id:guid}", async (Guid id, HouseholdContext household, BudgetLibrary budget, CancellationToken ct) =>
             await budget.DeleteOperationAsync(household, id, ct) is null ? Results.NotFound() : Results.NoContent())
             .Produces(StatusCodes.Status204NoContent);

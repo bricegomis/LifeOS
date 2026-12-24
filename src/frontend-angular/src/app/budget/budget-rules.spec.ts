@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { addMonths, cleanLabel, euro, lineDraftOf, lineRequest, monthLabel, monthlyOf, needsJudgement, parseAmount, ruleTextOf, stopLabel, withValidation, mealWeekText } from './budget-rules.ts'
+import { addMonths, cleanLabel, dayLabel, euro, lineDraftOf, lineRequest, monthLabel, monthlyOf, needsJudgement, parseAmount, ruleTextOf, stopLabel, withValidation, mealWeekText } from './budget-rules.ts'
 import type { BudgetLineDto, BudgetOperationDto, BudgetOperationListDto } from './budget.models.ts'
 
 describe('budget rules', () => {
@@ -11,6 +11,7 @@ describe('budget rules', () => {
     assert.equal(addMonths('2026-11', 2), '2027-01')
     assert.equal(addMonths('2026-01', -1), '2025-12')
     assert.equal(monthLabel('2026-11'), 'Novembre 2026')
+    assert.deepEqual([dayLabel('2026-10-29'), dayLabel('2026-10-29', '2026-12-24'), dayLabel('2025-10-29', '2026-12-24')], ['29 oct.', '29 oct.', '29 oct. 2025'])
   })
 
   it('says a line is stopped only once it no longer counts', () => {
@@ -37,14 +38,16 @@ describe('budget rules', () => {
   it('ticks an operation in place and counts what is left to validate', () => {
     const operation = (id: string, date: string): BudgetOperationDto => ({ id, date, postedOn: null, label: 'CARREFOUR', amount: -45, source: 'ofx', account: '1',
       lineId: 'l', lineName: 'Courses', spread: 1, classifiedBy: 'rule', ruleId: 'r', validated: false })
-    const list: BudgetOperationListDto = { month: '2026-11', unclassifiedCount: 0, toValidateCount: 1, total: -90, accounts: [],
+    const list: BudgetOperationListDto = { from: '2026-11-01', to: '2026-11-30', unclassifiedCount: 0, toValidateCount: 1, total: -90, accounts: [],
       operations: [operation('a', '2026-11-03'), operation('b', '2026-09-12')] }
-    const ticked = withValidation(list, 'a', true)
+    const ticked = withValidation(list, new Set(['a']), true)
     assert.deepEqual([ticked.toValidateCount, ticked.operations.map(o => o.validated)], [0, [true, false]])
-    assert.equal(withValidation(ticked, 'a', true), ticked)
-    assert.equal(withValidation(ticked, 'a', false).toValidateCount, 1)
-    // A spread purchase of an earlier month is not among the month's count.
-    assert.equal(withValidation(list, 'b', true).toValidateCount, 1)
+    assert.equal(withValidation(ticked, new Set(['a']), true), ticked)
+    assert.equal(withValidation(ticked, new Set(['a']), false).toValidateCount, 1)
+    // A spread purchase made before the period is not among its count.
+    assert.equal(withValidation(list, new Set(['b']), true).toValidateCount, 1)
+    const both = withValidation({ ...list, from: null, to: null, toValidateCount: 2 }, new Set(['a', 'b']), true)
+    assert.deepEqual([both.toValidateCount, both.operations.map(o => o.validated)], [0, [true, true]])
   })
 
   it('builds a line request and only sends a changed amount', () => {

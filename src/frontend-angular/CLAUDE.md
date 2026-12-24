@@ -29,7 +29,7 @@
   measures, documents with encrypted files, appointments, one page per supplement, marker, analysis, document and genetic variant `health/variant/:id` (genotype tab of Analyses, ADR 0026, `?tab=genotype`); images through
   `health/health-image.component.ts`; rules in `health/supplement-rules.ts`,
   `health/symptom-rules.ts`, `health/marker-rules.ts`, `health/document-rules.ts`, `health/genotype-rules.ts`),
-  `budget` (private budget, ADR 0020: month, operations with OFX import and classification, planned lines, one page per line
+  `budget` (private budget, ADR 0020: month, operations of every date with a period filter (`budget/operation-period.ts`), OFX import and classification, planned lines, one page per line
   `budget/line/:id`, rules, evolution; rules in `budget/budget-rules.ts`; each poste on the planned income on the lines and month pages:
   stacked bar `budget/income-share.component.ts`, row gauge `budget/share-meter.component.ts`, rules in `budget/income-share.ts`, chart
   colours `--lo-chart-1…6` of `theme.scss`),
@@ -97,7 +97,7 @@
     sections of a detail page, `lo-table` for grids, `lo-stat`, `lo-tag` (`is-ok`, `is-warn`,
     `is-off`, `is-done`), `lo-chip` / `lo-filter-chip`, `lo-notice`, `lo-error`, `lo-status`,
     `lo-desktop-only` / `lo-phone-only`, `lo-bar-title` on a page `h1` the phone top bar already shows. Library pages use `app-list-page`; a list page that cannot use it searches with its bar `app-search-field`, never a form field. A detail page edits with a `mat-flat-button` « Modifier » on the computer and a pencil `mat-icon-button` on the phone. On the phone, adding is always the floating `lo-fab`; a page with several ways to add gives them to `app-add-button`, which opens a menu. A button that creates says « Ajouter un X », and so do its window and « Ajouter » to save. A library (ADR 0041) uses `app-library-tabs` (« Tous » first), `app-library-filters`, `app-suggestion-card` and `lo-tile-rating` on its page, `app-profile-ratings`, `app-rating-dialog` and `app-source-pill` on its sheets, and computes with `shared/ui/library-rules.ts`. A row of tabs or chips that scrolls sideways takes `loActiveInView`. What a long press does also has a visible button.
-  - Long lists (libraries, foods, recipes, exercises, tasks): the page keeps every item for its counts, search and sort, and draws
+  - Long lists (libraries, foods, recipes, exercises, tasks, budget operations): the page keeps every item for its counts, search and sort, and draws
     `pager(() => this.shown(), () => [tab, filters, sort])` of `shared/ui/pager.ts` (60 at a time, back to 60 when the second function's
     signals change): `@for (x of page.items(); …)` then `<app-show-more [pager]="page" />`, which adds the rest on scroll. Any list
     that can grow past a hundred rows does the same. Pictures wait to be near the screen (`authenticatedImageUrl()`).

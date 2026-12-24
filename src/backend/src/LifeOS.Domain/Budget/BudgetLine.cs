@@ -17,6 +17,9 @@ public static class BudgetMonths
         throw new ArgumentException("Mois attendu au format aaaa-mm.");
     }
 
+    /// <summary>The last day of the month of <paramref name="day"/>.</summary>
+    public static DateOnly End(DateOnly day) => new(day.Year, day.Month, DateTime.DaysInMonth(day.Year, day.Month));
+
     public static string Format(DateOnly month) => month.ToString("yyyy-MM", CultureInfo.InvariantCulture);
 
     /// <summary>Whole months from <paramref name="from"/> to <paramref name="to"/>.</summary>

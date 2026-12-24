@@ -47,6 +47,12 @@ public sealed record BudgetClassifyRequest(Guid? LineId, int Spread = 1, [proper
 /// <param name="Validated">True once the user has checked the operation's line, false to check it again.</param>
 public sealed record BudgetValidationRequest(bool Validated);
 
+/// <param name="Ids">The operations to tick or untick at once; those without a line are left out.</param>
+public sealed record BudgetBulkValidationRequest([property: Required, MinLength(1), MaxLength(BudgetBulkValidationRequest.MaxIds)] IReadOnlyList<Guid> Ids, bool Validated)
+{
+    public const int MaxIds = 10_000;
+}
+
 /// <param name="Direction">any, out (expenses only) or in (incomes only).</param>
 /// <param name="Position">Place in the order, from 0; last when omitted.</param>
 public sealed record BudgetRuleRequest([property: Required, StringLength(BudgetRule.MaxTextLength)] string Text, Guid LineId, string? Direction = null,
@@ -69,6 +75,8 @@ public sealed class BudgetLibrary(LifeOSDbContext db, HealthReadContract health,
 
     public DateOnly Today => BudgetClock.Today(clock);
     private DateOnly CurrentMonth => BudgetMonths.Of(Today);
+    /// <summary>The current month as « yyyy-MM », the assistant's default.</summary>
+    public string CurrentMonthText => BudgetMonths.Format(CurrentMonth);
 
     private async Task<BudgetOwner> OwnerAsync(HouseholdContext household, CancellationToken ct)
     {
@@ -175,31 +183,40 @@ public sealed class BudgetLibrary(LifeOSDbContext db, HealthReadContract health,
 
     // Operations
 
-    /// <param name="filter">all (operations of the month), unclassified, tovalidate (classified, not checked by the user), or spread (operations spread over several months that count in it).</param>
-    public async Task<BudgetOperationListDto> ListOperationsAsync(HouseholdContext household, string? month, string? filter, string? query, CancellationToken ct)
+    /// <summary>The operations of a month, of a period (each bound optional), or all of them without either.</summary>
+    /// <param name="filter">all, unclassified, tovalidate (classified, not checked by the user), or spread (operations spread over several months that count in the period).</param>
+    public async Task<BudgetOperationListDto> ListOperationsAsync(HouseholdContext household, string? month, DateOnly? from, DateOnly? to, string? filter, string? query,
+        CancellationToken ct)
     {
-        var m = MonthOr(month, CurrentMonth);
+        if (!string.IsNullOrWhiteSpace(month))
+        {
+            if (from is not null || to is not null) throw new ArgumentException("Donne un mois ou une période, pas les deux.");
+            from = BudgetMonths.Parse(month);
+            to = BudgetMonths.End(from.Value);
+        }
+        if (from > to) throw new ArgumentException("Le début de la période est après sa fin.");
         var f = string.IsNullOrWhiteSpace(filter) ? "all" : filter.Trim();
         if (f is not ("all" or "unclassified" or "tovalidate" or "spread")) throw new ArgumentException("Filtre : all, unclassified, tovalidate ou spread.");
-        var next = m.AddMonths(1);
-        var source = f == "spread"
-            ? Operations(household).Where(o => o.Spread > 1 && o.Date < next && o.Date >= m.AddMonths(-BudgetOperation.MaxSpread))
-            : Operations(household).Where(o => o.Date >= m && o.Date < next);
+        var period = Operations(household);
+        if (from is { } first) period = period.Where(o => o.Date >= first);
+        if (to is { } last) period = period.Where(o => o.Date <= last);
+        // A purchase made before the period may still count in it.
+        var source = f == "spread" ? Operations(household).Where(o => o.Spread > 1) : period;
         if (f == "unclassified") source = source.Where(o => o.LineId == null);
         if (f == "tovalidate") source = source.Where(o => o.LineId != null && !o.Validated);
         var operations = await source.ToListAsync(ct);
-        if (f == "spread") operations = operations.Where(o => o.CountsIn(m)).ToList();
+        if (f == "spread") operations = operations.Where(o => o.CountsBetween(from, to)).ToList();
         if (!string.IsNullOrWhiteSpace(query))
         {
             var q = BudgetOperation.Normalize(query.Trim());
             operations = operations.Where(o => BudgetOperation.Normalize(o.Label).Contains(q, StringComparison.Ordinal)).ToList();
         }
         var lines = await LineMapAsync(household, ct);
-        var unclassified = await Operations(household).CountAsync(o => o.LineId == null && o.Date >= m && o.Date < next, ct);
-        var toValidate = await Operations(household).CountAsync(o => o.LineId != null && !o.Validated && o.Date >= m && o.Date < next, ct);
+        var unclassified = await period.CountAsync(o => o.LineId == null, ct);
+        var toValidate = await period.CountAsync(o => o.LineId != null && !o.Validated, ct);
         var accounts = await db.BudgetAccounts.Where(a => a.HouseholdId == household.HouseholdId && a.OwnerUserId == household.UserId)
             .OrderBy(a => a.Account).ToListAsync(ct);
-        return new BudgetOperationListDto(BudgetMonths.Format(m), unclassified, toValidate, operations.Sum(o => o.Amount),
+        return new BudgetOperationListDto(from, to, unclassified, toValidate, operations.Sum(o => o.Amount),
             operations.OrderByDescending(o => o.Date).ThenByDescending(o => o.CreatedAt).ThenBy(o => o.Label).Select(o => BudgetOperationDto.From(o, lines)).ToList(),
             accounts.Select(a => new BudgetAccountDto(a.Account, a.Balance, a.BalanceOn, a.LastImportAt, a.LastFrom, a.LastTo)).ToList());
     }
@@ -225,6 +242,16 @@ public sealed class BudgetLibrary(LifeOSDbContext db, HealthReadContract health,
         operation.Validate(validated);
         await db.SaveChangesAsync(ct);
         return BudgetOperationDto.From(operation, await LineMapAsync(household, ct));
+    }
+
+    /// <summary>Ticks or unticks several operations at once; those without a line, or not the caller's, are left out.</summary>
+    /// <returns>How many operations changed.</returns>
+    public async Task<int> ValidateOperationsAsync(HouseholdContext household, IReadOnlyList<Guid> ids, bool validated, CancellationToken ct)
+    {
+        var operations = await Operations(household).Where(o => ids.Contains(o.Id) && o.LineId != null && o.Validated != validated).ToListAsync(ct);
+        foreach (var operation in operations) operation.Validate(validated);
+        await db.SaveChangesAsync(ct);
+        return operations.Count;
     }
 
     /// <summary>Deletes an operation typed by hand; imported operations stay (they would come back at the next import).</summary>

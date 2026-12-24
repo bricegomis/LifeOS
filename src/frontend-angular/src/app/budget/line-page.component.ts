@@ -11,6 +11,7 @@ import { BarChartComponent, type Bar } from './bar-chart.component'
 import { BudgetApiService } from './budget-api.service'
 import { addMonths, amountLabel, cleanLabel, dayLabel, euro, kindOf, monthLabel, shortMonth, stopLabel } from './budget-rules'
 import type { BudgetLineDetailDto, BudgetLineDto, BudgetLineListDto, BudgetOperationDto } from './budget.models'
+import { monthsPeriod } from './operation-period'
 import { LineDialogComponent, type LineDialogData, type LineDialogResult } from './line-dialog.component'
 import { RuleDialogComponent, type RuleDialogData, type RuleDialogResult } from './rule-dialog.component'
 import { parisToday } from '@/app/core/paris-day'
@@ -169,8 +170,8 @@ export class BudgetLinePageComponent implements OnInit {
       const [detail, list] = await Promise.all([firstValueFrom(this.api.line(lineId)), firstValueFrom(this.api.lines(true))])
       this.list = list
       this.detail.set(detail)
-      const months = [this.previousMonth(), this.currentMonth()]
-      const pages = await Promise.all(months.flatMap(m => [firstValueFrom(this.api.operations(m, 'all')), firstValueFrom(this.api.operations(m, 'spread'))]))
+      const period = monthsPeriod(this.previousMonth(), this.currentMonth())
+      const pages = await Promise.all([firstValueFrom(this.api.operations(period, 'all')), firstValueFrom(this.api.operations(period, 'spread'))])
       const seen = new Set<string>()
       this.operations.set(pages.flatMap(p => p.operations).filter(o => o.lineId === lineId && !seen.has(o.id) && seen.add(o.id))
         .sort((a, b) => b.date.localeCompare(a.date)))

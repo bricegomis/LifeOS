@@ -1,0 +1,95 @@
+import { expect, type Page, test } from '@playwright/test'
+import { FakeApi, signIn } from './fake-api'
+
+const NOW = new Date('2026-12-21T09:00:00Z')
+
+interface Operation { id: string, date: string, label: string, lineId: string | null, validated: boolean }
+
+/** 130 operations over two years, one Netflix a month, the last of them not classified. */
+function history(): Operation[] {
+  const months = Array.from({ length: 24 }, (_, i) => new Date(Date.UTC(2026, 11 - i, 5)).toISOString().slice(0, 10))
+  const netflix = months.map((date, i) => ({ id: `n${i}`, date, label: 'PRLV SEPA NETFLIX', lineId: i ? 'l' : null, validated: false }))
+  const others = Array.from({ length: 106 }, (_, i) => ({ id: `o${i}`, date: months[i % 24]!, label: `CARTE BOULANGERIE ${i}`, lineId: 'l', validated: true }))
+  return [...netflix, ...others].sort((a, b) => b.date.localeCompare(a.date))
+}
+
+async function open(page: Page, path: string): Promise<{ asked: URLSearchParams[], ticked: string[][] }> {
+  const api = new FakeApi()
+  const asked: URLSearchParams[] = []
+  const ticked: string[][] = []
+  const operations = history()
+  api.on('GET /api/households/usages', () => ({ status: 200, body: { disabled: [], chosen: true } }))
+  api.on('GET /api/budget/lines', () => ({ status: 200, body: { lines: [] } }))
+  api.on('GET /api/budget/operations', (_, params) => {
+    asked.push(params)
+    const from = params.get('from'), to = params.get('to')
+    const period = operations.filter(o => (!from || o.date >= from) && (!to || o.date <= to))
+    const listed = period.filter(o => params.get('filter') === 'unclassified' ? !o.lineId : true)
+    return { status: 200, body: { from, to, unclassifiedCount: period.filter(o => !o.lineId).length, toValidateCount: period.filter(o => o.lineId && !o.validated).length,
+      total: 0, accounts: [], operations: listed.map(o => ({ ...o, postedOn: null, amount: -10, source: 'ofx', account: '00099', lineName: o.lineId ? 'Abonnements' : null,
+        spread: 1, classifiedBy: o.lineId ? 'rule' : null, ruleId: null })) } }
+  })
+  api.on('PUT /api/budget/operations/validation', body => {
+    const { ids } = body as { ids: string[] }
+    ticked.push(ids)
+    for (const o of operations) if (ids.includes(o.id)) o.validated = true
+    return { status: 200, body: { changed: ids.length } }
+  })
+  await page.clock.setFixedTime(NOW)
+  await api.install(page)
+  await signIn(page, NOW, 60)
+  await page.goto(`/#${path}`)
+  return { asked, ticked }
+}
+
+test('a search goes through every date and its results are validated at once', async ({ page }) => {
+  const { asked, ticked } = await open(page, '/budget/operations')
+  await expect(page.getByRole('heading', { name: '130 opérations' })).toBeVisible()
+  expect([asked[0]!.get('from'), asked[0]!.get('to'), asked[0]!.get('month')]).toEqual([null, null, null])
+  // Only the first rows are drawn.
+  await expect(page.locator('.lo-row')).toHaveCount(60)
+  await expect(async () => {
+    await page.locator('.lo-row').last().scrollIntoViewIfNeeded()
+    await expect(page.locator('.lo-row')).toHaveCount(130, { timeout: 200 })
+  }).toPass()
+
+  await page.getByRole('searchbox', { name: 'Rechercher dans les libellés' }).fill('netflix')
+  await expect(page.getByRole('heading', { name: '24 opérations' })).toBeVisible()
+  await expect(page.getByText('5 janv. 2025', { exact: false })).toBeVisible()
+  await page.getByRole('button', { name: 'Tout valider (23)' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Tout valider' }).click()
+  await expect(page.getByText('23 opérations validées')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'À valider (0)' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Tout valider/ })).toHaveCount(0)
+  await expect(page.locator('.check.is-on')).toHaveCount(23)
+  expect(ticked).toHaveLength(1)
+  // The one without a line is not sent.
+  expect(ticked[0]).not.toContain('n0')
+})
+
+test('the period is a filter: presets, then dates', async ({ page }) => {
+  const { asked } = await open(page, '/budget/operations')
+  await page.getByRole('button', { name: 'Période : Toutes les dates' }).click()
+  await page.getByRole('menuitemradio', { name: '3 derniers mois' }).click()
+  await expect(page.getByRole('heading', { name: /du 1 oct\. au 31 déc\./ })).toBeVisible()
+  expect([asked.at(-1)!.get('from'), asked.at(-1)!.get('to')]).toEqual(['2026-10-01', '2026-12-31'])
+
+  // The dates start from the period on screen.
+  await page.getByRole('button', { name: 'Période : 3 derniers mois' }).click()
+  await page.getByRole('menuitemradio', { name: 'Du… au…' }).click()
+  await expect(page.getByLabel('Du', { exact: true })).toHaveValue('2026-10-01')
+  await page.getByLabel('Au', { exact: true }).fill('2026-10-31')
+  await expect(page.getByRole('heading', { name: /du 1 oct\. au 31 oct\./ })).toBeVisible()
+  const reads = asked.length
+  await page.getByLabel('Au', { exact: true }).fill('2026-09-30')
+  await expect(page.getByText('La date de début est après la date de fin.')).toBeVisible()
+  expect(asked).toHaveLength(reads)
+  await page.getByLabel('Du', { exact: true }).fill('')
+  await expect(page.getByRole('heading', { name: /jusqu’au 30 sept\./ })).toBeVisible()
+})
+
+test('the month page opens what is left to classify in its month', async ({ page }) => {
+  const { asked } = await open(page, '/budget/operations?filter=unclassified&month=2026-11')
+  await expect(page.getByText('Tout est rangé sur cette période.')).toBeVisible()
+  expect(asked.map(p => [p.get('from'), p.get('to'), p.get('filter')])).toEqual([['2026-11-01', '2026-11-30', 'unclassified']])
+})

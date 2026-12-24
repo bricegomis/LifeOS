@@ -119,6 +119,11 @@ public sealed class BudgetOperation : Entity
         return offset >= 0 && offset < Spread;
     }
 
+    /// <summary>True when a share of the operation counts in a month of the period (its months are taken whole; null: no bound).</summary>
+    public bool CountsBetween(DateOnly? from, DateOnly? to) =>
+        (to is null || BudgetMonths.Between(Month, BudgetMonths.Of(to.Value)) >= 0)
+        && (from is null || BudgetMonths.Between(Month, BudgetMonths.Of(from.Value)) < Spread);
+
     /// <summary>The share of the amount that counts in each month it covers.</summary>
     public decimal Share => Math.Round(Amount / Spread, 2);
 

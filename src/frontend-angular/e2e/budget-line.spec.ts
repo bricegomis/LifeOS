@@ -14,7 +14,7 @@ for (const stop of [
     api.on('GET /api/households/usages', () => ({ status: 200, body: { disabled: [], chosen: true } }))
     api.on('GET /api/budget/lines', () => ({ status: 200, body: { month: '2026-12', supplementsMonthlyCost: 0, categories: ['Sorties'], lines: [line] } }))
     api.on('GET /api/budget/lines/l', () => ({ status: 200, body: { line, months: [{ month: '2026-12', planned: 100, real: 0 }], rules: [] } }))
-    api.on('GET /api/budget/operations', () => ({ status: 200, body: { month: '2026-12', unclassifiedCount: 0, toValidateCount: 0, total: 0, accounts: [], operations: [] } }))
+    api.on('GET /api/budget/operations', () => ({ status: 200, body: { from: null, to: null, unclassifiedCount: 0, toValidateCount: 0, total: 0, accounts: [], operations: [] } }))
     api.on('POST /api/budget/lines/l/resume', () => {
       line = { ...line, stoppedFrom: null, active: true }
       return { status: 200, body: line }
