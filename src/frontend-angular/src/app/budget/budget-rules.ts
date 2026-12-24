@@ -81,6 +81,25 @@ export function matchesFilter(o: BudgetOperationDto, filter: OperationFilter): b
   return filter !== 'spread' || o.spread > 1
 }
 
+/** The lines an operation may go to, by category: an income line only when everything to range is money in. */
+export function lineGroups(lines: BudgetLineDto[], operations: readonly BudgetOperationDto[]): { name: string, lines: BudgetLineDto[] }[] {
+  const incomes = operations.every(o => o.amount > 0)
+  const usable = lines.filter(l => l.active && (incomes || l.kind !== 'income'))
+  return [...new Set(usable.map(l => l.category))].map(name => ({ name, lines: usable.filter(l => l.category === name) }))
+}
+
+/** The rule proposed when ranging a search at once: the searched text, unless too short or unable to tell these purchases apart. */
+export function bulkRuleOf(query: string, operations: readonly BudgetOperationDto[]): { make: boolean, text: string, judgement: boolean } {
+  const judgement = operations.some(o => needsJudgement(o.label))
+  const text = query.trim().toUpperCase()
+  return { make: !judgement && text.length >= 3 && operations.some(o => !o.lineId), text: text || ruleTextOf(operations[0]?.label ?? ''), judgement }
+}
+
+/** How many already sit in another line, which ranging would change. */
+export function movedCount(operations: readonly BudgetOperationDto[], lineId: string): number {
+  return operations.filter(o => o.lineId && lineId && o.lineId !== lineId).length
+}
+
 /** The list with operations ticked or unticked: the rows stay in the list, so a tick the API refuses or the user undoes comes back in place. */
 export function withValidation(list: BudgetOperationListDto, ids: ReadonlySet<string>, validated: boolean): BudgetOperationListDto {
   const changed = list.operations.filter(o => ids.has(o.id) && o.validated !== validated)

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { addMonths, cleanLabel, dayLabel, euro, lineDraftOf, lineRequest, monthLabel, monthlyOf, needsJudgement, parseAmount, ruleTextOf, stopLabel, withValidation, matchesFilter, mealWeekText } from './budget-rules.ts'
+import { addMonths, cleanLabel, dayLabel, euro, lineDraftOf, lineRequest, monthLabel, monthlyOf, needsJudgement, parseAmount, ruleTextOf, stopLabel, withValidation, matchesFilter, mealWeekText, bulkRuleOf, lineGroups, movedCount } from './budget-rules.ts'
 import type { BudgetLineDto, BudgetOperationDto, BudgetOperationListDto, OperationFilter } from './budget.models.ts'
 
 describe('budget rules', () => {
@@ -59,6 +59,20 @@ describe('budget rules', () => {
     assert.deepEqual(kept('tovalidate'), [true, false, false, false])
     assert.deepEqual(kept('unclassified'), [false, false, true, false])
     assert.deepEqual(kept('spread'), [false, false, false, true])
+  })
+
+  it('prepares the ranging of several operations at once', () => {
+    const operation = (more: Partial<BudgetOperationDto>): BudgetOperationDto => ({ id: 'a', date: '2026-11-03', postedOn: null, label: 'PRLV NETFLIX', amount: -10, source: 'ofx',
+      account: '1', lineId: null, lineName: null, spread: 1, classifiedBy: null, ruleId: null, validated: false, ...more })
+    const line = (id: string, kind: BudgetLineDto['kind']) => ({ id, name: id, category: 'C', kind, active: true }) as BudgetLineDto
+    const lines = [line('e', 'envelope'), line('i', 'income')]
+    assert.deepEqual(lineGroups(lines, [operation({})]).flatMap(g => g.lines.map(l => l.id)), ['e'])
+    assert.deepEqual(lineGroups(lines, [operation({ amount: 5 })]).flatMap(g => g.lines.map(l => l.id)), ['e', 'i'])
+    assert.deepEqual(bulkRuleOf(' netflix ', [operation({})]), { make: true, text: 'NETFLIX', judgement: false })
+    assert.equal(bulkRuleOf('ne', [operation({})]).make, false)
+    assert.equal(bulkRuleOf('netflix', [operation({ lineId: 'e' })]).make, false)
+    assert.deepEqual(bulkRuleOf('paypal', [operation({ label: 'PRLV PAYPAL' })]), { make: false, text: 'PAYPAL', judgement: true })
+    assert.equal(movedCount([operation({}), operation({ lineId: 'e' }), operation({ lineId: 'i' })], 'e'), 1)
   })
 
   it('builds a line request and only sends a changed amount', () => {

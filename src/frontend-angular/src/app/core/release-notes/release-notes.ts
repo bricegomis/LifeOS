@@ -16,6 +16,7 @@ export const RELEASES: Release[] = [
   { id: 26, date: '2026-12-24', items: [
     'Opérations : sous « À valider », une opération cochée ou validée avec « Tout valider » disparaît aussitôt de la liste ; « Annuler » la fait revenir.',
     'Recherche : une croix vide le champ d’un geste.',
+    'Opérations : après une recherche ou un filtre, « Tout ranger » met toute la liste dans une ligne en une fois, avec une règle pour les prochaines.',
   ] },
   { id: 25, date: '2026-12-24', items: [
     'Films et séries : la page s’ouvre bien plus vite, même avec des centaines de titres.',

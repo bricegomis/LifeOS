@@ -3,7 +3,7 @@ import type { Observable } from 'rxjs'
 import { LifeosApiService } from '@/app/core/api/lifeos-api.service'
 import type {
   BudgetClassifyResultDto, BudgetImportDto, BudgetLineDetailDto, BudgetLineDto, BudgetLineListDto, BudgetLineRequest, BudgetMonthDto,
-  BudgetOperationDto, BudgetOperationListDto, BudgetRuleDto, BudgetRuleRequest, BudgetRuleResultDto, BudgetTrendDto,
+  BudgetBulkClassifyResultDto, BudgetOperationDto, BudgetOperationListDto, BudgetRuleDto, BudgetRuleRequest, BudgetRuleResultDto, BudgetTrendDto,
   OperationFilter,
 } from './budget.models'
 import type { OperationPeriod } from './operation-period'
@@ -35,6 +35,10 @@ export class BudgetApiService {
   }
   classify(operationId: string, lineId: string | null, spread: number, ruleText: string | null): Observable<BudgetClassifyResultDto> {
     return this.api.put<BudgetClassifyResultDto>(`/budget/operations/${id(operationId)}/classification`, { lineId, spread, ruleText })
+  }
+  /** Puts several operations in one line, each keeping its spread. */
+  classifyMany(ids: string[], lineId: string, ruleText: string | null): Observable<BudgetBulkClassifyResultDto> {
+    return this.api.put<BudgetBulkClassifyResultDto>('/budget/operations/classification', { ids, lineId, ruleText })
   }
   validateOperation(operationId: string, validated: boolean): Observable<BudgetOperationDto> {
     return this.api.put<BudgetOperationDto>(`/budget/operations/${id(operationId)}/validation`, { validated })

@@ -53,6 +53,12 @@ public sealed record BudgetBulkValidationRequest([property: Required, MinLength(
     public const int MaxIds = 10_000;
 }
 
+/// <param name="Ids">The operations to put in the same line at once; those not the caller's are left out. Each keeps its spread.</param>
+/// <param name="RuleText">When given, also creates the rule "label contains …" towards the same line and applies it to the other
+/// unclassified operations.</param>
+public sealed record BudgetBulkClassifyRequest([property: Required, MinLength(1), MaxLength(BudgetBulkValidationRequest.MaxIds)] IReadOnlyList<Guid> Ids, Guid LineId,
+    [property: StringLength(BudgetRule.MaxTextLength)] string? RuleText = null);
+
 /// <param name="Direction">any, out (expenses only) or in (incomes only).</param>
 /// <param name="Position">Place in the order, from 0; last when omitted.</param>
 public sealed record BudgetRuleRequest([property: Required, StringLength(BudgetRule.MaxTextLength)] string Text, Guid LineId, string? Direction = null,
@@ -280,11 +286,38 @@ public sealed class BudgetLibrary(LifeOSDbContext db, HealthReadContract health,
             var position = await Rules(household).CountAsync(ct);
             rule = BudgetRule.Create(line, r.RuleText, operation.Amount < 0 ? "out" : "in", r.Spread, position, clock.GetUtcNow());
             db.BudgetRules.Add(rule);
-            classified = await ApplyRuleAsync(household, rule, line, operation.Id, ct);
+            classified = await ApplyRuleAsync(household, rule, line, new HashSet<Guid> { operation.Id }, ct);
         }
         await db.SaveChangesAsync(ct);
         var lines = await LineMapAsync(household, ct);
         return (BudgetOperationDto.From(operation, lines), rule is null ? null : (await RuleDtosAsync(household, ct)).Single(x => x.Id == rule.Id), classified);
+    }
+
+    /// <summary>
+    /// Puts several operations in one line at once, each keeping its spread, and optionally creates the matching rule. All or nothing:
+    /// an expense among them refuses an income line. By hand they are validated, those already in the line included.
+    /// </summary>
+    public async Task<(int Changed, BudgetRuleDto? Rule, int Classified)> ClassifyManyAsync(HouseholdContext household, BudgetBulkClassifyRequest r, string by,
+        CancellationToken ct)
+    {
+        var line = await LineOrThrowAsync(household, r.LineId, ct);
+        var operations = await Operations(household).Where(o => r.Ids.Contains(o.Id)).ToListAsync(ct);
+        foreach (var operation in operations)
+        {
+            operation.Classify(line, operation.Spread, by);
+            if (by == "hand") operation.Validate(true);
+        }
+        BudgetRule? rule = null;
+        var classified = 0;
+        if (operations.Count > 0 && !string.IsNullOrWhiteSpace(r.RuleText))
+        {
+            var direction = operations.All(o => o.Amount < 0) ? "out" : operations.All(o => o.Amount > 0) ? "in" : "any";
+            rule = BudgetRule.Create(line, r.RuleText, direction, 1, await Rules(household).CountAsync(ct), clock.GetUtcNow());
+            db.BudgetRules.Add(rule);
+            classified = await ApplyRuleAsync(household, rule, line, operations.Select(o => o.Id).ToHashSet(), ct);
+        }
+        await db.SaveChangesAsync(ct);
+        return (operations.Count, rule is null ? null : (await RuleDtosAsync(household, ct)).Single(x => x.Id == rule.Id), classified);
     }
 
     public async Task<BudgetImportDto> ImportAsync(HouseholdContext household, byte[] content, CancellationToken ct)
@@ -373,9 +406,9 @@ public sealed class BudgetLibrary(LifeOSDbContext db, HealthReadContract health,
     }
 
     /// <summary>A new or changed rule classifies the unclassified operations it matches (classified ones never change).</summary>
-    private async Task<int> ApplyRuleAsync(HouseholdContext household, BudgetRule rule, BudgetLine line, Guid? except, CancellationToken ct)
+    private async Task<int> ApplyRuleAsync(HouseholdContext household, BudgetRule rule, BudgetLine line, IReadOnlySet<Guid>? except, CancellationToken ct)
     {
-        var pending = await Operations(household).Where(o => o.LineId == null && o.Id != except).ToListAsync(ct);
+        var pending = (await Operations(household).Where(o => o.LineId == null).ToListAsync(ct)).Where(o => except?.Contains(o.Id) != true);
         var count = 0;
         foreach (var operation in pending.Where(o => rule.Matches(o.Label, o.Amount) && !(line.Kind == "income" && o.Amount < 0)))
         {

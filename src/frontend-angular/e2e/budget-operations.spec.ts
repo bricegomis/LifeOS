@@ -19,7 +19,7 @@ async function open(page: Page, path: string): Promise<{ asked: URLSearchParams[
   const ticked: string[][] = []
   const operations = history()
   api.on('GET /api/households/usages', () => ({ status: 200, body: { disabled: [], chosen: true } }))
-  api.on('GET /api/budget/lines', () => ({ status: 200, body: { lines: [] } }))
+  api.on('GET /api/budget/lines', () => ({ status: 200, body: { lines: [{ id: 'l', name: 'Abonnements', category: 'Loisirs', kind: 'envelope', active: true }] } }))
   api.on('GET /api/budget/operations', (_, params) => {
     asked.push(params)
     const from = params.get('from'), to = params.get('to')
@@ -39,6 +39,12 @@ async function open(page: Page, path: string): Promise<{ asked: URLSearchParams[
   for (const o of operations) api.on(`PUT /api/budget/operations/${o.id}/validation`, body => {
     o.validated = (body as { validated: boolean }).validated
     return { status: 200, body: o }
+  })
+  api.on('PUT /api/budget/operations/classification', body => {
+    const { ids, lineId, ruleText } = body as { ids: string[], lineId: string, ruleText: string | null }
+    ticked.push(ids)
+    for (const o of operations) if (ids.includes(o.id)) { o.lineId = lineId; o.validated = true }
+    return { status: 200, body: { changed: ids.length, rule: ruleText ? {} : null, classified: 0 } }
   })
   await page.clock.setFixedTime(NOW)
   await api.install(page)
@@ -116,6 +122,24 @@ test('the chip holds through a search, « Tout valider » and an emptied search'
   await expect(page.getByRole('heading', { name: '1 opération' })).toBeVisible()
   await page.getByRole('button', { name: 'À valider (0)' }).click()
   await expect(page.locator('.lo-row')).toHaveCount(0)
+})
+
+test('the operations a search gathers go to one line at once', async ({ page }) => {
+  const { ticked } = await open(page, '/budget/operations')
+  await expect(page.getByRole('heading', { name: '130 opérations' })).toBeVisible()
+  // Not on the whole list.
+  await expect(page.getByRole('button', { name: /^Tout ranger/ })).toHaveCount(0)
+  await page.getByRole('searchbox', { name: 'Rechercher dans les libellés' }).fill('netflix')
+  await page.getByRole('button', { name: 'Tout ranger (24)' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByLabel('Libellé contient')).toHaveValue('NETFLIX')
+  await dialog.getByRole('combobox', { name: 'Ligne' }).click()
+  await page.getByRole('option', { name: 'Abonnements' }).click()
+  await dialog.getByRole('button', { name: 'Ranger', exact: true }).click()
+  await expect(page.getByText('24 opérations rangées dans « Abonnements » · règle créée')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Non classées (0)' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'À valider (0)' })).toBeVisible()
+  expect(ticked[0]).toHaveLength(24)
 })
 
 test('the period is a filter: presets, then dates', async ({ page }) => {

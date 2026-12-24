@@ -20,6 +20,7 @@ import { ShowMoreComponent } from '@/app/shared/ui/show-more.component'
 import { matchesQuery } from '@/app/shared/ui/list-page.component'
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
 import { BudgetApiService } from './budget-api.service'
+import { BulkClassifyDialogComponent, type BulkClassifyDialogData, type BulkClassifyOutcome } from './bulk-classify-dialog.component'
 import { classifiedLabel, cleanLabel, dayLabel, euro, matchesFilter, withValidation } from './budget-rules'
 import type { BudgetImportDto, BudgetLineDto, BudgetOperationDto, BudgetOperationListDto, OperationFilter } from './budget.models'
 import { ClassifyDialogComponent, type ClassifyDialogData } from './classify-dialog.component'
@@ -87,6 +88,9 @@ import { plural } from '@/app/shared/plural'
         @if (shown().length) {
           <div class="lo-section-head"><h2>{{ plural(shown().length, 'opération') }}@if (periodText(l); as text) { <span class="lo-muted when">{{ text }}</span> }</h2>
             <span class="sum"><span class="lo-muted">{{ euro(total(), true) }}</span>
+              @if (narrowed() && shown().length > 1) {
+                <button mat-stroked-button type="button" [disabled]="pending().size > 0" (click)="classifyAll()"><mat-icon svgIcon="playlist_add" />Tout ranger ({{ shown().length }})</button>
+              }
               @if (toValidate().length > 1) {
                 <button mat-stroked-button type="button" [disabled]="pending().size > 0" (click)="validateAll()"><mat-icon svgIcon="done_all" />Tout valider ({{ toValidate().length }})</button>
               }</span></div>
@@ -130,7 +134,7 @@ import { plural } from '@/app/shared/plural'
     .days .lo-help { margin: 0; }
     .is-hidden { visibility: hidden; }
     .when { margin-left: 8px; font: var(--mat-sys-body-medium); }
-    .sum { display: flex; align-items: center; gap: 12px; }
+    .sum { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 12px; }
     .check { flex: 0 0 auto; margin-left: 4px; color: var(--mat-sys-on-surface-variant); }
     .check.is-on { color: var(--mat-sys-primary); }
     .check-space { flex: 0 0 44px; }
@@ -170,6 +174,8 @@ export class BudgetOperationsPageComponent implements OnInit {
   /** Search and chip together: under « À valider » a ticked row leaves at once, without waiting for the next read. */
   readonly shown = computed(() => this.found().filter(o => matchesFilter(o, this.filter())))
   readonly total = computed(() => this.shown().reduce((t, o) => t + o.amount, 0))
+  /** A search or a chip gathered these rows: « Tout ranger » is offered, never on the whole list. */
+  readonly narrowed = computed(() => !!this.query().trim() || this.filter() !== 'all')
   /** What « Tout valider » ticks: every row of the list, those not drawn yet included. */
   readonly toValidate = computed(() => this.shown().filter(o => o.lineId && !o.validated))
   readonly page = pager(() => this.shown(), () => [this.period(), this.filter(), this.query()])
@@ -295,6 +301,19 @@ export class BudgetOperationsPageComponent implements OnInit {
       this.snack.open(r.operation.lineName ? `Rangée dans « ${r.operation.lineName} »${r.rule ? ' · règle créée' + (r.classified ? `, ${r.classified} autre${r.classified > 1 ? 's' : ''} rangée${r.classified > 1 ? 's' : ''}` : '') : ''}` : 'Remise en non classée',
         undefined, { duration: 5000 })
     }
+    await this.reload()
+  }
+
+  /** Every row of the list, those not drawn yet included, goes to one line. */
+  async classifyAll(): Promise<void> {
+    const operations = this.shown()
+    if (!this.lines.length) { try { this.lines = (await firstValueFrom(this.api.lines(true))).lines } catch { /* shown below */ } }
+    if (!this.lines.length) { this.snack.open('Crée d’abord tes lignes prévues.', undefined, { duration: 4000 }); return }
+    const r = await firstValueFrom(openEditor<BulkClassifyDialogComponent, BulkClassifyDialogData, BulkClassifyOutcome>(this.dialog, BulkClassifyDialogComponent,
+      { operations, lines: this.lines, query: this.query() }).afterClosed())
+    if (!r) return
+    this.snack.open(`${plural(r.changed, 'opération rangée')} dans « ${r.lineName} »${r.rule ? ' · règle créée' + (r.classified ? `, ${plural(r.classified, 'autre rangée')}` : '') : ''}`,
+      undefined, { duration: 5000 })
     await this.reload()
   }
 
