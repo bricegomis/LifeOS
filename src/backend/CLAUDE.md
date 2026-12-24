@@ -406,6 +406,10 @@
   trusted Claude metadata document (`ClientMetadataDocuments`); never dynamic registration.
 - Every response carries `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` and `Referrer-Policy: no-referrer`
   (`Api/Http/SecurityHeaders`, checked by `VersionTests`); the web image's nginx sends the same (`nginx-security-headers.conf`).
+- The JSON of `/api` is compressed (`Api/Http/ApiCompression`), over HTTPS too since `/api` only takes a bearer token; never extend it to
+  pages signed in by cookie.
+- An entity that owns several lists, or lists within lists (a series: episodes, viewings, ticks), is read with `AsSplitQuery()`
+  (`ScreenLibrary.Titles`): in a single query EF joins them and the rows multiply each other.
 - MCP (`/mcp`, `Api/Assistant`): stateless HTTP transport, policy `Assistant` (tokens
   issued for the `/mcp` resource). Tools are `[McpServerToolType]` classes in their
   module's Api folder (e.g. `Food/Foods/FoodAssistantTools.cs`), resolve the

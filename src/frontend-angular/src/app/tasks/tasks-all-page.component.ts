@@ -14,6 +14,8 @@ import { TodoActionsService } from './todo-actions.service'
 import { TodoCardComponent } from './todo-card.component'
 import { TodoDialogComponent, type TodoDialogData, type TodoDialogResult } from './todo-dialog.component'
 import { PanelEvents } from '@/app/shared/ui/panel-events'
+import { pager } from '@/app/shared/ui/pager'
+import { ShowMoreComponent } from '@/app/shared/ui/show-more.component'
 import { parisToday } from '@/app/core/paris-day'
 
 const STATES: { value: TodoStateFilter, label: string }[] = [
@@ -40,7 +42,7 @@ const ROUTINE_STATE: Record<TodoStateFilter, RoutineStateFilter | null> = { open
 @Component({
   selector: 'app-tasks-all-page',
   standalone: true,
-  imports: [ListPageComponent, MatIconModule, RoutineCardComponent, TodoCardComponent],
+  imports: [ShowMoreComponent, ListPageComponent, MatIconModule, RoutineCardComponent, TodoCardComponent],
   template: `
     <app-list-page heading="Toutes les tâches" addLabel="Ajouter un todo" [(query)]="query" (add)="add()">
       <div class="lo-chips" role="group" aria-label="Type">
@@ -71,7 +73,7 @@ const ROUTINE_STATE: Record<TodoStateFilter, RoutineStateFilter | null> = { open
         <p class="lo-muted" role="status">{{ items().length }} résultat{{ items().length > 1 ? 's' : '' }}</p>
         @if (items().length) {
           <div class="lo-list">
-            @for (item of items(); track item.key) {
+            @for (item of page.items(); track item.key) {
               @if (item.kind === 'todo') {
                 <app-todo-card [todo]="item.todo" [today]="today()" [showDue]="true" [busy]="pending() === item.todo.id" (tick)="toggle($event)" (postpone)="postpone($event)" />
               } @else {
@@ -80,6 +82,7 @@ const ROUTINE_STATE: Record<TodoStateFilter, RoutineStateFilter | null> = { open
               }
             }
           </div>
+          <app-show-more [pager]="page" />
         } @else {
           <p class="lo-empty">{{ query().trim() ? 'Aucune tâche ne correspond à « ' + query().trim() + ' ».' : 'Aucune tâche avec ces filtres.' }}</p>
         }
@@ -105,6 +108,7 @@ export class TasksAllPageComponent {
   readonly tag$ = signal('')
   readonly tags = signal<string[]>([])
   readonly items = signal<TaskItem[]>([])
+  readonly page = pager(() => this.items(), () => [this.kind(), this.state(), this.tag$(), this.query()])
   readonly today = signal(parisToday())
   readonly loaded = signal(false)
   readonly error = signal('')

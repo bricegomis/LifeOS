@@ -31,6 +31,7 @@ using Scalar.AspNetCore;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpenApi();
+builder.Services.AddApiCompression();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 builder.Services.AddInfrastructure(builder.Configuration);
@@ -150,6 +151,7 @@ app.MapGet("/healthz", async (HttpContext context, LifeOSDbContext db, Cancellat
 
 app.UseLifeOSForwardedHeaders();
 app.UseLifeOSSecurityHeaders();
+app.UseApiCompression();
 app.UseExceptionHandler();
 app.UseHttpsRedirection();
 app.UseCors();

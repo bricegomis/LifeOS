@@ -61,6 +61,18 @@ public sealed class VersionTests
     }
 
     [Fact]
+    public async Task Only_the_json_of_the_api_is_sent_compressed()
+    {
+        await using var factory = new VersionApiFactory(new Dictionary<string, string?>());
+        using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.AcceptEncoding.ParseAdd("gzip");
+
+        Assert.Equal(["gzip"], (await client.GetAsync("/api/version")).Content.Headers.ContentEncoding);
+        foreach (var path in new[] { "/healthz", "/.well-known/openid-configuration" })
+            Assert.Empty((await client.GetAsync(path)).Content.Headers.ContentEncoding);
+    }
+
+    [Fact]
     public async Task The_health_check_fails_while_the_database_cannot_be_reached()
     {
         await using var factory = new VersionApiFactory(new Dictionary<string, string?>());

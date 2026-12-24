@@ -19,6 +19,8 @@ import { parisToday } from '@/app/core/paris-day'
 import { pendingCount, receiptSubtitle, uploadDay, visibleReceipts, type ReceiptFilter } from './receipt-view'
 import { ConfirmService } from '@/app/shared/ui/confirm'
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
+import { pager } from '@/app/shared/ui/pager'
+import { ShowMoreComponent } from '@/app/shared/ui/show-more.component'
 
 /**
  * A receipt is only a stored photo (ADR 0010): take or pick a picture, optionally say where
@@ -28,7 +30,7 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
 @Component({
   selector: 'app-tickets-page',
   standalone: true,
-  imports: [AddButtonComponent, SkeletonComponent, FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, PriceFormComponent],
+  imports: [ShowMoreComponent, AddButtonComponent, SkeletonComponent, FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, PriceFormComponent],
   template: `
     <div class="lo-page is-wide">
       <header class="lo-page-head">
@@ -91,7 +93,7 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
       <div class="ticket-layout">
         @if (visible().length) {
           <div class="lo-list ticket-list">
-            @for (receipt of visible(); track receipt.id) {
+            @for (receipt of page.items(); track receipt.id) {
               <div class="lo-row" [class.is-selected]="selected()?.id === receipt.id">
                 <button type="button" class="lo-row-main" [attr.aria-pressed]="selected()?.id === receipt.id" (click)="select(receipt)">
                   <span class="lo-lead-icon" aria-hidden="true"><mat-icon svgIcon="receipt_long" /></span>
@@ -102,6 +104,7 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
                 </button>
               </div>
             }
+            <app-show-more [pager]="page" />
           </div>
         }
 
@@ -158,6 +161,7 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
   styles: [`
     .ticket-layout { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px; }
     .ticket-list { min-width: 0; flex: 1 1 260px; }
+    .ticket-list app-show-more { margin-bottom: 12px; }
     .lo-row.is-selected { background: var(--mat-sys-secondary-container); }
     .ticket-detail { flex: 3 1 520px; flex-direction: row; flex-wrap: wrap; align-items: flex-start; gap: 24px; }
     .ticket-photo { display: flex; min-width: 0; flex: 1 1 220px; flex-direction: column; gap: 8px; }
@@ -193,6 +197,7 @@ export class TicketsPageComponent implements OnInit, OnDestroy {
   readonly photoUrl = signal<string | null>(null)
   readonly photoError = signal('')
   readonly visible = computed(() => visibleReceipts(this.receipts(), this.filter()))
+  readonly page = pager(() => this.visible(), () => this.filter())
   readonly pending = computed(() => pendingCount(this.receipts()))
   readonly today = parisToday()
   readonly uploadDay = uploadDay

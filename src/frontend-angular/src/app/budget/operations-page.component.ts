@@ -1,4 +1,4 @@
-import { Component, computed, effect, ElementRef, inject, linkedSignal, OnInit, signal, viewChild } from '@angular/core'
+import { Component, computed, effect, ElementRef, inject, OnInit, signal, viewChild } from '@angular/core'
 import { FormsModule } from '@angular/forms'
 import { MatButtonModule } from '@angular/material/button'
 import { MatDialog } from '@angular/material/dialog'
@@ -14,7 +14,9 @@ import { DayService } from '@/app/core/navigation/day.service'
 import { AddButtonComponent, type AddAction } from '@/app/shared/ui/add-button.component'
 import { ConfirmService } from '@/app/shared/ui/confirm'
 import { openEditor } from '@/app/shared/ui/editor-dialog'
+import { pager } from '@/app/shared/ui/pager'
 import { SearchFieldComponent } from '@/app/shared/ui/search-field.component'
+import { ShowMoreComponent } from '@/app/shared/ui/show-more.component'
 import { matchesQuery } from '@/app/shared/ui/list-page.component'
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
 import { BudgetApiService } from './budget-api.service'
@@ -26,14 +28,11 @@ import { OperationDialogComponent, type OperationDialogData } from './operation-
 import { parisToday } from '@/app/core/paris-day'
 import { plural } from '@/app/shared/plural'
 
-/** Rows drawn at once: the whole history would make the page slow. */
-const PAGE = 100
-
 /** Every operation, or those of a period (ADR 0020): OFX import, typed operations, classification, spreading, and the tick of what the user has checked. */
 @Component({
   selector: 'app-budget-operations-page',
   standalone: true,
-  imports: [AddButtonComponent, FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatMenuModule, SearchFieldComponent, SkeletonComponent],
+  imports: [AddButtonComponent, FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatMenuModule, SearchFieldComponent, ShowMoreComponent, SkeletonComponent],
   template: `
     <div class="lo-page">
       <header class="lo-page-head">
@@ -92,7 +91,7 @@ const PAGE = 100
                 <button mat-stroked-button type="button" [disabled]="pending().size > 0" (click)="validateAll()"><mat-icon svgIcon="done_all" />Tout valider ({{ toValidate().length }})</button>
               }</span></div>
           <div class="lo-list">
-            @for (o of shown().slice(0, limit()); track o.id) {
+            @for (o of page.items(); track o.id) {
               <div class="lo-row">
                 @if (o.lineId) {
                   <button mat-icon-button type="button" class="check" [class.is-on]="o.validated" [disabled]="pending().has(o.id)" [attr.aria-pressed]="o.validated"
@@ -110,9 +109,7 @@ const PAGE = 100
               </div>
             }
           </div>
-          @if (shown().length > limit()) {
-            <button mat-stroked-button type="button" class="more" (click)="limit.set(limit() + page)">Afficher plus ({{ plural(shown().length - limit(), 'restante') }})</button>
-          }
+          <app-show-more [pager]="page" />
         } @else {
           <p class="lo-empty">{{ emptyText() }}</p>
         }
@@ -134,7 +131,6 @@ const PAGE = 100
     .is-hidden { visibility: hidden; }
     .when { margin-left: 8px; font: var(--mat-sys-body-medium); }
     .sum { display: flex; align-items: center; gap: 12px; }
-    .more { margin-top: 8px; }
     .check { flex: 0 0 auto; margin-left: 4px; color: var(--mat-sys-on-surface-variant); }
     .check.is-on { color: var(--mat-sys-primary); }
     .check-space { flex: 0 0 44px; }
@@ -173,9 +169,7 @@ export class BudgetOperationsPageComponent implements OnInit {
   readonly total = computed(() => this.shown().reduce((t, o) => t + o.amount, 0))
   /** What « Tout valider » ticks: every row of the list, those not drawn yet included. */
   readonly toValidate = computed(() => this.shown().filter(o => o.lineId && !o.validated))
-  readonly page = PAGE
-  /** Back to the first rows when what is listed changes. */
-  readonly limit = linkedSignal({ source: () => ({ period: this.period(), filter: this.filter(), query: this.query() }), computation: () => PAGE })
+  readonly page = pager(() => this.shown(), () => [this.period(), this.filter(), this.query()])
   readonly imported = signal<BudgetImportDto | null>(null)
   readonly importing = signal(false)
   readonly error = signal('')

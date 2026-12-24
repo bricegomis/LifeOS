@@ -47,9 +47,11 @@ test('a search goes through every date and its results are validated at once', a
   await expect(page.getByRole('heading', { name: '130 opérations' })).toBeVisible()
   expect([asked[0]!.get('from'), asked[0]!.get('to'), asked[0]!.get('month')]).toEqual([null, null, null])
   // Only the first rows are drawn.
-  await expect(page.locator('.lo-row')).toHaveCount(100)
-  await page.getByRole('button', { name: 'Afficher plus (30 restantes)' }).click()
-  await expect(page.locator('.lo-row')).toHaveCount(130)
+  await expect(page.locator('.lo-row')).toHaveCount(60)
+  await expect(async () => {
+    await page.locator('.lo-row').last().scrollIntoViewIfNeeded()
+    await expect(page.locator('.lo-row')).toHaveCount(130, { timeout: 200 })
+  }).toPass()
 
   await page.getByRole('searchbox', { name: 'Rechercher dans les libellés' }).fill('netflix')
   await expect(page.getByRole('heading', { name: '24 opérations' })).toBeVisible()

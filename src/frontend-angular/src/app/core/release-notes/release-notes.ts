@@ -13,6 +13,10 @@ export interface Release {
 
 /** Newest first. */
 export const RELEASES: Release[] = [
+  { id: 25, date: '2026-12-24', items: [
+    'Films et séries : la page s’ouvre bien plus vite, même avec des centaines de titres.',
+    'Longues listes (films, livres, jeux, aliments, recettes, produits, tickets, exercices, tâches, opérations) : la suite s’affiche en descendant, et les images se chargent à l’approche de l’écran.',
+  ] },
   { id: 24, date: '2026-12-24', items: [
     'Opérations : la liste montre toutes tes opérations d’un coup, plus seulement un mois ; la recherche porte sur toutes les dates.',
     'Opérations : la période devient un filtre (ce mois-ci, le mois dernier, 3, 6 ou 12 derniers mois, cette année, ou du… au…).',

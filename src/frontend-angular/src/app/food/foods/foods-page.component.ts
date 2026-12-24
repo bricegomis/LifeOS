@@ -19,12 +19,14 @@ import { FoodImageComponent } from '../shared/food-image.component'
 import { fodmapLabel, formatNumber } from '../shared/format'
 import { NewFoodDialogComponent } from './new-food-dialog.component'
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
+import { pager } from '@/app/shared/ui/pager'
+import { ShowMoreComponent } from '@/app/shared/ui/show-more.component'
 
 /** Food library (ADR 0010, ADR 0012): filters by state, classification, season and tag; each food opens its sheet. */
 @Component({
   selector: 'app-foods-page',
   standalone: true,
-  imports: [SkeletonComponent, FoodImageComponent, FormsModule, ListPageComponent, MatFormFieldModule, MatIconModule, MatSelectModule, RouterLink],
+  imports: [ShowMoreComponent, SkeletonComponent, FoodImageComponent, FormsModule, ListPageComponent, MatFormFieldModule, MatIconModule, MatSelectModule, RouterLink],
   template: `
     <app-list-page heading="Aliments" addLabel="Ajouter un aliment" [(query)]="search" (add)="create()">
       <div class="filters">
@@ -87,7 +89,7 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
         <p class="lo-empty">Aucun aliment ne correspond aux filtres.</p>
       } @else {
         <div class="lo-list">
-          @for (food of visible(); track food.id) {
+          @for (food of page.items(); track food.id) {
             @let status = season$(food);
             <div class="lo-row">
               <a class="lo-row-main" [routerLink]="['/foods', food.id]">
@@ -106,6 +108,7 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
             </div>
           }
         </div>
+        <app-show-more [pager]="page" />
       }
     </app-list-page>
   `,
@@ -138,6 +141,7 @@ export class FoodsPageComponent implements OnInit {
     season: this.season(), tag: this.tag(), month: this.month,
   }))
   readonly visible = computed(() => filterFoods(this.foods(), this.filter()))
+  readonly page = pager(() => this.visible(), () => this.filter())
   readonly activeCount = computed(() => this.foods().filter(food => !food.isArchived).length)
   readonly todoCount = computed(() => this.foods().filter(food => !food.isArchived && food.missingFields.length > 0).length)
   readonly tags = computed(() => householdTags(this.foods().filter(food => !food.isArchived)))

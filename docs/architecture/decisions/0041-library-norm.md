@@ -73,6 +73,12 @@ qui renvoie à la source.
   liste ; le **tableau comparant les notes de chaque profil** est la liste des bibliothèques du foyer. Le choix de vue est retenu sur
   l'appareil (`lifeos.<module>.view`). Composants communs : `app-library-tabs`, `app-library-filters`,
   `app-suggestion-card`, `lo-tile-rating`.
+- **Listes longues** : la page lit toute la bibliothèque en lignes légères, pour que compteurs, recherche, filtres et tris restent
+  immédiats, mais n'affiche que 60 éléments ; les suivants s'ajoutent seuls quand le défilement approche de la fin, ou par
+  « Afficher plus (n restants) ». Un changement d'onglet, de recherche, de filtre ou de tri repart des 60 premiers. Une image
+  n'est demandée qu'à l'approche de l'écran. Communs : `pager()` de `shared/ui/pager.ts`, `app-show-more`,
+  `authenticatedImageUrl()`. Côté API, un élément qui porte plusieurs listes (épisodes, visionnages) se lit avec
+  `AsSplitQuery()` : jointes, elles se multiplient.
 - **Fiche** : vignette, état et actions selon l'état, infos, pastille de la source publique, **notes du foyer** (une ligne
   par profil, dix étoiles, re-toucher la même étoile retire la note, 0 et le commentaire en popup), description, notes libres.
   Modifications en popups, plein écran sur téléphone, un seul bouton de création par page. Composants communs :

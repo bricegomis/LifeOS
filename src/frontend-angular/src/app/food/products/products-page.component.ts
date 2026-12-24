@@ -17,12 +17,14 @@ import { PriceDialogComponent, type PriceDialogData } from './price-dialog.compo
 import { ProductEditorComponent, type ProductEditorData } from './product-editor.component'
 import { productRows } from './product-form'
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
+import { pager } from '@/app/shared/ui/pager'
+import { ShowMoreComponent } from '@/app/shared/ui/show-more.component'
 
 /** Products and their latest price per store (ADR 0010), one column per store; prices are typed on the computer. */
 @Component({
   selector: 'app-products-page',
   standalone: true,
-  imports: [SkeletonComponent, FormsModule, ListPageComponent, MatButtonModule, MatFormFieldModule, MatIconModule, MatSelectModule, RouterLink],
+  imports: [ShowMoreComponent, SkeletonComponent, FormsModule, ListPageComponent, MatButtonModule, MatFormFieldModule, MatIconModule, MatSelectModule, RouterLink],
   template: `
     <app-list-page heading="Produits et prix" addLabel="Ajouter un produit" [(query)]="search" [moreAdds]="moreAdds()" (add)="edit(null)">
       <button pageActions mat-stroked-button type="button" class="lo-desktop-only" [disabled]="!products().length || !stores().length" (click)="recordPrice()">
@@ -52,7 +54,7 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
             <span>Aliment</span><span>Produit</span><span>Conditionnement</span>
             @for (store of stores(); track store.id) { <span>{{ store.name }}</span> }
           </div>
-          @for (row of rows(); track row.product.id) {
+          @for (row of page.items(); track row.product.id) {
             <div class="lo-table-row" [style.grid-template-columns]="gridColumns()" [style.min-width]="minWidth()">
               <span><a class="cell-link" [routerLink]="['/foods', row.product.foodItemId]" [queryParams]="{ from: 'products' }">{{ row.foodName }}</a></span>
               <span><button type="button" class="cell-link product-name" (click)="edit(row.product)">{{ row.product.name }}</button></span>
@@ -65,6 +67,7 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
             </div>
           }
         </div>
+        <app-show-more [pager]="page" />
       }
     </app-list-page>
   `,
@@ -88,6 +91,7 @@ export class ProductsPageComponent implements OnInit {
   readonly search = signal('')
   readonly storeId = signal('')
   readonly rows = computed(() => productRows(this.products(), this.foods(), this.stores(), this.search(), this.storeId()))
+  readonly page = pager(() => this.rows(), () => [this.search(), this.storeId()])
   readonly gridColumns = computed(() => `1fr 1.5fr 1.1fr repeat(${this.stores().length}, 1fr)`)
   readonly minWidth = computed(() => `${540 + this.stores().length * 160}px`)
 
