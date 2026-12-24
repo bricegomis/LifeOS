@@ -49,6 +49,9 @@ public sealed class BudgetRulesTests
         Assert.Equal(-68.7m, operation.Share);
         Assert.True(operation.CountsIn(new DateOnly(2026, 9, 1)) && operation.CountsIn(new DateOnly(2027, 2, 1)));
         Assert.False(operation.CountsIn(new DateOnly(2027, 3, 1)) || operation.CountsIn(new DateOnly(2026, 8, 1)));
+        // A period counts it as soon as one of its months does, taken whole.
+        Assert.True(operation.CountsBetween(null, null) && operation.CountsBetween(new DateOnly(2027, 2, 28), null) && operation.CountsBetween(null, new DateOnly(2026, 9, 1)));
+        Assert.False(operation.CountsBetween(new DateOnly(2027, 3, 1), null) || operation.CountsBetween(null, new DateOnly(2026, 8, 31)));
         Assert.Throws<ArgumentException>(() => operation.Classify(Line("envelope"), 37, "hand"));
         Assert.Throws<ArgumentException>(() => operation.Classify(Line("income"), 1, "hand"));
         operation.Classify(null, 6, "hand");

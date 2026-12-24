@@ -6,6 +6,7 @@ import type {
   BudgetOperationDto, BudgetOperationListDto, BudgetRuleDto, BudgetRuleRequest, BudgetRuleResultDto, BudgetTrendDto,
   OperationFilter,
 } from './budget.models'
+import type { OperationPeriod } from './operation-period'
 
 const id = (value: string) => encodeURIComponent(value)
 
@@ -25,8 +26,9 @@ export class BudgetApiService {
   resumeLine(lineId: string): Observable<BudgetLineDto> { return this.api.post<BudgetLineDto>(`/budget/lines/${id(lineId)}/resume`, {}) }
   deleteLine(lineId: string): Observable<void> { return this.api.delete(`/budget/lines/${id(lineId)}`) }
 
-  operations(month: string, filter: OperationFilter = 'all', q = ''): Observable<BudgetOperationListDto> {
-    return this.api.get<BudgetOperationListDto>('/budget/operations', { month, filter, q: q.trim() || undefined })
+  /** The operations of a period; all of them without a bound. */
+  operations(period: OperationPeriod, filter: OperationFilter = 'all'): Observable<BudgetOperationListDto> {
+    return this.api.get<BudgetOperationListDto>('/budget/operations', { from: period.from, to: period.to, filter })
   }
   addOperation(request: { date: string, label: string, amount: number, lineId: string | null, spread: number }): Observable<BudgetOperationDto> {
     return this.api.post<BudgetOperationDto>('/budget/operations', request)
@@ -36,6 +38,9 @@ export class BudgetApiService {
   }
   validateOperation(operationId: string, validated: boolean): Observable<BudgetOperationDto> {
     return this.api.put<BudgetOperationDto>(`/budget/operations/${id(operationId)}/validation`, { validated })
+  }
+  validateOperations(ids: string[], validated: boolean): Observable<{ changed: number }> {
+    return this.api.put<{ changed: number }>('/budget/operations/validation', { ids, validated })
   }
   deleteOperation(operationId: string): Observable<void> { return this.api.delete(`/budget/operations/${id(operationId)}`) }
   importStatement(file: File): Observable<BudgetImportDto> {

@@ -8,6 +8,7 @@ import { MatInputModule } from '@angular/material/input'
 import { MatSelectModule } from '@angular/material/select'
 import { firstValueFrom } from 'rxjs'
 import { apiErrorMessage } from '@/app/core/api/lifeos-api.service'
+import { parisToday } from '@/app/core/paris-day'
 import { formSnapshot, hasChanges } from '@/app/shared/dialog/dialog-guard'
 import { EditorFrameComponent } from '@/app/shared/ui/editor-frame.component'
 import { BudgetApiService } from './budget-api.service'
@@ -28,7 +29,7 @@ export interface ClassifyDialogData { operation: BudgetOperationDto, lines: Budg
       <form id="classify-form" class="lo-form" (ngSubmit)="save()">
         <div class="lo-card summary">
           <span class="label">{{ o.label }}</span>
-          <span class="lo-muted">{{ dayLabel(o.date) }}{{ o.postedOn && o.postedOn !== o.date ? ' (débitée le ' + dayLabel(o.postedOn) + ')' : '' }} · <strong>{{ euro(o.amount, true) }}</strong></span>
+          <span class="lo-muted">{{ dayLabel(o.date, today) }}{{ o.postedOn && o.postedOn !== o.date ? ' (débitée le ' + dayLabel(o.postedOn, today) + ')' : '' }} · <strong>{{ euro(o.amount, true) }}</strong></span>
           @if (rule(); as r) { <span class="lo-muted">Rangée par la règle « {{ r.text }} ». Si elle se trompe, corrige-la dans la page Règles.</span> }
         </div>
         <mat-form-field appearance="outline">
@@ -87,6 +88,7 @@ export class ClassifyDialogComponent {
   readonly spreads = SPREADS
   readonly euro = euro
   readonly dayLabel = dayLabel
+  readonly today = parisToday()
   readonly judgement = needsJudgement(this.o.label)
   readonly busy = signal(false)
   readonly error = signal('')

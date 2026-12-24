@@ -215,7 +215,7 @@ export class BudgetMonthPageComponent {
     this.opened.set(next)
   }
 
-  toUnclassified(): void { void this.router.navigate(['/budget/operations'], { queryParams: { filter: 'unclassified' } }) }
+  toUnclassified(): void { void this.router.navigate(['/budget/operations'], { queryParams: { filter: 'unclassified', month: this.month() } }) }
 
   private async load(month: string): Promise<void> {
     try { this.data.set(await firstValueFrom(this.api.month(month))); this.error.set('') }

@@ -13,6 +13,11 @@ export interface Release {
 
 /** Newest first. */
 export const RELEASES: Release[] = [
+  { id: 24, date: '2026-12-24', items: [
+    'Opérations : la liste montre toutes tes opérations d’un coup, plus seulement un mois ; la recherche porte sur toutes les dates.',
+    'Opérations : la période devient un filtre (ce mois-ci, le mois dernier, 3, 6 ou 12 derniers mois, cette année, ou du… au…).',
+    'Opérations : « Tout valider » coche en une fois toutes les opérations rangées de la liste, par exemple après une recherche.',
+  ] },
   { id: 23, date: '2026-12-23', items: [
     'Aujourd’hui : une page plus claire, rangée en cartes (À rattraper, À faire, Bouger, Compléments, Ma semaine), sur téléphone comme sur ordinateur.',
     'Téléphone : « Maintenant » et « Aujourd’hui » ne font plus qu’un seul onglet.',

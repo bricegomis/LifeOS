@@ -29,7 +29,7 @@
   measures, documents with encrypted files, appointments, one page per supplement, marker, analysis, document and genetic variant `health/variant/:id` (genotype tab of Analyses, ADR 0026, `?tab=genotype`); images through
   `health/health-image.component.ts`; rules in `health/supplement-rules.ts`,
   `health/symptom-rules.ts`, `health/marker-rules.ts`, `health/document-rules.ts`, `health/genotype-rules.ts`),
-  `budget` (private budget, ADR 0020: month, operations with OFX import and classification, planned lines, one page per line
+  `budget` (private budget, ADR 0020: month, operations of every date with a period filter (`budget/operation-period.ts`), OFX import and classification, planned lines, one page per line
   `budget/line/:id`, rules, evolution; rules in `budget/budget-rules.ts`; each poste on the planned income on the lines and month pages:
   stacked bar `budget/income-share.component.ts`, row gauge `budget/share-meter.component.ts`, rules in `budget/income-share.ts`, chart
   colours `--lo-chart-1…6` of `theme.scss`),

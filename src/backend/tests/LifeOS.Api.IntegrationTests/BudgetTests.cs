@@ -98,6 +98,30 @@ public sealed class BudgetTests(PostgresContainerFixture postgres)
         await Read<BudgetOperationDto>(await client.PostAsJsonAsync("/api/budget/operations",
             new BudgetManualOperationRequest(new DateOnly(2026, 9, 12), "Compléments pour 6 mois", -412.2m, supplements.Id, 6)));
 
+        // Without a month the list holds everything; a period bounds it on either side, and a spread purchase counts in the later months it covers.
+        var everything = await Read<BudgetOperationListDto>(await client.GetAsync("/api/budget/operations"));
+        Assert.Equal((7, null, null), (everything.Operations.Count, everything.From, everything.To));
+        Assert.Equal((1, 3), (everything.UnclassifiedCount, everything.ToValidateCount));
+        var september = await Read<BudgetOperationListDto>(await client.GetAsync("/api/budget/operations?to=2026-09-30"));
+        Assert.Equal("Compléments pour 6 mois", september.Operations.Single(o => o.Source == "manual").Label);
+        Assert.All(september.Operations, o => Assert.True(o.Date <= new DateOnly(2026, 9, 30)));
+        var since = await Read<BudgetOperationListDto>(await client.GetAsync("/api/budget/operations?from=2026-10-01"));
+        Assert.Equal(everything.Operations.Count, since.Operations.Count + september.Operations.Count);
+        var day = await Read<BudgetOperationListDto>(await client.GetAsync("/api/budget/operations?from=2026-10-29&to=2026-10-29&q=passionne"));
+        Assert.Equal(passionne.Id, day.Operations.Single().Id);
+        Assert.Single((await Read<BudgetOperationListDto>(await client.GetAsync("/api/budget/operations?from=2026-11-15&to=2027-02-03&filter=spread"))).Operations);
+        Assert.Empty((await Read<BudgetOperationListDto>(await client.GetAsync("/api/budget/operations?from=2027-03-01&filter=spread"))).Operations);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync("/api/budget/operations?from=2026-10-02&to=2026-10-01")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync("/api/budget/operations?month=2026-10&to=2026-10-01")).StatusCode);
+
+        // Ticked all at once: what has no line is left out, as is what is already ticked.
+        var all = everything.Operations.Select(o => o.Id).ToList();
+        Assert.Equal(3, (await Read<BudgetBulkValidationDto>(await client.PutAsJsonAsync("/api/budget/operations/validation", new BudgetBulkValidationRequest(all, true)))).Changed);
+        var ticked = await Read<BudgetOperationListDto>(await client.GetAsync("/api/budget/operations"));
+        Assert.Equal(0, ticked.ToValidateCount);
+        Assert.All(ticked.Operations, o => Assert.Equal(o.LineId is not null, o.Validated));
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync("/api/budget/operations/validation", new BudgetBulkValidationRequest([], true))).StatusCode);
+
         var month = await Read<BudgetMonthDto>(await client.GetAsync("/api/budget/months/2026-10"));
         Assert.Equal((2929.36m, 2930m, 1, -112m, -500m), (month.Received, month.PlannedIncome, month.UnclassifiedCount, month.UnclassifiedTotal, month.Off));
         Assert.Equal(45.58m + 60 + 68.7m + 112, month.Spent);
@@ -185,6 +209,9 @@ public sealed class BudgetTests(PostgresContainerFixture postgres)
             Assert.Equal(HttpStatusCode.NotFound, (await other.PutAsJsonAsync($"/api/budget/lines/{line.Id}", new BudgetLineRequest("X", "Y", "extra"))).StatusCode);
             Assert.Equal(HttpStatusCode.NotFound, (await other.PutAsJsonAsync($"/api/budget/operations/{operation.Id}/classification", new BudgetClassifyRequest(null))).StatusCode);
             Assert.Equal(HttpStatusCode.NotFound, (await other.PutAsJsonAsync($"/api/budget/operations/{operation.Id}/validation", new BudgetValidationRequest(true))).StatusCode);
+            Assert.Empty((await Read<BudgetOperationListDto>(await other.GetAsync("/api/budget/operations"))).Operations);
+            Assert.Equal(0, (await Read<BudgetBulkValidationDto>(await other.PutAsJsonAsync("/api/budget/operations/validation",
+                new BudgetBulkValidationRequest([operation.Id], !operation.Validated)))).Changed);
             Assert.Equal(HttpStatusCode.NotFound, (await other.DeleteAsync($"/api/budget/rules/{rule.Id}")).StatusCode);
             // Their own line cannot point to the owner's operations or rules, nor theirs to the owner's line.
             var theirs = await Read<BudgetLineDto>(await AddLine(other, "Mes courses", "envelope", "Alimentation", 100));
@@ -227,6 +254,10 @@ public sealed class BudgetTests(PostgresContainerFixture postgres)
         var paypal = pending.GetProperty("operations")[0].GetProperty("id").GetString();
         var result = await Call(mcp, "classify_budget_operation", new() { ["operationId"] = paypal, ["lineId"] = giftsId });
         Assert.Equal("assistant", result.GetProperty("operation").GetProperty("classifiedBy").GetString());
+
+        // One call searches several months.
+        var period = await Call(mcp, "list_budget_operations", new() { ["from"] = "2026-01-01", ["to"] = "2026-12-31", ["query"] = "paypal" });
+        Assert.Equal((1, "2026-01-01"), (period.GetProperty("count").GetInt32(), period.GetProperty("from").GetString()));
 
         // What Claude classifies still waits for the user's check, like what the rule classified.
         var toValidate = await Call(mcp, "list_budget_operations", new() { ["month"] = "2026-10", ["filter"] = "tovalidate" });

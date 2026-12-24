@@ -27,7 +27,10 @@ export interface BudgetAccountDto { account: string, balance: number | null, bal
 
 export type OperationFilter = 'all' | 'unclassified' | 'tovalidate' | 'spread'
 
-export interface BudgetOperationListDto { month: string, unclassifiedCount: number, toValidateCount: number, total: number, operations: BudgetOperationDto[], accounts: BudgetAccountDto[] }
+/** `from`, `to`: the period, null without a bound; both counts are those of the whole period, whatever the filter. */
+export interface BudgetOperationListDto {
+  from: string | null, to: string | null, unclassifiedCount: number, toValidateCount: number, total: number, operations: BudgetOperationDto[], accounts: BudgetAccountDto[]
+}
 
 export interface BudgetImportDto {
   account: string, from: string | null, to: string | null, read: number, duplicates: number, created: number, classified: number, unclassified: number,

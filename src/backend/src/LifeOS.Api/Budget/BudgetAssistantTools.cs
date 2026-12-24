@@ -5,11 +5,11 @@ using ModelContextProtocol.Server;
 
 namespace LifeOS.Api.Budget;
 
-/// <summary>A page of a month's operations for the assistant.</summary>
+/// <summary>A page of operations of a month or a period for the assistant.</summary>
 /// <param name="Total">Sum of every operation matching the filters, all pages together.</param>
 /// <param name="Count">Operations matching the filters, all pages together.</param>
 /// <param name="NextOffset">The offset of the next page; null on the last one.</param>
-public sealed record BudgetOperationPageDto(string Month, int UnclassifiedCount, int ToValidateCount, decimal Total, int Count, int Offset, int Limit,
+public sealed record BudgetOperationPageDto(DateOnly? From, DateOnly? To, int UnclassifiedCount, int ToValidateCount, decimal Total, int Count, int Offset, int Limit,
     int? NextOffset, IReadOnlyList<BudgetOperationDto> Operations, IReadOnlyList<BudgetAccountDto> Accounts);
 
 /// <summary>
@@ -97,21 +97,24 @@ public sealed class BudgetAssistantTools
         await library.TrendAsync(await AssistantRequest.HouseholdAsync(accessor), months, until, ct);
 
     [McpServerTool(Name = "list_budget_operations", ReadOnly = true, Title = "Opérations du budget")]
-    [Description("Les opérations d'un mois (relevés importés et saisies), avec leur ligne. filter : all, unclassified (à ranger), tovalidate (rangées, " +
+    [Description("Les opérations d'un mois ou d'une période from–to, pour chercher un libellé sur plusieurs mois en un appel (relevés importés et saisies), avec leur ligne. filter : all, unclassified (à ranger), tovalidate (rangées, " +
         "que l'utilisateur n'a pas encore vérifiées ; validated est sa coche, il la met lui-même dans l'application) ou spread " +
-        "(achats étalés qui comptent dans le mois). Le libellé bancaire commence par CARTE, PRLV SEPA, VIR… Les opérations viennent par " +
+        "(achats étalés qui comptent dans la période). Le libellé bancaire commence par CARTE, PRLV SEPA, VIR… Les opérations viennent par " +
         "pages : count (toutes), offset, limit, nextOffset (à redonner en offset pour la suite ; vide = dernière page) ; total est la " +
         "somme de toutes.")]
     public static async Task<BudgetOperationPageDto> ListBudgetOperations(IHttpContextAccessor accessor, BudgetLibrary library,
-        [Description(MonthHelp)] string? month = null, string filter = "all",
+        [Description("Mois au format aaaa-mm ; le mois en cours par défaut, sauf si from ou to est donné (pas les deux à la fois).")] string? month = null, string filter = "all",
         [Description("Texte cherché dans les libellés, sans majuscules ni accents.")] string? query = null,
         [Description("Opérations par page : 100 par défaut, 500 au plus.")] int limit = 100,
         [Description("Rang de la première opération de la page (0 par défaut).")] int offset = 0,
+        [Description("Premier jour de la période (aaaa-mm-jj) ; seul, tout ce qui suit.")] DateOnly? from = null,
+        [Description("Dernier jour de la période (aaaa-mm-jj) ; seul, tout ce qui précède.")] DateOnly? to = null,
         CancellationToken ct = default)
     {
-        var list = await library.ListOperationsAsync(await AssistantRequest.HouseholdAsync(accessor), month, filter, query, ct);
+        if (string.IsNullOrWhiteSpace(month) && from is null && to is null) month = library.CurrentMonthText;
+        var list = await library.ListOperationsAsync(await AssistantRequest.HouseholdAsync(accessor), month, from, to, filter, query, ct);
         var page = AssistantPage.Of(list.Operations, offset, limit, 500);
-        return new BudgetOperationPageDto(list.Month, list.UnclassifiedCount, list.ToValidateCount, list.Total, page.Total, page.Offset, page.Limit, page.NextOffset,
+        return new BudgetOperationPageDto(list.From, list.To, list.UnclassifiedCount, list.ToValidateCount, list.Total, page.Total, page.Offset, page.Limit, page.NextOffset,
             page.Items, list.Accounts);
     }
 
