@@ -13,6 +13,8 @@ import { ListPageComponent } from '@/app/shared/ui/list-page.component'
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
 import { SuggestionCardComponent } from '@/app/shared/ui/suggestion-card.component'
 import { profilesOf, ratingLabel } from '@/app/shared/ui/library-rules'
+import { pager } from '@/app/shared/ui/pager'
+import { ShowMoreComponent } from '@/app/shared/ui/show-more.component'
 import { GameBoxComponent } from './game-box.component'
 import { GameDialogComponent, type GameDialogData, type GameDialogResult } from './game-dialog.component'
 import { GameStateDialogComponent, type GameStateDialogData, type GameStateDialogResult } from './game-state-dialog.component'
@@ -33,7 +35,7 @@ const VIEW_KEY = 'lifeos.games.view'
 @Component({
   selector: 'app-games-library-page',
   standalone: true,
-  imports: [GameBoxComponent, LibraryFiltersComponent, LibraryTabsComponent, ListPageComponent, MatButtonModule, MatIconModule, RouterLink, SkeletonComponent, SuggestionCardComponent],
+  imports: [ShowMoreComponent, GameBoxComponent, LibraryFiltersComponent, LibraryTabsComponent, ListPageComponent, MatButtonModule, MatIconModule, RouterLink, SkeletonComponent, SuggestionCardComponent],
   template: `
     <app-list-page heading="Jeux de société" intro="La ludothèque de la maison, notée par chacun." addLabel="Ajouter un jeu"
       [(query)]="query" (add)="add()">
@@ -84,7 +86,7 @@ const VIEW_KEY = 'lifeos.games.view'
             <p class="lo-empty">Aucune suggestion en attente. Demande à Claude un jeu pour la famille : ses idées arriveront ici.</p>
           }
           <div class="suggestions">
-            @for (g of shown(); track g.id) {
+            @for (g of page.items(); track g.id) {
               <app-suggestion-card [link]="['/games/game', g.id]" [name]="g.name" [meta]="info(g)" [reason]="g.suggestionReason" [busy]="busy() === g.id"
                 (accept)="accept(g)" (refuse)="refuse(g)">
                 <app-game-box [gameId]="g.id" [hasImage]="g.hasImage" [name]="g.name" [version]="g.updatedAt" />
@@ -95,7 +97,7 @@ const VIEW_KEY = 'lifeos.games.view'
           <p class="lo-empty">{{ games().length ? 'Aucun jeu ici. Change de filtre.' : 'Aucun jeu. Ajoutes-en un, ou envoie à Claude une photo de ton étagère.' }}</p>
         } @else if (view() === 'grid') {
           <div class="grid">
-            @for (g of shown(); track g.id) {
+            @for (g of page.items(); track g.id) {
               <a class="tile" [routerLink]="['/games/game', g.id]" [attr.aria-label]="tileLabel(g)">
                 <span class="tile-box">
                   <app-game-box [gameId]="g.id" [hasImage]="g.hasImage" [name]="g.name" [version]="g.updatedAt" />
@@ -119,7 +121,7 @@ const VIEW_KEY = 'lifeos.games.view'
               <span role="columnheader" class="num">Moyenne</span>
               <span role="columnheader" class="num">BGG</span>
             </div>
-            @for (g of shown(); track g.id) {
+            @for (g of page.items(); track g.id) {
               <a class="lo-table-row" role="row" [routerLink]="['/games/game', g.id]" [style.grid-template-columns]="columns()">
                 <span role="cell" class="table-game">
                   <app-game-box width="40px" [showName]="false" [gameId]="g.id" [hasImage]="g.hasImage" [name]="g.name" [version]="g.updatedAt" />
@@ -135,7 +137,7 @@ const VIEW_KEY = 'lifeos.games.view'
             }
           </div>
           <div class="lo-list lo-phone-only">
-            @for (g of shown(); track g.id) {
+            @for (g of page.items(); track g.id) {
               <a class="lo-row lo-row-main phone-row" [routerLink]="['/games/game', g.id]">
                 <app-game-box width="44px" [showName]="false" [gameId]="g.id" [hasImage]="g.hasImage" [name]="g.name" [version]="g.updatedAt" />
                 <span class="lo-row-text">
@@ -152,6 +154,7 @@ const VIEW_KEY = 'lifeos.games.view'
             }
           </div>
         }
+        <app-show-more [pager]="page" />
       } @else if (!error()) {
         <app-skeleton />
       }
@@ -241,6 +244,7 @@ export class GamesLibraryPageComponent implements OnInit {
     + (this.loved() ? 1 : 0) + (this.sortKey() !== 'name' ? 1 : 0))
   readonly counts = computed(() => tabCounts(this.games(), this.filter()))
   readonly shown = computed(() => filterGames(this.games(), this.tab(), this.filter(), this.sort()))
+  readonly page = pager(() => this.shown(), () => [this.tab(), this.filter(), this.sort()])
 
   async ngOnInit(): Promise<void> {
     try { this.games.set(await firstValueFrom(this.api.games())); this.error.set('') }

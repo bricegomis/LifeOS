@@ -12,6 +12,8 @@ import { firstValueFrom } from 'rxjs'
 import { apiErrorMessage } from '@/app/core/api/lifeos-api.service'
 import { openEditor } from '@/app/shared/ui/editor-dialog'
 import { ListPageComponent } from '@/app/shared/ui/list-page.component'
+import { pager, type Pager } from '@/app/shared/ui/pager'
+import { ShowMoreComponent } from '@/app/shared/ui/show-more.component'
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
 import { CrossfitGlossaryComponent } from './crossfit-glossary.component'
 import { ExerciseDialogComponent, type ExerciseDialogResult } from './exercise-dialog.component'
@@ -26,8 +28,6 @@ import { MuscleMapComponent } from './muscle-map.component'
 import { SportsApiService } from './sports-api.service'
 import type { ExerciseProposalDto, ExerciseCompletionDto, ExerciseContraction, ExerciseDto, ExerciseKind, ExerciseLevel, ExerciseWeekSetsDto } from './sports.models'
 
-const PAGE = 60
-
 type ExercisesTab = 'exercises' | 'favorites' | 'proposals' | 'glossary'
 
 /**
@@ -40,7 +40,7 @@ type ExercisesTab = 'exercises' | 'favorites' | 'proposals' | 'glossary'
 @Component({
   selector: 'app-exercises-page',
   standalone: true,
-  imports: [
+  imports: [ShowMoreComponent, 
     CrossfitGlossaryComponent, ExerciseImageComponent, ExerciseProposalsComponent, ListPageComponent, MatButtonModule, MatFormFieldModule, MatIconModule, MatSelectModule, MatSlideToggleModule,
     MuscleMapComponent, NgTemplateOutlet, RouterLink, SkeletonComponent,
   ],
@@ -66,7 +66,7 @@ type ExercisesTab = 'exercises' | 'favorites' | 'proposals' | 'glossary'
           @if (!loaded()) {
             <app-skeleton [rows]="5" />
           } @else if (favorites().length) {
-            <ng-container *ngTemplateOutlet="list; context: { $implicit: favorites() }" />
+            <ng-container *ngTemplateOutlet="list; context: { $implicit: favoritesPage }" />
           } @else {
             <p class="lo-empty">{{ query() ? 'Aucun résultat.' : 'Aucun favori : touche l’étoile d’un exercice pour le retrouver ici.' }}</p>
           }
@@ -155,18 +155,18 @@ type ExercisesTab = 'exercises' | 'favorites' | 'proposals' | 'glossary'
           } @else if (selected().size) {
             <h2 class="group-title">Travaillent surtout ces muscles · {{ groups().primary.length }}</h2>
             @if (groups().primary.length) {
-              <ng-container *ngTemplateOutlet="list; context: { $implicit: groups().primary }" />
+              <ng-container *ngTemplateOutlet="list; context: { $implicit: primaryPage }" />
             } @else {
               <p class="lo-empty">Aucun exercice ne travaille surtout ces muscles avec ces filtres. Demande à Claude d’en proposer.</p>
             }
             @if (groups().secondary.length) {
               <h2 class="group-title">Travaillent aussi · {{ groups().secondary.length }}</h2>
-              <ng-container *ngTemplateOutlet="list; context: { $implicit: groups().secondary }" />
+              <ng-container *ngTemplateOutlet="list; context: { $implicit: secondaryPage }" />
             }
           } @else {
             <h2 class="group-title">{{ mineOnly() ? 'Les miens' : 'Tous les exercices' }} · {{ shown().length }}</h2>
             @if (shown().length) {
-              <ng-container *ngTemplateOutlet="list; context: { $implicit: shown() }" />
+              <ng-container *ngTemplateOutlet="list; context: { $implicit: shownPage }" />
             } @else {
               <p class="lo-empty">{{ mineOnly() ? 'Aucun exercice à toi pour l’instant : choisis-en un parmi tous, ou crée le tien.' : 'Aucun résultat.' }}</p>
             }
@@ -176,9 +176,9 @@ type ExercisesTab = 'exercises' | 'favorites' | 'proposals' | 'glossary'
       </div>
       }
 
-      <ng-template #list let-items>
+      <ng-template #list let-page>
         <div class="lo-list">
-          @for (exercise of items.slice(0, limit()); track exercise.id) {
+          @for (exercise of pageItems(page); track exercise.id) {
             <div class="lo-row">
               <a class="lo-row-main" [routerLink]="['/sports/exercise', exercise.id]">
                 <app-exercise-image [exerciseId]="exercise.id" [hasImage]="exercise.hasImage" [version]="exercise.photos[0]?.id ?? ''" [alt]="'Photo : ' + exercise.name" />
@@ -211,9 +211,7 @@ type ExercisesTab = 'exercises' | 'favorites' | 'proposals' | 'glossary'
             </div>
           }
         </div>
-        @if (items.length > limit()) {
-          <button mat-stroked-button type="button" class="more" (click)="limit.set(limit() + page)">Afficher plus ({{ items.length - limit() }} restants)</button>
-        }
+        <app-show-more [pager]="page" />
       </ng-template>
     </app-list-page>
   `,
@@ -223,7 +221,6 @@ type ExercisesTab = 'exercises' | 'favorites' | 'proposals' | 'glossary'
       font: var(--mat-sys-title-small); cursor: pointer; }
     .tab.is-on { color: var(--mat-sys-primary); border-bottom-color: var(--mat-sys-primary); }
     .tab .count { font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
-    .more { margin-top: 8px; }
     .favorite { color: var(--mat-sys-primary); }
     .badge-count { display: inline-block; min-width: 18px; padding: 0 6px; border-radius: 9px; background: var(--mat-sys-error); color: var(--mat-sys-on-error);
       font: var(--mat-sys-label-small); line-height: 18px; text-align: center; }
@@ -271,12 +268,10 @@ export class ExercisesPageComponent implements OnInit {
   readonly levels = labels(LEVELS) as { value: ExerciseLevel, label: string }[]
   readonly equipment = labels(EQUIPMENT)
   readonly legend = [{ value: 0, label: '0' }, { value: 1, label: '1-2' }, { value: 2, label: '3-5' }, { value: 3, label: '6-9' }, { value: 4, label: '10+' }]
-  readonly page = PAGE
   readonly tab = signal<ExercisesTab>('exercises')
   readonly mineOnly = signal(false)
   /** The household's own exercises and the shared ones it uses. */
   readonly mine = signal<ReadonlySet<string>>(new Set())
-  readonly limit = signal(PAGE)
   readonly proposals = signal<ExerciseProposalDto[]>([])
   readonly query = signal('')
   readonly showArchived = signal(false)
@@ -307,6 +302,12 @@ export class ExercisesPageComponent implements OnInit {
       .filter(e => e.favorite && (this.showArchived() || !e.isArchived) && matchesFilters(e, filters))
       .sort((a, b) => a.name.localeCompare(b.name, 'fr'))
   })
+  /** What starts the lists again from their first page. */
+  private readonly restart = () => [this.tab(), this.query(), this.filters(), this.selected(), this.mineOnly(), this.showArchived()]
+  readonly shownPage = pager(() => this.shown(), this.restart)
+  readonly primaryPage = pager(() => this.groups().primary, this.restart)
+  readonly secondaryPage = pager(() => this.groups().secondary, this.restart)
+  readonly favoritesPage = pager(() => this.favorites(), this.restart)
 
   async ngOnInit(): Promise<void> {
     const muscles = (this.route.snapshot.queryParamMap.get('muscles') ?? '').split(',').filter(m => m in MUSCLES)
@@ -328,10 +329,10 @@ export class ExercisesPageComponent implements OnInit {
     this.setTab('exercises')
   }
 
-  setTab(tab: ExercisesTab): void {
-    this.tab.set(tab)
-    this.limit.set(PAGE)
-  }
+  /** The template's context is untyped. */
+  pageItems(page: Pager<ExerciseDto>): ExerciseDto[] { return page.items() }
+
+  setTab(tab: ExercisesTab): void { this.tab.set(tab) }
 
   zoneOn(zone: Zone): boolean { return isZoneSelected(this.selected(), zone) }
   pickZone(zone: Zone): void { this.selected.set(toggleZone(this.selected(), zone)) }

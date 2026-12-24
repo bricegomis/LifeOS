@@ -23,6 +23,8 @@ import type { RecipeCostDto, RecipeDto, RecipeState } from './recipe.models'
 import { RecipesApiService } from './recipes-api.service'
 import { RejectRecipeDialogComponent } from './reject-recipe-dialog.component'
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
+import { pager } from '@/app/shared/ui/pager'
+import { ShowMoreComponent } from '@/app/shared/ui/show-more.component'
 
 /**
  * Recipe library (validated step 1 mockup): cards with their photo, filtered by name and category; tabs for Claude's
@@ -31,7 +33,7 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
 @Component({
   selector: 'app-recipes-page',
   standalone: true,
-  imports: [SkeletonComponent, FoodImageComponent, ListPageComponent, MatButtonModule, MatIconModule, RouterLink],
+  imports: [ShowMoreComponent, SkeletonComponent, FoodImageComponent, ListPageComponent, MatButtonModule, MatIconModule, RouterLink],
   template: `
     <app-list-page heading="Recettes" addLabel="Ajouter une recette" [(query)]="search" (add)="create()">
       <div class="tabs" role="tablist" aria-label="État">
@@ -46,7 +48,7 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
         @if (loadingOther()) { <app-skeleton /> } @else {
           <p class="lo-help">Claude suggère des recettes faites des aliments de ta bibliothèque, d’après tes besoins. Accepte, ouvre-les pour les modifier, ou écarte-les avec une raison.</p>
           <div class="recipe-cards">
-            @for (recipe of shownOther(); track recipe.id) {
+            @for (recipe of otherPage.items(); track recipe.id) {
               <article class="lo-card recipe-card">
                 <a class="card-link" [routerLink]="['/recipes', recipe.id]">
                   <app-food-image [path]="'/food/recipes/' + recipe.id + '/image'" [hasImage]="recipe.hasImage" [version]="recipe.updatedAt"
@@ -69,11 +71,12 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
               <p class="lo-empty">Aucune suggestion en attente. Demande à Claude « propose-moi des recettes pour la semaine ».</p>
             }
           </div>
+          <app-show-more [pager]="otherPage" />
         }
       } @else if (tab() === 'rejected') {
         @if (loadingOther()) { <app-skeleton /> } @else {
           <div class="lo-list">
-            @for (recipe of shownOther(); track recipe.id) {
+            @for (recipe of otherPage.items(); track recipe.id) {
               <div class="lo-row rejected-row">
                 <a class="lo-row-main" [routerLink]="['/recipes', recipe.id]">
                   <app-food-image [path]="'/food/recipes/' + recipe.id + '/image'" [hasImage]="recipe.hasImage" [version]="recipe.updatedAt"
@@ -90,6 +93,7 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
               <p class="lo-empty">Aucune suggestion écartée.</p>
             }
           </div>
+          <app-show-more [pager]="otherPage" />
         }
       } @else {
       @if (tags().length) {
@@ -110,7 +114,7 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
         <p class="lo-empty">Aucune recette ne correspond à ce filtre.</p>
       } @else {
         <div class="recipe-cards">
-          @for (recipe of visible(); track recipe.id) {
+          @for (recipe of page.items(); track recipe.id) {
             <a class="lo-card recipe-card" [routerLink]="['/recipes', recipe.id]">
               <app-food-image [path]="'/food/recipes/' + recipe.id + '/image'" [hasImage]="recipe.hasImage" [version]="recipe.updatedAt"
                 [name]="recipe.name" width="100%" height="170px" />
@@ -125,6 +129,7 @@ import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
             </a>
           }
         </div>
+        <app-show-more [pager]="page" />
       }
       }
     </app-list-page>
@@ -171,6 +176,7 @@ export class RecipesPageComponent implements OnInit {
   readonly busyId = signal('')
   readonly foods = signal<FoodDto[]>([])
   readonly shownOther = computed(() => visibleRecipes(this.other(), this.search()))
+  readonly otherPage = pager(() => this.shownOther(), () => [this.tab(), this.search()])
   readonly date = formatDate
   readonly recipes = signal<RecipeDto[]>([])
   readonly loading = signal(true)
@@ -179,6 +185,7 @@ export class RecipesPageComponent implements OnInit {
   readonly tag = signal('')
   readonly tags = computed(() => recipeTags(this.recipes()))
   readonly visible = computed(() => visibleRecipes(this.recipes(), this.search(), this.tag()))
+  readonly page = pager(() => this.visible(), () => [this.search(), this.tag()])
   readonly costs = signal<Map<string, RecipeCostDto>>(new Map())
 
   async ngOnInit(): Promise<void> {

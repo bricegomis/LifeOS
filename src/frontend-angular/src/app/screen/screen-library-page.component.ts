@@ -14,6 +14,8 @@ import { LibraryTabsComponent } from '@/app/shared/ui/library-tabs.component'
 import { ListPageComponent } from '@/app/shared/ui/list-page.component'
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
 import { SuggestionCardComponent } from '@/app/shared/ui/suggestion-card.component'
+import { pager } from '@/app/shared/ui/pager'
+import { ShowMoreComponent } from '@/app/shared/ui/show-more.component'
 import { ScreenApiService } from './screen-api.service'
 import type { ScreenKind, ScreenState, ScreenTitleDto } from './screen.models'
 import {
@@ -38,7 +40,7 @@ const VIEW_KEY = 'lifeos.screen.view'
 @Component({
   selector: 'app-screen-library-page',
   standalone: true,
-  imports: [LibraryFiltersComponent, LibraryTabsComponent, ListPageComponent, NgTemplateOutlet, MatButtonModule, MatIconModule, RouterLink, SkeletonComponent, SuggestionCardComponent, TitlePosterComponent],
+  imports: [ShowMoreComponent, LibraryFiltersComponent, LibraryTabsComponent, ListPageComponent, NgTemplateOutlet, MatButtonModule, MatIconModule, RouterLink, SkeletonComponent, SuggestionCardComponent, TitlePosterComponent],
   template: `
     <app-list-page heading="Films et séries" intro="Ce que tu as vu, ce que tu regardes, ce qui t’attend." addLabel="Ajouter un titre"
       [(query)]="query" (add)="add()">
@@ -104,7 +106,7 @@ const VIEW_KEY = 'lifeos.screen.view'
             <p class="lo-empty">Aucune suggestion en attente. Demande à Claude quoi regarder : ses idées arriveront ici.</p>
           }
           <div class="suggestions">
-            @for (t of shown(); track t.id) {
+            @for (t of page.items(); track t.id) {
               <app-suggestion-card [link]="['/screen/title', t.id]" [name]="t.title" [meta]="listSub(t)" [reason]="t.suggestionReason"
                 refuseLabel="Pas pour moi" [busy]="busy() === t.id" (accept)="accept(t)" (refuse)="refuse(t)">
                 <app-title-poster [titleId]="t.id" [hasImage]="t.hasImage" [title]="t.title" [version]="t.updatedAt" />
@@ -116,7 +118,7 @@ const VIEW_KEY = 'lifeos.screen.view'
           <p class="lo-empty">{{ titles().length ? 'Aucun titre ici. Change de filtre.' : 'Aucun film ni série. Ajoutes-en un, ou demande à Claude d’importer ta liste.' }}</p>
         } @else if (view() === 'grid') {
           <div class="grid">
-            @for (t of shown(); track t.id) {
+            @for (t of page.items(); track t.id) {
               <div class="tile">
                 <a class="tile-link" [routerLink]="['/screen/title', t.id]" [attr.aria-label]="t.title + ', ' + kindLabel(t.kind) + ', ' + state(t.state).label + (t.lastRating !== null ? ', noté ' + t.lastRating + ' sur 10' : '')">
                   <span class="tile-poster">
@@ -134,7 +136,7 @@ const VIEW_KEY = 'lifeos.screen.view'
           </div>
         } @else {
           <div class="lo-list">
-            @for (t of shown(); track t.id) {
+            @for (t of page.items(); track t.id) {
               <div class="lo-row row">
                 <ng-container *ngTemplateOutlet="seenTick; context: { $implicit: t, onPoster: false }" />
                 <a class="lo-row-main row-link" [routerLink]="['/screen/title', t.id]">
@@ -153,6 +155,7 @@ const VIEW_KEY = 'lifeos.screen.view'
             }
           </div>
         }
+        <app-show-more [pager]="page" />
       } @else if (!error()) {
         <app-skeleton />
       }
@@ -257,6 +260,7 @@ export class ScreenLibraryPageComponent implements OnInit {
     const filter = tab === 'suggested' ? { query: this.query(), kind: null, cancelled: false, genre: null, loved: false } : this.filter()
     return filterTitles(this.titles(), { ...filter, tab }, tab === 'suggested' ? 'title' : this.sort() as ScreenSort)
   })
+  readonly page = pager(() => this.shown(), () => [this.tab(), this.filter(), this.sort()])
   readonly strip = computed(() => this.kind() === 'film' ? [] : continuing(this.titles()))
 
   async ngOnInit(): Promise<void> {

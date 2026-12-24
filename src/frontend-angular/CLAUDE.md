@@ -97,6 +97,10 @@
     sections of a detail page, `lo-table` for grids, `lo-stat`, `lo-tag` (`is-ok`, `is-warn`,
     `is-off`, `is-done`), `lo-chip` / `lo-filter-chip`, `lo-notice`, `lo-error`, `lo-status`,
     `lo-desktop-only` / `lo-phone-only`, `lo-bar-title` on a page `h1` the phone top bar already shows. Library pages use `app-list-page`; a list page that cannot use it searches with its bar `app-search-field`, never a form field. A detail page edits with a `mat-flat-button` « Modifier » on the computer and a pencil `mat-icon-button` on the phone. On the phone, adding is always the floating `lo-fab`; a page with several ways to add gives them to `app-add-button`, which opens a menu. A button that creates says « Ajouter un X », and so do its window and « Ajouter » to save. A library (ADR 0041) uses `app-library-tabs` (« Tous » first), `app-library-filters`, `app-suggestion-card` and `lo-tile-rating` on its page, `app-profile-ratings`, `app-rating-dialog` and `app-source-pill` on its sheets, and computes with `shared/ui/library-rules.ts`. A row of tabs or chips that scrolls sideways takes `loActiveInView`. What a long press does also has a visible button.
+  - Long lists (libraries, foods, recipes, exercises, tasks): the page keeps every item for its counts, search and sort, and draws
+    `pager(() => this.shown(), () => [tab, filters, sort])` of `shared/ui/pager.ts` (60 at a time, back to 60 when the second function's
+    signals change): `@for (x of page.items(); …)` then `<app-show-more [pager]="page" />`, which adds the rest on scroll. Any list
+    that can grow past a hundred rows does the same. Pictures wait to be near the screen (`authenticatedImageUrl()`).
   - Loading: `app-skeleton` (list rows or `variant="page"`), never a bare « Chargement… ». A tick shows at once
     (optimistic), only the touched item waits. UI text uses « tu » (ADR 0016).
   - Colours only from theme variables (`var(--mat-sys-*)`; charts with several series also `var(--lo-chart-1…6)`): no hex value, no `--lifeos-*`

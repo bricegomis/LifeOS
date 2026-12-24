@@ -20,6 +20,8 @@ import {
 import { SeriesDialogComponent, type SeriesDialogData, type SeriesDialogResult } from './series-dialog.component'
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
 import { SuggestionCardComponent } from '@/app/shared/ui/suggestion-card.component'
+import { pager } from '@/app/shared/ui/pager'
+import { ShowMoreComponent } from '@/app/shared/ui/show-more.component'
 import { parisToday } from '@/app/core/paris-day'
 
 const VIEW_KEY = 'lifeos.reading.view'
@@ -33,7 +35,7 @@ const VIEW_KEY = 'lifeos.reading.view'
 @Component({
   selector: 'app-library-page',
   standalone: true,
-  imports: [SkeletonComponent, BookCoverComponent, LibraryFiltersComponent, LibraryTabsComponent, ListPageComponent, MatIconModule, RouterLink, SuggestionCardComponent],
+  imports: [ShowMoreComponent, SkeletonComponent, BookCoverComponent, LibraryFiltersComponent, LibraryTabsComponent, ListPageComponent, MatIconModule, RouterLink, SuggestionCardComponent],
   template: `
     <app-list-page heading="Livres et BD" intro="Les livres et BD lus, en cours, à lire ou écartés, et leurs séries."
       [addLabel]="tab() === 'series' ? 'Ajouter une série' : 'Ajouter un livre'" [(query)]="query" (add)="add()">
@@ -67,7 +69,7 @@ const VIEW_KEY = 'lifeos.reading.view'
           <p class="lo-empty">{{ series().length ? 'Aucune série ne correspond.' : 'Aucune série. Ajoute par exemple « Dune » avec ses 6 tomes.' }}</p>
         } @else if (view() === 'grid') {
           <div class="grid">
-            @for (s of shownSeries(); track s.id) {
+            @for (s of seriesPage.items(); track s.id) {
               <a class="tile" [routerLink]="['/reading/series', s.id]" [attr.aria-label]="'Série ' + s.name">
                 <span class="tile-cover">
                   <app-book-cover [seriesId]="s.hasImage ? s.id : ''" [bookId]="s.coverBookId ?? ''" [hasImage]="s.hasImage || !!s.coverBookId"
@@ -80,7 +82,7 @@ const VIEW_KEY = 'lifeos.reading.view'
           </div>
         } @else {
           <div class="lo-list">
-            @for (s of shownSeries(); track s.id) {
+            @for (s of seriesPage.items(); track s.id) {
               <a class="lo-row row" [routerLink]="['/reading/series', s.id]">
                 <span class="lo-row-main">
                   <app-book-cover width="40px" [showTitle]="false" [seriesId]="s.hasImage ? s.id : ''" [bookId]="s.coverBookId ?? ''"
@@ -94,6 +96,7 @@ const VIEW_KEY = 'lifeos.reading.view'
             }
           </div>
         }
+        <app-show-more [pager]="seriesPage" />
       } @else if (loaded() && tab() === 'suggested') {
         <p class="lo-help sugg-intro">Claude propose ces livres à partir de tes notes, de tes avis et de ce que tu as écarté. « Accepter » range le livre
           dans « À lire » ; « Pas envie » l’écarte et Claude ne le reproposera pas.</p>
@@ -101,19 +104,20 @@ const VIEW_KEY = 'lifeos.reading.view'
           <p class="lo-empty">Aucune suggestion en attente. Demande à Claude quoi lire : ses idées arriveront ici.</p>
         }
         <div class="suggestions">
-          @for (b of shown(); track b.id) {
+          @for (b of page.items(); track b.id) {
             <app-suggestion-card [link]="['/reading/book', b.id]" [name]="b.title" [meta]="listSub(b)" [reason]="b.suggestionReason" [busy]="busy() === b.id"
               (accept)="accept(b)" (refuse)="refuse(b)">
               <app-book-cover [showTitle]="false" [bookId]="b.id" [hasImage]="b.hasImage" [title]="b.title" [version]="b.updatedAt" />
             </app-suggestion-card>
           }
         </div>
+        <app-show-more [pager]="page" />
       } @else if (loaded()) {
         @if (!shown().length) {
           <p class="lo-empty">{{ books().length ? 'Aucun livre ici. Change de filtre.' : 'Aucun livre. Ajoutes-en un, ou demande à Claude d’importer ta liste.' }}</p>
         } @else if (view() === 'grid') {
           <div class="grid">
-            @for (b of shown(); track b.id) {
+            @for (b of page.items(); track b.id) {
               <a class="tile" [routerLink]="['/reading/book', b.id]" [attr.aria-label]="b.title + ', ' + state(b.state).label + (b.lastRating !== null ? ', noté ' + b.lastRating + ' sur 10' : '')">
                 <span class="tile-cover">
                   <app-book-cover [bookId]="b.id" [hasImage]="b.hasImage" [title]="b.title" [version]="b.updatedAt" />
@@ -128,7 +132,7 @@ const VIEW_KEY = 'lifeos.reading.view'
           </div>
         } @else {
           <div class="lo-list">
-            @for (b of shown(); track b.id) {
+            @for (b of page.items(); track b.id) {
               <a class="lo-row row" [routerLink]="['/reading/book', b.id]">
                 <span class="lo-row-main">
                   <app-book-cover width="40px" [showTitle]="false" [bookId]="b.id" [hasImage]="b.hasImage" [title]="b.title" [version]="b.updatedAt" />
@@ -145,6 +149,7 @@ const VIEW_KEY = 'lifeos.reading.view'
             }
           </div>
         }
+        <app-show-more [pager]="page" />
       } @else if (!error()) {
         <app-skeleton />
       }
@@ -194,6 +199,8 @@ export class LibraryPageComponent implements OnInit {
   readonly shownSeries = computed(() => filterSeries(this.series(), this.query()))
   readonly counts = computed(() => ({ ...tabCounts(this.books(), this.filter()), series: this.shownSeries().length }))
   readonly shown = computed(() => { const tab = this.tab(); return tab === 'series' ? [] : filterBooks(this.books(), { ...this.filter(), tab }, this.sort() as BookSort) })
+  readonly page = pager(() => this.shown(), () => [this.tab(), this.filter(), this.sort()])
+  readonly seriesPage = pager(() => this.shownSeries(), () => this.query())
 
   async ngOnInit(): Promise<void> {
     try {

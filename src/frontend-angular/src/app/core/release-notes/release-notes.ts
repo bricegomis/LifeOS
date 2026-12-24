@@ -13,6 +13,10 @@ export interface Release {
 
 /** Newest first. */
 export const RELEASES: Release[] = [
+  { id: 24, date: '2026-12-24', items: [
+    'Films et séries : la page s’ouvre bien plus vite, même avec des centaines de titres.',
+    'Longues listes (films, livres, jeux, aliments, recettes, produits, tickets, exercices, tâches) : la suite s’affiche en descendant, et les images se chargent à l’approche de l’écran.',
+  ] },
   { id: 23, date: '2026-12-23', items: [
     'Aujourd’hui : une page plus claire, rangée en cartes (À rattraper, À faire, Bouger, Compléments, Ma semaine), sur téléphone comme sur ordinateur.',
     'Téléphone : « Maintenant » et « Aujourd’hui » ne font plus qu’un seul onglet.',

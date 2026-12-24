@@ -20,6 +20,12 @@ public sealed class ScreenLibrary(LifeOSDbContext db, ScreenImageStorage images,
     IPublicRatingsSource publicRatings, TimeProvider clock, ILogger<ScreenLibrary> logger)
 {
     /// <summary>
+    /// Whole titles, with one query per table: joined in a single one, each episode of a series comes back once per tick, season
+    /// rating and viewer (519 episodes and 39 ticks make 20,000 rows), and the library took seconds to answer.
+    /// </summary>
+    private IQueryable<ScreenTitle> Titles => db.ScreenTitles.AsSplitQuery();
+
+    /// <summary>
     /// Titles filtered by the main profile's state (all = every state but suggested and notwanted; inprogress = watching and
     /// uptodate; any = every title; kids = films « à voir » for at least one other profile, whatever the main one did, by title), text (title and genres, ignoring case and accents, every word found), kind, genre and production;
     /// suggested first, then in progress, to watch, watched, abandoned and not for me, by title.
@@ -32,7 +38,7 @@ public sealed class ScreenLibrary(LifeOSDbContext db, ScreenImageStorage images,
             throw new ArgumentException("État : all, any, inprogress, kids, suggested, towatch, watching, uptodate, watched, abandoned ou notwanted.");
         var household = await profiles.AllAsync(householdId, ct);
         var main = household.Main;
-        var titles = await db.ScreenTitles.Where(t => t.HouseholdId == householdId
+        var titles = await Titles.AsNoTracking().Where(t => t.HouseholdId == householdId
             && (kind == null || t.Kind == kind) && (production == null || t.Production == production)).ToListAsync(ct);
         var found = titles
                 .Where(t => code switch
@@ -130,7 +136,7 @@ public sealed class ScreenLibrary(LifeOSDbContext db, ScreenImageStorage images,
         if (ids is { Count: > 0 })
         {
             var wanted = ids.Distinct().ToList();
-            var found = await db.ScreenTitles.Where(t => t.HouseholdId == householdId && wanted.Contains(t.Id)).ToDictionaryAsync(t => t.Id, ct);
+            var found = await Titles.Where(t => t.HouseholdId == householdId && wanted.Contains(t.Id)).ToDictionaryAsync(t => t.Id, ct);
             var results = new List<ScreenRefreshResultDto>();
             foreach (var id in wanted)
                 results.Add(found.TryGetValue(id, out var title)
@@ -138,10 +144,10 @@ public sealed class ScreenLibrary(LifeOSDbContext db, ScreenImageStorage images,
                     : new ScreenRefreshResultDto(id, null, "notfound", "Titre introuvable dans ton foyer.", false, null));
             return results;
         }
-        var titles = await db.ScreenTitles.Where(t => t.HouseholdId == householdId
+        var titles = await Titles.Where(t => t.HouseholdId == householdId
                 && (!onlyMissingSummary || t.Summary == null)
                 && (force || t.RatingsCheckedAt == null || t.RatingsCheckedAt < recent))
-            .OrderBy(t => t.RatingsCheckedAt != null).ThenBy(t => t.RatingsCheckedAt).ThenBy(t => t.CreatedAt).Take(MaxBatchRefresh).ToListAsync(ct);
+            .OrderBy(t => t.RatingsCheckedAt != null).ThenBy(t => t.RatingsCheckedAt).ThenBy(t => t.CreatedAt).ThenBy(t => t.Id).Take(MaxBatchRefresh).ToListAsync(ct);
         var lines = new List<ScreenRefreshResultDto>();
         foreach (var title in titles) lines.Add(await RefreshOneAsync(title, force, onlyMissingSummary, recent, ct));
         return lines;
@@ -179,8 +185,8 @@ public sealed class ScreenLibrary(LifeOSDbContext db, ScreenImageStorage images,
     {
         if (!publicRatings.Enabled) return 0;
         var stale = clock.GetUtcNow() - staleAfter;
-        var titles = await db.ScreenTitles.Where(t => t.RatingsCheckedAt == null || t.RatingsCheckedAt < stale)
-            .OrderBy(t => t.RatingsCheckedAt != null).ThenBy(t => t.RatingsCheckedAt).ThenBy(t => t.CreatedAt).Take(max).ToListAsync(ct);
+        var titles = await Titles.Where(t => t.RatingsCheckedAt == null || t.RatingsCheckedAt < stale)
+            .OrderBy(t => t.RatingsCheckedAt != null).ThenBy(t => t.RatingsCheckedAt).ThenBy(t => t.CreatedAt).ThenBy(t => t.Id).Take(max).ToListAsync(ct);
         foreach (var title in titles) await TryLookUpRatingsAsync(title, ct);
         return titles.Count;
     }
@@ -371,5 +377,5 @@ public sealed class ScreenLibrary(LifeOSDbContext db, ScreenImageStorage images,
     }
 
     private Task<ScreenTitle?> FindAsync(Guid householdId, Guid id, CancellationToken ct) =>
-        db.ScreenTitles.SingleOrDefaultAsync(t => t.Id == id && t.HouseholdId == householdId, ct);
+        Titles.SingleOrDefaultAsync(t => t.Id == id && t.HouseholdId == householdId, ct);
 }

@@ -83,7 +83,8 @@ un todo, une routine, une recette, un aliment, un livre, un film ou une série, 
 contenu de la page défile. Tout ce qui se coche dans les modules (pages du jour de Tâches, Sport et Santé, listes de
 todos, routines et compléments), et les todos et routines du foyer de l'accueil, ont la même ligne : case, point de couleur du module ou photo, détails, action ; sur téléphone, glisser la ligne vers la
 gauche la coche et un appui long reporte un todo ou saute une routine du foyer, comme le bouton au bout de la ligne ; sur ordinateur, ↑ ↓ et Espace ; un défi se remplit
-par « +n » (dernière série du jour) ou « ⋯ » (l'anneau sur l'accueil). Une coche s'affiche aussitôt, les chargements montrent des emplacements gris, une fine barre en haut de l'écran signale toute requête à l'API de plus de 300 ms, et l'interface tutoie. Sur les pages de détail (film ou série, jeu, livre, série de livres, exercice, aliment, recette, todo, routine, projet, complément), un clic sur la photo l'affiche en grand sur fond sombre ; un clic ou Échap la referme. Tous les écrans (Alimentation, Sport, Tâches, Santé, Paramètres, connexion) utilisent
+par « +n » (dernière série du jour) ou « ⋯ » (l'anneau sur l'accueil). Une longue liste (bibliothèques, aliments, recettes, produits, tickets, exercices, toutes les tâches)
+s'affiche par 60 éléments, la suite au défilement, et une image n'est chargée qu'à l'approche de l'écran. Une coche s'affiche aussitôt, les chargements montrent des emplacements gris, une fine barre en haut de l'écran signale toute requête à l'API de plus de 300 ms, et l'interface tutoie. Sur les pages de détail (film ou série, jeu, livre, série de livres, exercice, aliment, recette, todo, routine, projet, complément), un clic sur la photo l'affiche en grand sur fond sombre ; un clic ou Échap la referme. Tous les écrans (Alimentation, Sport, Tâches, Santé, Paramètres, connexion) utilisent
 Angular Material 3 avec le thème LifeOS et les icônes Material Symbols
 ([ADR 0016](architecture/decisions/0016-angular-material-ui-kit.md)) : chaque liste commence
 par une zone de recherche et de filtres, chaque création ou modification s'ouvre dans une
@@ -146,6 +147,6 @@ déclare aucun volume anonyme et, dans un container, l'API refuse de démarrer t
 n'est pas monté (`StorageVolumes`, vérifié par les tests d'architecture). Les clés ASP.NET Data Protection
 (cookie de session) en font partie : volume `lifeos_dataprotection_keys`, chiffrées avec une clé dérivée de
 `AUTH_ENCRYPTION_KEY`, elles survivent aux mises à jour.
-Chaque réponse de l'API et du site interdit au navigateur de deviner un type de fichier (`nosniff`), d'afficher
+Les réponses JSON de `/api` partent compressées (Brotli ou gzip). Chaque réponse de l'API et du site interdit au navigateur de deviner un type de fichier (`nosniff`), d'afficher
 la page dans le cadre d'un autre site et de transmettre l'adresse aux sites liés (`Api/Http/SecurityHeaders`,
 `nginx-security-headers.conf` du site) ; le service garmin-sync ne déclare pas non plus de volume anonyme.
