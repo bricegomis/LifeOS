@@ -48,8 +48,11 @@ export function monthLabel(month: string): string {
 
 export function shortMonth(month: string): string { return SHORT[Number(month.slice(5, 7)) - 1] ?? month }
 
-/** « 29 oct. ». */
-export function dayLabel(date: string): string { return `${Number(date.slice(8, 10))} ${SHORT[Number(date.slice(5, 7)) - 1] ?? ''}` }
+/** « 29 oct. »; given today, « 29 oct. 2025 » for a day of another year. */
+export function dayLabel(date: string, today = date): string {
+  const year = date.slice(0, 4)
+  return `${Number(date.slice(8, 10))} ${SHORT[Number(date.slice(5, 7)) - 1] ?? ''}${year === today.slice(0, 4) ? '' : ` ${year}`}`
+}
 
 /** The bank label without its technical parts: « CARTE 29/10/26 LE PASSIONNE CB*1234 » → « LE PASSIONNE ». */
 export function cleanLabel(label: string): string {
@@ -68,18 +71,17 @@ export function classifiedLabel(o: BudgetOperationDto): string {
   return o.classifiedBy === 'rule' ? 'rangée par règle' : o.classifiedBy === 'assistant' ? 'rangée par Claude' : 'rangée à la main'
 }
 
-/** The list with one operation ticked or unticked: the row stays in place, even under « À valider », so a tick can be undone. */
-export function withValidation(list: BudgetOperationListDto, operationId: string, validated: boolean): BudgetOperationListDto {
-  const current = list.operations.find(o => o.id === operationId)
-  if (!current || current.validated === validated) return list
+/** The list with operations ticked or unticked: the rows stay in place, even under « À valider », so a tick can be undone. */
+export function withValidation(list: BudgetOperationListDto, ids: ReadonlySet<string>, validated: boolean): BudgetOperationListDto {
+  const changed = list.operations.filter(o => ids.has(o.id) && o.validated !== validated)
+  if (!changed.length) return list
+  // « Étalées » also lists purchases made before the period, which its counters leave out.
+  const counted = changed.filter(o => (!list.from || o.date >= list.from) && (!list.to || o.date <= list.to)).length
   return {
-    ...list, toValidateCount: Math.max(0, list.toValidateCount + (inMonth(current, list.month) ? (validated ? -1 : 1) : 0)),
-    operations: list.operations.map(o => o.id === operationId ? { ...o, validated } : o),
+    ...list, toValidateCount: Math.max(0, list.toValidateCount + (validated ? -counted : counted)),
+    operations: list.operations.map(o => ids.has(o.id) ? { ...o, validated } : o),
   }
 }
-
-/** « Étalées » also lists purchases of earlier months, which the month's counters leave out. */
-function inMonth(o: BudgetOperationDto, month: string): boolean { return monthOf(o.date) === month }
 
 /** « Arrêtée depuis … » once the line no longer counts, « S’arrête en … » while its stop is to come, nothing without a stop (ADR 0020). */
 export function stopLabel(line: Pick<BudgetLineDto, 'active' | 'stoppedFrom'>): string | null {

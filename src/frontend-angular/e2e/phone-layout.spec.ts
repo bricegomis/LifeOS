@@ -70,7 +70,7 @@ test('an operation classified by a rule is validated with a tick and stays in pl
   const operation = (id: string, label: string, more: object) => ({ id, date: '2026-12-03', postedOn: null, label, amount: -1045.58, source: 'ofx', account: '00099',
     lineId: 'l', lineName: 'Courses', spread: 1, classifiedBy: 'rule', ruleId: 'r', validated: false, ...more })
   const api = await open(page, '/budget/operations', fake => {
-    fake.on('GET /api/budget/operations', () => ({ status: 200, body: { month: '2026-12', unclassifiedCount: 1, toValidateCount: 1, total: -3136.74, accounts: [], operations: [
+    fake.on('GET /api/budget/operations', () => ({ status: 200, body: { from: null, to: null, unclassifiedCount: 1, toValidateCount: 1, total: -3136.74, accounts: [], operations: [
       operation('a', 'CARTE 03/12/26 CARREFOUR MARKET NANTES CB*1', {}),
       operation('b', 'PRLV SEPA PAYPAL', { lineId: null, lineName: null, classifiedBy: null, ruleId: null }),
       operation('c', 'CARTE 02/12/26 LE PASSIONNE CB*1', { classifiedBy: 'hand', ruleId: null, validated: true })] } }))

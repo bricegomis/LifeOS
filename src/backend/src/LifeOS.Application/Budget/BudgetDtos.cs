@@ -34,9 +34,12 @@ public sealed record BudgetOperationDto(Guid Id, DateOnly Date, DateOnly? Posted
 
 public sealed record BudgetAccountDto(string Account, decimal? Balance, DateOnly? BalanceOn, DateTimeOffset? LastImportAt, DateOnly? LastFrom, DateOnly? LastTo);
 
-/// <param name="ToValidateCount">Classified operations of the month the user has not checked yet.</param>
+/// <param name="From">First day of the period, null without one.</param>
+/// <param name="To">Last day of the period, null without one.</param>
+/// <param name="UnclassifiedCount">Operations of the period without a line, whatever the filter and the search.</param>
+/// <param name="ToValidateCount">Classified operations of the period the user has not checked yet, whatever the filter and the search.</param>
 /// <param name="Total">Sum of the listed operations.</param>
-public sealed record BudgetOperationListDto(string Month, int UnclassifiedCount, int ToValidateCount, decimal Total, IReadOnlyList<BudgetOperationDto> Operations,
+public sealed record BudgetOperationListDto(DateOnly? From, DateOnly? To, int UnclassifiedCount, int ToValidateCount, decimal Total, IReadOnlyList<BudgetOperationDto> Operations,
     IReadOnlyList<BudgetAccountDto> Accounts);
 
 /// <param name="Read">Transactions in the file.</param>
