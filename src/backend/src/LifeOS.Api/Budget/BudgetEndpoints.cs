@@ -8,6 +8,7 @@ namespace LifeOS.Api.Budget;
 
 /// <param name="Changed">Operations whose tick changed.</param>
 public sealed record BudgetBulkValidationDto(int Changed);
+public sealed record BudgetBulkClassifyResultDto(int Changed, BudgetRuleDto? Rule, int Classified);
 
 /// <summary>An operation classified, and the rule created at the same time if any.</summary>
 public sealed record BudgetClassifyResultDto(BudgetOperationDto Operation, BudgetRuleDto? Rule, int Classified);
@@ -59,6 +60,11 @@ public static class BudgetModule
         g.MapPut("/operations/validation", async (BudgetBulkValidationRequest request, HouseholdContext household, BudgetLibrary budget, CancellationToken ct) =>
             Results.Ok(new BudgetBulkValidationDto(await budget.ValidateOperationsAsync(household, request.Ids, request.Validated, ct))))
             .Produces<BudgetBulkValidationDto>().ProducesValidationProblem();
+        g.MapPut("/operations/classification", async (BudgetBulkClassifyRequest request, HouseholdContext household, BudgetLibrary budget, CancellationToken ct) =>
+        {
+            var r = await budget.ClassifyManyAsync(household, request, "hand", ct);
+            return Results.Ok(new BudgetBulkClassifyResultDto(r.Changed, r.Rule, r.Classified));
+        }).Produces<BudgetBulkClassifyResultDto>().ProducesValidationProblem();
         g.MapDelete("/operations/{id:guid}", async (Guid id, HouseholdContext household, BudgetLibrary budget, CancellationToken ct) =>
             await budget.DeleteOperationAsync(household, id, ct) is null ? Results.NotFound() : Results.NoContent())
             .Produces(StatusCodes.Status204NoContent);

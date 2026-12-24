@@ -65,3 +65,5 @@ export interface BudgetTrendDto { months: BudgetTrendMonthDto[], reduce: BudgetT
 
 export interface BudgetLineMonthDto { month: string, planned: number, real: number }
 export interface BudgetLineDetailDto { line: BudgetLineDto, months: BudgetLineMonthDto[], rules: BudgetRuleDto[] }
+
+export interface BudgetBulkClassifyResultDto { changed: number, rule: BudgetRuleDto | null, classified: number }

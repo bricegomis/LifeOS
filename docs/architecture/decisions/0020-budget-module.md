@@ -145,9 +145,12 @@ dans la bonne ligne.
 - Ce que l'utilisateur range lui-même est validé d'office. Ce qu'une règle ou Claude range est
   à valider, et le redevient si Claude change la ligne ou l'étalement.
 - Le filtre « À valider » (avec son nombre) montre les opérations rangées de la période sans coche ;
-  une opération cochée reste en place jusqu'au prochain affichage, pour pouvoir revenir dessus.
+  une opération cochée quitte aussitôt ce filtre, « Annuler » la faisant revenir.
 - « Tout valider » coche d'un coup, après confirmation, toutes les opérations rangées de la liste affichée
   (recherche, période et filtres compris) ; les non classées sont laissées de côté.
+- « Tout ranger », proposé après une recherche ou avec un filtre, met toute la liste affichée dans une même ligne
+  (`PUT /api/budget/operations/classification`) : chacune garde son étalement et se trouve validée, une règle
+  « libellé contient … » peut être créée du même geste ; une dépense dans la liste exclut les lignes de revenu.
 - En ouvrant une opération, l'utilisateur voit la règle qui l'a rangée ; il la range ailleurs
   ou corrige la règle, qui ne change pas les opérations déjà rangées.
 - La coche ne change aucun calcul : une opération compte dès qu'elle est rangée.

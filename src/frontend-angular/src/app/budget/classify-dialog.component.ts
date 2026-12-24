@@ -12,7 +12,7 @@ import { parisToday } from '@/app/core/paris-day'
 import { formSnapshot, hasChanges } from '@/app/shared/dialog/dialog-guard'
 import { EditorFrameComponent } from '@/app/shared/ui/editor-frame.component'
 import { BudgetApiService } from './budget-api.service'
-import { dayLabel, euro, needsJudgement, ruleTextOf, SPREADS } from './budget-rules'
+import { dayLabel, euro, lineGroups, needsJudgement, ruleTextOf, SPREADS } from './budget-rules'
 import type { BudgetClassifyResultDto, BudgetLineDto, BudgetOperationDto, BudgetRuleDto } from './budget.models'
 
 export interface ClassifyDialogData { operation: BudgetOperationDto, lines: BudgetLineDto[] }
@@ -99,11 +99,7 @@ export class ClassifyDialogComponent {
 
   constructor() { if (this.o.ruleId) void this.loadRule(this.o.ruleId) }
 
-  groups(): { name: string, lines: BudgetLineDto[] }[] {
-    const usable = this.data.lines.filter(l => l.active && (this.o.amount > 0 || l.kind !== 'income'))
-    const names = [...new Set(usable.map(l => l.category))]
-    return names.map(name => ({ name, lines: usable.filter(l => l.category === name) }))
-  }
+  groups(): { name: string, lines: BudgetLineDto[] }[] { return lineGroups(this.data.lines, [this.o]) }
 
   dirty(): boolean { return hasChanges(this.initial, this.draft) }
 

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { addMonths, cleanLabel, dayLabel, euro, lineDraftOf, lineRequest, monthLabel, monthlyOf, needsJudgement, parseAmount, ruleTextOf, stopLabel, withValidation, mealWeekText } from './budget-rules.ts'
-import type { BudgetLineDto, BudgetOperationDto, BudgetOperationListDto } from './budget.models.ts'
+import { addMonths, cleanLabel, dayLabel, euro, lineDraftOf, lineRequest, monthLabel, monthlyOf, needsJudgement, parseAmount, ruleTextOf, stopLabel, withValidation, matchesFilter, mealWeekText, bulkRuleOf, lineGroups, movedCount } from './budget-rules.ts'
+import type { BudgetLineDto, BudgetOperationDto, BudgetOperationListDto, OperationFilter } from './budget.models.ts'
 
 describe('budget rules', () => {
   it('formats euros and months in French', () => {
@@ -48,6 +48,31 @@ describe('budget rules', () => {
     assert.equal(withValidation(list, new Set(['b']), true).toValidateCount, 1)
     const both = withValidation({ ...list, from: null, to: null, toValidateCount: 2 }, new Set(['a', 'b']), true)
     assert.deepEqual([both.toValidateCount, both.operations.map(o => o.validated)], [0, [true, true]])
+  })
+
+  it('keeps under a chip only the rows that still belong there', () => {
+    const operation = (more: Partial<BudgetOperationDto>): BudgetOperationDto => ({ id: 'a', date: '2026-11-03', postedOn: null, label: 'A', amount: -45, source: 'ofx',
+      account: '1', lineId: 'l', lineName: 'Courses', spread: 1, classifiedBy: 'rule', ruleId: 'r', validated: false, ...more })
+    const rows = [operation({}), operation({ validated: true }), operation({ lineId: null }), operation({ spread: 3, validated: true })]
+    const kept = (filter: OperationFilter) => rows.map(o => matchesFilter(o, filter))
+    assert.deepEqual(kept('all'), [true, true, true, true])
+    assert.deepEqual(kept('tovalidate'), [true, false, false, false])
+    assert.deepEqual(kept('unclassified'), [false, false, true, false])
+    assert.deepEqual(kept('spread'), [false, false, false, true])
+  })
+
+  it('prepares the ranging of several operations at once', () => {
+    const operation = (more: Partial<BudgetOperationDto>): BudgetOperationDto => ({ id: 'a', date: '2026-11-03', postedOn: null, label: 'PRLV NETFLIX', amount: -10, source: 'ofx',
+      account: '1', lineId: null, lineName: null, spread: 1, classifiedBy: null, ruleId: null, validated: false, ...more })
+    const line = (id: string, kind: BudgetLineDto['kind']) => ({ id, name: id, category: 'C', kind, active: true }) as BudgetLineDto
+    const lines = [line('e', 'envelope'), line('i', 'income')]
+    assert.deepEqual(lineGroups(lines, [operation({})]).flatMap(g => g.lines.map(l => l.id)), ['e'])
+    assert.deepEqual(lineGroups(lines, [operation({ amount: 5 })]).flatMap(g => g.lines.map(l => l.id)), ['e', 'i'])
+    assert.deepEqual(bulkRuleOf(' netflix ', [operation({})]), { make: true, text: 'NETFLIX', judgement: false })
+    assert.equal(bulkRuleOf('ne', [operation({})]).make, false)
+    assert.equal(bulkRuleOf('netflix', [operation({ lineId: 'e' })]).make, false)
+    assert.deepEqual(bulkRuleOf('paypal', [operation({ label: 'PRLV PAYPAL' })]), { make: false, text: 'PAYPAL', judgement: true })
+    assert.equal(movedCount([operation({}), operation({ lineId: 'e' }), operation({ lineId: 'i' })], 'e'), 1)
   })
 
   it('builds a line request and only sends a changed amount', () => {

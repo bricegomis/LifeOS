@@ -178,6 +178,42 @@ public sealed class BudgetTests(PostgresContainerFixture postgres)
     }
 
     [Fact]
+    public async Task Several_operations_go_to_one_line_at_once_with_a_rule_for_the_next_ones()
+    {
+        await using var factory = new LifeOSApiFactory(postgres.ConnectionString);
+        using var client = factory.CreateClient().AsUser(Guid.NewGuid());
+        var line = await Read<BudgetLineDto>(await AddLine(client, "Courses", "envelope", "Alimentation", 800));
+        var salary = await Read<BudgetLineDto>(await AddLine(client, "Salaire", "income", "Revenus", 2000));
+        async Task<BudgetOperationDto> Add(string label, decimal amount) => await Read<BudgetOperationDto>(await client.PostAsJsonAsync("/api/budget/operations",
+            new BudgetManualOperationRequest(new DateOnly(2026, 10, 1), label, amount, null)));
+        var first = await Add("MARCHE 1", -10);
+        var second = await Add("MARCHE 2", -20);
+        var left = await Add("MARCHE 3", -30);
+        async Task<IReadOnlyList<BudgetOperationDto>> Listed() => (await Read<BudgetOperationListDto>(await client.GetAsync("/api/budget/operations"))).Operations;
+
+        // An expense cannot be an income: nothing moves.
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync("/api/budget/operations/classification",
+            new BudgetBulkClassifyRequest([first.Id, second.Id], salary.Id))).StatusCode);
+        Assert.All(await Listed(), o => Assert.Null(o.LineId));
+
+        var result = await Read<BudgetBulkClassifyResultDto>(await client.PutAsJsonAsync("/api/budget/operations/classification",
+            new BudgetBulkClassifyRequest([first.Id, second.Id], line.Id, "marche")));
+        Assert.Equal((2, 1, "out"), (result.Changed, result.Classified, result.Rule!.Direction));
+        var listed = await Listed();
+        Assert.All(listed, o => Assert.Equal(line.Id, o.LineId));
+        // What the user ranged is validated; what the rule found is to check.
+        Assert.Equal(("hand", true), (listed.Single(o => o.Id == first.Id).ClassifiedBy, listed.Single(o => o.Id == first.Id).Validated));
+        Assert.Equal(("rule", false), (listed.Single(o => o.Id == left.Id).ClassifiedBy, listed.Single(o => o.Id == left.Id).Validated));
+
+        using var stranger = factory.CreateClient().AsUser(Guid.NewGuid());
+        var theirs = await Read<BudgetLineDto>(await AddLine(stranger, "Autre", "envelope", "Alimentation", 1));
+        Assert.Equal(0, (await Read<BudgetBulkClassifyResultDto>(await stranger.PutAsJsonAsync("/api/budget/operations/classification",
+            new BudgetBulkClassifyRequest([first.Id], theirs.Id)))).Changed);
+        Assert.Equal(HttpStatusCode.BadRequest, (await stranger.PutAsJsonAsync("/api/budget/operations/classification",
+            new BudgetBulkClassifyRequest([first.Id], line.Id))).StatusCode);
+    }
+
+    [Fact]
     public async Task Another_member_of_the_same_household_sees_none_of_it()
     {
         await using var factory = new LifeOSApiFactory(postgres.ConnectionString);
