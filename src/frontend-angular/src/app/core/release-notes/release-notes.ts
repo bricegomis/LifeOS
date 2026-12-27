@@ -13,6 +13,9 @@ export interface Release {
 
 /** Newest first. */
 export const RELEASES: Release[] = [
+  { id: 30, date: '2026-12-27', items: [
+    'Films et séries : sur une suggestion de Claude, « Déjà vu » la note comme vue, sans passer par « À voir ».',
+  ] },
   { id: 29, date: '2026-12-27', items: [
     'Semainier : un onglet « Repas » montre tous les repas de la semaine en une liste ; touche un repas pour l’ouvrir.',
     'Téléphone : dans le Semainier, pince le calendrier avec deux doigts (ou touche le bouton) pour voir toute la journée sur un écran.',

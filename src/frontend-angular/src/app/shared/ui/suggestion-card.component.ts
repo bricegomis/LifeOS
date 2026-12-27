@@ -5,7 +5,7 @@ import { RouterLink } from '@angular/router'
 
 /**
  * One of Claude's suggestions in the « Suggérés » tab of a library (ADR 0041): the item's picture (projected), name and facts, the
- * reason, then « Accepter » and the refusal. Extra tags are projected with `card-tag`.
+ * reason, then « Accepter », « Déjà vu » where the library offers it, and the refusal. Extra tags are projected with `card-tag`.
  */
 @Component({
   selector: 'app-suggestion-card',
@@ -24,6 +24,9 @@ import { RouterLink } from '@angular/router'
       </div>
       <div class="actions">
         <button mat-flat-button type="button" [disabled]="busy()" (click)="accept.emit()"><mat-icon svgIcon="bookmark_add" />Accepter</button>
+        @if (seenLabel()) {
+          <button mat-stroked-button type="button" [disabled]="busy()" (click)="seen.emit()"><mat-icon svgIcon="check" />{{ seenLabel() }}</button>
+        }
         <button mat-stroked-button type="button" [disabled]="busy()" (click)="refuse.emit()"><mat-icon svgIcon="do_not_disturb_on" />{{ refuseLabel() }}</button>
       </div>
     </article>
@@ -48,8 +51,8 @@ import { RouterLink } from '@angular/router'
     @media (max-width: 760px) {
       .card { grid-template-columns: var(--phone-cover) minmax(0, 1fr); grid-template-rows: auto auto; }
       .cover { grid-row: 1; }
-      .actions { grid-column: 1 / -1; flex-wrap: nowrap; }
-      .actions button { flex: 1 1 0; min-width: 0; }
+      .actions { grid-column: 1 / -1; }
+      .actions button { flex: 1 0 auto; }
     }
   `],
 })
@@ -60,9 +63,12 @@ export class SuggestionCardComponent {
   readonly meta = input('')
   readonly reason = input<string | null>(null)
   readonly refuseLabel = input('Pas envie')
+  /** Empty = no « already done » button. */
+  readonly seenLabel = input('')
   readonly busy = input(false)
   readonly coverWidth = input(88)
   readonly phoneCoverWidth = input(72)
   readonly accept = output()
   readonly refuse = output()
+  readonly seen = output()
 }

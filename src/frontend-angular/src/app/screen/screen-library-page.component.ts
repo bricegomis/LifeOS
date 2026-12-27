@@ -19,7 +19,7 @@ import { ShowMoreComponent } from '@/app/shared/ui/show-more.component'
 import { ScreenApiService } from './screen-api.service'
 import type { ScreenKind, ScreenState, ScreenTitleDto } from './screen.models'
 import {
-  cardMeta, continuing, episodeCode, filterTitles, genresOf, isSeen, KINDS, lastSeenViewing, listMeta, missingProfiles, names, others,
+  alreadySeenMessage, alreadySeenRequest, cardMeta, continuing, episodeCode, filterTitles, genresOf, isSeen, KINDS, lastSeenViewing, listMeta, missingProfiles, names, others,
   seenAction, seenByLabel, SORTS, STATES, suggestedForLabel, tabCounts, tabOf, tabsFor, tickProfiles, untickLoses,
   type ScreenSort, type ScreenTab,
 } from './screen-rules'
@@ -32,7 +32,7 @@ const VIEW_KEY = 'lifeos.screen.view'
 
 /**
  * The films and series library (ADR 0025): series in progress on top with their next episode and a « Vu » button;
- * tabs by the user's state (« Suggérés » holds Claude's suggestions, to accept or refuse, with the profiles they are for) and
+ * tabs by the user's state (« Suggérés » holds Claude's suggestions, to accept, refuse or mark as already seen, with the profiles they are for) and
  * « À voir enfants », the films the children have not seen yet; a search on title and genres, chips by type, cancelled
  * series and genre; posters in a grid or a list, each with « Vu par … » and a quick « Vu » tick (the user's, the children's
  * in « À voir enfants »). Filled by hand or by Claude.
@@ -101,14 +101,14 @@ const VIEW_KEY = 'lifeos.screen.view'
       @if (loaded() && !error()) {
         @if (tab() === 'suggested') {
           <p class="lo-help sugg-intro">Claude propose ces titres à partir de tes notes, de tes avis et de ce que tu as écarté. « Accepter » range le titre
-            dans « À voir » ; « Pas pour moi » l’écarte et Claude ne le reproposera pas.</p>
+            dans « À voir » ; « Déjà vu » le note comme vu, sans date ; « Pas pour moi » l’écarte et Claude ne le reproposera pas.</p>
           @if (!shown().length) {
             <p class="lo-empty">Aucune suggestion en attente. Demande à Claude quoi regarder : ses idées arriveront ici.</p>
           }
           <div class="suggestions">
             @for (t of page.items(); track t.id) {
               <app-suggestion-card [link]="['/screen/title', t.id]" [name]="t.title" [meta]="listSub(t)" [reason]="t.suggestionReason"
-                refuseLabel="Pas pour moi" [busy]="busy() === t.id" (accept)="accept(t)" (refuse)="refuse(t)">
+                refuseLabel="Pas pour moi" seenLabel="Déjà vu" [busy]="busy() === t.id" (accept)="accept(t)" (seen)="alreadySeen(t)" (refuse)="refuse(t)">
                 <app-title-poster [titleId]="t.id" [hasImage]="t.hasImage" [title]="t.title" [version]="t.updatedAt" />
                 @if (forLabel(t); as f) { <span card-tag class="lo-tag is-done sugg-for"><mat-icon svgIcon="groups" />{{ f }}</span> }
               </app-suggestion-card>
@@ -401,6 +401,14 @@ export class ScreenLibraryPageComponent implements OnInit {
 
   accept(title: ScreenTitleDto): Promise<void> {
     return this.run(title, this.api.accept(title.id), `« ${title.title} » rangé dans « À voir »`)
+  }
+
+  async alreadySeen(title: ScreenTitleDto): Promise<void> {
+    const updated = await this.call(title, this.api.addPastViewing(title.id, alreadySeenRequest(title)))
+    const added = updated && lastSeenViewing(updated)
+    if (!added) return
+    this.snack.open(alreadySeenMessage(title), 'Annuler', { duration: 5000 }).onAction()
+      .subscribe(() => void this.run(title, this.api.undoAlreadySeen(title, added.id), `« ${title.title} » de retour dans les suggestions`))
   }
 
   async refuse(title: ScreenTitleDto): Promise<void> {
