@@ -22,7 +22,7 @@ import type {
   WorkdayDto,
 } from './planning.models'
 import {
-  addDays, type CalendarDay, calendarDay, clock, DAY_END, DAY_START, daysFrom, dragTarget, freeMoments, mealSummary, minutesOf,
+  addDays, type CalendarDay, calendarDay, clock, DAY_END, DAY_START, daysFrom, dragTarget, freeMoments, mealSummary, metaLines, minutesOf,
   momentAt, mondayOf, pendingLabel, shownMeals, timeOf, topOf, weekTitle,
 } from './planner-rules'
 import { costText, splitText, sumCosts } from './meal-prices'
@@ -348,6 +348,7 @@ export class WeekPageComponent implements OnInit, OnDestroy {
   freeOf(day: string) { return this.food() ? freeMoments(day, this.shown()) : [] }
   top(minutes: number): number { return topOf(minutes, this.hour()) }
   clock = clock
+  metaLines = metaLines
   summary(meal: PlannedMealDto) { return mealSummary(meal, this.profiles()) }
   range(block: Block): string { return `${clock(block.start)} – ${clock(block.start + block.duration)}` }
   nowShown(day: string): boolean { return day === this.today() && this.now() >= DAY_START && this.now() <= DAY_END }
