@@ -1,3 +1,4 @@
+import { TextFieldModule } from '@angular/cdk/text-field'
 import { Component, computed, inject, signal } from '@angular/core'
 import { FormsModule } from '@angular/forms'
 import { MatAutocompleteModule, type MatAutocompleteSelectedEvent } from '@angular/material/autocomplete'
@@ -48,7 +49,7 @@ export interface LoadsDialogData { session: SportSessionDto, exercises: Exercise
 @Component({
   selector: 'app-session-loads-dialog',
   standalone: true,
-  imports: [EditorFrameComponent, ExerciseImageComponent, FormsModule, MatAutocompleteModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule],
+  imports: [EditorFrameComponent, ExerciseImageComponent, FormsModule, MatAutocompleteModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, TextFieldModule],
   template: `
     <app-editor-frame heading="Charges et résultats" formId="loads-form" saveLabel="Enregistrer" [busy]="busy()" [dirty]="dirty()" [error]="error()">
       <form id="loads-form" class="lo-form" (ngSubmit)="save()">
@@ -80,7 +81,8 @@ export interface LoadsDialogData { session: SportSessionDto, exercises: Exercise
             </div>
             <mat-form-field appearance="outline" subscriptSizing="dynamic">
               <mat-label>Note</mat-label>
-              <input matInput maxlength="200" [name]="'note' + index" [(ngModel)]="line.note" placeholder="3 tours en 12:30, élastique vert…" />
+              <textarea matInput maxlength="200" [name]="'note' + index" placeholder="3 tours en 12:30, élastique vert…" cdkTextareaAutosize cdkAutosizeMinRows="1" cdkAutosizeMaxRows="8"
+                [(ngModel)]="line.note"></textarea>
             </mat-form-field>
             @if (line.last && lastTimeText(line.last)) { <span class="lo-help">{{ lastTimeText(line.last) }}</span> }
           </div>
@@ -156,7 +158,7 @@ export class SessionLoadsDialogComponent extends FollowUpDialog {
 @Component({
   selector: 'app-session-aftermath-dialog',
   standalone: true,
-  imports: [EditorFrameComponent, FormsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, MatSlideToggleModule],
+  imports: [EditorFrameComponent, FormsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, MatSlideToggleModule, TextFieldModule],
   template: `
     <app-editor-frame heading="Suites de la séance" formId="aftermath-form" saveLabel="Enregistrer" [busy]="busy()" [dirty]="dirty()" [error]="error()"
       [dangerLabel]="session.aftermath ? 'Supprimer' : ''" (danger)="remove()">
@@ -188,7 +190,8 @@ export class SessionLoadsDialogComponent extends FollowUpDialog {
         <mat-slide-toggle name="prevented" [(ngModel)]="draft.preventedTraining">M’a empêché de m’entraîner</mat-slide-toggle>
         <mat-form-field appearance="outline">
           <mat-label>Note</mat-label>
-          <input matInput name="note" maxlength="500" [(ngModel)]="draft.note" placeholder="impossible de monter les escaliers" />
+          <textarea matInput name="note" maxlength="500" placeholder="impossible de monter les escaliers" cdkTextareaAutosize cdkAutosizeMinRows="2" cdkAutosizeMaxRows="20"
+                [(ngModel)]="draft.note"></textarea>
         </mat-form-field>
       </form>
     </app-editor-frame>

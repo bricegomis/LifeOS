@@ -44,6 +44,8 @@ describe('session blocks (ADR 0036)', () => {
     assert.deepEqual(sessionSlot(planned), { start: 600, duration: 45 })
     assert.equal(sessionTitle(planned), 'Footing')
     assert.equal(sessionMeta(planned), 'Prévue · Course · 8,3 km')
+    assert.equal(sessionMeta({ ...planned, note: 'Allure lente' }), 'Prévue · Course · 8,3 km')
+    assert.equal(sessionMeta({ ...planned, note: 'Allure lente' }, true), 'Prévue · Course · 8,3 km · Allure lente')
     assert.equal(sessionMeta(session({ state: 'notdone', notDoneReason: 'trop fatigué' })), 'Pas faite · trop fatigué')
     assert.equal(sessionMeta(session({ state: 'done', doneBy: 'hand' })), 'À la main')
   })

@@ -13,6 +13,10 @@ export interface Release {
 
 /** Newest first. */
 export const RELEASES: Release[] = [
+  { id: 28, date: '2026-12-27', items: [
+    'Séances de sport : les notes (séance prévue, séance faite, charges, WOD, suites) se lisent en entier, sur plusieurs lignes, avec des retours à la ligne si tu veux.',
+    'Semainier sur téléphone : la note d’une séance prévue s’affiche maintenant dans la journée.',
+  ] },
   { id: 27, date: '2026-12-27', items: [
     'Repas : une longue note se lit en entier dans la fenêtre du repas, sur plusieurs lignes, avec des retours à la ligne si tu veux.',
     'Semainier sur téléphone : la note d’un repas s’affiche sur plusieurs lignes dans la journée.',
