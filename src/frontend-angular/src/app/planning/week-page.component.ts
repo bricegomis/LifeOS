@@ -13,6 +13,7 @@ import { HANDSET_QUERY } from '@/app/shared/ui/breakpoints'
 import { openEditor } from '@/app/shared/ui/editor-dialog'
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
 import { sportIcon } from '@/app/shared/ui/sport-icons'
+import { COMPACT_HOUR, fitHour, PHONE_HOUR, pinchHour, tickStep } from './day-zoom'
 import { PlanningTabsComponent } from './planning-tabs.component'
 import { openMealDialog } from './meal-dialog.component'
 import { type GarminLine, PlanningApiService } from './planning-api.service'
@@ -39,11 +40,14 @@ import { parisToday } from '@/app/core/paris-day'
 import { NotificationsService } from '@/app/core/notifications/notifications.service'
 import { DayService } from '@/app/core/navigation/day.service'
 
+/** The phone's day zoom, kept on the device: pixels per hour, or `fit` for the whole day. */
+const ZOOM_KEY = 'lifeos.planner.zoom'
+
 const parisDay = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' })
 
 /**
  * The Semainier (ADR 0035, ADR 0036): a week calendar from 6:00 to 21:00 on the computer, one day at a time on the phone, drawn by
- * quarter hours. Meals and the main profile's sport sessions sit at their time, side by side when they overlap (a warning on
+ * quarter hours (two fingers or a button bring the whole day onto one screen). Meals and the main profile's sport sessions sit at their time, side by side when they overlap (a warning on
  * both); a block is dragged to another time or day and its top or bottom edge changes its duration. A click on an empty time, or
  * a pull over the duration, adds a session (computer); « + » adds one on the phone. A session shows its state (prévue, faite —
  * by Garmin, a typed session, a routine pass or by hand —, à valider, pas faite, proposée), the sport really done when Garmin
@@ -95,8 +99,14 @@ export class WeekPageComponent implements OnInit, OnDestroy {
   private scrollPending = true
   private swipe: { x: number, y: number } | null = null
 
-  /** Pixels per hour: on the phone one day is drawn tall enough to read a card and to place it by quarter hours (40 px each). */
-  readonly hour = computed(() => this.phone() ? 160 : 64)
+  /**
+   * Pixels per hour: on the phone one day is drawn tall enough to read a card and to place it by quarter hours (40 px each),
+   * or pinched down to the whole day.
+   */
+  private readonly phoneHour = signal(PHONE_HOUR)
+  readonly hour = computed(() => this.phone() ? this.phoneHour() : 64)
+  readonly compact = computed(() => this.phone() && this.hour() < COMPACT_HOUR)
+  private pinch: { hour: number, distance: number, fit: number, at: number, y: number } | null = null
   /** Moving and resizing the blocks, pulling a new session (computer). */
   readonly gestures = new WeekGestures({
     hour: () => this.hour(),
@@ -113,7 +123,7 @@ export class WeekPageComponent implements OnInit, OnDestroy {
   readonly strip = computed(() => daysFrom(this.monday(), 7))
   /** Lines and labels of the time column: every quarter hour on the phone, every hour on the computer. */
   readonly ticks = computed(() => {
-    const step = this.phone() ? 15 : 60
+    const step = this.phone() ? tickStep(this.hour()) : 60
     return Array.from({ length: (DAY_END - DAY_START) / step + 1 }, (_, i) => DAY_START + i * step)
   })
   readonly shown = computed(() => this.food() ? shownMeals(this.meals()) : [])
@@ -189,6 +199,12 @@ export class WeekPageComponent implements OnInit, OnDestroy {
   constructor() { inject(DayService).onReload(() => this.load()) }
 
   ngOnInit(): void {
+    const host = this.host.nativeElement
+    host.addEventListener('touchstart', this.pinchStart, { passive: true })
+    // Not passive: two fingers on the calendar must not zoom the whole page.
+    host.addEventListener('touchmove', this.pinchMove, { passive: false })
+    host.addEventListener('touchend', this.pinchEnd)
+    host.addEventListener('touchcancel', this.pinchEnd)
     const date = this.date()
     if (date && /^\d{4}-\d{2}-\d{2}$/.test(date)) this.first.set(this.phone() ? date : mondayOf(date))
     firstValueFrom(this.api.profiles()).then(list => this.profiles.set(list), () => undefined)
@@ -225,8 +241,66 @@ export class WeekPageComponent implements OnInit, OnDestroy {
     } catch (error) { this.error.set(apiErrorMessage(error)) }
     finally {
       this.loading.set(false)
-      if (this.phone() && this.scrollPending) { this.scrollPending = false; setTimeout(() => this.scrollToAnchor(), 50) }
+      if (this.phone() && this.scrollPending) { this.scrollPending = false; setTimeout(() => this.openView(), 50) }
     }
+  }
+
+  // The phone's day zoom
+
+  /** The day as the device left it, then the current time or the whole day in view. */
+  private openView(): void {
+    const saved = localStorage.getItem(ZOOM_KEY)
+    if (saved === 'fit') this.phoneHour.set(this.fit())
+    else if (saved) this.phoneHour.set(Math.max(this.fit(), Math.min(PHONE_HOUR, Number(saved) || PHONE_HOUR)))
+    setTimeout(() => this.compact() ? this.showCalendar() : this.scrollToAnchor())
+  }
+
+  /** The hour that shows the whole day in the space between the top and tab bars. */
+  private fit(): number {
+    const scroller = this.host.nativeElement.closest('mat-sidenav-content')
+    return fitHour(scroller?.clientHeight ?? window.innerHeight)
+  }
+
+  private showCalendar(): void { this.host.nativeElement.querySelector('.calendar')?.scrollIntoView({ block: 'start' }) }
+
+  /** The button doing what two fingers do: the whole day, or back to quarter hours. */
+  toggleZoom(): void {
+    const whole = !this.compact()
+    this.phoneHour.set(whole ? this.fit() : PHONE_HOUR)
+    this.saveZoom()
+    setTimeout(() => whole ? this.showCalendar() : this.scrollToAnchor())
+  }
+
+  private saveZoom(): void { localStorage.setItem(ZOOM_KEY, this.phoneHour() <= this.fit() + 2 ? 'fit' : String(this.phoneHour())) }
+
+  private readonly pinchStart = (event: TouchEvent): void => {
+    const [a, b] = [event.touches[0], event.touches[1]]
+    const column = this.host.nativeElement.querySelector('.day-col')
+    if (!this.phone() || event.touches.length !== 2 || !a || !b || !column || !(event.target as Element).closest('.calendar')) return
+    this.gestures.abort()
+    this.swipe = null
+    const rect = column.getBoundingClientRect(), y = (a.clientY + b.clientY) / 2
+    this.pinch = { hour: this.hour(), distance: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), fit: this.fit(), at: (y - rect.top) / rect.height, y }
+  }
+
+  private readonly pinchMove = (event: TouchEvent): void => {
+    const pinch = this.pinch, a = event.touches[0], b = event.touches[1]
+    if (!pinch || !a || !b) return
+    if (event.cancelable) event.preventDefault()
+    const hour = pinchHour(pinch.hour, pinch.distance, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), pinch.fit)
+    if (hour === this.hour()) return
+    this.phoneHour.set(hour)
+    // The time between the fingers stays there while the day shrinks or grows.
+    requestAnimationFrame(() => {
+      const rect = this.host.nativeElement.querySelector('.day-col')?.getBoundingClientRect()
+      if (rect) this.host.nativeElement.closest('mat-sidenav-content')?.scrollBy(0, rect.top + pinch.at * rect.height - pinch.y)
+    })
+  }
+
+  private readonly pinchEnd = (event: TouchEvent): void => {
+    if (!this.pinch || event.touches.length >= 2) return
+    this.pinch = null
+    this.saveZoom()
   }
 
   /** On the phone, brings the current time (today) or the first block of the day into view. */

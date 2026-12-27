@@ -9,6 +9,7 @@
     </div>
     @if (phone()) {
       <div class="tools">
+        <button mat-icon-button type="button" (click)="toggleZoom()" [attr.aria-pressed]="compact()" aria-label="Voir la journée entière"><mat-icon [svgIcon]="compact() ? 'unfold_more' : 'unfold_less'" /></button>
         @if (sport()) { <a mat-icon-button routerLink="/sports/goals" aria-label="Objectifs et consignes du sport"><mat-icon svgIcon="flag" /></a> }
         @if (food()) { <button mat-icon-button type="button" (click)="openRules()" aria-label="Règles des repas"><mat-icon svgIcon="rule" /></button> }
         @if (sport()) { <button mat-icon-button type="button" (click)="newSession()" aria-label="Ajouter une séance"><mat-icon svgIcon="add" /></button> }
@@ -86,7 +87,7 @@
   @if (loading()) {
     <app-skeleton variant="page" />
   } @else {
-    <div class="calendar" [class.is-phone]="phone()" [style.--days]="days().length" (touchstart)="swipeStart($event)" (touchend)="swipeEnd($event)">
+    <div class="calendar" [class.is-phone]="phone()" [class.is-compact]="compact()" [style.--days]="days().length" (touchstart)="swipeStart($event)" (touchend)="swipeEnd($event)">
       <div class="corner"></div>
       @for (d of days(); track d.date) {
         <div class="day-head" [class.is-today]="d.date === today()" [class.is-sore]="!!soreOf(d.date)">
@@ -129,7 +130,7 @@
           }
           @for (b of blocksOf(d.date); track b.kind + b.id) {
             @let g = ghost(b);
-            @let short = heightOf(b) < 44;
+            @let short = heightOf(b) < (compact() ? 64 : 44);
             @if (b.kind === 'meal') {
               @let meal = b.meal!;
               @let s = summary(meal);

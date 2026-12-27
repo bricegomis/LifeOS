@@ -170,6 +170,11 @@ Fixés par la maquette validée :
   flèches et un balayage horizontal changent de jour ; la page se place sur l'heure actuelle ou sur le premier repas.
   Un repas se déplace, ou sa durée change par ses bords, en glissant après un **appui long** (une courte vibration le
   confirme ; avant, glisser fait défiler la page). Le bandeau de proposition est replié. La popup reste possible.
+  **Deux doigts** (ou un bouton) resserrent le jour jusqu'à le voir entier sur un écran, un repas tenant alors sur une
+  ligne ; le choix est gardé sur l'appareil.
+- **Onglet « Repas »** (ajouté le 2026-12-27) : les sept jours à la suite, matin, midi et soir, les noms seuls, pour voir
+  les repas de la semaine d'un coup d'œil sur téléphone ; un appui ouvre la popup du repas, un moment libre propose
+  « Ajouter ».
 - **Barre d'onglets du téléphone** (modifie l'[ADR 0023](0023-navigation-and-day.md) et
   l'[ADR 0024](0024-iphone-web-app.md)) : Aujourd'hui, **Semainier**, Tâches, Sport, Plus. L'Alimentation passe dans
   « Plus ».

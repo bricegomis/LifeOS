@@ -141,6 +141,15 @@ export function freeMoments(day: string, meals: PlannedMealDto[]): (typeof MOMEN
   return MOMENTS.filter(moment => !meals.some(m => m.date === day && m.moment === moment.id))
 }
 
+export interface WeekListRow { moment: (typeof MOMENTS)[number], meal: PlannedMealDto | null }
+
+/** The week as a list (« Repas »): each day, its three moments, the meal shown in each. */
+export function weekList(monday: string, meals: PlannedMealDto[]): { day: CalendarDay, rows: WeekListRow[] }[] {
+  const shown = shownMeals(meals)
+  return daysFrom(monday, 7).map(day => ({ day,
+    rows: MOMENTS.map(moment => ({ moment, meal: shown.find(m => m.date === day.date && m.moment === moment.id) ?? null })) }))
+}
+
 // Texts
 
 export function roleLabel(role: string | null): string { return ROLES.find(r => r.id === role)?.label ?? '' }

@@ -13,6 +13,10 @@ export interface Release {
 
 /** Newest first. */
 export const RELEASES: Release[] = [
+  { id: 29, date: '2026-12-27', items: [
+    'Semainier : un onglet « Repas » montre tous les repas de la semaine en une liste ; touche un repas pour l’ouvrir.',
+    'Téléphone : dans le Semainier, pince le calendrier avec deux doigts (ou touche le bouton) pour voir toute la journée sur un écran.',
+  ] },
   { id: 28, date: '2026-12-27', items: [
     'Séances de sport : les notes (séance prévue, séance faite, charges, WOD, suites) se lisent en entier, sur plusieurs lignes, avec des retours à la ligne si tu veux.',
     'Semainier sur téléphone : la note d’une séance prévue s’affiche maintenant dans la journée.',
