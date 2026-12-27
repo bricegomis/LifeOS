@@ -40,6 +40,8 @@ test('a long meal note is read over several lines on the phone, in the day and i
   expect(await field.evaluate(e => e.clientHeight)).toBeGreaterThan(60)
   if (process.env['SHOTS']) { await field.scrollIntoViewIfNeeded(); await page.screenshot({ path: `${process.env['SHOTS']}/note-window.png` }) }
 
+  // An opened window takes the focus at the end of its animation: typing before would send the last keys to its close button.
+  await expect(page.getByRole('button', { name: 'Fermer la fenêtre' })).toBeFocused()
   // Enter starts a new line, it does not save.
   await field.press('ControlOrMeta+End')
   await field.press('Enter')

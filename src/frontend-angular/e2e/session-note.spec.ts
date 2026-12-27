@@ -60,6 +60,8 @@ test('the long note of a planned session is read in the day and in its window', 
   await expect(field).toHaveValue(note)
   await expectWhole(field, 60)
   await shot(page, field, 'session-window')
+  // An opened window takes the focus at the end of its animation: typing before would send the last keys to its close button.
+  await expect(page.getByRole('button', { name: 'Fermer la fenêtre' })).toBeFocused()
   await field.press('ControlOrMeta+End')
   await field.press('Enter')
   await field.pressSequentially('Et de l’eau.')
