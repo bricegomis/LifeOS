@@ -43,10 +43,14 @@ export class WeekGestures {
   /** A block was just dropped: the click that follows must not open it. */
   justDragged = false
   private pulling = false
+  private abortPress: (() => void) | null = null
 
   constructor(private readonly host: GestureHost) {}
 
   armed(block: Block): boolean { const d = this.drag(); return !!d && d.block.id === block.id && d.block.kind === block.kind }
+
+  /** A second finger came down: the block held by the first one is let go. */
+  abort(): void { this.abortPress?.() }
 
   /**
    * Mouse: the block follows the pointer at once. Finger: only after a long press (a short vibration tells it is held), so that
@@ -96,6 +100,7 @@ export class WeekGestures {
       }
     }
     const cancel = () => { end(); this.drag.set(null) }
+    this.abortPress = cancel
     window.addEventListener('pointermove', move)
     window.addEventListener('pointerup', up)
     window.addEventListener('pointercancel', cancel)

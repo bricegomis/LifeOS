@@ -170,3 +170,11 @@
 .calendar.is-phone .block .time, .calendar.is-phone .block .meta, .calendar.is-phone .block .ready { font: var(--mat-sys-label-medium); }
 .calendar.is-phone .grip { height: 16px; }
 .calendar.is-phone .block.is-dragging { touch-action: none; }
+/* Two fingers zoom the day, never the page. */
+.calendar.is-phone { touch-action: pan-y; scroll-margin-top: 4px; }
+/* Lines come and go with the zoom: a finger must not rest on one, its events would be lost with it. */
+.calendar.is-phone .line, .calendar.is-phone .hour { pointer-events: none; }
+.calendar.is-compact .block { padding-block: 1px; }
+.calendar.is-compact .grip { height: 6px; }
+.calendar.is-compact .block .title { font: var(--mat-sys-label-large); }
+.calendar.is-compact .block.is-short { align-items: center; }

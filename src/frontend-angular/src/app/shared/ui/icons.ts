@@ -172,6 +172,7 @@ import FormatBoldIcon from '@material-symbols/svg-400/rounded/format_bold.svg'
 import FormatListBulletedIcon from '@material-symbols/svg-400/rounded/format_list_bulleted.svg'
 import TableIcon from '@material-symbols/svg-400/rounded/table.svg'
 import CodeIcon from '@material-symbols/svg-400/rounded/code.svg'
+import UnfoldLessIcon from '@material-symbols/svg-400/rounded/unfold_less.svg'
 import UnfoldMoreIcon from '@material-symbols/svg-400/rounded/unfold_more.svg'
 import MoreVertIcon from '@material-symbols/svg-400/rounded/more_vert.svg'
 import DriveFileMoveIcon from '@material-symbols/svg-400/rounded/drive_file_move.svg'
@@ -368,6 +369,7 @@ export const ICONS: Record<string, string> = {
   format_list_bulleted: FormatListBulletedIcon,
   table: TableIcon,
   code: CodeIcon,
+  unfold_less: UnfoldLessIcon,
   unfold_more: UnfoldMoreIcon,
   more_vert: MoreVertIcon,
   drive_file_move: DriveFileMoveIcon,

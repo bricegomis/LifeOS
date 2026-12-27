@@ -13,6 +13,10 @@ export interface Release {
 
 /** Newest first. */
 export const RELEASES: Release[] = [
+  { id: 27, date: '2026-12-27', items: [
+    'Semainier : un onglet « Repas » montre tous les repas de la semaine en une liste ; touche un repas pour l’ouvrir.',
+    'Téléphone : dans le Semainier, pince le calendrier avec deux doigts (ou touche le bouton) pour voir toute la journée sur un écran.',
+  ] },
   { id: 26, date: '2026-12-24', items: [
     'Opérations : sous « À valider », une opération cochée ou validée avec « Tout valider » disparaît aussitôt de la liste ; « Annuler » la fait revenir.',
     'Recherche : une croix vide le champ d’un geste.',
