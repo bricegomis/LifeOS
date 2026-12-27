@@ -1,3 +1,4 @@
+import { TextFieldModule } from '@angular/cdk/text-field'
 import { Component, inject, signal } from '@angular/core'
 import { FormsModule } from '@angular/forms'
 import { MatButtonModule } from '@angular/material/button'
@@ -45,7 +46,7 @@ export interface SessionDialogResult { message: string }
 @Component({
   selector: 'app-session-dialog',
   standalone: true,
-  imports: [EditorFrameComponent, FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule],
+  imports: [EditorFrameComponent, FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, TextFieldModule],
   template: `
     <app-editor-frame [heading]="heading" [formId]="editable ? 'session-form' : ''" [saveLabel]="saveLabel()"
       [cancelLabel]="proposed ? 'Plus tard' : editable ? 'Annuler' : 'Fermer'" [busy]="busy()" [dirty]="dirty()" [error]="error()"
@@ -89,7 +90,8 @@ export interface SessionDialogResult { message: string }
             <span>Le jour est passé et aucune séance faite ne correspond{{ session!.routineId ? ' (aucun passage terminé de la routine)' : '' }}.</span>
             <mat-form-field appearance="outline" subscriptSizing="dynamic">
               <mat-label>Si pas faite : pourquoi ? (facultatif, Claude le lira)</mat-label>
-              <input matInput name="notDoneReason" maxlength="500" placeholder="Ex. trop fatigué, réunion qui a duré" [(ngModel)]="reason" />
+              <textarea matInput name="notDoneReason" maxlength="500" placeholder="Ex. trop fatigué, réunion qui a duré" cdkTextareaAutosize cdkAutosizeMinRows="1" cdkAutosizeMaxRows="8"
+                [(ngModel)]="reason"></textarea>
             </mat-form-field>
             <div class="notice-actions">
               <button mat-flat-button type="button" (click)="markDone()"><mat-icon svgIcon="check" />Faite</button>
@@ -171,7 +173,8 @@ export interface SessionDialogResult { message: string }
           <div class="lo-form-row">
             <mat-form-field appearance="outline" subscriptSizing="dynamic" class="grow">
               <mat-label>Note</mat-label>
-              <input matInput name="note" maxlength="500" placeholder="Facultative" [(ngModel)]="draft.note" />
+              <textarea matInput name="note" maxlength="500" placeholder="Facultative" cdkTextareaAutosize cdkAutosizeMinRows="2" cdkAutosizeMaxRows="20"
+                [(ngModel)]="draft.note"></textarea>
             </mat-form-field>
             <mat-form-field appearance="outline" subscriptSizing="dynamic" class="remind">
               <mat-label>Me prévenir</mat-label>
@@ -185,7 +188,8 @@ export interface SessionDialogResult { message: string }
           @if (proposed) {
             <mat-form-field appearance="outline">
               <mat-label>Raison si tu refuses (facultatif)</mat-label>
-              <input matInput name="reason" maxlength="500" placeholder="Claude la lira" [(ngModel)]="reason" />
+              <textarea matInput name="reason" maxlength="500" placeholder="Claude la lira" cdkTextareaAutosize cdkAutosizeMinRows="1" cdkAutosizeMaxRows="8"
+                [(ngModel)]="reason"></textarea>
             </mat-form-field>
           }
         </form>

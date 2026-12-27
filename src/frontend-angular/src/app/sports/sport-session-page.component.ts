@@ -1,3 +1,4 @@
+import { TextFieldModule } from '@angular/cdk/text-field'
 import { Component, computed, inject, OnInit, signal } from '@angular/core'
 import { FormsModule } from '@angular/forms'
 import { MatButtonModule } from '@angular/material/button'
@@ -33,7 +34,7 @@ import { sportIcon } from '@/app/shared/ui/sport-icons'
 @Component({
   selector: 'app-sport-session-page',
   standalone: true,
-  imports: [FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, RouterLink, SessionPhotoComponent, SkeletonComponent],
+  imports: [FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, RouterLink, SessionPhotoComponent, SkeletonComponent, TextFieldModule],
   template: `
     <div class="lo-page is-narrow">
       <a mat-button class="lo-back" routerLink="/sports/sessions"><mat-icon svgIcon="arrow_back" />Séances</a>
@@ -97,7 +98,7 @@ import { sportIcon } from '@/app/shared/ui/sport-icons'
           <div class="lo-panel-head"><h2 id="notes-title">Notes</h2></div>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
             <mat-label>Comment s’est passée la séance</mat-label>
-            <textarea matInput name="notes" rows="3" maxlength="4000" [ngModel]="notes()" (ngModelChange)="notes.set($event)"
+            <textarea matInput name="notes" cdkTextareaAutosize cdkAutosizeMinRows="3" maxlength="4000" [ngModel]="notes()" (ngModelChange)="notes.set($event)"
               placeholder="WOD du jour, ressenti, ce qui a coincé"></textarea>
           </mat-form-field>
           @if (notes().trim() !== s.notes) {
@@ -162,7 +163,7 @@ import { sportIcon } from '@/app/shared/ui/sport-icons'
                   }
                 </div>
               }
-              @if (wod.note) { <p class="lo-muted">{{ wod.note }}</p> }
+              @if (wod.note) { <p class="lo-muted note">{{ wod.note }}</p> }
               @if (wod.history.length) {
                 <h3 class="wod-history">{{ wod.name }}, les fois précédentes</h3>
                 <div class="lo-list">
@@ -233,6 +234,7 @@ import { sportIcon } from '@/app/shared/ui/sport-icons'
     .lo-tag mat-icon { width: 16px; height: 16px; }
     .wod-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 8px; font: var(--mat-sys-title-medium); }
     .wod-score { font: var(--mat-sys-headline-medium); color: var(--mat-sys-primary); margin: 0 0 8px; }
+    .note, .after .lo-row-sub { white-space: pre-line; overflow-wrap: anywhere; }
     .wod-history { font: var(--mat-sys-title-small); margin: 16px 0 4px; }
     .acr { color: var(--mat-sys-primary); font-weight: 500; }
     .photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }

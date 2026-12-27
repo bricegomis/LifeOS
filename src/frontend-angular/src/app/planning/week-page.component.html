@@ -176,7 +176,7 @@
                   @if (warns(b)) { <mat-icon svgIcon="warning" class="warn" /> }
                 </span>
                 <span class="title">{{ sessionTitle(session) }}</span>
-                <span class="meta">{{ sessionMeta(session) }}</span>
+                <span class="meta" [style.--meta-lines]="metaLines(heightOf(b), false)">{{ sessionMeta(session, phone()) }}</span>
                 @if (isDraggable(b)) { <span class="grip bottom" (pointerdown)="gestures.start($event, b, 'bottom')" aria-hidden="true"></span> }
               </div>
             }

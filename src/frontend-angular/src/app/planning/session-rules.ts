@@ -71,7 +71,7 @@ export function doneByLabel(session: PlannedSessionDto): string {
 }
 
 /** The second line of a block: the state, the sport under a template or routine, the distance; for a done session, what did it. */
-export function sessionMeta(session: PlannedSessionDto): string {
+export function sessionMeta(session: PlannedSessionDto, withNote = false): string {
   if (session.state === 'done') {
     const done = session.doneSession
     const bits = [doneByLabel(session)]
@@ -86,6 +86,7 @@ export function sessionMeta(session: PlannedSessionDto): string {
   const bits = [STATE_LABELS[session.state]]
   if (session.routineName || session.templateName) bits.push(session.sportLabel)
   if (session.distanceKm) bits.push(`${decimalText(session.distanceKm)} km`)
+  if (withNote && session.note) bits.push(session.note)
   return bits.join(' · ')
 }
 

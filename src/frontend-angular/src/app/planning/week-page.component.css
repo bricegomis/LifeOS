@@ -169,7 +169,7 @@
 .calendar.is-phone .block .title { font: var(--mat-sys-title-small); }
 .calendar.is-phone .block .time, .calendar.is-phone .block .meta, .calendar.is-phone .block .ready { font: var(--mat-sys-label-medium); }
 /* A long note wraps over the lines left in the block (`metaLines`), then ends with an ellipsis. */
-.calendar.is-phone .meal:not(.is-short) .meta {
+.calendar.is-phone .block:not(.is-short) .meta {
   display: -webkit-box; flex: none; -webkit-box-orient: vertical; -webkit-line-clamp: var(--meta-lines, 1); white-space: pre-line; overflow-wrap: anywhere;
 }
 .calendar.is-phone .meal .meta mat-icon { display: inline-block; margin-right: 2px; vertical-align: -2px; }
