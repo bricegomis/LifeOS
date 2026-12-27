@@ -13,6 +13,10 @@ export interface Release {
 
 /** Newest first. */
 export const RELEASES: Release[] = [
+  { id: 27, date: '2026-12-27', items: [
+    'Repas : une longue note se lit en entier dans la fenêtre du repas, sur plusieurs lignes, avec des retours à la ligne si tu veux.',
+    'Semainier sur téléphone : la note d’un repas s’affiche sur plusieurs lignes dans la journée.',
+  ] },
   { id: 26, date: '2026-12-24', items: [
     'Opérations : sous « À valider », une opération cochée ou validée avec « Tout valider » disparaît aussitôt de la liste ; « Annuler » la fait revenir.',
     'Recherche : une croix vide le champ d’un geste.',

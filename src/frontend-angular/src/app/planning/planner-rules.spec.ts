@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import type { DishUseDto, MealElementDto, PlannedMealDto } from './planning.models'
-import { addDays, calendarDay, cookedOn, dishDraft, dishesLeft, dishOfRecipe, dishStatus, dragTarget, elementDraft, elementInput, elementLabel, freeMoments, mealDraft, mealRequest, mealSummary, measureOf, momentAt, mondayOf, quantityOf,
+import { addDays, calendarDay, cookedOn, dishDraft, dishesLeft, dishOfRecipe, dishStatus, dragTarget, elementDraft, elementInput, elementLabel, freeMoments, mealDraft, mealRequest, mealSummary, measureOf, metaLines, momentAt, mondayOf, quantityOf,
   scaleDish, shownMeals, timeOf, weekTitle } from './planner-rules.ts'
 
 const meal = (over: Partial<PlannedMealDto>): PlannedMealDto => ({
@@ -64,6 +64,13 @@ describe('what the calendar shows', () => {
       { title: 'Lasagnes, Clémentine\u00a0×\u00a03, À choisir : légume (crudités)', meta: 'Travail · Moi', ready: 'batch du dimanche', icon: 'work' })
     assert.equal(mealSummary(meal({ nothing: true, nothingNote: 'au restaurant' }), []).title, 'Rien à prévoir')
     assert.equal(elementLabel({ kind: 'text', label: 'Omelette', role: null, text: null }), 'Omelette')
+  })
+
+  it('gives the note of a meal the lines left in its phone block', () => {
+    assert.equal(metaLines(160, false), 5)
+    assert.equal(metaLines(160, true), 4)
+    assert.equal(metaLines(80, false), 1)
+    assert.equal(metaLines(40, true), 1)
   })
 })
 

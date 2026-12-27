@@ -1,3 +1,4 @@
+import { TextFieldModule } from '@angular/cdk/text-field'
 import { Component, inject, OnInit, signal } from '@angular/core'
 import { FormsModule } from '@angular/forms'
 import { MatButtonModule } from '@angular/material/button'
@@ -45,7 +46,7 @@ export function openMealDialog(dialog: MatDialog, data: Omit<MealDialogData, 'da
   selector: 'app-meal-dialog',
   standalone: true,
   imports: [EditorFrameComponent, FormsModule, MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule,
-    MealElementsComponent],
+    MealElementsComponent, TextFieldModule],
   template: `
     <app-editor-frame [heading]="heading" formId="meal-form" [saveLabel]="saveLabel()" [cancelLabel]="proposed ? 'Plus tard' : 'Annuler'"
       [busy]="busy()" [dirty]="dirty()" [error]="error()" [dangerLabel]="proposed ? 'Refuser' : meal ? 'Supprimer le repas' : ''"
@@ -88,7 +89,8 @@ export function openMealDialog(dialog: MatDialog, data: Omit<MealDialogData, 'da
         @if (draft.nothing) {
           <mat-form-field appearance="outline">
             <mat-label>Précision</mat-label>
-            <input matInput name="nothingNote" maxlength="200" placeholder="Ex. au restaurant" [(ngModel)]="draft.nothingNote" />
+            <textarea matInput name="nothingNote" cdkTextareaAutosize cdkAutosizeMinRows="1" cdkAutosizeMaxRows="6" maxlength="200" placeholder="Ex. au restaurant"
+              [(ngModel)]="draft.nothingNote"></textarea>
           </mat-form-field>
         } @else {
           <div class="lo-field-group">
@@ -115,12 +117,14 @@ export function openMealDialog(dialog: MatDialog, data: Omit<MealDialogData, 'da
 
         <mat-form-field appearance="outline">
           <mat-label>Note</mat-label>
-          <input matInput name="note" maxlength="500" placeholder="Ex. les enfants arrivent" [(ngModel)]="draft.note" />
+          <textarea matInput name="note" cdkTextareaAutosize cdkAutosizeMinRows="2" cdkAutosizeMaxRows="20" maxlength="500" placeholder="Ex. les enfants arrivent"
+            [(ngModel)]="draft.note"></textarea>
         </mat-form-field>
         @if (proposed) {
           <mat-form-field appearance="outline">
             <mat-label>Raison si tu refuses (facultatif)</mat-label>
-            <input matInput name="reason" maxlength="500" placeholder="Claude la lira" [(ngModel)]="reason" />
+            <textarea matInput name="reason" cdkTextareaAutosize cdkAutosizeMinRows="1" cdkAutosizeMaxRows="8" maxlength="500" placeholder="Claude la lira"
+              [(ngModel)]="reason"></textarea>
           </mat-form-field>
         }
       </form>
