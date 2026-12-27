@@ -1,3 +1,4 @@
+import { TextFieldModule } from '@angular/cdk/text-field'
 import { Component, computed, inject, signal } from '@angular/core'
 import { FormsModule } from '@angular/forms'
 import { MatAutocompleteModule, type MatAutocompleteSelectedEvent } from '@angular/material/autocomplete'
@@ -27,7 +28,7 @@ export type WodDialogData = LoadsDialogData
 @Component({
   selector: 'app-session-wod-dialog',
   standalone: true,
-  imports: [EditorFrameComponent, ExerciseImageComponent, FormsModule, MatAutocompleteModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule],
+  imports: [EditorFrameComponent, ExerciseImageComponent, FormsModule, MatAutocompleteModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, TextFieldModule],
   template: `
     <app-editor-frame heading="WOD" formId="wod-form" saveLabel="Enregistrer" [busy]="busy()" [dirty]="dirty()" [error]="error()"
       [dangerLabel]="data.session.wod ? 'Retirer le WOD' : ''" (danger)="remove()">
@@ -129,7 +130,7 @@ export type WodDialogData = LoadsDialogData
         </div>
         <mat-form-field appearance="outline">
           <mat-label>Note</mat-label>
-          <textarea matInput name="note" rows="2" maxlength="500" placeholder="Sensations, ce qui a coincé…" [(ngModel)]="draft.note"></textarea>
+          <textarea matInput name="note" cdkTextareaAutosize cdkAutosizeMinRows="2" cdkAutosizeMaxRows="20" maxlength="500" placeholder="Sensations, ce qui a coincé…" [(ngModel)]="draft.note"></textarea>
         </mat-form-field>
       </form>
     </app-editor-frame>

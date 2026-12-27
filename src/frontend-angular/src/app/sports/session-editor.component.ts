@@ -1,3 +1,4 @@
+import { TextFieldModule } from '@angular/cdk/text-field'
 import { Component, inject, signal } from '@angular/core'
 import { FormsModule } from '@angular/forms'
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog'
@@ -25,7 +26,7 @@ export interface SessionEditorData {
 @Component({
   selector: 'app-session-editor',
   standalone: true,
-  imports: [EditorFrameComponent, FormsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule],
+  imports: [EditorFrameComponent, FormsModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, TextFieldModule],
   template: `
     <app-editor-frame [heading]="session ? 'Modifier la séance' : 'Ajouter une séance'" formId="sport-session-form"
       [busy]="busy()" [dirty]="dirty()" [error]="error()" [dangerLabel]="session && !garmin ? 'Supprimer' : ''" dangerIcon="delete" (danger)="remove()">
@@ -126,7 +127,7 @@ export interface SessionEditorData {
         }
         <mat-form-field appearance="outline">
           <mat-label>Notes (exercices, séries, WOD, score…)</mat-label>
-          <textarea matInput name="notes" rows="4" maxlength="4000" [(ngModel)]="draft.notes"></textarea>
+          <textarea matInput name="notes" cdkTextareaAutosize cdkAutosizeMinRows="4" cdkAutosizeMaxRows="20" maxlength="4000" [(ngModel)]="draft.notes"></textarea>
         </mat-form-field>
       </form>
     </app-editor-frame>
