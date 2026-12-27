@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import type { ScreenEpisodeDto, ScreenProfileStateDto, ScreenTitleDto, ScreenViewingDto } from './screen.models.ts'
 import {
   canTick, cardMeta, continuing, durationLabel, episodeCode, filterTitles, genresOf, infoLine, isSeen, lastSeenViewing, listMeta, parseWhole, seasonsLabel, shortDate, stateDetail,
-  missingProfiles, names, parseTmdbId, publicRatingBadges, publicRatingsStatus, seenAction, seenByLabel, suggestedForLabel, tabCounts, tabsFor,
+  alreadySeenMessage, alreadySeenRequest, missingProfiles, names, parseTmdbId, publicRatingBadges, publicRatingsStatus, seenAction, seenByLabel, suggestedForLabel, tabCounts, tabsFor,
   untickLoses, upToCount, viewingDates, viewingTitle, withTick,
 } from './screen-rules.ts'
 
@@ -196,6 +196,18 @@ describe('profiles of the household', () => {
     assert.equal(isSeen(coco, 'kids'), false)
     assert.deepEqual(missingProfiles(coco, 'kids').map(p => p.name), ['Léo'])
     assert.deepEqual(missingProfiles(family(), 'all').map(p => p.name), ['Brice'])
+  })
+
+  it('marks a suggestion as already seen, without a date, for whom it was suggested', () => {
+    const film = title({ state: 'suggested', suggestedFor: ['mia'] })
+    assert.deepEqual(alreadySeenRequest(film), {
+      outcome: 'watched', startedOn: null, finishedOn: null, reason: null, allEpisodes: false,
+      viewers: [{ memberProfileId: 'mia', rating: null, review: null }],
+    })
+    const series = alreadySeenRequest(title({ kind: 'series', state: 'suggested', suggestedFor: ['mia'] }))
+    assert.equal(series.allEpisodes, true)
+    assert.deepEqual(series.viewers, [])
+    assert.equal(alreadySeenMessage(title({ title: 'Dune', profiles: [] })), '« Dune » noté comme déjà vu')
   })
 
   it('says who saw a film and whom a suggestion is for', () => {

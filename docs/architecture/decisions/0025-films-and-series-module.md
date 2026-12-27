@@ -120,6 +120,9 @@ voir »), et commencer un visionnage d'un titre écarté le retire aussi.
   chaque profil, par exemple pour proposer aux enfants un film qu'aucun n'a vu.
 - **Accepter** le passe à « À voir » ; **refuser** le passe à « Pas pour moi » avec une raison facultative.
   Claude lit les « Pas pour moi » et ne repropose pas ces titres.
+- **Déjà vu** (2026-12-27), sur la carte et sur la fiche : un visionnage passé sans date, sans passer par « À voir » ; un
+  film pour les profils de la suggestion, une série pour l'utilisateur avec tous ses épisodes cochés. « Annuler » retire
+  ce visionnage et remet la suggestion (datée du jour).
 - Claude ne suggère jamais un titre déjà présent dans la bibliothèque : il cherche avant de créer et
   demande en cas de doute (doublon possible). LifeOS ne relie jamais deux titres par le nom tout seul.
 
@@ -143,7 +146,7 @@ voir »), et commencer un visionnage d'un titre écarté le retire aussi.
   dans le message défait la coche ; décocher demande confirmation quand une note, un avis ou des épisodes cochés
   au fil du temps seraient perdus.
 - **Suggérés** : une carte par suggestion (affiche, titre, année, type, genres, pour qui, raison de Claude) avec
-  « Accepter » et « Pas pour moi ».
+  « Accepter », « Déjà vu » et « Pas pour moi ».
 - **Fiche titre** : affiche, état et actions selon l'état (épisode suivant vu, Vu, Terminer, Abandonner, Reprendre, Revoir,
   Pas pour moi) ; pour une série, son statut de production, les saisons repliables avec leurs épisodes cochables, l'avancement
   par saison et sa note ; pour un film d'un foyer à plusieurs profils, une section « Qui l'a vu » (chaque profil :

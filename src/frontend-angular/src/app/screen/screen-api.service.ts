@@ -55,6 +55,15 @@ export class ScreenApiService {
   addPastViewing(titleId: string, request: ScreenPastViewingRequest): Observable<ScreenTitleDto> {
     return this.api.post<ScreenTitleDto>(`${base}/${id(titleId)}/viewings`, request)
   }
+  /** Puts a title back among the suggestions (the undo of « Déjà vu »). */
+  suggest(titleId: string, reason: string, forProfiles: string[]): Observable<ScreenTitleDto> {
+    return this.api.post<ScreenTitleDto>(`${base}/${id(titleId)}/suggestion`, { reason, forProfiles })
+  }
+  /** Removes the viewing added by « Déjà vu » on `suggested` (the title as it was) and suggests it again. */
+  undoAlreadySeen(suggested: ScreenTitleDto, viewingId: string): Observable<ScreenTitleDto> {
+    return this.removeViewing(suggested.id, viewingId).pipe(
+      switchMap(() => this.suggest(suggested.id, suggested.suggestionReason ?? '', suggested.suggestedFor)))
+  }
   updateViewing(titleId: string, viewingId: string, request: ScreenViewingUpdateRequest): Observable<ScreenTitleDto> {
     return this.api.put<ScreenTitleDto>(`${base}/${id(titleId)}/viewings/${id(viewingId)}`, request)
   }

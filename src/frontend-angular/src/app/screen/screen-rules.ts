@@ -1,7 +1,5 @@
 import { compareRatings, dateLabel, hasLabel, LOVED, matchesText, usedLabels, type StateInfo } from '../shared/ui/library-rules.ts'
-import type {
-  Production, ScreenEpisodeDto, ScreenKind, ScreenProfileStateDto, ScreenPublicRatingsDto, ScreenState, ScreenTitleDto, ScreenViewingDto,
-} from './screen.models.ts'
+import type { Production, ScreenEpisodeDto, ScreenKind, ScreenPastViewingRequest, ScreenProfileStateDto, ScreenPublicRatingsDto, ScreenState, ScreenTitleDto, ScreenViewingDto } from './screen.models.ts'
 
 /** Label, icon and `lo-tag` modifier of each state (ADR 0025). */
 export const STATES: Record<ScreenState, StateInfo> = {
@@ -329,6 +327,22 @@ export function isSeen(title: ScreenTitleDto, tab: ScreenTab = 'all'): boolean {
 export function seenAction(title: ScreenTitleDto): 'mark' | 'finish' | 'past' {
   if (title.kind === 'film') return 'mark'
   return title.state === 'watching' || title.state === 'uptodate' ? 'finish' : 'past'
+}
+
+/**
+ * « Déjà vu » on a suggestion: a past viewing without a date (seen some day, not today). A film is seen by the profiles the
+ * suggestion is for, a series by the main profile with every episode.
+ */
+export function alreadySeenRequest(title: ScreenTitleDto): ScreenPastViewingRequest {
+  const viewers = title.kind === 'film' ? title.suggestedFor.map(memberProfileId => ({ memberProfileId, rating: null, review: null })) : []
+  return { outcome: 'watched', startedOn: null, finishedOn: null, reason: null, allEpisodes: title.kind === 'series', viewers }
+}
+
+/** « « Dune » noté comme déjà vu », naming who when the film was suggested for others than the main profile alone. */
+export function alreadySeenMessage(title: ScreenTitleDto): string {
+  const main = title.profiles[0]?.memberProfileId
+  const forOthers = title.kind === 'film' && title.profiles.length > 1 && title.suggestedFor.some(id => id !== main)
+  return `« ${title.title} » noté comme déjà vu${forOthers ? ` par ${profileNames(title, title.suggestedFor)}` : ''}`
 }
 
 /** The last viewing seen to the end, of a profile when given. */

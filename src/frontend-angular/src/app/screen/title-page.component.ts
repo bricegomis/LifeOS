@@ -15,7 +15,7 @@ import { ScreenApiService } from './screen-api.service'
 import type { ScreenProfileStateDto, ScreenTitleDto, ScreenViewingDto } from './screen.models'
 import { dateLabel } from '@/app/shared/ui/library-rules'
 import {
-  episodeCode, infoLine, KINDS, lastSeenViewing, PRODUCTIONS, profileNames, seasonRatingsLabel, seasonsLabel, stateDetail, STATES, viewingDates, viewingTitle,
+  alreadySeenMessage, alreadySeenRequest, episodeCode, infoLine, KINDS, lastSeenViewing, PRODUCTIONS, profileNames, seasonRatingsLabel, seasonsLabel, stateDetail, STATES, viewingDates, viewingTitle,
 } from './screen-rules'
 import { PublicRatingsComponent } from './public-ratings.component'
 import { TitleDialogComponent, type TitleDialogData, type TitleDialogResult } from './title-dialog.component'
@@ -310,11 +310,12 @@ export class TitlePageComponent implements OnInit {
       ({ label, icon, main, run: () => void this.run(request(), message) })
     const accept = call('Accepter', 'bookmark_add', () => this.api.accept(t.id), 'Rangé dans « À voir »')
     const refuse = dialog('Pas pour moi', 'do_not_disturb_on', 'refuse')
+    const seen: Action = { label: 'Déjà vu', icon: 'check', main: false, run: () => void this.alreadySeen(t) }
     const notWanted = dialog('Pas pour moi', 'do_not_disturb_on', 'notwanted')
     const unwant = call('Remettre à voir', 'bookmark_add', () => this.api.clearNotWanted(t.id), 'Remis dans « À voir »')
     if (t.kind === 'film') {
       switch (t.state) {
-        case 'suggested': return [accept, refuse]
+        case 'suggested': return [accept, seen, refuse]
         case 'towatch': return [dialog('Vu', 'check', 'finish', true), dialog('Abandonné en route', 'pause', 'abandon'), notWanted]
         case 'notwanted': return [unwant, dialog('Vu', 'check', 'finish')]
         case 'abandoned': return [dialog('Vu en entier', 'check', 'finish', true)]
@@ -324,7 +325,7 @@ export class TitlePageComponent implements OnInit {
     const next = t.nextEpisode
     const tickNext: Action[] = next ? [{ label: `${episodeCode(next)} vu`, icon: 'check', main: true, run: () => void this.seasons()?.toggleTick(next) }] : []
     switch (t.state) {
-      case 'suggested': return [accept, refuse]
+      case 'suggested': return [accept, seen, refuse]
       case 'towatch': return [...tickNext, notWanted]
       case 'notwanted': return [unwant, ...tickNext.map(a => ({ ...a, main: false }))]
       case 'watching': return [...tickNext, dialog('Terminer', 'flag', 'finish', !next), dialog('Abandonner', 'pause', 'abandon')]
@@ -394,6 +395,22 @@ export class TitlePageComponent implements OnInit {
       if (added) this.seasons()?.open(added)
     }
     this.snack.open(result.message, undefined, { duration: 4000 })
+  }
+
+  private async alreadySeen(title: ScreenTitleDto): Promise<void> {
+    this.busy.set(true)
+    try {
+      const updated = await firstValueFrom(this.api.addPastViewing(title.id, alreadySeenRequest(title)))
+      this.title.set(updated)
+      const added = lastSeenViewing(updated)
+      if (!added) return
+      this.snack.open(alreadySeenMessage(title), 'Annuler', { duration: 5000 }).onAction()
+        .subscribe(() => void this.run(this.api.undoAlreadySeen(title, added.id), 'De retour dans les suggestions'))
+    } catch (error) {
+      this.snack.open(apiErrorMessage(error), undefined, { duration: 6000 })
+    } finally {
+      this.busy.set(false)
+    }
   }
 
   private async run(request: Observable<ScreenTitleDto>, message: string): Promise<void> {
