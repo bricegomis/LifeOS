@@ -175,6 +175,14 @@ export function mealSummary(meal: PlannedMealDto, profiles: MealProfile[]): Meal
   }
 }
 
+/**
+ * Lines left on a phone block, <paramref name="height"/> pixels tall, for the place, the people and the note of a meal, under its time and
+ * a title of two lines; always at least one.
+ */
+export function metaLines(height: number, ready: boolean): number {
+  return Math.max(1, Math.floor((height - 74 - (ready ? 18 : 0)) / 16))
+}
+
 // The meal window
 
 export interface IngredientDraft { foodId: string | null, name: string, quantity: string, unit: string }

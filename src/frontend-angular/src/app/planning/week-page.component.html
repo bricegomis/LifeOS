@@ -146,7 +146,7 @@
                   @if (warns(b)) { <mat-icon svgIcon="warning" class="warn" /> }
                 </span>
                 <span class="title">{{ s.title }}</span>
-                @if (s.meta) { <span class="meta">@if (mealPrice(meal)) { <span class="price">{{ mealPrice(meal) }}</span> }<mat-icon [svgIcon]="s.icon" />{{ s.meta }}</span> }
+                @if (s.meta) { <span class="meta" [style.--meta-lines]="metaLines(heightOf(b), !!s.ready)">@if (mealPrice(meal)) { <span class="price">{{ mealPrice(meal) }}</span> }<mat-icon [svgIcon]="s.icon" />{{ s.meta }}</span> }
                 @if (s.ready) { <span class="ready"><mat-icon svgIcon="check_circle" />{{ s.ready }}</span> }
                 <span class="grip bottom" (pointerdown)="gestures.start($event, b, 'bottom')" aria-hidden="true"></span>
               </div>
