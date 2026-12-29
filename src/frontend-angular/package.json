@@ -18,12 +18,12 @@
     "cap:open": "npx cap open ios"
   },
   "dependencies": {
-    "@angular/cdk": "~22.3.4",
+    "@angular/cdk": "~22.3.5",
     "@angular/common": "~22.3.4",
     "@angular/compiler": "~22.3.4",
     "@angular/core": "~22.3.4",
     "@angular/forms": "~22.3.4",
-    "@angular/material": "~22.3.4",
+    "@angular/material": "~22.3.5",
     "@angular/platform-browser": "~22.3.4",
     "@angular/router": "~22.3.4",
     "@angular/service-worker": "~22.3.4",
@@ -37,7 +37,7 @@
     "@codemirror/lang-markdown": "^6.5.3",
     "@codemirror/language": "^6.13.1",
     "@codemirror/state": "^6.7.6",
-    "@codemirror/view": "^6.44.4",
+    "@codemirror/view": "^6.44.5",
     "@lezer/highlight": "^1.2.5",
     "@material-symbols/svg-400": "^0.51.0",
     "dompurify": "^3.5.2",
@@ -52,11 +52,11 @@
     "@capacitor/cli": "^7.6.11",
     "@playwright/test": "1.66.1",
     "@types/node": "^24.19.5",
-    "angular-eslint": "^22.8.0",
+    "angular-eslint": "^22.9.0",
     "eslint": "^10.17.0",
     "prettier": "3.10.3",
     "typescript": "~6.0.0",
-    "typescript-eslint": "^8.76.0"
+    "typescript-eslint": "^8.77.0"
   },
   "engines": {
     "node": "^22.22.3 || ^24.15.0 || >=26.0.0"
