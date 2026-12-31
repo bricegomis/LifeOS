@@ -112,6 +112,10 @@ suggestion ou une recette écartée se supprime.
 porte le contenu d'un repas (`food.meal_contents`, `food.meal_elements`) et le publie au Planning par son contrat
 `MealContentContract`. Un repas proposé est une ligne de `meals` rattachée à sa proposition, avec sa décision.
 
+Les tâches montrées dans la semaine ([ADR 0050](architecture/decisions/0050-tasks-and-events-in-planner.md)) restent dans le module Tâches : le Planning les lit par
+`TaskReadContract` et n'en garde aucune copie. Un todo n'a qu'une date ; le déplacer la change. `IsPrivate`, sur un todo ou une
+routine, n'écrit que « Occupé » dans les calendriers.
+
 Statut des jours ([ADR 0039](architecture/decisions/0039-planner-workdays.md)) : `workdays`, un statut par profil du foyer et
 par jour (`office`, `remote`, `travel`, `off`) avec une note facultative ; lu par Claude avant de proposer, montré pour le
 profil principal sur la page Semainier ; l'application n'en déduit rien et ne retire aucune séance ni aucun repas.

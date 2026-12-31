@@ -1,11 +1,12 @@
 # ADR 0050 — Tâches et événements dans le semainier
 
-Statut : proposé, 2026-12-31 (cadrage fait avec l'utilisateur ; maquette
-[« Maquette tâches et événements LifeOS »](https://claude.ai/artifact/A9MryUGLt8C9xdgHVpRstT) à valider avant tout code).
-Une fois accepté, modifie l'[ADR 0035](0035-meal-planner.md) et l'[ADR 0036](0036-sport-in-planner.md) (contenu et horaires
+Statut : accepté, 2026-12-31 (cadrage et maquette
+[« Maquette tâches et événements LifeOS »](https://claude.ai/artifact/A9MryUGLt8C9xdgHVpRstT) validés le même jour ; lot 1 livré en
+code le 2026-12-31, lots 2 à 4 à venir).
+Modifie l'[ADR 0035](0035-meal-planner.md) et l'[ADR 0036](0036-sport-in-planner.md) (contenu et horaires
 du semainier), l'[ADR 0037](0037-planner-calendar-feed.md) et l'[ADR 0038](0038-planner-outlook-sync.md) (ce qui part dans
 Outlook), l'[ADR 0044](0044-usages-per-account.md) (disponibilité du semainier) et la
-[vision](../../00-vision.md) (« LifeOS ne remplace pas l'agenda personnel »).
+[vision](../../00-vision.md) (LifeOS tient les rendez-vous personnels).
 
 ## Contexte
 
@@ -62,8 +63,6 @@ passe. Il veut tout avoir dans LifeOS et pouvoir s'en servir sans l'assistant.
 
 ### Écrans
 
-À fixer par la maquette, sur ordinateur et téléphone :
-
 - La grille va de 6 h à 21 h et **s'étend seulement si un bloc le demande**, jusqu'à minuit le soir et plus tôt le matin. Repas et
   séances gardent leurs bornes de 6 h à 21 h.
   Un événement qui passe minuit est dessiné jusqu'à minuit et porte sa vraie heure de fin.
@@ -76,6 +75,7 @@ passe. Il veut tout avoir dans LifeOS et pouvoir s'en servir sans l'assistant.
 - Titre et lieu visibles par défaut. L'interrupteur **« Privé »** d'une tâche ou d'un événement n'écrit que « **Occupé** », sans
   lieu, ni note, ni lien.
 - Une tâche sans durée y occupe 30 minutes ; une tâche faite y porte ✓.
+- Une routine y est écrite pour ses 8 prochaines semaines.
 - Les événements repris d'Outlook y sont ensuite supprimés par l'utilisateur, sinon ils apparaissent deux fois. Claude peut
   aider à la reprise, avec son accord.
 
@@ -102,6 +102,7 @@ passe. Il veut tout avoir dans LifeOS et pouvoir s'en servir sans l'assistant.
 ## Livraison
 
 1. **Tâches dans le semainier** : blocs, bandeau, coche, glisser, chevauchements, « Privé », Outlook. Règle le cas de la laverie.
+   Livré le 2026-12-31 (migration `PrivateTasks`).
 2. **Événements** uniques et journées entières, grille étendue, accueil, rappels, Outlook, outils de Claude.
 3. **Répétition** : exceptions, pauses, séries ; puis la reprise des rendez-vous d'Outlook.
 4. **Propositions** d'événements et de placements ; rendez-vous de santé.

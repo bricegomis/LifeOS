@@ -11,6 +11,7 @@ et l'[ADR 0034](0034-notifications.md) (todos à l'heure, avec rappel). Tient co
 [semainier-retour-experience.md](../../semainier-retour-experience.md).
 Complété par l'[ADR 0047](0047-planned-meal-prices.md) (prix de chaque élément) et modifié par l'[ADR 0049](0049-meals-dishes-and-weighed-foods.md) (une recette prévue
 devient un plat avec ses propres ingrédients, partagé entre plusieurs repas ; aliments pesés ; aucune portion).
+Modifié par l'[ADR 0050](0050-tasks-and-events-in-planner.md) : la page montre aussi les tâches, et la grille s'étend jusqu'à minuit si une tâche le demande.
 
 ## Contexte
 

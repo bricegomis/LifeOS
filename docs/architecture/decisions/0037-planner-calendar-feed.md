@@ -6,6 +6,7 @@ téléphone »). Fait suite au « Hors V1 » de l'[ADR 0036](0036-sport-in-plann
 l'[ADR 0035](0035-meal-planner.md) (repas planifiés), l'[ADR 0009](0009-modular-monolith-and-planning-core.md)
 (Planning lit les contrats publiés) et l'[ADR 0031](0031-api-route-convention.md) (routes). Modifié par l'[ADR 0049](0049-meals-dishes-and-weighed-foods.md) : les repas n'y donnent plus que les
 noms et la part de chaque plat.
+Modifié par l'[ADR 0050](0050-tasks-and-events-in-planner.md) : les tâches à l'heure y partent aussi, « Occupé » seul quand elles sont privées.
 
 ## Contexte
 

@@ -87,7 +87,8 @@ consulter la journée et à cocher ce qui est fait, y compris sans réseau.
 
 Stock, liste de courses. L'API n'appelle aucun fournisseur d'IA ; une source de données publique (notes de films, plus tard
 peut-être Open Food Facts) n'est appelée que si un ADR le décide.
-LifeOS ne remplace pas l'agenda personnel : il le lit.
+LifeOS ne remplace pas l'agenda du travail : Claude le lit. Les rendez-vous personnels se tiennent dans LifeOS
+([ADR 0050](architecture/decisions/0050-tasks-and-events-in-planner.md)).
 
 ## Mesure de succès
 

@@ -5,6 +5,7 @@ Statut : accepté, 2026-12-15 ; livré en code le 2026-12-15, application Micros
 « LifeOS — Maquettes », planches « Synchro Outlook.com — Paramètres, Outlook du travail et « À traiter » (ordinateur) » et
 « — Paramètres sur le téléphone »). Prolonge l'[ADR 0037](0037-planner-calendar-feed.md) (flux iCal), dont elle reprend le
 contenu, et s'appuie sur l'[ADR 0034](0034-notifications.md) (« À traiter ») et l'[ADR 0009](0009-modular-monolith-and-planning-core.md).
+Modifié par l'[ADR 0050](0050-tasks-and-events-in-planner.md) : les tâches à l'heure y partent aussi, « Occupé » seul quand elles sont privées.
 
 ## Contexte
 

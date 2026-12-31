@@ -15,8 +15,8 @@ choisir dès sa première connexion.
 
 - Dix usages, activables un par un : Semainier, Tâches, Budget, Alimentation, Sport, Santé, Livres et BD,
   Films et séries, Jeux de société, Jeux vidéo. Aujourd'hui, Notifications et Paramètres restent toujours.
-- Le Semainier ne contient que des repas et des séances : il est indisponible si l'Alimentation **et** le Sport sont
-  désactivés. Avec un seul des deux, il ne montre que sa part.
+- Le Semainier contient des repas, des séances et des tâches ([ADR 0050](0050-tasks-and-events-in-planner.md)) : il est indisponible si l'Alimentation, le Sport **et** les Tâches sont
+  désactivés. Sinon, il montre la part de ceux qui sont activés.
 - Au moins un usage reste activé.
 - Le réglage est **propre à chaque compte**. Les profils du foyer (enfants) ne sont pas concernés.
 - On enregistre les usages **désactivés** : un nouveau module est donc activé par défaut.
