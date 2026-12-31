@@ -1,6 +1,7 @@
 # ADR 0050 — Tâches et événements dans le semainier
 
-Statut : proposé, 2026-12-31 (cadrage fait avec l'utilisateur ; reste sa relecture, puis la maquette, avant tout code).
+Statut : proposé, 2026-12-31 (cadrage fait avec l'utilisateur ; maquette
+[« Maquette tâches et événements LifeOS »](https://claude.ai/artifact/A9MryUGLt8C9xdgHVpRstT) à valider avant tout code).
 Une fois accepté, modifie l'[ADR 0035](0035-meal-planner.md) et l'[ADR 0036](0036-sport-in-planner.md) (contenu et horaires
 du semainier), l'[ADR 0037](0037-planner-calendar-feed.md) et l'[ADR 0038](0038-planner-outlook-sync.md) (ce qui part dans
 Outlook), l'[ADR 0044](0044-usages-per-account.md) (disponibilité du semainier) et la
@@ -28,6 +29,8 @@ passe. Il veut tout avoir dans LifeOS et pouvoir s'en servir sans l'assistant.
 - Un todo ou une routine du foyer **avec une heure** est un bloc à cette heure, à cocher sur place.
 - Ceux du jour **sans heure** sont dans un **bandeau en haut du jour**. Glisser un todo du bandeau sur une heure la lui donne.
 - Déplacer un todo change **sa date et son heure** dans Tâches : le semainier n'en garde pas de copie.
+  Un todo n'a **qu'une date** : glisser au mercredi ce qui était pour vendredi en fait une tâche du mercredi. Pas
+  d'échéance distincte du créneau ; une limite se note dans le titre ou la note.
 - Une **routine** se coche mais ne se glisse pas : son jour et son heure valent pour toutes les fois, ils se changent dans sa fiche.
 - L'heure d'une tâche est à la minute près et s'affiche telle quelle ; glisser la cale au quart d'heure.
 - **Sans durée**, le bloc a la hauteur de 30 minutes et porte « durée inconnue » ; aucune durée n'est inventée ailleurs.
@@ -63,6 +66,7 @@ passe. Il veut tout avoir dans LifeOS et pouvoir s'en servir sans l'assistant.
 
 - La grille va de 6 h à 21 h et **s'étend seulement si un bloc le demande**, jusqu'à minuit le soir et plus tôt le matin. Repas et
   séances gardent leurs bornes de 6 h à 21 h.
+  Un événement qui passe minuit est dessiné jusqu'à minuit et porte sa vraie heure de fin.
 - Le bandeau du jour porte les tâches sans heure et les journées entières, replié au-delà de quelques lignes.
 - L'accueil montre les événements du jour, hors ligne aussi. Les tâches y sont déjà.
 
@@ -108,8 +112,3 @@ passe. Il veut tout avoir dans LifeOS et pouvoir s'en servir sans l'assistant.
 - Les **notifications plus poussées** (heure de départ, fin de tâche, conflit, report depuis la notification) : ensuite, une fois la
   journée entière connue.
 - Répétitions au mois ou à l'année, invitations, trajets, placement automatique par l'application.
-
-## Point à trancher
-
-- Un todo n'a qu'une date, qui sert d'échéance. Le glisser au mercredi alors qu'il est « à faire avant vendredi » **perd le
-  vendredi**. Proposé ici : garder une seule date, plus simple. Autre voie : une échéance et un créneau prévu, distincts.
