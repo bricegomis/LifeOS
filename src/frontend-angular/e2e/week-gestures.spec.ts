@@ -60,12 +60,13 @@ test('the bottom edge of a meal changes its duration', async ({ page }) => {
   await expect.poll(() => moves).toEqual([{ date: MONDAY, start: '12:30:00', durationMinutes: 90 }])
 })
 
-test('a pull over an empty time opens a new session of that length', async ({ page }) => {
+test('a pull over an empty time adds a session of that length', async ({ page }) => {
   await openWeek(page)
   const slots = await boxOf(page.locator('.slots').nth(2))
   // From 7:00 to 8:15, on Wednesday; the calendar starts at 6:00.
   await drag(page, { x: slots.x + 20, y: slots.y + HOUR + 2 }, 0, HOUR)
-  const dialog = page.getByRole('dialog')
+  await page.getByRole('menuitem', { name: 'Séance' }).click()
+  const dialog = page.locator('mat-dialog-container')
   await expect(dialog).toBeVisible()
   await expect(dialog.getByRole('combobox', { name: 'Jour' })).toHaveText(/mercredi 23/)
   await expect(dialog.getByRole('combobox', { name: 'Durée' })).toHaveText(/1 h 15/)

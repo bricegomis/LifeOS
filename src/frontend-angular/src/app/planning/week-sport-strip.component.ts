@@ -38,9 +38,10 @@ import type { GoalLine } from './session-rules'
     @if (!phone()) {
       <ul class="legend" aria-label="Légende">
         @for (l of legend; track l.cls) { <li><span class="swatch" [class]="l.cls" aria-hidden="true"></span>{{ l.label }}</li> }
-        <li><mat-icon svgIcon="warning" class="warn" />chevauche un repas</li>
+        @if (tasks()) { <li><span class="swatch is-task" aria-hidden="true"></span>Tâche</li> }
+        <li><mat-icon svgIcon="warning" class="warn" />chevauche autre chose</li>
         <li><span class="swatch is-sore" aria-hidden="true"></span>jour de gêne</li>
-        <li class="hint">Clique sur un horaire vide pour ajouter une séance, ou tire sur la durée voulue.</li>
+        <li class="hint">Clique sur un horaire vide pour ajouter, ou tire sur la durée voulue.</li>
       </ul>
     }
   `,
@@ -65,6 +66,7 @@ import type { GoalLine } from './session-rules'
     /* The same colours as the blocks of the calendar. */
     .swatch { display: inline-block; width: 16px; height: 12px; box-sizing: border-box; border-radius: 3px; }
     .is-meal { background: var(--mat-sys-secondary-container); border-left: 3px solid var(--mat-sys-secondary); }
+    .is-task { background: var(--mat-sys-surface-container-lowest); border: 1px solid var(--mat-sys-outline); }
     .is-planned { background: var(--mat-sys-surface-container-lowest); border: 1px solid var(--mat-sys-primary); border-left-width: 3px; }
     .is-done { background: var(--mat-sys-primary); }
     .is-tovalidate { background: var(--mat-sys-surface-container-lowest); border: 2px solid var(--mat-sys-tertiary); }
@@ -77,6 +79,7 @@ export class WeekSportStripComponent {
   readonly goals = input.required<GoalLine[]>()
   readonly toValidate = input.required<number>()
   readonly phone = input.required<boolean>()
+  readonly tasks = input(false)
   readonly legend = [
     { cls: 'is-planned', label: 'Prévue' }, { cls: 'is-done', label: 'Faite (Garmin, passage ou à la main)' }, { cls: 'is-tovalidate', label: 'À valider' },
     { cls: 'is-notdone', label: 'Pas faite' }, { cls: 'is-pending', label: 'Proposée par Claude' }, { cls: 'is-meal', label: 'Repas' },

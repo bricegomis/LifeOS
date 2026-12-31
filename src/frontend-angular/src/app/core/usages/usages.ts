@@ -9,7 +9,7 @@ export interface Usage { id: UsageId, group: string, label: string, description:
 export const USAGE_GROUPS = ['Organisation', 'Bien-être', 'Loisirs'] as const
 
 export const USAGES: readonly Usage[] = [
-  { id: 'planning', group: 'Organisation', label: 'Semainier', description: 'Les repas et les séances de la semaine', icon: 'calendar_month' },
+  { id: 'planning', group: 'Organisation', label: 'Semainier', description: 'Les repas, les séances et les tâches de la semaine', icon: 'calendar_month' },
   { id: 'tasks', group: 'Organisation', label: 'Tâches', description: 'Todos, routines de la maison, projets', icon: 'task_alt' },
   { id: 'notes', group: 'Organisation', label: 'Notes', description: 'Pages, idées et liens, pour toi seul', icon: 'stylus_note' },
   { id: 'budget', group: 'Organisation', label: 'Budget', description: 'Dépenses et revenus du mois', icon: 'account_balance_wallet' },
@@ -22,10 +22,10 @@ export const USAGES: readonly Usage[] = [
   { id: 'video-games', group: 'Loisirs', label: 'Jeux vidéo', description: 'À jouer, en cours, terminés', icon: 'sports_esports' },
 ]
 
-/** What is really off: the planner holds only meals and sessions, so it goes with Food and Sport together. */
+/** What is really off: the planner holds meals, sessions and tasks, so it goes once these three are off. */
 export function effectiveOff(disabled: readonly string[]): ReadonlySet<string> {
   const off = new Set(disabled)
-  if (off.has('food') && off.has('sport')) off.add('planning')
+  if (off.has('food') && off.has('sport') && off.has('tasks')) off.add('planning')
   return off
 }
 

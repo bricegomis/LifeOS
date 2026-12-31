@@ -6,6 +6,7 @@ import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog'
 import { MatFormFieldModule } from '@angular/material/form-field'
 import { MatIconModule } from '@angular/material/icon'
 import { MatInputModule } from '@angular/material/input'
+import { MatSlideToggleModule } from '@angular/material/slide-toggle'
 import { firstValueFrom } from 'rxjs'
 import { apiErrorMessage } from '@/app/core/api/lifeos-api.service'
 import { formSnapshot, hasChanges } from '@/app/shared/dialog/dialog-guard'
@@ -26,7 +27,7 @@ export interface RoutineDialogResult { detail: TaskRoutineDetailDto, message: st
 @Component({
   selector: 'app-routine-dialog',
   standalone: true,
-  imports: [EditorFrameComponent, FormsModule, MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatIconModule, MatInputModule, TaskImageComponent],
+  imports: [EditorFrameComponent, FormsModule, MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSlideToggleModule, TaskImageComponent],
   template: `
     <app-editor-frame [heading]="routine ? 'Modifier la routine' : 'Ajouter une routine'" formId="routine-form" [saveLabel]="routine ? 'Enregistrer' : 'Ajouter'"
       [busy]="busy()" [dirty]="dirty()" [error]="error()" [dangerLabel]="routine && routine.state !== 'stopped' ? 'Arrêter la routine' : ''" dangerIcon="block"
@@ -138,6 +139,10 @@ export interface RoutineDialogResult { detail: TaskRoutineDetailDto, message: st
             <mat-button-toggle-group name="remind" aria-label="Me prévenir" [(ngModel)]="draft.remind">
               @for (r of remindChoices; track r.value) { <mat-button-toggle [value]="r.value">{{ r.label }}</mat-button-toggle> }
             </mat-button-toggle-group>
+          </div>
+          <div class="lo-field-group">
+            <mat-slide-toggle name="private" [(ngModel)]="draft.isPrivate">Privé</mat-slide-toggle>
+            <p class="lo-help">Dans Outlook, seul « Occupé » s’affiche, sans le titre.</p>
           </div>
         }
         <div class="lo-field-group">

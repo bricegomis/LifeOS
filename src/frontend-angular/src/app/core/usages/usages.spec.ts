@@ -4,9 +4,9 @@ import { effectiveOff, enabledCount, isPageOn, toggled, USAGES, usagesOfPage } f
 
 describe('usages (ADR 0044)', () => {
   it('switches the planner off with food and sport together only', () => {
-    assert.ok(!effectiveOff(['food']).has('planning'))
-    assert.ok(effectiveOff(['food', 'sport']).has('planning'))
-    assert.equal(enabledCount(['food', 'sport']), USAGES.length - 3)
+    assert.ok(!effectiveOff(['food', 'sport']).has('planning'))
+    assert.ok(effectiveOff(['food', 'sport', 'tasks']).has('planning'))
+    assert.equal(enabledCount(['food', 'sport', 'tasks']), USAGES.length - 4)
   })
 
   it('never leaves nothing on', () => {

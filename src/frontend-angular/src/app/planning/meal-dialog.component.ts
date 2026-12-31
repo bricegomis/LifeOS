@@ -25,6 +25,8 @@ export interface MealDialogData {
   meal: PlannedMealDto | null
   date: string
   moment: MealMoment
+  /** Start of a new meal, in minutes; the usual time of its moment when omitted. */
+  start?: number
   days: CalendarDay[]
   profiles: MealProfile[]
   /** Whether the meal can also be dragged (computer). */
@@ -151,7 +153,7 @@ export class MealDialogComponent implements OnInit {
   readonly error = signal('')
   /** The meals of the days around, whose dishes may have something left. */
   readonly nearby = signal<PlannedMealDto[]>([])
-  readonly draft = mealDraft(this.meal, this.data.date, this.data.moment, this.data.profiles[0]?.id ?? null)
+  readonly draft = mealDraft(this.meal, this.data.date, this.data.moment, this.data.profiles[0]?.id ?? null, this.data.start)
   reason = ''
   private readonly initial = formSnapshot(this.draft)
   readonly heading = this.meal ? (this.proposed ? 'Repas proposé' : 'Repas') : 'Ajouter un repas'

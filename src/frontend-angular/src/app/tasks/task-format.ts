@@ -173,6 +173,7 @@ export interface TodoDraft {
   /** "14:30", or "" for no time. */
   dueAt: string
   remind: RemindChoice
+  isPrivate: boolean
   durationMinutes: number | string | null
   priority: TodoPriority
   tags: string[]
@@ -182,10 +183,10 @@ export interface TodoDraft {
 export function draftOf(todo: TodoDto | null, dueOn = '', projectId = ''): TodoDraft {
   return todo
     ? {
-        title: todo.title, notes: todo.notes ?? '', dueOn: todo.dueOn ?? '', dueAt: hourOf(todo.dueAt), remind: remindChoice(todo.dueAt, todo.remindMinutesBefore),
+        title: todo.title, notes: todo.notes ?? '', dueOn: todo.dueOn ?? '', dueAt: hourOf(todo.dueAt), remind: remindChoice(todo.dueAt, todo.remindMinutesBefore), isPrivate: todo.private,
         durationMinutes: todo.durationMinutes, priority: todo.priority, tags: [...todo.tags], projectId: todo.projectId ?? '',
       }
-    : { title: '', notes: '', dueOn, dueAt: '', remind: '0', durationMinutes: null, priority: 'normal', tags: [], projectId }
+    : { title: '', notes: '', dueOn, dueAt: '', remind: '0', isPrivate: false, durationMinutes: null, priority: 'normal', tags: [], projectId }
 }
 
 /** The request of a draft, or the message to show. */
@@ -206,6 +207,7 @@ export function todoRequest(draft: TodoDraft): TodoRequest | string {
     projectId: draft.projectId || null,
     dueAt: time.at,
     remindMinutesBefore: time.remindMinutesBefore,
+    private: draft.isPrivate,
   }
 }
 

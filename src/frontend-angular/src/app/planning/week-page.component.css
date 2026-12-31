@@ -66,7 +66,7 @@
 
 .calendar {
   display: grid; grid-template-columns: 44px repeat(var(--days), minmax(0, 1fr));
-  border: 1px solid var(--mat-sys-outline-variant); border-radius: 12px; overflow: hidden; user-select: none;
+  border: 1px solid var(--mat-sys-outline-variant); border-radius: 12px; overflow: clip; user-select: none;
 }
 .corner, .day-head { border-bottom: 1px solid var(--mat-sys-outline-variant); }
 .day-head { display: flex; flex-direction: column; align-items: center; padding: 6px 0; border-left: 1px solid var(--mat-sys-outline-variant); }
@@ -141,6 +141,14 @@
 }
 .session.extra .time { color: var(--mat-sys-on-surface-variant); }
 
+/* Tasks (ADR 0050): a plain outlined block, red when late; what it holds is in `task-block.component.ts`. */
+.task { background: var(--mat-sys-surface-container-lowest); color: var(--mat-sys-on-surface); border: 1px solid var(--mat-sys-outline); }
+.task.is-late { border-color: var(--mat-sys-error); }
+.task.is-done { background: var(--mat-sys-surface-container-high); color: var(--mat-sys-on-surface-variant); border-color: var(--mat-sys-outline-variant); }
+.task.is-short { display: block; padding-block: 0; }
+.strip-icon { display: block; width: 18px; height: 18px; margin: 8px auto 0; color: var(--mat-sys-on-surface-variant); }
+.add-anchor { position: fixed; }
+
 .grip { position: absolute; left: 0; right: 0; height: 6px; cursor: ns-resize; }
 .grip.top { top: 0; }
 .grip.bottom { bottom: 0; }
@@ -183,3 +191,4 @@
 .calendar.is-compact .grip { height: 6px; }
 .calendar.is-compact .block .title { font: var(--mat-sys-label-large); }
 .calendar.is-compact .block.is-short { align-items: center; }
+.calendar.is-phone .task.is-short { padding-block: 0; }

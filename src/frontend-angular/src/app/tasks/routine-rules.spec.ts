@@ -37,7 +37,7 @@ describe('routine form', () => {
     assert.equal(routineRequest(draft), 'Le titre est obligatoire.')
     assert.deepEqual(routineRequest({ ...draft, title: ' Poubelles ', days: [4, 1] }), {
       title: 'Poubelles', notes: null, durationMinutes: null, priority: 'normal', tags: [], startOn: today,
-      recurrence: { kind: 'fixed', unit: 'week', every: 1, days: [1, 4], monthDay: null, delayDays: null }, moment: null, at: null, remindMinutesBefore: null,
+      recurrence: { kind: 'fixed', unit: 'week', every: 1, days: [1, 4], monthDay: null, delayDays: null }, moment: null, at: null, remindMinutesBefore: null, private: false,
     })
     const timed = routineRequest({ ...draft, title: 'A', at: '19:00', remind: '0' }) as { at: string, remindMinutesBefore: number }
     assert.deepEqual([timed.at, timed.remindMinutesBefore], ['19:00:00', 0])

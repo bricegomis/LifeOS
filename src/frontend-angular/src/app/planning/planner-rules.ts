@@ -104,30 +104,34 @@ export function momentLabel(moment: MealMoment): string { return MOMENTS.find(m 
 
 // Calendar geometry and dragging
 
-/** Top of a block, in pixels from 6:00, with <paramref name="hour"/> pixels per hour. */
-export function topOf(minutes: number, hour: number): number { return (minutes - DAY_START) / 60 * hour }
+/** Top of a block, in pixels from the first hour drawn, with <paramref name="hour"/> pixels per hour. */
+export function topOf(minutes: number, hour: number, from = DAY_START): number { return (minutes - from) / 60 * hour }
 
 export type DragMode = 'move' | 'top' | 'bottom'
 
 export interface DragResult { dayShift: number, start: number, duration: number }
 
 /**
- * Where a dragged meal lands: moved by whole days (dx in columns) and 15-minute steps (dy in pixels), kept between 6:00
- * and 21:00; the top edge changes the start and keeps the end, the bottom edge changes the end.
+ * Where a dragged block lands: moved by whole days (dx in columns) and onto quarter hours (dy in pixels), kept between 6:00
+ * and 21:00 — or the hours drawn, for a task (ADR 0050); the top edge changes the start and keeps the end, the bottom edge
+ * changes the end. A time to the minute stays as it is until the block moves by a quarter hour.
  */
 export function dragTarget(start: number, duration: number, mode: DragMode, columns: number, dy: number, hour: number,
-  dayIndex: number, dayCount: number): DragResult {
-  const step = Math.round(dy / hour * 60 / STEP) * STEP
+  dayIndex: number, dayCount: number, from = DAY_START, to = DAY_END): DragResult {
+  const minutes = dy / hour * 60
+  const still = Math.round(minutes / STEP) === 0
+  const moved = (at: number) => still ? at : Math.round((at + minutes) / STEP) * STEP
+  if (mode !== 'move' && still) return { dayShift: 0, start, duration }
   if (mode === 'top') {
-    const next = Math.max(DAY_START, Math.min(start + duration - MIN_DURATION, start + step))
+    const next = Math.max(from, Math.min(start + duration - MIN_DURATION, moved(start)))
     return { dayShift: 0, start: next, duration: start + duration - next }
   }
   if (mode === 'bottom') {
-    const end = Math.max(start + MIN_DURATION, Math.min(DAY_END, start + duration + step))
+    const end = Math.max(start + MIN_DURATION, Math.min(to, moved(start + duration)))
     return { dayShift: 0, start, duration: end - start }
   }
   const dayShift = Math.max(-dayIndex, Math.min(dayCount - 1 - dayIndex, columns))
-  return { dayShift, start: Math.max(DAY_START, Math.min(DAY_END - duration, start + step)), duration }
+  return { dayShift, start: Math.max(from, Math.min(to - duration, moved(start))), duration }
 }
 
 /** What the calendar shows: the plan, a proposed meal waiting taking the place of the plan's meal of its moment. */
@@ -239,10 +243,10 @@ export function elementDraft(kind: ElementKind): ElementDraft {
   return { kind, dish: null, share: null, foodId: null, name: '', text: '', role: '', ready: false, readyNote: '', quantity: '', unit: 'g', estimatedCost: null, estimateNote: null }
 }
 
-export function mealDraft(meal: PlannedMealDto | null, date: string, moment: MealMoment, mainProfile: string | null): MealDraft {
+export function mealDraft(meal: PlannedMealDto | null, date: string, moment: MealMoment, mainProfile: string | null, at?: number): MealDraft {
   if (!meal) {
-    const start = MOMENTS.find(m => m.id === moment)!.start
-    return { date, start: fieldTime(start), end: fieldTime(start + DEFAULT_DURATION), place: 'home', profileIds: mainProfile ? [mainProfile] : [],
+    const start = at ?? MOMENTS.find(m => m.id === moment)!.start
+    return { date, start: fieldTime(start), end: fieldTime(Math.min(DAY_END, start + DEFAULT_DURATION)), place: 'home', profileIds: mainProfile ? [mainProfile] : [],
       nothing: false, nothingNote: '', note: '', elements: [] }
   }
   return {

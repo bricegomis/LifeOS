@@ -89,6 +89,27 @@ export interface PlannedSessionDoneDto {
   distanceKm: number | null, source: 'garmin' | 'manual'
 }
 
+/** A todo or a household routine of the planner (ADR 0050), read from Tasks. */
+export interface PlannedTaskDto {
+  kind: 'todo' | 'routine'
+  id: string
+  title: string
+  date: string
+  /** "hh:mm:ss"; null for the strip at the top of the day. */
+  at: string | null
+  durationMinutes: number | null
+  remindMinutesBefore: number | null
+  state: 'open' | 'late' | 'done'
+  /** It can be ticked now; a later due day of a routine cannot. */
+  canTick: boolean
+  /** For a routine done: the pass to remove to untick it. */
+  passId: string | null
+  /** « Privé »: the calendars only say « Occupé ». */
+  private: boolean
+  /** Of the main profile: only its tasks warn of what they overlap. */
+  main: boolean
+}
+
 /** A sport session of the planner (ADR 0036), for the main profile. */
 export interface PlannedSessionDto {
   id: string

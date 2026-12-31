@@ -26,6 +26,8 @@ export interface TodoDto {
   dueAt: string | null
   /** With a time: notified 0, 15 or 60 minutes before; null for no notification. */
   remindMinutesBefore: number | null
+  /** « Privé »: the calendars only say « Occupé » (ADR 0050). */
+  private: boolean
 }
 
 export interface TodoRequest {
@@ -41,6 +43,8 @@ export interface TodoRequest {
   /** Optional time on the due day, "hh:mm:ss"; needs a due day. Omitted on an update, the time is cleared. */
   dueAt?: string | null
   remindMinutesBefore?: number | null
+  /** Omitted on an update, it is kept. */
+  private?: boolean
 }
 
 export type ProjectState = 'active' | 'done' | 'abandoned'
@@ -101,6 +105,8 @@ export interface TaskRoutineDto {
   /** Optional time of its due days, "hh:mm:ss" (ADR 0034). */
   at: string | null
   remindMinutesBefore: number | null
+  /** « Privé »: the calendars only say « Occupé » (ADR 0050). */
+  private: boolean
 }
 
 export interface RoutinePassDto { id: string, kind: 'done' | 'skipped', day: string, dueOn: string, onTime: boolean, note: string | null }
@@ -129,6 +135,8 @@ export interface TaskRoutineRequest {
   /** Optional time of its due days, "hh:mm:ss" (ADR 0034). Omitted on an update, the time is cleared. */
   at?: string | null
   remindMinutesBefore?: number | null
+  /** Omitted on an update, it is kept. */
+  private?: boolean
 }
 
 export type TaskMoment = 'matin' | 'midi' | 'soir'

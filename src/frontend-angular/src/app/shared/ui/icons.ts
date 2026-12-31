@@ -190,6 +190,7 @@ import LinkIcon from '@material-symbols/svg-400/rounded/link.svg'
 import ApartmentIcon from '@material-symbols/svg-400/rounded/apartment.svg'
 import HomeWorkIcon from '@material-symbols/svg-400/rounded/home_work.svg'
 import LuggageIcon from '@material-symbols/svg-400/rounded/luggage.svg'
+import LockIcon from '@material-symbols/svg-400/rounded/lock.svg'
 import BeachAccessIcon from '@material-symbols/svg-400/rounded/beach_access.svg'
 
 /**
@@ -272,6 +273,7 @@ export const ICONS: Record<string, string> = {
   sync: SyncIcon,
   radio_button_checked: RadioButtonCheckedIcon,
   genetics: GeneticsIcon,
+  lock: LockIcon,
   task_alt: TaskAltIcon,
   radio_button_unchecked: RadioButtonUncheckedIcon,
   timer: TimerIcon,

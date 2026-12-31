@@ -1,15 +1,12 @@
-import { DAY_END, DAY_START } from './planner-rules.ts'
-
 /** Pixels per hour of the phone's day (ADR 0035): from the whole day on one screen to quarter hours of 40 px. */
 export const PHONE_HOUR = 160
 /** Below this an hour is too small for two lines: a block says its time and its title on one. */
 export const COMPACT_HOUR = 80
 const QUARTERS_HOUR = 110
-const HOURS = (DAY_END - DAY_START) / 60
 
-/** The hour that fits 6:00 to 21:00 in `height` pixels, the calendar's own margins (26 px) left out. */
-export function fitHour(height: number): number {
-  return Math.max(24, Math.min(PHONE_HOUR, Math.floor((height - 26) / HOURS)))
+/** The hour that fits the hours drawn (15, from 6:00 to 21:00, unless a task asks for more) in `height` pixels, the calendar's own margins (26 px) left out. */
+export function fitHour(height: number, hours = 15): number {
+  return Math.max(24, Math.min(PHONE_HOUR, Math.floor((height - 26) / hours)))
 }
 
 /** The hour after two fingers went from `from` to `to` pixels apart, between the whole day and the largest. */

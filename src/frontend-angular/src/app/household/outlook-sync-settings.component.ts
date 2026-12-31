@@ -36,7 +36,7 @@ import { SettingsSummaryService } from './settings-summary.service'
           }
           @case ('off') {
             <p class="lo-muted">À la connexion, LifeOS crée lui-même un calendrier « LifeOS » dans ton compte Outlook.com, puis y écrit
-              les repas acceptés et les séances prévues. Un changement fait dans LifeOS arrive dans Outlook en une minute environ.</p>
+              les repas acceptés, les séances prévues et les tâches à heure fixe. Un changement fait dans LifeOS arrive dans Outlook en une minute environ.</p>
             <div class="lo-actions">
               <button mat-flat-button type="button" [disabled]="busy()" (click)="signIn()"><mat-icon svgIcon="link" />Connecter Outlook.com</button>
             </div>
@@ -99,7 +99,7 @@ import { SettingsSummaryService } from './settings-summary.service'
 
               <h3>Ce qui est envoyé</h3>
               <p>Comme l’adresse .ics : les repas acceptés avec leurs éléments, ingrédients et préparation ; les séances prévues avec
-                « ✓ » ou « ✗ » et les exercices des routines ; des 4 semaines passées à tout ce qui est prévu. Ni rappel, ni proposition
+                « ✓ » ou « ✗ » et les exercices des routines ; les tâches qui ont une heure, « Occupé » seulement si elles sont privées ; des 4 semaines passées à tout ce qui est prévu. Ni rappel, ni proposition
                 en attente, ni « Rien à prévoir ».</p>
 
               <div class="lo-actions">
