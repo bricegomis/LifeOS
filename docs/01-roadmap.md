@@ -81,6 +81,8 @@ l'est en partie par la web app. Restent :
 
 - **Passe UX/UI continue** : revue de l'appli écran par écran (ordinateur et iPhone), problèmes classés par
   priorité, traités par petites PR.
+- **Tâches et événements dans le semainier** (étape 4) :
+  [ADR 0050](architecture/decisions/0050-tasks-and-events-in-planner.md) proposée le 2026-12-31, à relire, puis maquette.
 - **ADR à écrire** : marqueurs calculés et âge biologique (TyG, TG/HDL, PhenoAge…), voir l'étape 5.
 - **iPhone** (étape 6) : widget « à faire aujourd'hui » à la place du widget « prochain événement ». Demande
   macOS et Xcode.
