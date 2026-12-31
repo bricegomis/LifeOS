@@ -30,14 +30,14 @@ public sealed class UsagesTests
     {
         Assert.Throws<ArgumentException>(() => Account().ChooseUsages(["weather"], Now));
         Assert.Throws<ArgumentException>(() => Account().ChooseUsages(Usages.All, Now));
-        // The planner goes with Food and Sport, so keeping only it keeps nothing.
+        // The planner goes with Food, Sport and Tasks, so keeping only it keeps nothing.
         Assert.Throws<ArgumentException>(() => Account().ChooseUsages(Usages.All.Where(u => u != Usages.Planning), Now));
     }
 
     [Fact]
-    public void The_planner_is_off_when_food_and_sport_both_are()
+    public void The_planner_is_off_only_when_everything_it_holds_is()
     {
-        Assert.DoesNotContain(Usages.Planning, Usages.Effective([Usages.Food]));
-        Assert.Contains(Usages.Planning, Usages.Effective([Usages.Food, Usages.Sport]));
+        Assert.DoesNotContain(Usages.Planning, Usages.Effective([Usages.Food, Usages.Sport]));
+        Assert.Contains(Usages.Planning, Usages.Effective([Usages.Food, Usages.Sport, Usages.Tasks]));
     }
 }

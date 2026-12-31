@@ -8,6 +8,8 @@ public interface ITaskReadData
     Task<IReadOnlyList<Todo>> OpenTodosAsync(Guid householdId, CancellationToken ct);
     /// <summary>Todos done from <paramref name="from"/> to <paramref name="to"/> included.</summary>
     Task<IReadOnlyList<Todo>> DoneTodosAsync(Guid householdId, DateOnly from, DateOnly to, CancellationToken ct);
+    /// <summary>Open and done todos whose day in the planner — the due day, else the day done — is in the period.</summary>
+    Task<IReadOnlyList<Todo>> PlannedTodosAsync(Guid householdId, DateOnly from, DateOnly to, CancellationToken ct);
     /// <summary>Routines with their passes; stopped and paused ones included unless <paramref name="activeOnly"/>.</summary>
     Task<IReadOnlyList<TaskRoutine>> RoutinesAsync(Guid householdId, bool activeOnly, CancellationToken ct);
 }
@@ -29,18 +31,32 @@ public sealed record TaskRoutineDueDto(Guid RoutineId, Guid MemberProfileId, str
 /// <param name="Id">The todo, or the routine of the pass.</param>
 public sealed record TaskDoneDto(string Kind, Guid Id, string Title, int? DurationMinutes);
 
+/// <summary>A todo or a due day of a routine as the planner draws it (ADR 0050).</summary>
+/// <param name="Kind">todo or routine.</param>
+/// <param name="Id">The todo, or the routine.</param>
+/// <param name="Date">Its planned day, kept once late or done; the day done for a todo without a due day.</param>
+/// <param name="At">Its time; none for « dans la journée ».</param>
+/// <param name="State">open, late or done.</param>
+/// <param name="CanTick">It can be ticked now: an open todo, or the open due day of a routine, not a projected one.</param>
+/// <param name="PassId">For a routine done: the pass to remove to untick it.</param>
+/// <param name="Private">The calendars only say « Occupé ».</param>
+public sealed record TaskPlannerDto(string Kind, Guid Id, Guid MemberProfileId, string Title, DateOnly Date, TimeOnly? At,
+    int? DurationMinutes, int? RemindMinutesBefore, string State, bool CanTick, Guid? PassId, bool Private);
+
 /// <param name="DurationMinutes">Sum of the estimated durations that are known.</param>
 /// <param name="DurationComplete">Every task done that day has an estimated duration.</param>
 public sealed record TaskDayDto(DateOnly Date, Guid MemberProfileId, IReadOnlyList<TaskDoneDto> Done, int DurationMinutes,
     bool DurationComplete);
 
 /// <summary>
-/// Published read contract of the Tasks module (ADR 0009, ADR 0017), for the future planner: open todos,
+/// Published read contract of the Tasks module (ADR 0009, ADR 0017), for the planner (ADR 0050) and the reminders: open todos,
 /// due days of the routines over a period and what was done per day and per profile, all computed on read.
 /// </summary>
 public sealed class TaskReadContract(ITaskReadData data, TimeProvider clock)
 {
     private const int MaxDays = 366;
+    /// <summary>The calendars read a few weeks back and a year ahead.</summary>
+    private const int MaxPlannerDays = 400;
 
     public DateOnly Today() => TaskClock.Today(clock);
 
@@ -65,6 +81,31 @@ public sealed class TaskReadContract(ITaskReadData data, TimeProvider clock)
                 new TaskRoutineDueDto(r.Id, r.MemberProfileId, r.Title, day, i == 0, i == 0 && day < today, r.DurationMinutes, r.Priority, r.At, r.RemindMinutesBefore)))
             .OrderBy(d => d.DueOn).ThenBy(d => PriorityRank(d.Priority)).ThenBy(d => d.Title)
             .ToList();
+    }
+
+    /// <summary>
+    /// The tasks of a period, past or to come, for the planner (ADR 0050): dated todos open or done, routine passes done and
+    /// due days of the active routines (the open one, then the projected ones). By day, those without a time first, then by time.
+    /// </summary>
+    public async Task<IReadOnlyList<TaskPlannerDto>> PlannerAsync(Guid householdId, DateOnly from, DateOnly to, CancellationToken ct)
+    {
+        if (to < from || to.DayNumber - from.DayNumber > MaxPlannerDays) throw new ArgumentException($"Période : 1 à {MaxPlannerDays} jours.");
+        var today = Today();
+        var todos = (await data.PlannedTodosAsync(householdId, from, to, ct)).Select(t => (t.Priority, Task: new TaskPlannerDto(
+            "todo", t.Id, t.MemberProfileId, t.Title, (t.DueOn ?? t.DoneOn)!.Value, t.DueAt, t.DurationMinutes, t.RemindMinutesBefore,
+            t.State == "done" ? "done" : t.IsLate(today) ? "late" : "open", t.IsOpen, null, t.IsPrivate)));
+        var routines = (await data.RoutinesAsync(householdId, false, ct)).SelectMany(r =>
+        {
+            TaskPlannerDto Of(DateOnly day, string state, bool canTick, Guid? pass) => new("routine", r.Id, r.MemberProfileId, r.Title, day, r.At,
+                r.DurationMinutes, r.RemindMinutesBefore, state, canTick, pass, r.IsPrivate);
+            var done = r.Passes.Where(p => p.Kind == "done").Select(p => Of(p.DueOn, "done", false, p.Id));
+            var dues = RoutineSchedule.DueDays(r, today, to).Select((day, i) => Of(day, i == 0 && day < today ? "late" : "open", i == 0, null));
+            return done.Concat(dues).Where(t => t.Date >= from && t.Date <= to).Select(t => (r.Priority, Task: t));
+        });
+        return todos.Concat(routines)
+            .OrderBy(x => x.Task.Date).ThenBy(x => x.Task.At is not null).ThenBy(x => x.Task.At).ThenBy(x => x.Task.State == "done")
+            .ThenBy(x => PriorityRank(x.Priority)).ThenBy(x => x.Task.Title, StringComparer.CurrentCultureIgnoreCase)
+            .Select(x => x.Task).ToList();
     }
 
     /// <summary>Todos done and routine passes done, per day and per profile; skipped passes are not counted.</summary>

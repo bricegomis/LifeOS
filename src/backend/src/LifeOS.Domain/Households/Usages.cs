@@ -20,11 +20,11 @@ public static class Usages
 
     public static readonly IReadOnlyList<string> All = [Planning, Tasks, Notes, Budget, Food, Sport, Health, Reading, Screen, Games, VideoGames];
 
-    /// <summary>What is really off: the planner holds only meals and sessions, so it goes with Food and Sport together.</summary>
+    /// <summary>What is really off: the planner holds meals, sessions and tasks, so it goes once these three are off.</summary>
     public static IReadOnlySet<string> Effective(IEnumerable<string> disabled)
     {
         var off = disabled.ToHashSet(StringComparer.Ordinal);
-        if (off.Contains(Food) && off.Contains(Sport)) off.Add(Planning);
+        if (off.Contains(Food) && off.Contains(Sport) && off.Contains(Tasks)) off.Add(Planning);
         return off;
     }
 }

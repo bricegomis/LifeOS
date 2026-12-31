@@ -20,6 +20,7 @@ namespace LifeOS.Api.Tasks;
 /// <param name="ProjectId">A project of the household that is in progress (or the todo's current one); none for a loose todo.</param>
 /// <param name="DueAt">Optional time on the due day (ADR 0034); needs a due day.</param>
 /// <param name="RemindMinutesBefore">With a time: notify 0, 15 or 60 minutes before; none for no notification.</param>
+/// <param name="Private">« Privé »: the calendars only say « Occupé » (ADR 0050); omitted, an update keeps it.</param>
 public sealed record TodoRequest(
     Guid? MemberProfileId,
     [property: Required, StringLength(Todo.MaxTitleLength)] string Title,
@@ -30,7 +31,14 @@ public sealed record TodoRequest(
     IReadOnlyList<string>? Tags,
     Guid? ProjectId = null,
     TimeOnly? DueAt = null,
-    int? RemindMinutesBefore = null);
+    int? RemindMinutesBefore = null,
+    bool? Private = null);
+
+/// <summary>A todo moved in the planner (ADR 0050); its other fields do not change.</summary>
+/// <param name="DueAt">Its time that day; none for « dans la journée ».</param>
+/// <param name="DurationMinutes">Its new duration, 1 to 1440 minutes; omitted, it does not change.</param>
+public sealed record TodoMoveRequest(DateOnly DueOn, TimeOnly? DueAt = null,
+    [property: Range(1, Todo.MaxDurationMinutes)] int? DurationMinutes = null);
 
 /// <param name="DoneOn">Day it was done; today when omitted, never in the future.</param>
 public sealed record TodoCompleteRequest(DateOnly? DoneOn);
@@ -61,6 +69,9 @@ public static class TodosEndpoints
         }).Produces<TodoDto>(StatusCodes.Status201Created).ProducesValidationProblem();
         g.MapPut("/todos/{id:guid}", async (Guid id, TodoRequest request, HouseholdContext household, TodoLibrary todos, CancellationToken ct) =>
             await todos.UpdateAsync(household.HouseholdId, id, request, ct) is { } todo ? Results.Ok(todo) : Results.NotFound())
+            .Produces<TodoDto>().ProducesValidationProblem().ProducesProblem(StatusCodes.Status404NotFound);
+        g.MapPost("/todos/{id:guid}/move", async (Guid id, TodoMoveRequest request, HouseholdContext household, TodoLibrary todos, CancellationToken ct) =>
+            await todos.MoveAsync(household.HouseholdId, id, request, ct) is { } todo ? Results.Ok(todo) : Results.NotFound())
             .Produces<TodoDto>().ProducesValidationProblem().ProducesProblem(StatusCodes.Status404NotFound);
         g.MapPost("/todos/{id:guid}/complete", async (Guid id, TodoCompleteRequest? request, HouseholdContext household, TodoLibrary todos,
             CancellationToken ct) =>
@@ -164,6 +175,7 @@ public sealed class TodoLibrary(LifeOSDbContext db, TaskImageStorage images, IRe
         var project = await ProjectAsync(householdId, r.ProjectId, null, ct);
         var todo = Todo.Create(householdId, profile, r.Title, r.Notes, r.DueOn, r.DurationMinutes, r.Priority, r.Tags, clock.GetUtcNow());
         todo.SetTime(r.DueAt, r.RemindMinutesBefore, clock.GetUtcNow());
+        todo.SetPrivate(r.Private == true, clock.GetUtcNow());
         todo.MoveToProject(project, clock.GetUtcNow());
         db.Todos.Add(todo);
         await db.SaveChangesAsync(ct);
@@ -177,10 +189,14 @@ public sealed class TodoLibrary(LifeOSDbContext db, TaskImageStorage images, IRe
         var project = await ProjectAsync(householdId, r.ProjectId, todo.ProjectId, ct);
         todo.Update(r.Title, r.Notes, r.DueOn, r.DurationMinutes, r.Priority, r.Tags, clock.GetUtcNow());
         todo.SetTime(r.DueAt, r.RemindMinutesBefore, clock.GetUtcNow());
+        if (r.Private is { } hidden) todo.SetPrivate(hidden, clock.GetUtcNow());
         todo.MoveToProject(project, clock.GetUtcNow());
         await db.SaveChangesAsync(ct);
         return await DtoAsync(todo, ct);
     }
+
+    public Task<TodoDto?> MoveAsync(Guid householdId, Guid id, TodoMoveRequest r, CancellationToken ct) =>
+        ChangeAsync(householdId, id, t => t.MoveTo(r.DueOn, r.DueAt, r.DurationMinutes, clock.GetUtcNow()), ct);
 
     public Task<TodoDto?> CompleteAsync(Guid householdId, Guid id, DateOnly? doneOn, CancellationToken ct) =>
         ChangeAsync(householdId, id, t => t.Complete(doneOn ?? Today, Today, clock.GetUtcNow()), ct);

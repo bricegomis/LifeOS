@@ -6,6 +6,7 @@ using LifeOS.Application.Food.Contracts;
 using LifeOS.Application.Households;
 using LifeOS.Application.Planning;
 using LifeOS.Application.Sports.Contracts;
+using LifeOS.Application.Tasks.Contracts;
 using LifeOS.Domain.Households;
 using LifeOS.Domain.Planning;
 using LifeOS.Infrastructure.Persistence;
@@ -19,16 +20,21 @@ namespace LifeOS.Api.Planning;
 public sealed record CalendarFeedDto(Guid Id, string Token, DateTimeOffset CreatedAt, DateTimeOffset? LastReadAt);
 
 /// <summary>
-/// The household's calendar feed (ADR 0037): the secret address and the iCalendar it serves, the plan's accepted meals and
-/// planned sport sessions from 4 weeks back. Meal contents are read through
+/// The household's calendar feed (ADR 0037): the secret address and the iCalendar it serves, the plan's accepted meals,
+/// planned sport sessions and tasks with a time (ADR 0050) from 4 weeks back. Meal contents are read through
 /// <see cref="MealContentContract"/>, routine exercises through <see cref="SportReadContract"/>; a session's state is the one
 /// <see cref="SessionPlanLibrary"/> computes on read.
 /// </summary>
 public sealed class CalendarFeedLibrary(LifeOSDbContext db, MealContentContract contents, SessionPlanLibrary sessions,
-    SportReadContract sport, AccountUsages usages, IOptions<AuthOptions> auth, TimeProvider clock)
+    SportReadContract sport, TaskReadContract tasks, AccountUsages usages, IOptions<AuthOptions> auth, TimeProvider clock)
 {
     public const int PastDays = 28;
     public const int FutureDays = 366;
+    /// <summary>A routine is projected 8 weeks ahead: each tick may move every later date of a « delay » routine.</summary>
+    public const int RoutineDays = 56;
+    /// <summary>What a task without a duration takes in a calendar.</summary>
+    public const int UnknownDurationMinutes = 30;
+    public const string Busy = "Occupé";
     private static readonly TimeSpan ReadMarkEvery = TimeSpan.FromMinutes(5);
     private static readonly CultureInfo French = CultureInfo.GetCultureInfo("fr-FR");
 
@@ -75,7 +81,7 @@ public sealed class CalendarFeedLibrary(LifeOSDbContext db, MealContentContract 
         return CalendarFeedWriter.Write(await EventsAsync(feed.HouseholdId, ct), now);
     }
 
-    /// <summary>The events of the feed: meals first, then sessions, each list by day and time.</summary>
+    /// <summary>The events of the feed: meals first, then sessions and tasks, each list by day and time.</summary>
     public async Task<List<CalendarEvent>> EventsAsync(Guid householdId, CancellationToken ct)
     {
         var today = PlanningClock.Today(clock);
@@ -87,7 +93,8 @@ public sealed class CalendarFeedLibrary(LifeOSDbContext db, MealContentContract 
         var off = await usages.HouseholdOffAsync(householdId, ct);
         var meals = off.Contains(Usages.Planning) || off.Contains(Usages.Food) ? [] : await MealEventsAsync(householdId, from, to, names, app, ct);
         var planned = off.Contains(Usages.Planning) || off.Contains(Usages.Sport) ? [] : await SessionEventsAsync(householdId, from, to, app, ct);
-        return [.. meals, .. planned];
+        var timed = off.Contains(Usages.Planning) || off.Contains(Usages.Tasks) ? [] : await TaskEventsAsync(householdId, from, to, today, app, ct);
+        return [.. meals, .. planned, .. timed];
     }
 
     private async Task<List<CalendarEvent>> MealEventsAsync(Guid householdId, DateOnly from, DateOnly to,
@@ -130,6 +137,23 @@ public sealed class CalendarFeedLibrary(LifeOSDbContext db, MealContentContract 
                 SessionDescription(s, exercises, Link(app, s.Date)), Url: Link(app, s.Date));
         }).ToList();
     }
+
+    /// <summary>The tasks with a time; a private one only says « Occupé », without anything that tells what it is.</summary>
+    private async Task<List<CalendarEvent>> TaskEventsAsync(Guid householdId, DateOnly from, DateOnly to, DateOnly today, string? app, CancellationToken ct) =>
+        (await tasks.PlannerAsync(householdId, from, to, ct))
+            .Where(t => t.At is not null && (t.Kind != "routine" || t.Date <= today.AddDays(RoutineDays)))
+            .Select(t =>
+            {
+                var start = ParisTime.At(t.Date, t.At!.Value);
+                var uid = t.Kind == "routine" ? $"routine-{t.Id}-{t.Date:yyyyMMdd}@lifeos" : $"todo-{t.Id}@lifeos";
+                var end = start.AddMinutes(t.DurationMinutes ?? UnknownDurationMinutes);
+                if (t.Private) return new CalendarEvent(uid, start, end, Busy);
+                var link = app is null ? null : $"{app}#/tasks/{t.Kind}/{t.Id}";
+                var lines = new List<string>();
+                if (t.DurationMinutes is null) lines.Add("Durée inconnue");
+                if (link is not null) lines.Add("Ouvrir dans LifeOS : " + link);
+                return new CalendarEvent(uid, start, end, (t.State == "done" ? "✓ " : "") + t.Title, string.Join("\n\n", lines), Url: link);
+            }).ToList();
 
     // Texts
 

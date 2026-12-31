@@ -34,6 +34,8 @@ public sealed class TaskRoutine : Entity
     public string Title { get; private set; } = "";
     public string? Notes { get; private set; }
     public int? DurationMinutes { get; private set; }
+    /// <summary>« Privé » (ADR 0050): the household's calendars (Outlook, .ics) only say « Occupé ».</summary>
+    public bool IsPrivate { get; private set; }
     public string Priority { get; private set; } = "normal";
     public List<string> Tags { get; private set; } = [];
     public Recurrence Recurrence { get; private set; } = null!;
@@ -87,6 +89,13 @@ public sealed class TaskRoutine : Entity
         Tags = Todo.CleanTags(tags);
         Recurrence = recurrence ?? throw new ArgumentException("Récurrence obligatoire.");
         StartOn = startOn;
+        UpdatedAt = now;
+    }
+
+    /// <summary>Hides its title from the calendars shared by the household, or shows it again (ADR 0050).</summary>
+    public void SetPrivate(bool isPrivate, DateTimeOffset now)
+    {
+        IsPrivate = isPrivate;
         UpdatedAt = now;
     }
 

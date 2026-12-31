@@ -24,6 +24,9 @@ public sealed class TaskReadContractTests
         public Task<IReadOnlyList<Todo>> DoneTodosAsync(Guid householdId, DateOnly from, DateOnly to, CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<Todo>>(Todos.Where(t => t.HouseholdId == householdId && t.State == "done"
                 && t.DoneOn >= from && t.DoneOn <= to).ToList());
+        public Task<IReadOnlyList<Todo>> PlannedTodosAsync(Guid householdId, DateOnly from, DateOnly to, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<Todo>>(Todos.Where(t => t.HouseholdId == householdId
+                && (t.State == "done" ? t.DueOn ?? t.DoneOn : t.IsOpen ? t.DueOn : null) is { } day && day >= from && day <= to).ToList());
         public Task<IReadOnlyList<TaskRoutine>> RoutinesAsync(Guid householdId, bool activeOnly, CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<TaskRoutine>>(Routines.Where(r => r.HouseholdId == householdId && (!activeOnly || r.IsActive)).ToList());
     }
@@ -56,6 +59,34 @@ public sealed class TaskReadContractTests
         Assert.Equal((true, false), (todos[0].IsLate, todos[1].IsLate));
         Assert.Equal((Other, "high"), (todos[1].MemberProfileId, todos[1].Priority));
         Assert.Equal(30, todos[2].DurationMinutes);
+    }
+
+    [Fact]
+    public async Task The_planner_reads_a_week_with_what_is_late_done_and_still_to_come()
+    {
+        var data = new FakeData();
+        var laundry = Todo("Laverie", Monday, 75);
+        laundry.SetTime(new TimeOnly(15, 0), 0, Now);
+        laundry.SetPrivate(true, Now);
+        // Done two days after its day: it stays on its day.
+        var late = Todo("Fait en retard", Monday.AddDays(-2));
+        late.Complete(Monday, Monday, Now);
+        var undated = Todo("Sans date, fait", null);
+        undated.Complete(Monday, Monday, Now);
+        var bins = Routine("Poubelles", Recurrence.FixedDays(2), Monday.AddDays(-3), 5);
+        bins.SetTime(new TimeOnly(20, 30), null, Now);
+        var pass = bins.Complete(Monday.AddDays(-3), null, Monday, Now);
+        data.Todos.AddRange([laundry, late, undated, Todo("En retard", Monday.AddDays(-1)), Todo("Sans date", null), Todo("Plus tard", Monday.AddDays(9))]);
+        data.Routines.Add(bins);
+
+        var tasks = await new TaskReadContract(data, LateEvening).PlannerAsync(Household, Monday.AddDays(-3), Monday.AddDays(2), CancellationToken.None);
+
+        Assert.Equal([("Poubelles", Monday.AddDays(-3), "done", false), ("Fait en retard", Monday.AddDays(-2), "done", false),
+            ("En retard", Monday.AddDays(-1), "late", true), ("Poubelles", Monday.AddDays(-1), "late", true),
+            ("Sans date, fait", Monday, "done", false), ("Laverie", Monday, "open", true), ("Poubelles", Monday.AddDays(1), "open", false)],
+            tasks.Select(t => (t.Title, t.Date, t.State, t.CanTick)));
+        Assert.Equal(pass.Id, tasks[0].PassId);
+        Assert.Equal((new TimeOnly(15, 0), 75, true), (tasks[5].At, tasks[5].DurationMinutes, tasks[5].Private));
     }
 
     [Fact]

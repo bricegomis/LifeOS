@@ -43,6 +43,8 @@ public sealed class Todo : Entity
     /// <summary>Notify that many minutes before <see cref="DueAt"/> (0, 15 or 60); null: no notification.</summary>
     public int? RemindMinutesBefore { get; private set; }
     public int? DurationMinutes { get; private set; }
+    /// <summary>« Privé » (ADR 0050): the household's calendars (Outlook, .ics) only say « Occupé ».</summary>
+    public bool IsPrivate { get; private set; }
     public string Priority { get; private set; } = "normal";
     public List<string> Tags { get; private set; } = [];
     /// <summary>The project it belongs to, in the same household; none for a loose todo.</summary>
@@ -98,6 +100,28 @@ public sealed class Todo : Entity
         if (at is not null && DueOn is null) throw new ArgumentException("Une heure demande une échéance.");
         (DueAt, RemindMinutesBefore) = TaskTime.Check(at, remindMinutesBefore);
         UpdatedAt = now;
+    }
+
+    /// <summary>Hides its title from the calendars shared by the household, or shows it again (ADR 0050).</summary>
+    public void SetPrivate(bool isPrivate, DateTimeOffset now)
+    {
+        IsPrivate = isPrivate;
+        UpdatedAt = now;
+    }
+
+    /// <summary>
+    /// Moves an open todo in the planner (ADR 0050): its day, its time (none: « dans la journée ») and, when given, its
+    /// duration. A time it did not have notifies at the time, as a new time does everywhere; one it had keeps its choice.
+    /// </summary>
+    public void MoveTo(DateOnly day, TimeOnly? at, int? durationMinutes, DateTimeOffset now)
+    {
+        if (!IsOpen) throw new ArgumentException("Seul un todo ouvert se déplace.");
+        if (durationMinutes is < 1 or > MaxDurationMinutes)
+            throw new ArgumentException($"Durée estimée : de 1 à {MaxDurationMinutes} minutes.");
+        var remind = at is null ? null : DueAt is null ? 0 : RemindMinutesBefore;
+        DueOn = day;
+        DurationMinutes = durationMinutes ?? DurationMinutes;
+        SetTime(at, remind, now);
     }
 
     /// <summary>Moves the todo into a project of its household (checked by the caller), or out of any.</summary>

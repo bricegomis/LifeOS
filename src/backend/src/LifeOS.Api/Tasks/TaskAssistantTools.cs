@@ -28,6 +28,7 @@ public sealed class TaskAssistantTools
     public const string RecurrenceHelp = "Récurrence : kind = fixed (dates fixes) ou delay (N jours après le dernier passage, delayDays). " +
         "Pour fixed : unit = day (tous les every jours), week (days : 1 = lundi … 7 = dimanche, toutes les every semaines) ou month " +
         "(monthDay, tous les every mois ; le 31 tombe le dernier jour d'un mois plus court).";
+    public const string PrivateHelp = "Privé : Outlook et le flux .ics, partagés par le foyer, n'affichent que « Occupé ». Vide = inchangé (non à la création).";
     public const string LateHelp = "Un todo ouvert dont l'échéance est passée est en retard jusqu'à ce qu'il soit fait, reporté " +
         "(update_todo avec une nouvelle échéance) ou abandonné ; rien ne glisse tout seul.";
 
@@ -87,11 +88,12 @@ public sealed class TaskAssistantTools
         [Description(TimeHelp)] TimeOnly? dueAt = null,
         [Description(NotifyHelp)] bool notify = true,
         [Description(LeadHelp)] int remindMinutesBefore = 0,
+        [Description(PrivateHelp)] bool? isPrivate = null,
         CancellationToken ct = default)
     {
         var household = await AssistantRequest.HouseholdAsync(accessor);
         var todo = await todos.CreateAsync(household.HouseholdId, AssistantRequest.Validated(new TodoRequest(null, title, notes, dueOn,
-            durationMinutes, priority, tags, projectId, dueAt, Lead(dueAt, notify, remindMinutesBefore))), ct);
+            durationMinutes, priority, tags, projectId, dueAt, Lead(dueAt, notify, remindMinutesBefore), isPrivate)), ct);
         foreach (var label in checklist ?? [])
             todo = (await todos.AddChecklistItemAsync(household.HouseholdId, todo.Id, AssistantRequest.Validated(new ChecklistItemRequest(label)), ct))
                 .OrNotFound("Todo");
@@ -109,11 +111,12 @@ public sealed class TaskAssistantTools
         [Description(TimeHelp)] TimeOnly? dueAt = null,
         [Description(NotifyHelp)] bool notify = true,
         [Description(LeadHelp)] int remindMinutesBefore = 0,
+        [Description(PrivateHelp)] bool? isPrivate = null,
         CancellationToken ct = default)
     {
         var household = await AssistantRequest.HouseholdAsync(accessor);
         var request = AssistantRequest.Validated(new TodoRequest(null, title, notes, dueOn, durationMinutes, priority, tags, projectId,
-            dueAt, Lead(dueAt, notify, remindMinutesBefore)));
+            dueAt, Lead(dueAt, notify, remindMinutesBefore), isPrivate));
         return (await todos.UpdateAsync(household.HouseholdId, todoId, request, ct)).OrNotFound("Todo");
     }
 
@@ -214,11 +217,12 @@ public sealed class TaskAssistantTools
         [Description(RoutineTimeHelp)] TimeOnly? at = null,
         [Description(NotifyHelp)] bool notify = true,
         [Description(LeadHelp)] int remindMinutesBefore = 0,
+        [Description(PrivateHelp)] bool? isPrivate = null,
         CancellationToken ct = default)
     {
         var household = await AssistantRequest.HouseholdAsync(accessor);
         var routine = await routines.CreateAsync(household.HouseholdId, AssistantRequest.Validated(new TaskRoutineRequest(null, title, notes,
-            durationMinutes, priority, tags, recurrence, startOn, moment, at, Lead(at, notify, remindMinutesBefore))), ct);
+            durationMinutes, priority, tags, recurrence, startOn, moment, at, Lead(at, notify, remindMinutesBefore), isPrivate)), ct);
         if (string.IsNullOrWhiteSpace(imageUrl)) return routine;
         return (await routines.ReplaceImageFromUrlAsync(household.HouseholdId, routine.Routine.Id, imageUrl, ct)).OrNotFound("Routine");
     }
@@ -234,11 +238,12 @@ public sealed class TaskAssistantTools
         [Description(RoutineTimeHelp)] TimeOnly? at = null,
         [Description(NotifyHelp)] bool notify = true,
         [Description(LeadHelp)] int remindMinutesBefore = 0,
+        [Description(PrivateHelp)] bool? isPrivate = null,
         CancellationToken ct = default)
     {
         var household = await AssistantRequest.HouseholdAsync(accessor);
         var request = AssistantRequest.Validated(new TaskRoutineRequest(null, title, notes, durationMinutes, priority, tags, recurrence, startOn,
-            moment, at, Lead(at, notify, remindMinutesBefore)));
+            moment, at, Lead(at, notify, remindMinutesBefore), isPrivate));
         return (await routines.UpdateAsync(household.HouseholdId, routineId, request, ct)).OrNotFound("Routine");
     }
 
