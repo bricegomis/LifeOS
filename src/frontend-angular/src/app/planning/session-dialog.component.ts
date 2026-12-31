@@ -32,6 +32,8 @@ export interface SessionDialogData {
   routines: RoutineChoice[]
   /** « le repas « … » (12:30–13:30) », for the overlap warning; empty when none. */
   overlaps: string
+  /** The tasks and other sessions at that time (ADR 0050); empty when none. */
+  alsoOverlaps: string
   /** Whether the session can also be dragged (computer). */
   draggable: boolean
 }
@@ -102,6 +104,9 @@ export interface SessionDialogResult { message: string }
       }
       @if (data.overlaps && (!session || session.state === 'planned' || session.state === 'pending')) {
         <p class="lo-notice warn"><mat-icon svgIcon="warning" />Cette séance chevauche {{ data.overlaps }}. Déplace le repas après la séance, jamais avant.</p>
+      }
+      @if (data.alsoOverlaps && (!session || session.state === 'planned' || session.state === 'pending')) {
+        <p class="lo-notice warn"><mat-icon svgIcon="warning" />Cette séance chevauche {{ data.overlaps ? 'aussi ' : '' }}{{ data.alsoOverlaps }}.</p>
       }
 
       @if (editable) {

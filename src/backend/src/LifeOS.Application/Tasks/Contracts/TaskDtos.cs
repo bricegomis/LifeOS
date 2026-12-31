@@ -7,15 +7,16 @@ public sealed record ChecklistItemDto(Guid Id, string Label, bool Done);
 /// <param name="State">open, done or abandoned.</param>
 /// <param name="IsLate">Open with a due day before today (Paris).</param>
 /// <param name="ProjectTitle">Name of its project, when it has one.</param>
+/// <param name="Private">« Privé »: the calendars only say « Occupé » (ADR 0050).</param>
 public sealed record TodoDto(Guid Id, Guid MemberProfileId, string Title, string? Notes, DateOnly? DueOn, int? DurationMinutes,
     string Priority, IReadOnlyList<string> Tags, string State, DateOnly? DoneOn, bool IsLate, bool HasImage,
     IReadOnlyList<ChecklistItemDto> Checklist, DateTimeOffset UpdatedAt, Guid? ProjectId, string? ProjectTitle, TimeOnly? DueAt = null,
-    int? RemindMinutesBefore = null)
+    int? RemindMinutesBefore = null, bool Private = false)
 {
     public static TodoDto From(Todo t, DateOnly today, string? projectTitle = null) =>
         new(t.Id, t.MemberProfileId, t.Title, t.Notes, t.DueOn, t.DurationMinutes, t.Priority, t.Tags, t.State, t.DoneOn,
             t.IsLate(today), t.HasImage, t.OrderedChecklist.Select(i => new ChecklistItemDto(i.Id, i.Label, i.Done)).ToList(),
-            t.UpdatedAt, t.ProjectId, t.ProjectId is null ? null : projectTitle, t.DueAt, t.RemindMinutesBefore);
+            t.UpdatedAt, t.ProjectId, t.ProjectId is null ? null : projectTitle, t.DueAt, t.RemindMinutesBefore, t.IsPrivate);
 }
 
 /// <param name="State">active, done or abandoned.</param>
@@ -67,17 +68,18 @@ public sealed record RecurrenceDto(string Kind, string Unit, int Every, IReadOnl
 /// <param name="NextDueOn">The open due day; none while paused or stopped.</param>
 /// <param name="Streak">Due days done on time in a row; a late or skipped one resets it.</param>
 /// <param name="Moment">matin, midi or soir; null for « dans la journée ».</param>
+/// <param name="Private">« Privé »: the calendars only say « Occupé » (ADR 0050).</param>
 public sealed record TaskRoutineDto(Guid Id, Guid MemberProfileId, string Title, string? Notes, int? DurationMinutes, string Priority,
     IReadOnlyList<string> Tags, RecurrenceDto Recurrence, DateOnly StartOn, string State, DateOnly? NextDueOn, bool IsLate,
     int Streak, int Record, DateOnly? LastDoneOn, bool DoneToday, bool HasImage, DateTimeOffset UpdatedAt, string? Moment,
-    TimeOnly? At = null, int? RemindMinutesBefore = null)
+    TimeOnly? At = null, int? RemindMinutesBefore = null, bool Private = false)
 {
     public static TaskRoutineDto From(TaskRoutine r, DateOnly today)
     {
         var status = RoutineSchedule.Compute(r, today);
         return new(r.Id, r.MemberProfileId, r.Title, r.Notes, r.DurationMinutes, r.Priority, r.Tags, RecurrenceDto.From(r.Recurrence),
             r.StartOn, r.State, status.NextDueOn, status.IsLate, status.Streak, status.Record, status.LastDoneOn, status.DoneToday,
-            r.HasImage, r.UpdatedAt, r.Moment, r.At, r.RemindMinutesBefore);
+            r.HasImage, r.UpdatedAt, r.Moment, r.At, r.RemindMinutesBefore, r.IsPrivate);
     }
 }
 

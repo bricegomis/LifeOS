@@ -5,6 +5,7 @@ l'[ADR 0009](0009-modular-monolith-and-planning-core.md) (Planning, propositions
 [ADR 0013](0013-sport-module.md) (séances, objectifs de la semaine), [ADR 0014](0014-sport-daily-routines.md) et
 [ADR 0015](0015-sport-pages-and-routine-sessions.md) (routines, passages), [ADR 0019](0019-garmin-import.md) (séances Garmin),
 [ADR 0028](0028-exercises-by-muscle.md) (muscles des exercices) et [ADR 0034](0034-notifications.md) (rappels).
+Modifié par l'[ADR 0050](0050-tasks-and-events-in-planner.md) : « + Séance » devient « Ajouter » (tâche, séance ou repas), et deux blocs qui se chevauchent, quels qu'ils soient, portent ⚠.
 
 ## Contexte
 

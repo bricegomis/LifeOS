@@ -7,6 +7,7 @@ import { MatFormFieldModule } from '@angular/material/form-field'
 import { MatIconModule } from '@angular/material/icon'
 import { MatInputModule } from '@angular/material/input'
 import { MatSelectModule } from '@angular/material/select'
+import { MatSlideToggleModule } from '@angular/material/slide-toggle'
 import { firstValueFrom } from 'rxjs'
 import { apiErrorMessage } from '@/app/core/api/lifeos-api.service'
 import { formSnapshot, hasChanges } from '@/app/shared/dialog/dialog-guard'
@@ -29,7 +30,7 @@ export interface TodoDialogResult { todo: TodoDto, message: string }
 @Component({
   selector: 'app-todo-dialog',
   standalone: true,
-  imports: [EditorFrameComponent, FormsModule, MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, TaskImageComponent],
+  imports: [EditorFrameComponent, FormsModule, MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSlideToggleModule, MatSelectModule, TaskImageComponent],
   template: `
     <app-editor-frame [heading]="todo ? 'Modifier le todo' : 'Ajouter un todo'" formId="todo-form" [saveLabel]="todo ? 'Enregistrer' : 'Ajouter'"
       [busy]="busy()" [dirty]="dirty()" [error]="error()" [dangerLabel]="todo?.state === 'open' ? 'Abandonner le todo' : ''" dangerIcon="block"
@@ -88,6 +89,10 @@ export interface TodoDialogResult { todo: TodoDto, message: string }
               @for (r of remindChoices; track r.value) { <mat-button-toggle [value]="r.value">{{ r.label }}</mat-button-toggle> }
             </mat-button-toggle-group>
             <p class="lo-help">Sans heure, le todo reste dans le résumé du matin.</p>
+          </div>
+          <div class="lo-field-group">
+            <mat-slide-toggle name="private" [(ngModel)]="draft.isPrivate">Privé</mat-slide-toggle>
+            <p class="lo-help">Dans Outlook, seul « Occupé » s’affiche, sans le titre.</p>
           </div>
         }
         <div class="lo-field-group">

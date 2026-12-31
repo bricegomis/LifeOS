@@ -180,6 +180,12 @@ code, identifiers and code comments are English.
   and dishes that keep their name; a dish has its own ingredients for the whole dish, copied from a recipe or made of foods, halved, doubled or
   changed without touching the recipe; several meals share one dish, each eating a share (¼, ½, ¾, all) and paying only that share; a recipe is a
   model « Pour un plat » without yield; the week, the home page and Outlook show names only).
+- Tasks and events in the planner (accepted 2026-12-31, mockup validated, delivered by lots; lot 1, tasks, delivered 2026-12-31): ADR 0050 (todos and
+  household routines with a time are blocks of the Semainier ticked in place, those without one in a strip at the top of the day; a todo is dragged,
+  which changes its only date and time in Tasks, a routine is not; the grid widens until midnight only when a task asks for it; any two blocks of the main
+  profile that overlap warn, nothing is moved; « Privé » writes only « Occupé » in Outlook and the .ics feed; Planning reads Tasks by `TaskReadContract` and
+  copies nothing; next lots: events owned by Planning (one-off and all-day, then weekly repetition with exceptions and pauses), Claude's proposals and
+  health appointments; personal appointments are kept in LifeOS, the work calendar stays outside).
 - Step 1 bis target: ADR 0011 (conversational assistant through an MCP endpoint in the
   API; Supabase removed, the API signs users in with Google and becomes the OAuth
   server; the assistant acts with the account's rights, writes libraries directly
@@ -235,7 +241,7 @@ code, identifiers and code comments are English.
   profile. 0 ≠ "non noté". Strong FKs, no polymorphic target.
 - The week planner (ADR 0035) holds meals and, through its API and Claude's tools, the main profile's sport sessions (ADR 0036, shown
   on the Semainier page); the next meal and today's sessions show on the home page. Whether a planned session is done is computed on read from the
-  Sport contract, never written into Sport except the session « Faite » creates. A planned
+  Sport contract, never written into Sport except the session « Faite » creates. Tasks shown there stay in Tasks (ADR 0050). A planned
   dish has its own ingredients: editing a recipe never rewrites planned weeks, nor the reverse. A meal element points only to a dish or a
   food (a real household FK, never matched by name); a dish is copied from a library recipe, never a suggested or rejected one.
 - Module boundaries (ADR 0009): a module never reads another module's tables or

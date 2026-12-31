@@ -53,18 +53,19 @@ export interface RoutineDraft {
   /** "19:00", or "" for no time (ADR 0034). */
   at: string
   remind: RemindChoice
+  isPrivate: boolean
 }
 
 export function routineDraftOf(routine: TaskRoutineDto | null, today: string): RoutineDraft {
   if (!routine) {
-    return { title: '', notes: '', durationMinutes: null, priority: 'normal', tags: [], kind: 'fixed', unit: 'week', every: 1, days: [1], monthDay: 1, delayDays: 7, startOn: today, moment: '', at: '', remind: '0' }
+    return { title: '', notes: '', durationMinutes: null, priority: 'normal', tags: [], kind: 'fixed', unit: 'week', every: 1, days: [1], monthDay: 1, delayDays: 7, startOn: today, moment: '', at: '', remind: '0', isPrivate: false }
   }
   const r = routine.recurrence
   return {
     title: routine.title, notes: routine.notes ?? '', durationMinutes: routine.durationMinutes, priority: routine.priority, tags: [...routine.tags],
     kind: r.kind, unit: r.unit, every: r.every, days: r.kind === 'fixed' && r.unit === 'week' ? [...r.days] : [1],
     monthDay: r.monthDay, delayDays: r.delayDays, startOn: routine.startOn, moment: routine.moment ?? '',
-    at: hourOf(routine.at), remind: remindChoice(routine.at, routine.remindMinutesBefore),
+    at: hourOf(routine.at), remind: remindChoice(routine.at, routine.remindMinutesBefore), isPrivate: routine.private,
   }
 }
 
@@ -100,6 +101,6 @@ export function routineRequest(draft: RoutineDraft): TaskRoutineRequest | string
   }
   return {
     title, notes: draft.notes.trim() || null, durationMinutes: duration, priority: draft.priority, tags: draft.tags,
-    recurrence, startOn: draft.startOn, moment: draft.moment || null, ...timeRequest(draft.at, draft.remind),
+    recurrence, startOn: draft.startOn, moment: draft.moment || null, ...timeRequest(draft.at, draft.remind), private: draft.isPrivate,
   }
 }

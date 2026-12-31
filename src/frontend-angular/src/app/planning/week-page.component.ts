@@ -1,9 +1,10 @@
 import { BreakpointObserver } from '@angular/cdk/layout'
-import { Component, computed, ElementRef, inject, input, OnDestroy, OnInit, signal } from '@angular/core'
+import { Component, computed, ElementRef, inject, input, OnDestroy, OnInit, signal, viewChild } from '@angular/core'
 import { toSignal } from '@angular/core/rxjs-interop'
 import { MatButtonModule } from '@angular/material/button'
 import { MatDialog } from '@angular/material/dialog'
 import { MatIconModule } from '@angular/material/icon'
+import { MatMenuModule, MatMenuTrigger } from '@angular/material/menu'
 import { MatSnackBar } from '@angular/material/snack-bar'
 import { Router, RouterLink } from '@angular/router'
 import { UsagesService } from '@/app/core/usages/usages.service'
@@ -18,7 +19,7 @@ import { PlanningTabsComponent } from './planning-tabs.component'
 import { openMealDialog } from './meal-dialog.component'
 import { type GarminLine, PlanningApiService } from './planning-api.service'
 import type {
-  ExtraSessionDto, MealMoment, MealProfile, MealProposalDto, PlannedMealDto, PlannedSessionDto, PlannerSportWeekDto, RoutineChoice, SportChoice, TemplateChoice,
+  ExtraSessionDto, MealMoment, MealProfile, MealProposalDto, PlannedMealDto, PlannedSessionDto, PlannedTaskDto, PlannerSportWeekDto, RoutineChoice, SportChoice, TemplateChoice,
   WorkdayDto,
 } from './planning.models'
 import {
@@ -29,9 +30,15 @@ import { costText, splitText, sumCosts } from './meal-prices'
 import { RulesDialogComponent } from './rules-dialog.component'
 import { SessionDialogComponent, type SessionDialogData, type SessionDialogResult } from './session-dialog.component'
 import {
-  DEFAULT_SESSION_DURATION, DEFAULT_SESSION_START, dayNote, discomfortText, extraMeta, extraRange, extraSlot, extraTitle, goalLine, isDraggable,
+  DEFAULT_SESSION_DURATION, DEFAULT_SESSION_START, dayNote, discomfortText, durationText, extraMeta, extraRange, extraSlot, extraTitle, goalLine, isDraggable,
   isShown, lanes, parisMinutes, sessionIcon, sessionMeta, sessionSlot, sessionTitle, STATE_LABELS,
 } from './session-rules'
+import { DayStripComponent } from './day-strip.component'
+import { TaskBlockComponent } from './task-block.component'
+import { TaskDialogComponent, type TaskDialogData, type TaskDialogResult } from './task-dialog.component'
+import {
+  type Busy, busyMeals, busySessions, busyTasks, busyText, canTick, gridSpan, isLateTask, isMovable, nextQuarter, overlaps, overlapsOfDay, taskKey, taskMeta, taskRange, taskSlot,
+} from './task-rules'
 import { type Block, type Drag, WeekGestures } from './week-gestures'
 import { WeekSportStripComponent } from './week-sport-strip.component'
 import { WorkdayDialogComponent, type WorkdayDialogData, type WorkdayDialogResult } from './workday-dialog.component'
@@ -43,21 +50,28 @@ import { DayService } from '@/app/core/navigation/day.service'
 /** The phone's day zoom, kept on the device: pixels per hour, or `fit` for the whole day. */
 const ZOOM_KEY = 'lifeos.planner.zoom'
 
+/** Below this a task has no room for its tick. */
+const TASK_MIN_HEIGHT = 22
+
+type AddKind = 'meal' | 'session' | 'task'
+
 const parisDay = new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' })
 
 /**
- * The Semainier (ADR 0035, ADR 0036): a week calendar from 6:00 to 21:00 on the computer, one day at a time on the phone, drawn by
+ * The Semainier (ADR 0035, ADR 0036, ADR 0050): a week calendar from 6:00 to 21:00 (more when a task asks for it) on the computer, one day at a time on the phone, drawn by
  * quarter hours (two fingers or a button bring the whole day onto one screen). Meals and the main profile's sport sessions sit at their time, side by side when they overlap (a warning on
  * both); a block is dragged to another time or day and its top or bottom edge changes its duration. A click on an empty time, or
- * a pull over the duration, adds a session (computer); « + » adds one on the phone. A session shows its state (prévue, faite —
+ * a pull over the duration, adds a meal, a session or a task (computer); « Ajouter » does too. A session shows its state (prévue, faite —
  * by Garmin, a typed session, a routine pass or by hand —, à valider, pas faite, proposée), the sport really done when Garmin
  * took over, and the days still bothered after a session are pink. The goals of the week show done / planned / proposed.
+ * Todos and household routines with a time are blocks ticked in place; those without one are in a strip at the top of the day,
+ * from which a todo is pulled onto a time. Any two blocks that overlap carry a warning, nothing is moved.
  * Claude's proposals (meals and sessions) show in the waiting colour with a banner to accept or refuse them all.
  */
 @Component({
   selector: 'app-week-page',
   standalone: true,
-  imports: [MatButtonModule, MatIconModule, PlanningTabsComponent, RouterLink, SkeletonComponent, WeekSportStripComponent],
+  imports: [DayStripComponent, TaskBlockComponent, MatButtonModule, MatIconModule, MatMenuModule, PlanningTabsComponent, RouterLink, SkeletonComponent, WeekSportStripComponent],
   templateUrl: './week-page.component.html',
   styleUrl: './week-page.component.css',
 })
@@ -65,9 +79,10 @@ export class WeekPageComponent implements OnInit, OnDestroy {
   private readonly api = inject(PlanningApiService)
   private readonly dialog = inject(MatDialog)
   private readonly usages = inject(UsagesService)
-  /** The planner holds meals and sessions: each part goes with its usage (ADR 0044). */
+  /** The planner holds meals, sessions and tasks: each part goes with its usage (ADR 0044). */
   readonly food = computed(() => !this.usages.off().has('food'))
   readonly sport = computed(() => !this.usages.off().has('sport'))
+  readonly tasksOn = computed(() => !this.usages.off().has('tasks'))
   private readonly bell = inject(NotificationsService)
   private readonly snack = inject(MatSnackBar)
   private readonly router = inject(Router)
@@ -81,6 +96,7 @@ export class WeekPageComponent implements OnInit, OnDestroy {
   readonly date = input<string>()
   readonly meals = signal<PlannedMealDto[]>([])
   readonly sessions = signal<PlannedSessionDto[]>([])
+  readonly tasks = signal<PlannedTaskDto[]>([])
   readonly proposals = signal<MealProposalDto[]>([])
   readonly sportWeek = signal<PlannerSportWeekDto | null>(null)
   /** The main profile's status per day of the week (ADR 0039). */
@@ -111,11 +127,19 @@ export class WeekPageComponent implements OnInit, OnDestroy {
   readonly gestures = new WeekGestures({
     hour: () => this.hour(),
     draggable: block => this.isDraggable(block),
-    canAdd: () => this.sport(),
+    span: () => this.span(),
+    canAdd: () => this.food() || this.sport() || this.tasksOn(),
     drop: drag => void this.drop(drag),
-    add: (date, start, duration) => this.openSession(null, date, start, duration),
+    add: (date, start, duration, at) => this.openAdd({ date, start, duration, ...at }),
+    place: (task, date, at) => void this.placeTask(task, date, at),
+    autoScroll: (y, up) => this.autoScroll(y, up),
   })
-  readonly height = computed(() => (DAY_END - DAY_START) / 60 * this.hour())
+  /** The hours drawn: 6:00 to 21:00, more when a task of the days shown asks for it. */
+  readonly span = computed(() => {
+    const days = new Set(this.days().map(d => d.date))
+    return gridSpan(this.shownTasks().filter(t => t.at && days.has(t.date)).map(taskSlot))
+  }, { equal: (a, b) => a.from === b.from && a.to === b.to })
+  readonly height = computed(() => (this.span().to - this.span().from) / 60 * this.hour())
   readonly days = computed<CalendarDay[]>(() => daysFrom(this.first(), this.phone() ? 1 : 7))
   readonly monday = computed(() => mondayOf(this.first()))
   readonly title = computed(() => this.phone() ? calendarDay(this.first()).label : weekTitle(this.first()))
@@ -124,10 +148,12 @@ export class WeekPageComponent implements OnInit, OnDestroy {
   /** Lines and labels of the time column: every quarter hour on the phone, every hour on the computer. */
   readonly ticks = computed(() => {
     const step = this.phone() ? tickStep(this.hour()) : 60
-    return Array.from({ length: (DAY_END - DAY_START) / step + 1 }, (_, i) => DAY_START + i * step)
+    const { from, to } = this.span()
+    return Array.from({ length: (to - from) / step + 1 }, (_, i) => from + i * step)
   })
   readonly shown = computed(() => this.food() ? shownMeals(this.meals()) : [])
   readonly shownSessions = computed(() => this.sport() ? this.sessions().filter(isShown) : [])
+  readonly shownTasks = computed(() => this.tasksOn() ? this.tasks() : [])
   readonly pending = computed(() => this.food() ? this.meals().filter(m => m.state === 'pending') : [])
   readonly isCurrent = computed(() => this.days().some(d => d.date === this.today()))
 
@@ -140,7 +166,7 @@ export class WeekPageComponent implements OnInit, OnDestroy {
   dayPrice(day: string): string { return this.dayPrices().get(day) ?? '' }
   mealPrice(meal: PlannedMealDto): string { return costText(meal.cost) }
 
-  /** Every block of a day, meals and sessions, with its lane. */
+  /** Every block of a day, meals, sessions and tasks with a time, with its lane. */
   readonly blocks = computed(() => {
     const byDay = new Map<string, Block[]>()
     const add = (block: Omit<Block, 'col' | 'cols'>) => {
@@ -158,12 +184,36 @@ export class WeekPageComponent implements OnInit, OnDestroy {
       const slot = extraSlot(extra)
       add({ kind: 'extra', id: extra.id, date: extra.date, start: slot.start, duration: slot.duration, extra })
     }
+    for (const task of this.shownTasks()) {
+      if (task.at) add({ kind: 'task', id: taskKey(task), date: task.date, ...taskSlot(task), task })
+    }
+    // A short task is drawn taller than it lasts: the next block must not hide it.
+    const least = TASK_MIN_HEIGHT / this.hour() * 60
     for (const list of byDay.values()) {
-      const placed = lanes(list.map(b => ({ id: `${b.kind}:${b.id}`, start: b.start, duration: b.duration })))
+      const placed = lanes(list.map(b => ({ id: `${b.kind}:${b.id}`, start: b.start, duration: b.kind === 'task' ? Math.max(least, b.duration) : b.duration })))
       for (const block of list) Object.assign(block, placed.get(`${block.kind}:${block.id}`))
     }
     return byDay
   })
+
+  // Tasks without a time, and what overlaps (ADR 0050)
+
+  readonly stripOpen = signal(false)
+  private readonly strips = computed(() => {
+    const byDay = new Map<string, PlannedTaskDto[]>()
+    for (const task of this.shownTasks()) if (!task.at) byDay.set(task.date, [...byDay.get(task.date) ?? [], task])
+    return byDay
+  })
+  /** The strip is drawn as soon as one of the days shown has such a task. */
+  readonly hasStrip = computed(() => this.days().some(d => this.strips().has(d.date)))
+  stripOf(day: string): PlannedTaskDto[] { return this.strips().get(day) ?? [] }
+
+  private busyOf(day: string): Busy[] {
+    return [
+      ...busyMeals(this.shown(), day, meal => this.summary(meal).title), ...busySessions(this.shownSessions(), day, sessionTitle), ...busyTasks(this.shownTasks(), day),
+    ]
+  }
+  private readonly clashes = computed(() => new Map(daysFrom(this.monday(), 7).flatMap(d => [...overlapsOfDay(this.busyOf(d.date))])))
 
   // Proposals: meals and sessions together
 
@@ -224,16 +274,18 @@ export class WeekPageComponent implements OnInit, OnDestroy {
     this.error.set('')
     try {
       // Meals and sessions are read for the whole week, even when the phone shows one day: its price and the sessions to validate.
-      const [meals, sessions, proposals, sportWeek, workdays] = await Promise.all([
+      const [meals, sessions, proposals, sportWeek, workdays, tasks] = await Promise.all([
         firstValueFrom(this.api.meals(monday, addDays(monday, 6))),
         firstValueFrom(this.api.sessions(monday, addDays(monday, 6))),
         firstValueFrom(this.api.proposals()),
         firstValueFrom(this.api.sportWeek(monday)).catch(() => null),
         firstValueFrom(this.api.workdays(monday, addDays(monday, 6))),
+        this.tasksOn() ? firstValueFrom(this.api.tasks(monday, addDays(monday, 6))) : [],
       ])
       this.meals.set(meals)
       this.sessions.set(sessions)
       this.proposals.set(proposals)
+      this.tasks.set(tasks)
       this.sportWeek.set(sportWeek)
       this.workdays.set(mainWorkdays(workdays))
       // A meal or session just decided leaves « À traiter » without waiting for the next page (ADR 0034).
@@ -258,7 +310,7 @@ export class WeekPageComponent implements OnInit, OnDestroy {
   /** The hour that shows the whole day in the space between the top and tab bars. */
   private fit(): number {
     const scroller = this.host.nativeElement.closest('mat-sidenav-content')
-    return fitHour(scroller?.clientHeight ?? window.innerHeight)
+    return fitHour(scroller?.clientHeight ?? window.innerHeight, (this.span().to - this.span().from) / 60)
   }
 
   private showCalendar(): void { this.host.nativeElement.querySelector('.calendar')?.scrollIntoView({ block: 'start' }) }
@@ -324,14 +376,14 @@ export class WeekPageComponent implements OnInit, OnDestroy {
 
   swipeStart(event: TouchEvent): void {
     const t = event.touches[0]
-    this.swipe = event.touches.length === 1 && t && !this.gestures.drag() ? { x: t.clientX, y: t.clientY } : null
+    this.swipe = event.touches.length === 1 && t && !this.gestures.busy() ? { x: t.clientX, y: t.clientY } : null
   }
 
   /** A quick horizontal swipe on the phone goes to the next or previous day. */
   swipeEnd(event: TouchEvent): void {
     const start = this.swipe, t = event.changedTouches[0]
     this.swipe = null
-    if (!start || !t || this.gestures.drag() || this.gestures.justDragged) return
+    if (!start || !t || this.gestures.busy() || this.gestures.justDragged) return
     const dx = t.clientX - start.x, dy = t.clientY - start.y
     if (Math.abs(dx) > 70 && Math.abs(dy) < 50) this.shift(dx < 0 ? 1 : -1)
   }
@@ -346,12 +398,12 @@ export class WeekPageComponent implements OnInit, OnDestroy {
 
   blocksOf(day: string): Block[] { return this.blocks().get(day) ?? [] }
   freeOf(day: string) { return this.food() ? freeMoments(day, this.shown()) : [] }
-  top(minutes: number): number { return topOf(minutes, this.hour()) }
+  top(minutes: number): number { return topOf(minutes, this.hour(), this.span().from) }
   clock = clock
   metaLines = metaLines
   summary(meal: PlannedMealDto) { return mealSummary(meal, this.profiles()) }
   range(block: Block): string { return `${clock(block.start)} – ${clock(block.start + block.duration)}` }
-  nowShown(day: string): boolean { return day === this.today() && this.now() >= DAY_START && this.now() <= DAY_END }
+  nowShown(day: string): boolean { return day === this.today() && this.now() >= this.span().from && this.now() <= this.span().to }
   sessionTitle = sessionTitle
   sessionMeta = sessionMeta
   extraTitle = extraTitle
@@ -360,11 +412,23 @@ export class WeekPageComponent implements OnInit, OnDestroy {
   extraIcon(extra: ExtraSessionDto): string { return sportIcon(extra.sport) }
   stateLabel(session: PlannedSessionDto): string { return STATE_LABELS[session.state] }
   sessionIcon(session: PlannedSessionDto): string { return sessionIcon(session, sportIcon) }
-  isDraggable(block: Block): boolean { return block.kind === 'meal' || (block.kind === 'session' && isDraggable(block.session!)) }
-  /** A planned or proposed session overlapping a meal, and the meal it overlaps, carry the warning. */
-  warns(block: Block): boolean {
+  taskRange = taskRange
+  taskMeta = taskMeta
+  isLate = isLateTask
+  isDraggable(block: Block): boolean { return block.kind === 'task' ? isMovable(block.task!) : block.kind === 'meal' || (block.kind === 'session' && isDraggable(block.session!)) }
+  /** Any two blocks of the main profile that overlap carry the warning (ADR 0050): what the page finds, or the API for a meal and a session. */
+  warns(block: Block): boolean { return this.clashes().has(`${block.kind}:${block.id}`) || this.mealWarns(block) }
+  /** « , chevauche « Laverie » (15:00–16:15) », read out and shown on hover; empty when nothing overlaps. */
+  warnText(block: Block): string {
+    const found = this.clashes().get(`${block.kind}:${block.id}`)
+    const meal = this.mealWarns(block) ? block.kind === 'meal' ? 'une séance' : 'un repas' : ''
+    const text = [meal, found ? busyText(found) : ''].filter(Boolean).join(' et ')
+    return text && `, chevauche ${text}`
+  }
+  /** A planned or proposed session overlapping a meal, and the meal it overlaps. */
+  private mealWarns(block: Block): boolean {
     if (block.kind === 'meal') return block.meal!.sessionOverlaps.some(id => this.shownSessions().some(s => s.id === id && s.state === 'planned'))
-    if (block.kind === 'extra') return false
+    if (block.kind !== 'session') return false
     const s = block.session!
     return (s.state === 'planned' || s.state === 'pending') && s.mealOverlaps.length > 0
   }
@@ -401,25 +465,33 @@ export class WeekPageComponent implements OnInit, OnDestroy {
   width(block: Block): string { return `calc(${100 / block.cols}% - 6px)` }
 
   /** Where the dragged block is drawn while it moves. */
-  ghost(block: Block): { top: number, height: number, shift: number } | null {
+  ghost(block: Block): { start: number, top: number, height: number, shift: number } | null {
     const drag = this.gestures.drag()
     if (!drag?.moved || drag.block.id !== block.id || drag.block.kind !== block.kind) return null
     const target = this.target(drag)
-    return { top: this.top(target.start), height: target.duration / 60 * this.hour(), shift: target.dayShift * drag.columnWidth }
+    return { start: target.start, top: this.top(target.start), height: target.duration / 60 * this.hour(), shift: target.dayShift * drag.columnWidth }
   }
 
   private target(drag: Drag) {
     const index = this.days().findIndex(d => d.date === drag.block.date)
     return dragTarget(drag.block.start, drag.block.duration, drag.mode, Math.round(drag.dx / drag.columnWidth), drag.dy,
-      this.hour(), index, this.days().length)
+      this.hour(), index, this.days().length, ...(drag.block.kind === 'task' ? [this.span().from, this.span().to] : []))
   }
 
-  heightOf(block: Block): number { return (this.ghost(block)?.height ?? block.duration / 60 * this.hour()) }
+  heightOf(block: Block): number {
+    const height = this.ghost(block)?.height ?? block.duration / 60 * this.hour()
+    return block.kind === 'task' ? Math.max(TASK_MIN_HEIGHT, height) : height
+  }
 
   private async drop(drag: Drag): Promise<void> {
     const target = this.target(drag), block = drag.block
     const date = addDays(block.date, target.dayShift)
     if (date === block.date && target.start === block.start && target.duration === block.duration) { this.gestures.drag.set(null); return }
+    if (block.kind === 'task') {
+      this.gestures.drag.set(null)
+      await this.placeTask(block.task!, date, target.start, drag.mode === 'move' ? undefined : target.duration)
+      return
+    }
     const request = { date, start: timeOf(target.start), durationMinutes: target.duration }
     const moved = { date, start: timeOf(target.start), end: timeOf(target.start + target.duration), durationMinutes: target.duration }
     let message: string
@@ -445,23 +517,125 @@ export class WeekPageComponent implements OnInit, OnDestroy {
     await this.load()
   }
 
-  /** « + Séance » : today when shown, else the first day shown, at 18:30. */
-  newSession(): void {
+  // Tasks (ADR 0050): written in Tasks, never copied here
+
+  /** Gives a todo a day and a time (null: the strip), and a duration when an edge was pulled. */
+  private async placeTask(task: PlannedTaskDto, date: string, start: number | null, durationMinutes?: number): Promise<void> {
+    const at = start === null ? null : timeOf(start)
+    this.tasks.update(list => list.map(t => t === task ? { ...t, date, at, durationMinutes: durationMinutes ?? t.durationMinutes } : t))
+    try {
+      await firstValueFrom(this.api.moveTodo(task.id, { dueOn: date, dueAt: at, durationMinutes }))
+      const day = date === task.date ? '' : ` ${calendarDay(date).label}`
+      const notified = start !== null && !task.at ? ' · notification à l’heure' : ''
+      this.snack.open(`« ${task.title} »${day}${start === null ? '' : ` à ${clock(start)}`}${durationMinutes ? ` pendant ${durationText(durationMinutes)}` : ''}${notified}`,
+        undefined, { duration: 4000 })
+    } catch (error) { this.snack.open(apiErrorMessage(error), 'OK', { duration: 6000 }) }
+    await this.load()
+  }
+
+  async tick(task: PlannedTaskDto): Promise<void> {
+    if (!canTick(task) || this.ticking.has(taskKey(task))) return
+    this.ticking.add(taskKey(task))
+    const done = task.state === 'done'
+    this.tasks.update(list => list.map(t => t === task ? { ...t, state: done ? 'open' : 'done' } : t))
+    try { await firstValueFrom(this.api.tickTask(task)) }
+    catch (error) { this.snack.open(apiErrorMessage(error), 'OK', { duration: 6000 }) }
+    await this.load()
+    this.ticking.delete(taskKey(task))
+  }
+  private readonly ticking = new Set<string>()
+
+  /** An open todo opens its window; a routine or a done todo, its page in Tasks. */
+  openTask(task: PlannedTaskDto): void {
+    if (this.gestures.busy() || this.gestures.justDragged) return
+    if (isMovable(task)) this.openTaskWindow(task, task.date, null, null)
+    else void this.router.navigate(['/tasks', task.kind, task.id])
+  }
+
+  private openTaskWindow(task: PlannedTaskDto | null, date: string, start: number | null, duration: number | null): void {
+    const own = task ? `task:${taskKey(task)}` : ''
+    openEditor<TaskDialogComponent, TaskDialogData, TaskDialogResult>(this.dialog, TaskDialogComponent, {
+      task, date, start, duration, suggested: date === this.today() ? nextQuarter(this.now()) : 9 * 60,
+      overlaps: (day, from, span) => this.clashText(day, { key: own, kind: 'task', label: '', start: from, duration: span }),
+    }).afterClosed().subscribe(result => {
+      if (!result) return
+      this.snack.open(result.message, undefined, { duration: 3000 })
+      void this.load()
+    })
+  }
+
+  private clashText(day: string, what: Busy): string {
+    return busyText(this.busyOf(day).filter(b => b.key !== what.key && (b.kind !== 'meal' || what.kind === 'task') && overlaps(what, b)))
+  }
+
+  private autoScroll(y: number, up: boolean): boolean {
+    const scroller = this.host.nativeElement.closest('mat-sidenav-content')
+    if (!scroller) return false
+    const view = scroller.getBoundingClientRect(), before = scroller.scrollTop
+    const strip = this.host.nativeElement.querySelector('app-day-strip')?.getBoundingClientRect().bottom ?? view.top
+    if (y > view.bottom - 60) scroller.scrollTop += 10
+    else if (up && y > strip && y < Math.max(view.top, strip) + 40) scroller.scrollTop -= 10
+    return scroller.scrollTop !== before
+  }
+
+  // Adding: « Ajouter », a click on an empty time or a pull over a range; the menu asks what when several kinds are possible
+
+  readonly adding = signal<{ date: string, start: number | null, duration: number | null, x: number, y: number } | null>(null)
+  private readonly addTrigger = viewChild.required<MatMenuTrigger>('addTrigger')
+  readonly addKinds = computed(() => {
+    const at = this.adding()
+    if (!at) return []
+    const inside = at.start === null || (at.start >= DAY_START && at.start < DAY_END)
+    const kinds: { kind: AddKind, label: string, icon: string }[] = []
+    if (this.tasksOn()) kinds.push({ kind: 'task', label: 'Tâche', icon: 'task_alt' })
+    if (this.sport() && inside) kinds.push({ kind: 'session', label: 'Séance', icon: 'fitness_center' })
+    if (inside && this.freeMoment(at.date, at.start)) kinds.push({ kind: 'meal', label: 'Repas', icon: 'restaurant' })
+    return kinds
+  })
+
+  private freeMoment(date: string, start: number | null): MealMoment | null {
+    const free = this.freeOf(date).map(m => m.id)
+    return (start === null ? free[0] : free.find(id => id === momentAt(start))) ?? null
+  }
+
+  /** « Ajouter » : today when shown, else the first day shown. */
+  add(event: Event): void {
+    const box = (event.currentTarget as HTMLElement).getBoundingClientRect()
     const date = this.days().some(d => d.date === this.today()) ? this.today() : this.days()[0]!.date
-    this.openSession(null, date, DEFAULT_SESSION_START, DEFAULT_SESSION_DURATION)
+    this.openAdd({ date, start: null, duration: null, x: box.left, y: box.bottom })
+  }
+
+  private openAdd(at: { date: string, start: number | null, duration: number | null, x: number, y: number }): void {
+    this.adding.set(at)
+    const kinds = this.addKinds()
+    if (kinds.length === 1) this.addOne(kinds[0]!.kind)
+    // Once its anchor is where the pointer is.
+    else if (kinds.length) setTimeout(() => this.addTrigger().openMenu())
+  }
+
+  addOne(kind: AddKind): void {
+    const at = this.adding()
+    if (!at) return
+    if (kind === 'task') this.openTaskWindow(null, at.date, at.start, at.duration)
+    else if (kind === 'meal') this.open(null, at.date, this.freeMoment(at.date, at.start)!, at.start ?? undefined)
+    else {
+      const start = at.start ?? DEFAULT_SESSION_START
+      this.openSession(null, at.date, start, Math.min(at.duration ?? DEFAULT_SESSION_DURATION, DAY_END - start))
+    }
   }
 
   // Windows and decisions
 
   openBlock(block: Block): void {
-    if (block.kind === 'meal') this.open(block.meal!, block.date, block.meal!.moment)
+    if (block.kind === 'task') this.openTask(block.task!)
+    else if (block.kind === 'meal') this.open(block.meal!, block.date, block.meal!.moment)
     else if (block.kind === 'extra') { if (!this.gestures.justDragged) void this.router.navigate(['/sports/session', block.id]) }
     else this.openSession(block.session!, block.date, block.start, block.duration)
   }
 
-  open(meal: PlannedMealDto | null, date: string, moment: MealMoment): void {
-    if (this.gestures.drag() || this.gestures.justDragged) return
-    openMealDialog(this.dialog, { meal, date, moment, profiles: this.profiles(), draggable: !this.phone() }).afterClosed().subscribe(result => {
+  open(meal: PlannedMealDto | null, date: string, moment: MealMoment, start?: number): void {
+    if (this.gestures.busy() || this.gestures.justDragged) return
+    openMealDialog(this.dialog, { meal, date, moment, start, profiles: this.profiles(), draggable: !this.phone() }).afterClosed().subscribe(result => {
       if (!result) return
       const left = this.pending().filter(m => m.id !== meal?.id).length
       this.snack.open(result.message + (meal?.state === 'pending' && left ? ` · ${pendingLabel(left)}` : ''), undefined, { duration: 3000 })
@@ -470,12 +644,13 @@ export class WeekPageComponent implements OnInit, OnDestroy {
   }
 
   openSession(session: PlannedSessionDto | null, date: string, start: number, duration: number): void {
-    if (this.gestures.drag() || this.gestures.justDragged) return
+    if (this.gestures.busy() || this.gestures.justDragged) return
     const days = daysFrom(addDays(mondayOf(date), -7), 21)
     const from = session ? minutesOf(session.start) : start, span = session ? session.durationMinutes : duration
     const ref = openEditor<SessionDialogComponent, SessionDialogData, SessionDialogResult>(this.dialog, SessionDialogComponent, {
       session, date, start, duration, days, sports: this.sports(), templates: this.templates(), routines: this.routines(),
       overlaps: this.overlapText(session?.date ?? date, from, span), draggable: !this.phone(),
+      alsoOverlaps: this.clashText(session?.date ?? date, { key: session ? `session:${session.id}` : '', kind: 'session', label: '', start: from, duration: span }),
     })
     ref.afterClosed().subscribe(result => {
       if (!result) return

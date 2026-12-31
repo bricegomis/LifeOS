@@ -12,7 +12,7 @@ public static class PlanningModule
     /// whose port is computed by <see cref="SessionPlanLibrary"/>.
     /// </summary>
     public static IServiceCollection AddPlanningLibraries(this IServiceCollection services) =>
-        services.AddScoped<MealPlanLibrary>().AddScoped<SessionPlanLibrary>().AddScoped<WorkdayLibrary>().AddScoped<WeekReviewLibrary>()
+        services.AddScoped<MealPlanLibrary>().AddScoped<SessionPlanLibrary>().AddScoped<WorkdayLibrary>().AddScoped<WeekReviewLibrary>().AddScoped<PlannedTaskLibrary>()
             .AddScoped<IPlanningReadData, PlanningReadData>().AddScoped<PlanningReadContract>()
             .AddScoped<CalendarFeedLibrary>()
             .AddScoped<OutlookSyncLibrary>().AddSingleton<OutlookTokenCache>().AddSingleton<OutlookSyncSignal>()
@@ -94,6 +94,12 @@ public static class PlanningModule
         sessions.MapDelete("/{id:guid}/outcome", async (Guid id, HouseholdContext household, SessionPlanLibrary library, CancellationToken ct) =>
             Found(await library.ClearOutcomeAsync(household.HouseholdId, id, ct)))
             .Produces<PlannedSessionDto>().ProducesProblem(StatusCodes.Status404NotFound);
+        // Tasks of the planner (ADR 0050): read here, ticked, moved and edited through the Tasks endpoints
+        app.MapGroup("/api/planning/tasks").RequireAuthorization().WithTags("Semainier").MapGet("/", async (DateOnly from, DateOnly to,
+                HouseholdContext household, PlannedTaskLibrary library, CancellationToken ct) =>
+            Results.Ok(await library.ListAsync(household.HouseholdId, from, to, ct)))
+            .Produces<List<PlannedTaskDto>>().ProducesValidationProblem();
+
         // The week's review (ADR 0048): figures computed on read, the account's note and Claude's comment
         var reviews = app.MapGroup("/api/planning/reviews").RequireAuthorization().WithTags("Semainier").AddRequestValidation();
         reviews.MapGet("/{monday}", async (DateOnly monday, HouseholdContext household, WeekReviewLibrary library, CancellationToken ct) =>

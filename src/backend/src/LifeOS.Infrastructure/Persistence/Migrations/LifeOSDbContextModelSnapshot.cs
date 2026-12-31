@@ -4151,6 +4151,9 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<bool>("IsPrivate")
+                        .HasColumnType("boolean");
+
                     b.Property<Guid>("MemberProfileId")
                         .HasColumnType("uuid");
 
@@ -4294,6 +4297,9 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                     b.Property<string>("ImagePath")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
+
+                    b.Property<bool>("IsPrivate")
+                        .HasColumnType("boolean");
 
                     b.Property<Guid>("MemberProfileId")
                         .HasColumnType("uuid");

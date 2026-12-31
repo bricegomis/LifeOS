@@ -31,8 +31,8 @@ import { calendarFeeds as feeds, calendarFeedUrl, type CalendarFeedDto } from '.
       </div>
       @if (expanded()) {
       <div id="calendar-feed-body" class="feed-body">
-      <p class="lo-muted">Abonne un calendrier (Google, l’iPhone, un deuxième Outlook) à cette adresse pour voir les repas et les
-        séances du foyer à côté de tes autres rendez-vous. Lecture seule : on modifie dans LifeOS.</p>
+      <p class="lo-muted">Abonne un calendrier (Google, l’iPhone, un deuxième Outlook) à cette adresse pour voir les repas, les
+        séances et les tâches à heure fixe du foyer à côté de tes autres rendez-vous. Lecture seule : on modifie dans LifeOS.</p>
       @if (error()) { <p class="lo-error" role="alert">{{ error() }}</p> }
       @if (!loaded()) {
         <app-skeleton [rows]="1" />
@@ -50,11 +50,12 @@ import { calendarFeeds as feeds, calendarFeedUrl, type CalendarFeedDto } from '.
           <button mat-button type="button" class="danger" [disabled]="busy()" (click)="disable(current)"><mat-icon svgIcon="link_off" />Désactiver</button>
         </div>
         <p class="lo-muted lo-small">Régénérer coupe l’ancienne adresse : il faudra te réabonner partout. Garde-la pour toi, elle donne à lire les
-          repas et les séances du foyer.</p>
+          repas, les séances et les tâches du foyer.</p>
         <h3>Ce qui est envoyé</h3>
         <ul>
           <li>Les repas acceptés, avec tous leurs éléments ; les recettes avec leurs ingrédients et leur préparation.</li>
           <li>Les séances prévues, « ✓ » une fois faites, avec les exercices des routines.</li>
+          <li>Les tâches qui ont une heure ; « Occupé » seulement quand elles sont privées.</li>
           <li>Pas les propositions en attente, ni les repas « Rien à prévoir ».</li>
           <li>Les 4 semaines passées et tout ce qui est prévu ensuite.</li>
         </ul>

@@ -1,19 +1,21 @@
 import { inject, Injectable } from '@angular/core'
-import { map, type Observable } from 'rxjs'
+import { map, type Observable, switchMap } from 'rxjs'
 import { LifeosApiService } from '@/app/core/api/lifeos-api.service'
 import type {
-  FoodChoice, MealElementCostDto, MealElementInput, MealMoveRequest, MealProfile, MealProposalDto, PlannedMealDto, PlannedMealRequest, PlannedSessionDto, PlannedSessionRequest,
+  FoodChoice, MealElementCostDto, MealElementInput, MealMoveRequest, MealProfile, MealProposalDto, PlannedMealDto, PlannedMealRequest, PlannedSessionDto, PlannedSessionRequest, PlannedTaskDto,
   PlannerRulesDto, PlannerSportWeekDto, RecipeChoice, ReviewDto, RoutineChoice, SportChoice, TemplateChoice, WorkdayDto, WorkdayRequest,
 } from './planning.models'
+import type { TaskFields } from './task-rules'
 
 const id = (value: string) => encodeURIComponent(value)
 const meals = '/planning/meals'
 const sessions = '/planning/sessions'
 const workdays = '/planning/workdays'
+const todos = '/tasks/todos'
 
 /**
  * Every HTTP call of the Semainier (ADR 0035, ADR 0036). Recipes and foods are read through the Food endpoints, sports, templates,
- * routines and Garmin through the Sport and account endpoints, never their code.
+ * routines and Garmin through the Sport and account endpoints, tasks are written through the Tasks endpoints (ADR 0050), never their code.
  */
 @Injectable({ providedIn: 'root' })
 export class PlanningApiService {
@@ -59,6 +61,27 @@ export class PlanningApiService {
   /** Removes a done session of Sport: the one « Faite » created, when « Faite » is undone. */
   deleteDoneSession(sportSessionId: string): Observable<void> { return this.api.delete(`/sport/sessions/${id(sportSessionId)}`) }
   sportWeek(day: string): Observable<PlannerSportWeekDto> { return this.api.get<PlannerSportWeekDto>(`/planning/sport-weeks/${id(day)}`) }
+
+  /** Todos and household routines of the days (ADR 0050). */
+  tasks(from: string, to: string): Observable<PlannedTaskDto[]> { return this.api.get<PlannedTaskDto[]>('/planning/tasks', { from, to }) }
+  /** Ticks or unticks a task; a routine is ticked today, and unticked by removing its pass. */
+  tickTask(task: PlannedTaskDto): Observable<unknown> {
+    const done = task.state === 'done'
+    if (task.kind === 'todo') return this.api.post(`${todos}/${id(task.id)}/${done ? 'reopen' : 'complete'}`, {})
+    const routine = `/tasks/routines/${id(task.id)}`
+    return done ? this.api.delete(`${routine}/passes/${id(task.passId!)}`) : this.api.post(`${routine}/done`, {})
+  }
+  /** A todo's new day and time (null: the strip of the day), and its duration when it changes. */
+  moveTodo(todoId: string, request: { dueOn: string, dueAt: string | null, durationMinutes?: number }): Observable<unknown> {
+    return this.api.post(`${todos}/${id(todoId)}/move`, request)
+  }
+  createTodo(fields: TaskFields): Observable<unknown> { return this.api.post(todos, { ...fields, notes: null, priority: 'normal', tags: [], projectId: null }) }
+  /** The API replaces the whole todo: it is read again so that its other fields stay as they are. */
+  updateTodo(todoId: string, fields: TaskFields): Observable<unknown> {
+    return this.api.get<{ notes: string | null, priority: string, tags: string[], projectId: string | null }>(`${todos}/${id(todoId)}`)
+      .pipe(switchMap(({ notes, priority, tags, projectId }) => this.api.put(`${todos}/${id(todoId)}`, { notes, priority, tags, projectId, ...fields })))
+  }
+  abandonTodo(todoId: string): Observable<unknown> { return this.api.post(`${todos}/${id(todoId)}/abandon`, {}) }
 
   /** Day statuses (ADR 0039) of every profile; the page keeps the main profile's. */
   workdays(from: string, to: string): Observable<WorkdayDto[]> { return this.api.get<WorkdayDto[]>(workdays, { from, to }) }

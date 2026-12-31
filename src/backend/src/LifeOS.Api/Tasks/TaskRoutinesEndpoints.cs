@@ -34,6 +34,7 @@ public sealed record RecurrenceRequest(string Kind, string? Unit, int? Every, IR
 /// <param name="Moment">matin, midi or soir; none means « dans la journée » (ADR 0023).</param>
 /// <param name="At">Optional time of its due days (ADR 0034).</param>
 /// <param name="RemindMinutesBefore">With a time: notify 0, 15 or 60 minutes before; none for no notification.</param>
+/// <param name="Private">« Privé »: the calendars only say « Occupé » (ADR 0050); omitted, an update keeps it.</param>
 public sealed record TaskRoutineRequest(
     Guid? MemberProfileId,
     [property: Required, StringLength(Todo.MaxTitleLength)] string Title,
@@ -45,7 +46,8 @@ public sealed record TaskRoutineRequest(
     DateOnly? StartOn,
     string? Moment = null,
     TimeOnly? At = null,
-    int? RemindMinutesBefore = null);
+    int? RemindMinutesBefore = null,
+    bool? Private = null);
 
 /// <param name="Day">Day it was done; today when omitted, never in the future nor before the last pass.</param>
 public sealed record RoutineDoneRequest(DateOnly? Day, [property: StringLength(TaskRoutine.MaxNoteLength)] string? Note);
@@ -156,6 +158,7 @@ public sealed class TaskRoutineLibrary(LifeOSDbContext db, TaskImageStorage imag
             r.Recurrence.ToRecurrence(), r.StartOn ?? Today, clock.GetUtcNow());
         routine.SetMoment(r.Moment, clock.GetUtcNow());
         routine.SetTime(r.At, r.RemindMinutesBefore, clock.GetUtcNow());
+        routine.SetPrivate(r.Private == true, clock.GetUtcNow());
         db.TaskRoutines.Add(routine);
         await db.SaveChangesAsync(ct);
         return TaskRoutineDetailDto.From(routine, Today);
@@ -167,6 +170,7 @@ public sealed class TaskRoutineLibrary(LifeOSDbContext db, TaskImageStorage imag
             routine.Update(r.Title, r.Notes, r.DurationMinutes, r.Priority, r.Tags, r.Recurrence.ToRecurrence(), r.StartOn ?? routine.StartOn, clock.GetUtcNow());
             routine.SetMoment(r.Moment, clock.GetUtcNow());
             routine.SetTime(r.At, r.RemindMinutesBefore, clock.GetUtcNow());
+            if (r.Private is { } hidden) routine.SetPrivate(hidden, clock.GetUtcNow());
         }, ct);
 
     public Task<TaskRoutineDetailDto?> CompleteAsync(Guid householdId, Guid id, DateOnly? day, string? note, CancellationToken ct) =>

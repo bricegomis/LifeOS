@@ -10,7 +10,7 @@ const today = '2026-11-22' // a Sunday
 function todo(title: string, more: Partial<TodoDto> = {}): TodoDto {
   return {
     id: title, memberProfileId: 'p', title, notes: null, dueOn: null, durationMinutes: null, priority: 'normal', tags: [],
-    state: 'open', doneOn: null, isLate: false, hasImage: false, checklist: [], updatedAt: '', projectId: null, projectTitle: null, dueAt: null, remindMinutesBefore: null, ...more,
+    state: 'open', doneOn: null, isLate: false, hasImage: false, checklist: [], updatedAt: '', projectId: null, projectTitle: null, dueAt: null, remindMinutesBefore: null, private: false, ...more,
   }
 }
 
@@ -18,7 +18,7 @@ function routine(title: string, more: Partial<TaskRoutineDto> = {}): TaskRoutine
   return {
     id: title, memberProfileId: 'p', title, notes: null, durationMinutes: null, priority: 'normal', tags: [],
     recurrence: { kind: 'delay', unit: 'day', every: 1, days: [], monthDay: 1, delayDays: 7 }, startOn: today, state: 'active',
-    nextDueOn: today, isLate: false, streak: 0, record: 0, lastDoneOn: null, doneToday: false, hasImage: false, updatedAt: '', moment: null, at: null, remindMinutesBefore: null, ...more,
+    nextDueOn: today, isLate: false, streak: 0, record: 0, lastDoneOn: null, doneToday: false, hasImage: false, updatedAt: '', moment: null, at: null, remindMinutesBefore: null, private: false, ...more,
   }
 }
 
@@ -92,7 +92,7 @@ describe('todo form', () => {
     assert.equal(todoRequest({ ...draftOf(null), title: '  ' }), 'Le titre est obligatoire.')
     assert.match(String(todoRequest({ ...draftOf(null), title: 'A', durationMinutes: 2.5 })), /Durée/)
     assert.deepEqual(todoRequest({ ...draftOf(null, today), title: ' A ', notes: ' ', durationMinutes: '15' }),
-      { title: 'A', notes: null, dueOn: today, durationMinutes: 15, priority: 'normal', tags: [], projectId: null, dueAt: null, remindMinutesBefore: null })
+      { title: 'A', notes: null, dueOn: today, durationMinutes: 15, priority: 'normal', tags: [], projectId: null, dueAt: null, remindMinutesBefore: null, private: false })
   })
 
   it('takes a time with a due day and its notification (ADR 0034)', () => {

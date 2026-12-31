@@ -81,6 +81,9 @@ l'est en partie par la web app. Restent :
 
 - **Passe UX/UI continue** : revue de l'appli écran par écran (ordinateur et iPhone), problèmes classés par
   priorité, traités par petites PR.
+- **Tâches et événements dans le semainier** (étape 4) :
+  [ADR 0050](architecture/decisions/0050-tasks-and-events-in-planner.md) acceptée le 2026-12-31. Lot 1 (tâches) livré le même jour ;
+  restent les événements, leur répétition, puis les propositions de Claude et les rendez-vous de santé.
 - **ADR à écrire** : marqueurs calculés et âge biologique (TyG, TG/HDL, PhenoAge…), voir l'étape 5.
 - **iPhone** (étape 6) : widget « à faire aujourd'hui » à la place du widget « prochain événement ». Demande
   macOS et Xcode.
@@ -282,7 +285,8 @@ l'[ADR 0038](architecture/decisions/0038-planner-outlook-sync.md) (calendrier Ou
    livrée le 2026-12-14 ; calendrier « LifeOS » d'un compte Outlook.com écrit chaque minute
    ([ADR 0038](architecture/decisions/0038-planner-outlook-sync.md)), livré le 2026-12-15 ; statut des jours (télétravail,
    bureau, déplacement, congé) lu par Claude ([ADR 0039](architecture/decisions/0039-planner-workdays.md)), livré le 2026-12-20.
-6. **Reste** : tâches, santé, loisirs et bilan énergétique dans le semainier, chacun quand l'usage le demande.
+6. **Tâches** ([ADR 0050](architecture/decisions/0050-tasks-and-events-in-planner.md), lot 1) : todos et routines du foyer dans la semaine, à leur heure ou dans la journée. Livré le 2026-12-31.
+7. **Reste** : événements (ADR 0050, lots 2 à 4), santé, loisirs et bilan énergétique, chacun quand l'usage le demande.
 
 **Terminé quand.** La semaine est prête sans saisie manuelle, l'utilisateur la
 valide en quelques minutes, et une séance manquée produit une proposition

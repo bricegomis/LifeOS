@@ -147,7 +147,8 @@
   progress. Management code is `TodoLibrary`, `TaskRoutineLibrary` and `TaskProjectLibrary`
   (registered in `Api/Tasks/TasksModule.cs`). The published read contract for the planner is
   `Application/Tasks/Contracts/TaskReadContract` (open todos, routine due days projected by
-  `RoutineSchedule.DueDays`, done todos and passes per day and profile).
+  `RoutineSchedule.DueDays`, done todos and passes per day and profile; `PlannerAsync`: the tasks of the Semainier by day, ADR 0050).
+  `POST /api/tasks/todos/{id}/move` gives an open todo a day, a time (null: none) and a duration; `IsPrivate` on todos and routines.
 - Read contracts for the future planner (ADR 0009): `Application/Food/Contracts/FoodReadContract`
   (active recipes with ingredients, nutrition and min-max cost per serving, season of the Paris month; `NeedsAsync`: food
   needs per profile with the step's trial counts, profile notes, kitchen equipment and habits, ADR 0030)
@@ -353,6 +354,9 @@
   and the routine lines of `SportReadContract`, 28 days back to 366 ahead, written by `Application/Planning/CalendarFeedWriter`
   (UTC times, escaping, folding, no alarm). Links open `{first https web redirect URI}#/planning?date=`. `POST` creates or
   regenerates, `DELETE /{id}` disables.
+- Tasks in the Semainier (ADR 0050): `PlannedTaskLibrary` (`Api/Planning`) serves `GET /api/planning/tasks?from&to` from
+  `TaskReadContract.PlannerAsync`, storing nothing; ticking and moving go through the Tasks routes. The calendar feed and the Outlook sync
+  hold the timed ones (30 minutes without a duration, routines 8 weeks ahead, « Occupé » alone when private).
 - Day statuses (ADR 0039): a `Workday` (`planning.workdays`) is one status per household profile (composite FK, cascade) and
   day — `office`, `remote`, `travel`, `off` (check constraint) — with a note (200), unique per profile and day. `WorkdayLibrary`
   (`Api/Planning`) lists (62 days at most), upserts (main profile by default) and deletes; endpoints `/api/planning/workdays`

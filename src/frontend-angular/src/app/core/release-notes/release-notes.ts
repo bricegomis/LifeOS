@@ -13,6 +13,13 @@ export interface Release {
 
 /** Newest first. */
 export const RELEASES: Release[] = [
+  { id: 31, date: '2026-12-31', items: [
+    'Semainier : tes todos et routines du foyer y sont. Ceux qui ont une heure sont à leur place dans la journée, les autres en haut du jour ; coche-les sur place.',
+    'Semainier : glisse un todo vers une autre heure ou un autre jour, ou du haut du jour vers une heure (appui long sur téléphone).',
+    'Semainier : « Ajouter », ou un clic sur un horaire vide, propose une tâche, une séance ou un repas.',
+    'Semainier : un triangle signale tout ce qui se chevauche, et la fenêtre dit avec quoi.',
+    'Outlook : les tâches qui ont une heure y partent aussi ; « Privé » n’y écrit que « Occupé ».',
+  ] },
   { id: 30, date: '2026-12-27', items: [
     'Films et séries : sur une suggestion de Claude, « Déjà vu » la note comme vue, sans passer par « À voir ».',
   ] },
