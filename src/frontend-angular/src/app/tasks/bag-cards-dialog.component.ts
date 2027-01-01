@@ -78,13 +78,13 @@ export interface BagCardsDialogData { bags: BagDto[], selected: string[] }
     .blank-label { flex: 1 1 auto; }
     .blank strong { min-width: 24px; text-align: center; }
     .preview { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 12px; background: var(--mat-sys-surface-container); }
-    .sheets { display: grid; max-width: 360px; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .sheets { display: grid; max-width: 320px; gap: 12px; }
     .sheet { display: flex; flex-direction: column; gap: 4px; color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-label-medium); }
     /* Paper stays white in the dark theme too. */
-    .page { display: grid; aspect-ratio: 210 / 297; grid-template: 1fr 1fr / 1fr 1fr; background: var(--lo-on-bag); color: var(--lo-bag-grey); }
+    .page { display: grid; aspect-ratio: 270 / 171.2; grid-template: 1fr 1fr / repeat(5, 1fr); background: var(--lo-on-bag); color: var(--lo-bag-grey); }
     .place { display: grid; place-items: center; outline: 1px dashed var(--mat-sys-outline); }
     .sheet:nth-child(even) .place mat-icon { color: var(--lo-on-bag); }
-    .place mat-icon { width: 32px; height: 32px; }
+    .place mat-icon { width: 28px; height: 28px; }
   `],
 })
 export class BagCardsDialogComponent {

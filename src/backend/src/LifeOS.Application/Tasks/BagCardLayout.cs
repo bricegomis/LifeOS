@@ -6,7 +6,7 @@ public sealed record BagCardContent(string Name, string Icon, string Color, IRea
 /// <summary>An item as printed: its lines, never cut between two cards.</summary>
 public sealed record BagCardRow(IReadOnlyList<string> Lines);
 
-/// <summary>One A6 card. A blank one, to fill by hand, has no bag.</summary>
+/// <summary>One card, the size of a bank card. A blank one, to fill by hand, has no bag.</summary>
 /// <param name="Pitch">Height in mm of a one-line item.</param>
 /// <param name="Number">1 for the first card of its bag, out of <paramref name="Count"/>.</param>
 public sealed record BagCard(BagCardContent? Bag, double Pitch, IReadOnlyList<BagCardRow> Items, IReadOnlyList<BagCardRow> Options, int Number, int Count)
@@ -14,39 +14,49 @@ public sealed record BagCard(BagCardContent? Bag, double Pitch, IReadOnlyList<Ba
     public static readonly BagCard Blank = new(null, BagCardLayout.NormalPitch, [], [], 1, 1);
 }
 
-/// <summary>A card's place on the A4 page, from the top left.</summary>
+/// <summary>A card's place on the A4 page, from the top left: 5 rows of 2, the cards lying on their side.</summary>
 public sealed record BagCardSlot(int Row, int Column, BagCard Card);
 
 /// <summary>One side of an A4 sheet: the lists, or the coloured backs.</summary>
 public sealed record BagCardPage(bool IsBack, IReadOnlyList<BagCardSlot> Slots);
 
 /// <summary>
-/// Where everything goes on the printed cards, in mm, without drawing anything: four A6 cards per A4 portrait page, each page
-/// of fronts followed by its backs with the columns swapped, so that they match when printed on both sides and flipped on
-/// the long edge. A long list gets slightly tighter rows first, then goes on on another card.
+/// Where everything goes on the printed cards, in mm, without drawing anything: ten cards of the size of a bank card
+/// per A4 portrait page, lying on their side in its middle, each page of fronts followed by its backs with the columns swapped, so that they match when printed on both
+/// sides and flipped on the long edge.
+/// A long list gets slightly tighter rows first, then goes on on another card.
 /// </summary>
 /// <param name="width">Width in mm of a text printed as an item.</param>
 public sealed class BagCardLayout(Func<string, double> width)
 {
-    public const double CardWidth = 105;
-    public const double CardHeight = 148.5;
-    public const double Band = 25;
-    public const double Margin = 9;
+    public const double CardWidth = 54;
+    public const double CardHeight = 85.6;
+    public const double Band = 12;
+    public const double Margin = 4;
     /// <summary>From the band to the first row.</summary>
-    public const double Top = 4;
-    public const double TextIndent = 9;
-    public const double NormalPitch = 10;
-    public const double TightPitch = 8;
-    public const double LineHeight = 6;
-    public const double Gap = 5;
-    public const double OptionInset = 3;
-    public const double OptionHeader = 8;
-    public const double OptionFooter = 2;
+    public const double Top = 2;
+    public const double TextIndent = 5;
+    /// <summary>Size in points of the items.</summary>
+    public const double TextSize = 8;
+    public const double NormalPitch = 6;
+    public const double TightPitch = 4.5;
+    public const double LineHeight = 3.3;
+    public const double Gap = 2.5;
+    public const double OptionInset = 1.5;
+    public const double OptionHeader = 4.5;
+    public const double OptionFooter = 1;
     /// <summary>Height left for the rows.</summary>
-    public const double Room = CardHeight - Band - 14;
-    public const int CardsPerPage = 4;
+    public const double Room = CardHeight - Band - Top - Margin;
+    public const int Columns = 2;
+    public const int Rows = 5;
+    public const int CardsPerPage = Columns * Rows;
+    public const double PageWidth = 210;
+    public const double PageHeight = 297;
+    /// <summary>White around the cards, the same on both sides so that the backs match.</summary>
+    public const double PageLeft = (PageWidth - Columns * CardHeight) / 2;
+    public const double PageTop = (PageHeight - Rows * CardWidth) / 2;
 
-    private static readonly double[] Pitches = [NormalPitch, 9, TightPitch];
+    private static readonly double[] Pitches = [NormalPitch, 5.25, TightPitch];
 
     public static double ItemWidth => CardWidth - 2 * Margin - TextIndent;
     public static double OptionWidth => ItemWidth - 2 * OptionInset;
@@ -101,8 +111,11 @@ public sealed class BagCardLayout(Func<string, double> width)
     private static double Total(List<BagCardRow> items, List<BagCardRow> options, double pitch) =>
         Height(items, pitch) + (options.Count == 0 ? 0 : (items.Count == 0 ? 0 : Gap) + OptionsHeight(options, pitch));
 
+    /// <summary>
+    /// The tops of the fronts point to the right edge: read with that edge up, the cards go from left to right, then down.
+    /// </summary>
     private static BagCardPage Side(BagCard[] sheet, bool back) => new(back,
-        [.. sheet.Select((card, index) => new BagCardSlot(index / 2, back ? 1 - index % 2 : index % 2, card))]);
+        [.. sheet.Select((card, index) => new BagCardSlot(index % Rows, back ? index / Rows : Columns - 1 - index / Rows, card))]);
 
     private List<string> Wrap(string text, double room) => Wrap(text, room, width);
 

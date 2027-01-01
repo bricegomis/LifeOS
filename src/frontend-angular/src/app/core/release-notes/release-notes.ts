@@ -13,6 +13,9 @@ export interface Release {
 
 /** Newest first. */
 export const RELEASES: Release[] = [
+  { id: 33, date: '2027-01-01', items: [
+    'Prêt à partir : les fiches ont la taille d’une carte bancaire, 10 par feuille A4.',
+  ] },
   { id: 32, date: '2027-01-01', items: [
     'Tâches : « Prêt à partir » garde la liste de tes sacs (piscine, sport, travail…). Coche en préparant, puis « Réinitialiser » pour la prochaine fois.',
     'Prêt à partir : « Générer les fiches » fait un PDF à imprimer recto verso, à découper et à plastifier ; un sac modifié depuis passe « À réimprimer ».',

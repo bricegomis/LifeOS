@@ -13,8 +13,8 @@ namespace LifeOS.Infrastructure.Tasks.Cards;
 /// </summary>
 public static class BagCardsPdf
 {
-    private const double Box = 4.6;
-    private const double CornerRadius = 2.5;
+    private const double Box = 2.8;
+    private const double CornerRadius = 1.4;
 
     private static readonly Dictionary<string, XColor> Colors = new()
     {
@@ -44,13 +44,16 @@ public static class BagCardsPdf
         foreach (var page in Layout(measure).Pages(bags.Select(Printable), blankCards))
         {
             var sheet = document.AddPage();
-            sheet.Width = XUnit.FromMillimeter(2 * BagCardLayout.CardWidth);
-            sheet.Height = XUnit.FromMillimeter(2 * BagCardLayout.CardHeight);
+            sheet.Width = XUnit.FromMillimeter(BagCardLayout.PageWidth);
+            sheet.Height = XUnit.FromMillimeter(BagCardLayout.PageHeight);
             using var g = XGraphics.FromPdfPage(sheet);
             foreach (var slot in page.Slots)
             {
                 var state = g.Save();
-                g.TranslateTransform(Mm(slot.Column * BagCardLayout.CardWidth), Mm(slot.Row * BagCardLayout.CardHeight));
+                // On its side: a front's top to the right, a back's to the left, the same edge of the paper once flipped.
+                g.TranslateTransform(Mm(BagCardLayout.PageLeft + (slot.Column + (page.IsBack ? 0 : 1)) * BagCardLayout.CardHeight),
+                    Mm(BagCardLayout.PageTop + (slot.Row + (page.IsBack ? 1 : 0)) * BagCardLayout.CardWidth));
+                g.RotateTransform(page.IsBack ? -90 : 90);
                 DrawCard(g, slot.Card, page.IsBack);
                 g.Restore(state);
             }
@@ -72,7 +75,7 @@ public static class BagCardsPdf
 
     private static BagCardLayout Layout(XGraphics measure)
     {
-        var font = Font(14);
+        var font = Font(BagCardLayout.TextSize);
         return new BagCardLayout(text => Width(measure, text, font));
     }
 
@@ -81,7 +84,7 @@ public static class BagCardsPdf
         switch (card.Bag, back)
         {
             case (null, false): DrawBlankFront(g); break;
-            case (null, true): Frame(g, new XPen(Pencil, 1.5), 8, 8, BagCardLayout.CardWidth - 16, BagCardLayout.CardHeight - 16); break;
+            case (null, true): Frame(g, new XPen(Pencil, 1), 3.5, 3.5, BagCardLayout.CardWidth - 7, BagCardLayout.CardHeight - 7); break;
             case ({ } bag, false): DrawFront(g, card, bag); break;
             case ({ } bag, true): DrawBack(g, card, bag); break;
         }
@@ -90,18 +93,19 @@ public static class BagCardsPdf
     private static void DrawFront(XGraphics g, BagCard card, BagCardContent bag)
     {
         const double margin = BagCardLayout.Margin;
+        const double TitleIndent = 9;
         var color = Colors[bag.Color];
         Fill(g, color, BagCardLayout.Band);
-        DrawIcon(g, bag.Icon, margin, BagCardLayout.Band / 2 - 6.5, 13);
-        var room = BagCardLayout.CardWidth - 2 * margin - 17 - (card.Count > 1 ? 12 : 0);
+        DrawIcon(g, bag.Icon, margin, BagCardLayout.Band / 2 - 3.5, 7);
+        var room = BagCardLayout.CardWidth - 2 * margin - TitleIndent - (card.Count > 1 ? 7 : 0);
         var (title, font) = FitTitle(g, bag.Name, room);
         var lineHeight = font.Size * 0.41;
         for (var i = 0; i < title.Count; i++)
-            Text(g, title[i], font, XBrushes.White, margin + 17, BagCardLayout.Band / 2 + (i - (title.Count - 1) / 2.0) * lineHeight);
+            Text(g, title[i], font, XBrushes.White, margin + TitleIndent, BagCardLayout.Band / 2 + (i - (title.Count - 1) / 2.0) * lineHeight);
         if (card.Count > 1)
         {
             var number = $"{card.Number}/{card.Count}";
-            var small = Font(12, bold: true);
+            var small = Font(7, bold: true);
             Text(g, number, small, XBrushes.White, BagCardLayout.CardWidth - margin - Width(g, number, small), BagCardLayout.Band / 2);
         }
 
@@ -114,25 +118,25 @@ public static class BagCardsPdf
 
     private static void DrawBack(XGraphics g, BagCard card, BagCardContent bag)
     {
-        const double iconSize = 56;
+        const double iconSize = 28;
         Fill(g, Colors[bag.Color], BagCardLayout.CardHeight);
-        DrawIcon(g, bag.Icon, (BagCardLayout.CardWidth - iconSize) / 2, BagCardLayout.CardHeight / 2 - 44, iconSize);
-        var font = Font(26, bold: true);
-        var y = BagCardLayout.CardHeight / 2 + 24;
+        DrawIcon(g, bag.Icon, (BagCardLayout.CardWidth - iconSize) / 2, BagCardLayout.CardHeight / 2 - 25, iconSize);
+        var font = Font(14, bold: true);
+        var y = BagCardLayout.CardHeight / 2 + 12;
         foreach (var line in Wrap(g, bag.Name, font, BagCardLayout.CardWidth - 2 * BagCardLayout.Margin))
         {
             Centred(g, line, font, y);
-            y += 11;
+            y += 6;
         }
-        if (card.Count > 1) Centred(g, $"{card.Number}/{card.Count}", Font(15, bold: true), y + 1);
+        if (card.Count > 1) Centred(g, $"{card.Number}/{card.Count}", Font(9, bold: true), y);
     }
 
     private static void DrawBlankFront(XGraphics g)
     {
         const double margin = BagCardLayout.Margin;
         const double pitch = BagCardLayout.NormalPitch;
-        var pen = new XPen(Pencil, 1.2);
-        Frame(g, pen, margin - 1, 8, BagCardLayout.CardWidth - 2 * margin + 2, BagCardLayout.Band - 8);
+        var pen = new XPen(Pencil, 0.8);
+        Frame(g, pen, margin - 0.5, 3.5, BagCardLayout.CardWidth - 2 * margin + 1, BagCardLayout.Band - 3.5);
         var y = BagCardLayout.Band + BagCardLayout.Top;
         for (var i = 0; i < 7; i++, y += pitch) Line(margin, y, BagCardLayout.CardWidth - margin);
         y += BagCardLayout.Gap;
@@ -145,13 +149,13 @@ public static class BagCardsPdf
         {
             DrawBox(g, Pencil, x, top + pitch / 2);
             var bottom = top + pitch / 2 + Box / 2;
-            g.DrawLine(new XPen(Pencil, 0.6), Mm(x + BagCardLayout.TextIndent), Mm(bottom), Mm(end), Mm(bottom));
+            g.DrawLine(new XPen(Pencil, 0.4), Mm(x + BagCardLayout.TextIndent), Mm(bottom), Mm(end), Mm(bottom));
         }
     }
 
     private static double DrawRows(XGraphics g, IReadOnlyList<BagCardRow> rows, double x, double y, double pitch, XColor color)
     {
-        var font = Font(14);
+        var font = Font(BagCardLayout.TextSize);
         foreach (var row in rows)
         {
             DrawBox(g, color, x, y + pitch / 2);
@@ -164,18 +168,26 @@ public static class BagCardsPdf
 
     private static void DrawOptionsFrame(XGraphics g, XColor color, double y, double height)
     {
-        Frame(g, new XPen(color, 1.2), BagCardLayout.Margin - 1, y, BagCardLayout.CardWidth - 2 * BagCardLayout.Margin + 2, height);
-        Text(g, "En option", Font(11.5, bold: true), new XSolidBrush(color), BagCardLayout.Margin + BagCardLayout.OptionInset, y + 4.4);
+        Frame(g, new XPen(color, 0.8), BagCardLayout.Margin - 0.5, y, BagCardLayout.CardWidth - 2 * BagCardLayout.Margin + 1, height);
+        Text(g, "En option", Font(6.5, bold: true), new XSolidBrush(color), BagCardLayout.Margin + BagCardLayout.OptionInset, y + 2.6);
     }
 
-    /// <summary>Dashed cut lines between the four cards, on a white line so that they show on the coloured backs.</summary>
+    /// <summary>Dashed cut lines around the cards, from edge to edge of the page, on a white line so that they show on the coloured backs.</summary>
     private static void DrawCuts(XGraphics g)
     {
         var dashes = new XPen(Rgb(0x49473e), 0.7) { DashStyle = XDashStyle.Custom, DashPattern = [5.7, 4.3] };
         foreach (var pen in new[] { new XPen(XColors.White, 1.6), dashes })
         {
-            g.DrawLine(pen, Mm(BagCardLayout.CardWidth), 0, Mm(BagCardLayout.CardWidth), Mm(2 * BagCardLayout.CardHeight));
-            g.DrawLine(pen, 0, Mm(BagCardLayout.CardHeight), Mm(2 * BagCardLayout.CardWidth), Mm(BagCardLayout.CardHeight));
+            for (var column = 0; column <= BagCardLayout.Columns; column++)
+            {
+                var x = Mm(BagCardLayout.PageLeft + column * BagCardLayout.CardHeight);
+                g.DrawLine(pen, x, 0, x, Mm(BagCardLayout.PageHeight));
+            }
+            for (var row = 0; row <= BagCardLayout.Rows; row++)
+            {
+                var y = Mm(BagCardLayout.PageTop + row * BagCardLayout.CardWidth);
+                g.DrawLine(pen, 0, y, Mm(BagCardLayout.PageWidth), y);
+            }
         }
     }
 
@@ -234,18 +246,18 @@ public static class BagCardsPdf
     /// <summary>The title on two lines at most, smaller when its name is long.</summary>
     private static (List<string> Lines, XFont Font) FitTitle(XGraphics g, string name, double room)
     {
-        for (var size = 19.0; ; size -= 1)
+        for (var size = 11.0; ; size -= 1)
         {
             var font = Font(size, bold: true);
             var lines = Wrap(g, name, font, room);
-            if (lines.Count <= 2 || size <= 9) return (lines, font);
+            if (lines.Count <= 2 || size <= 5) return (lines, font);
         }
     }
 
     private static List<string> Wrap(XGraphics g, string text, XFont font, double room) => BagCardLayout.Wrap(text, room, t => Width(g, t, font));
 
     private static void DrawBox(XGraphics g, XColor color, double x, double middle) =>
-        g.DrawRoundedRectangle(new XPen(color, 1.3), Mm(x), Mm(middle - Box / 2), Mm(Box), Mm(Box), 4.4, 4.4);
+        g.DrawRoundedRectangle(new XPen(color, 0.8), Mm(x), Mm(middle - Box / 2), Mm(Box), Mm(Box), 2.6, 2.6);
 
     private static void Frame(XGraphics g, XPen pen, double x, double y, double width, double height) =>
         g.DrawRoundedRectangle(pen, Mm(x), Mm(y), Mm(width), Mm(height), Mm(2 * CornerRadius), Mm(2 * CornerRadius));
