@@ -24,7 +24,7 @@
   (ADR 0028; the routine page links each exercise to it, the routine window searches every exercise), the silhouette `sports/muscle-map.component.ts` (paths of body-muscles, Apache 2.0, in `sports/exercise-muscle-paths.ts`);
   rules in `sports/routine-format.ts`, `sports/routine-run.ts` and `sports/exercise-muscles.ts`),
   `tasks` (today, all tasks with search, routines, projects, one page per todo `tasks/todo/:id`, routine
-  `tasks/routine/:id` and project `tasks/project/:id`, their windows; rules in `tasks/task-format.ts` and `tasks/routine-rules.ts`),
+  `tasks/routine/:id` and project `tasks/project/:id`, their windows; bags « Prêt à partir » `tasks/bags` and `tasks/bag/:id` (ADR 0051, rules in `tasks/bag-rules.ts`, colours `--lo-bag-*`); rules in `tasks/task-format.ts` and `tasks/routine-rules.ts`),
   `health` (private health: today, supplements, symptoms, analyses with markers and panels, a markers page `health/markers` with position and follow-up filters, body
   measures, documents with encrypted files, appointments, one page per supplement, marker, analysis, document and genetic variant `health/variant/:id` (genotype tab of Analyses, ADR 0026, `?tab=genotype`); images through
   `health/health-image.component.ts`; rules in `health/supplement-rules.ts`,

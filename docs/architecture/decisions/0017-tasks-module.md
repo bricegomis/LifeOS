@@ -5,6 +5,7 @@ Maquette validée le 2026-11-22 (canevas des maquettes, « Tâches — ordinateu
 « Tâches — smartphone »). Todos, routines du foyer, projets, outils de l'assistant et contrat de lecture
 sont livrés en code. Applique l'[ADR 0009](0009-modular-monolith-and-planning-core.md)
 (module Tâches, schéma `tasks`) et l'[ADR 0016](0016-angular-material-ui-kit.md) (UI kit).
+Complété par l'[ADR 0051](0051-packing-bags.md) : sacs « Prêt à partir ».
 
 ## Contexte
 

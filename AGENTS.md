@@ -64,6 +64,7 @@
   ADR 0047 (prices of planned meals: quantity eaten, the food's reference price, else Claude's estimate; shown in the Semainier and, on request, under a budget envelope),
   ADR 0049 (meals: dishes with their own ingredients shared between meals by share, foods in g, ml or pièce, no portions, recipes as models),
   ADR 0050 (tasks in the Semainier: timed todos and routines as blocks, the others in a day strip, « Privé »; then events, not built yet),
+  ADR 0051 (bags « Prêt à partir »: reusable packing lists in Tasks, A6 cards as a PDF built on demand, « À réimprimer »),
   ADR 0009 (target architecture and module boundary rules).
 - Prefer simple implementations; no unnecessary dependencies or speculative features.
 - Preserve household isolation and historical snapshots, IDs, aliases, sources and prices.

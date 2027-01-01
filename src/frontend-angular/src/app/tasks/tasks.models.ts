@@ -148,3 +148,21 @@ export type RoutineStateFilter = 'active' | 'stopped' | 'all'
 
 
 export type TodoStateFilter = TodoState | 'all'
+
+/** One thing to put in a « Prêt à partir » bag (ADR 0051). */
+export interface BagItemDto { id: string, label: string, optional: boolean, packed: boolean }
+
+/** `cardState`: its printed card was never generated, is `stale` (« à réimprimer ») or `current`; `cards`: how many its list takes. */
+export interface BagDto {
+  id: string
+  name: string
+  icon: string
+  color: string
+  items: BagItemDto[]
+  cardState: 'never' | 'stale' | 'current'
+  printedAt: string | null
+  archived: boolean
+  cards: number
+}
+export interface BagItemRequest { id: string | null, label: string, optional: boolean }
+export interface BagRequest { name: string, icon: string, color: string, items: BagItemRequest[] }

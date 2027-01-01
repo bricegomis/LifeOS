@@ -186,6 +186,9 @@ code, identifiers and code comments are English.
   profile that overlap warn, nothing is moved; « Privé » writes only « Occupé » in Outlook and the .ics feed; Planning reads Tasks by `TaskReadContract` and
   copies nothing; next lots: events owned by Planning (one-off and all-day, then weekly repetition with exceptions and pauses), Claude's proposals and
   health appointments; personal appointments are kept in LifeOS, the work calendar stays outside).
+- Bags « Prêt à partir » (accepted and delivered 2027-01-01, mockup validated): ADR 0051 (in Tasks, the household's reusable packing lists with an icon,
+  a colour and optional items, ticked then reset, duplicated or archived; A6 cards in a PDF built on demand and never stored, four per A4 page, backs
+  mirrored for long-edge duplex, blank cards; « À réimprimer » compares the content with the last one generated; PDFsharp kept on 6.2.x, MIT).
 - Step 1 bis target: ADR 0011 (conversational assistant through an MCP endpoint in the
   API; Supabase removed, the API signs users in with Google and becomes the OAuth
   server; the assistant acts with the account's rights, writes libraries directly

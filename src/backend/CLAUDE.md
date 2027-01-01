@@ -149,6 +149,10 @@
   `Application/Tasks/Contracts/TaskReadContract` (open todos, routine due days projected by
   `RoutineSchedule.DueDays`, done todos and passes per day and profile; `PlannerAsync`: the tasks of the Semainier by day, ADR 0050).
   `POST /api/tasks/todos/{id}/move` gives an open todo a day, a time (null: none) and a duration; `IsPrivate` on todos and routines.
+- Bags « Prêt à partir » (ADR 0051, `Bag` with owned `BagItem`s, `BagLibrary`, `/api/tasks/bags`): ticks are reset, never closed; `CardState`
+  compares a fingerprint of the printed content with the last one. `POST /api/tasks/bag-cards` builds the PDF in memory: `BagCardLayout`
+  (Application) places the cards, backs mirrored, and `Infrastructure/Tasks/Cards/BagCardsPdf` draws them with PDFsharp, kept on 6.2.x (MIT; later
+  versions are AGPL).
 - Read contracts for the future planner (ADR 0009): `Application/Food/Contracts/FoodReadContract`
   (active recipes with ingredients, nutrition and min-max cost per serving, season of the Paris month; `NeedsAsync`: food
   needs per profile with the step's trial counts, profile notes, kitchen equipment and habits, ADR 0030)

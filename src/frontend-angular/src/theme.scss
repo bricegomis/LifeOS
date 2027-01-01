@@ -38,4 +38,16 @@ html {
   --lo-chart-ink-4: #1c1b16;
   --lo-chart-ink-5: #1c1b16;
   --lo-chart-ink-6: light-dark(#ffffff, #15130d);
+
+  // Colours of the « Prêt à partir » bags (ADR 0051), the same in both schemes and on the printed cards
+  // (BagCardsPdf), always under white.
+  --lo-bag-blue: #1565c0;
+  --lo-bag-orange: #c75000;
+  --lo-bag-green: #2e7d32;
+  --lo-bag-red: #c62828;
+  --lo-bag-purple: #6a1b9a;
+  --lo-bag-teal: #00707a;
+  --lo-bag-pink: #ad1457;
+  --lo-bag-grey: #455a64;
+  --lo-on-bag: #ffffff;
 }

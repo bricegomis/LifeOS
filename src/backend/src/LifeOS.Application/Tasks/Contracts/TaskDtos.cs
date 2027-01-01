@@ -95,3 +95,17 @@ public sealed record TaskRoutineDetailDto(TaskRoutineDto Routine, IReadOnlyList<
         new(TaskRoutineDto.From(r, today), r.Passes.OrderByDescending(p => p.DueOn).ThenByDescending(p => p.Day)
             .Select(p => new RoutinePassDto(p.Id, p.Kind, p.Day, p.DueOn, p.OnTime, p.Note)).ToList());
 }
+
+/// <param name="Packed">Ticked while packing, until the bag is reset.</param>
+public sealed record BagItemDto(Guid Id, string Label, bool Optional, bool Packed);
+
+/// <summary>A « Prêt à partir » bag (ADR 0051): the items to take first, then the optional ones, in the user's order.</summary>
+/// <param name="CardState">Its printed card: never (not generated yet), stale (changed since: « à réimprimer ») or current.</param>
+/// <param name="PrintedAt">When its card was last generated.</param>
+/// <param name="Cards">How many printed cards its list takes.</param>
+public sealed record BagDto(Guid Id, string Name, string Icon, string Color, IReadOnlyList<BagItemDto> Items, string CardState,
+    DateTimeOffset? PrintedAt, bool Archived, int Cards)
+{
+    public static BagDto From(Bag b, int cards) => new(b.Id, b.Name, b.Icon, b.Color,
+        [.. b.OrderedItems.Select(i => new BagItemDto(i.Id, i.Label, i.IsOptional, i.IsPacked))], b.CardState, b.PrintedAt, b.IsArchived, cards);
+}

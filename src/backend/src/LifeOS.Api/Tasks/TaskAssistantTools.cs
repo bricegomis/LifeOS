@@ -384,4 +384,110 @@ public sealed class TaskAssistantTools
         var household = await AssistantRequest.HouseholdAsync(accessor);
         return (await projects.ReplaceImageFromUrlAsync(household.HouseholdId, projectId, url, ct)).OrNotFound("Projet");
     }
+
+    // Bags « Prêt à partir » (ADR 0051)
+
+    public const string BagIconHelp = "Icône : pool (piscine), fitness_center (sport), work (travail), luggage (valise), backpack (sac à dos), " +
+        "hiking (randonnée), beach_access (plage) ou child_care (enfant).";
+    public const string BagColorHelp = "Couleur : blue, orange, green, red, purple, teal, pink ou grey.";
+    public const string BagPositionHelp = "Place dans sa section (à emporter ou en option), 1 = en premier ; vide = à la fin.";
+
+    [McpServerTool(Name = "list_bags", ReadOnly = true, Title = "Sacs « Prêt à partir »")]
+    [Description("Les sacs « Prêt à partir » du foyer : des checklists réutilisables pour préparer un sac, avec leurs éléments (optional = " +
+        "section « En option », packed = déjà dans le sac). cardState = fiche imprimée : never (jamais générée), stale (sac modifié depuis : à " +
+        "réimprimer) ou current. Les fiches PDF se génèrent dans LifeOS (Tâches › Prêt à partir › Générer les fiches).")]
+    public static async Task<List<BagDto>> ListBags(IHttpContextAccessor accessor, BagLibrary bags,
+        [Description("true = les sacs archivés, à la place des sacs en service.")] bool archived = false, CancellationToken ct = default)
+    {
+        var household = await AssistantRequest.HouseholdAsync(accessor);
+        return await bags.ListAsync(household.HouseholdId, archived, ct);
+    }
+
+    [McpServerTool(Name = "get_bag", ReadOnly = true, Title = "Sac")]
+    [Description("Un sac « Prêt à partir » avec ses éléments et leurs id.")]
+    public static async Task<BagDto> GetBag(IHttpContextAccessor accessor, BagLibrary bags, Guid bagId, CancellationToken ct = default)
+    {
+        var household = await AssistantRequest.HouseholdAsync(accessor);
+        return (await bags.GetAsync(household.HouseholdId, bagId, ct)).OrNotFound("Sac");
+    }
+
+    [McpServerTool(Name = "create_bag", Title = "Créer un sac")]
+    [Description("Crée un sac « Prêt à partir » avec sa liste (50 éléments au plus, options comprises). Regardez d'abord list_bags : un sac " +
+        "proche se duplique avec duplicate_bag.")]
+    public static async Task<BagDto> CreateBag(IHttpContextAccessor accessor, BagLibrary bags,
+        [Description("Nom court, 40 caractères au plus : il est imprimé sur la fiche.")] string name,
+        [Description(BagIconHelp)] string icon, [Description(BagColorHelp)] string color,
+        [Description("Éléments à emporter, dans l'ordre.")] string[]? items = null,
+        [Description("Éléments de la section « En option », dans l'ordre.")] string[]? options = null, CancellationToken ct = default)
+    {
+        var household = await AssistantRequest.HouseholdAsync(accessor);
+        List<BagItemRequest> list = [.. (items ?? []).Select(label => new BagItemRequest(label)), .. (options ?? []).Select(label => new BagItemRequest(label, true))];
+        return await bags.CreateAsync(household.HouseholdId, AssistantRequest.Validated(new BagRequest(name, icon, color, list)), ct);
+    }
+
+    [McpServerTool(Name = "update_bag", Idempotent = true, Title = "Modifier un sac")]
+    [Description("Change le nom, l'icône ou la couleur d'un sac (un champ omis reste inchangé). Ses éléments se modifient avec add_bag_item, " +
+        "update_bag_item et remove_bag_item. Le sac passe « à réimprimer » si sa fiche avait été générée.")]
+    public static async Task<BagDto> UpdateBag(IHttpContextAccessor accessor, BagLibrary bags, Guid bagId, string? name = null,
+        [Description(BagIconHelp)] string? icon = null, [Description(BagColorHelp)] string? color = null, CancellationToken ct = default)
+    {
+        var household = await AssistantRequest.HouseholdAsync(accessor);
+        return (await bags.DescribeAsync(household.HouseholdId, bagId, name, icon, color, ct)).OrNotFound("Sac");
+    }
+
+    [McpServerTool(Name = "duplicate_bag", Title = "Dupliquer un sac")]
+    [Description("Copie un sac et ses éléments, rien de coché. Renommez ensuite la copie avec update_bag.")]
+    public static async Task<BagDto> DuplicateBag(IHttpContextAccessor accessor, BagLibrary bags, Guid bagId, CancellationToken ct = default)
+    {
+        var household = await AssistantRequest.HouseholdAsync(accessor);
+        return (await bags.DuplicateAsync(household.HouseholdId, bagId, ct)).OrNotFound("Sac");
+    }
+
+    [McpServerTool(Name = "archive_bag", Idempotent = true, Title = "Archiver ou restaurer un sac")]
+    [Description("Archive un sac (il quitte la liste et n'est plus imprimé, rien n'est effacé) ou le restaure avec archived = false.")]
+    public static async Task<BagDto> ArchiveBag(IHttpContextAccessor accessor, BagLibrary bags, Guid bagId, bool archived = true,
+        CancellationToken ct = default)
+    {
+        var household = await AssistantRequest.HouseholdAsync(accessor);
+        return (await (archived ? bags.ArchiveAsync(household.HouseholdId, bagId, ct) : bags.RestoreAsync(household.HouseholdId, bagId, ct)))
+            .OrNotFound("Sac");
+    }
+
+    [McpServerTool(Name = "add_bag_item", Title = "Ajouter un élément à un sac")]
+    [Description("Ajoute un élément à un sac, à emporter ou en option.")]
+    public static async Task<BagDto> AddBagItem(IHttpContextAccessor accessor, BagLibrary bags, Guid bagId, string label,
+        [Description("true = section « En option ».")] bool optional = false, [Description(BagPositionHelp)] int? position = null,
+        CancellationToken ct = default)
+    {
+        var household = await AssistantRequest.HouseholdAsync(accessor);
+        return (await bags.AddItemAsync(household.HouseholdId, bagId, label, optional, position, ct)).OrNotFound("Sac");
+    }
+
+    [McpServerTool(Name = "update_bag_item", Idempotent = true, Title = "Modifier un élément d'un sac")]
+    [Description("Renomme, déplace, coche ou change de section un élément (itemId : id dans get_bag). Un champ omis reste inchangé.")]
+    public static async Task<BagDto> UpdateBagItem(IHttpContextAccessor accessor, BagLibrary bags, Guid bagId, Guid itemId,
+        string? label = null, [Description("true = section « En option », false = à emporter.")] bool? optional = null,
+        [Description("Place dans sa section, 1 = en premier ; vide = inchangée.")] int? position = null,
+        [Description("true = déjà dans le sac.")] bool? packed = null, CancellationToken ct = default)
+    {
+        var household = await AssistantRequest.HouseholdAsync(accessor);
+        return (await bags.UpdateItemAsync(household.HouseholdId, bagId, itemId, label, optional, position, packed, ct)).OrNotFound("Sac");
+    }
+
+    [McpServerTool(Name = "remove_bag_item", Destructive = true, Title = "Retirer un élément d'un sac")]
+    [Description("Retire un élément de la liste d'un sac, pour de bon.")]
+    public static async Task<BagDto> RemoveBagItem(IHttpContextAccessor accessor, BagLibrary bags, Guid bagId, Guid itemId,
+        CancellationToken ct = default)
+    {
+        var household = await AssistantRequest.HouseholdAsync(accessor);
+        return (await bags.RemoveItemAsync(household.HouseholdId, bagId, itemId, ct)).OrNotFound("Sac");
+    }
+
+    [McpServerTool(Name = "reset_bag", Idempotent = true, Title = "Réinitialiser un sac")]
+    [Description("Décoche tous les éléments d'un sac, pour la prochaine préparation.")]
+    public static async Task<BagDto> ResetBag(IHttpContextAccessor accessor, BagLibrary bags, Guid bagId, CancellationToken ct = default)
+    {
+        var household = await AssistantRequest.HouseholdAsync(accessor);
+        return (await bags.ResetAsync(household.HouseholdId, bagId, ct)).OrNotFound("Sac");
+    }
 }

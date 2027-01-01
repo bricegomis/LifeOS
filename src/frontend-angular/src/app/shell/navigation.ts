@@ -80,6 +80,7 @@ export const NAVIGATION_BLOCKS: NavigationBlock[] = [
       { path: '/tasks/all', label: 'Toutes les tâches', short: 'Toutes' },
       { path: '/tasks/routines', label: 'Routines' },
       { path: '/tasks/projects', label: 'Projets' },
+      { path: '/tasks/bags', label: 'Prêt à partir' },
     ],
   },
   {

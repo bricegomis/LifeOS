@@ -93,6 +93,11 @@ export const ASSISTANT_TIPS: Record<string, AssistantTip> = {
     'Crée un projet « Vacances d’été » avec ses étapes et des échéances',
     'Où en est le projet Déménagement ?',
   ] },
+  '/tasks/bags': { label: 'Prêt à partir', examples: [
+    'Crée un sac « Week-end chez mes parents » avec ce qu’il me faut pour deux jours',
+    'Ajoute un cadenas à mon sac de piscine',
+    'Duplique mon sac de sport pour la randonnée et adapte la liste',
+  ] },
   '/health': { label: 'Santé', examples: [
     'J’ai pris ma vitamine D',
     'J’ai mal au ventre depuis midi, 6/10',
