@@ -3019,6 +3019,10 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                     b.Property<bool>("PendingProposals")
                         .HasColumnType("boolean");
 
+                    b.PrimitiveCollection<TimeOnly[]>("RoutineNudgesAt")
+                        .IsRequired()
+                        .HasColumnType("time without time zone[]");
+
                     b.Property<bool>("SportRoutines")
                         .HasColumnType("boolean");
 

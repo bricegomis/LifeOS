@@ -24,19 +24,22 @@ namespace LifeOS.Api.Reminders;
 /// <param name="TimedTasks">Todos and household routines with a time notify at their time (ADR 0034).</param>
 /// <param name="StreakAt">Time of « Série en jeu », null = off (ADR 0034).</param>
 /// <param name="Goals">Weekly goals at risk in the evening summary.</param>
+/// <param name="RoutineNudgesAt">Times of « Routines à avancer », empty = off, null = unchanged (ADR 0034).</param>
 /// <param name="PendingProposals">The morning summary counts Claude's proposals in « N choses à traiter »; same for Garmin and the bank.</param>
 public sealed record ReminderSettingsRequest(TimeOnly? MorningAt, TimeOnly? NoonAt, TimeOnly? EveningAt, bool Supplements = true,
     bool SportRoutines = true, bool Tasks = true, bool EveningRecap = true, bool TimedTasks = true, TimeOnly? StreakAt = null,
-    bool Goals = true, bool PendingProposals = true, bool PendingGarmin = true, bool PendingBank = true, bool ClaudeMessages = true);
+    bool Goals = true, bool PendingProposals = true, bool PendingGarmin = true, bool PendingBank = true, bool ClaudeMessages = true,
+    IReadOnlyList<TimeOnly>? RoutineNudgesAt = null);
 
 /// <param name="Available">False when the API has no VAPID keys: notifications cannot be used.</param>
 /// <param name="PublicKey">The VAPID public key the browser subscribes with.</param>
 /// <param name="Devices">Number of devices of the account subscribed.</param>
 public sealed record ReminderSettingsDto(bool Available, string? PublicKey, TimeOnly? MorningAt, TimeOnly? NoonAt, TimeOnly? EveningAt,
     bool Supplements, bool SportRoutines, bool Tasks, bool EveningRecap, int Devices, bool TimedTasks, TimeOnly? StreakAt, bool Goals,
-    bool PendingProposals, bool PendingGarmin, bool PendingBank, bool ClaudeMessages);
+    bool PendingProposals, bool PendingGarmin, bool PendingBank, bool ClaudeMessages,
+    IReadOnlyList<TimeOnly> RoutineNudgesAt);
 
-/// <param name="Kind">summary, task, streak, claude or test.</param>
+/// <param name="Kind">summary, task, streak, routine, claude or test.</param>
 /// <param name="Url">The app page it opens, as a hash route.</param>
 public sealed record NotificationDto(Guid Id, string Kind, string Title, string Body, string Url, DateTimeOffset SentAt, bool Read);
 
@@ -93,7 +96,7 @@ public sealed class ReminderLibrary(LifeOSDbContext db, TaskReadContract tasks, 
         }
         settings.Update(request.MorningAt, request.NoonAt, request.EveningAt, request.StreakAt, new ReminderSwitches(request.Supplements, request.SportRoutines,
             request.Tasks, request.EveningRecap, request.TimedTasks, request.Goals, request.PendingProposals, request.PendingGarmin,
-            request.PendingBank, request.ClaudeMessages), clock.GetUtcNow());
+            request.PendingBank, request.ClaudeMessages), clock.GetUtcNow(), request.RoutineNudgesAt);
         // A time set to now or before today does not send at once what is already past.
         var (day, time) = Now();
         foreach (var moment in settings.DueMoments(day, time)) settings.MarkSent(moment, day);
@@ -106,7 +109,7 @@ public sealed class ReminderLibrary(LifeOSDbContext db, TaskReadContract tasks, 
         var o = options.Value;
         return new ReminderSettingsDto(o.Enabled, o.Enabled ? o.PublicKey : null, s.MorningAt, s.NoonAt, s.EveningAt, s.Supplements,
             s.SportRoutines, s.Tasks, s.EveningRecap, await Devices(household.HouseholdId, household.UserId).CountAsync(ct), s.TimedTasks,
-            s.StreakAt, s.Goals, s.PendingProposals, s.PendingGarmin, s.PendingBank, s.ClaudeMessages);
+            s.StreakAt, s.Goals, s.PendingProposals, s.PendingGarmin, s.PendingBank, s.ClaudeMessages, s.RoutineNudgesAt);
     }
 
     /// <summary>Subscribes the device; an address already known moves to the caller's account with its new keys.</summary>
@@ -184,6 +187,19 @@ public sealed class ReminderLibrary(LifeOSDbContext db, TaskReadContract tasks, 
             .Where(r => r.PlannedToday && !r.CompletedToday)
             .Select(r => new RunningStreak(r.Routine.Name, r.Streak, r.JokersLeftThisWeek));
         return SportReminders.StreaksAtStake(challenges.Concat(routines).ToList());
+    }
+
+    /// <summary>« Routines à avancer » (ADR 0034): the main profile's sport routines behind at <paramref name="at"/>, one of the chosen times, or null.</summary>
+    public async Task<ReminderMessage?> RoutineNudgeAsync(Guid householdId, Guid userId, IReadOnlyList<TimeOnly> times, TimeOnly at, CancellationToken ct)
+    {
+        if ((await usages.OffAsync(userId, ct)).Contains(Usages.Sport)) return null;
+        if (await MainProfileAsync(householdId, ct) is not { } profileId) return null;
+        var routines = (await sport.RoutinesAsync(householdId, profileId, 0, ct))
+            .Where(r => r.PlannedToday && !r.CompletedToday)
+            .Select(r => new RoutineProgress(r.Routine.Name, r.Routine.Moment,
+                r.TodaySessions.Select(s => s.Completions.Sum(c => c.SetsDone)).DefaultIfEmpty(0).Max(), r.Routine.Lines.Sum(l => l.Sets)))
+            .ToList();
+        return RoutineNudges.Compose(routines, times, at);
     }
 
     /// <summary>

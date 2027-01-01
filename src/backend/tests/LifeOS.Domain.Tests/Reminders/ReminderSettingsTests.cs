@@ -36,6 +36,21 @@ public sealed class ReminderSettingsTests
     }
 
     [Fact]
+    public void Routine_nudges_are_sorted_once_each_and_kept_when_not_given()
+    {
+        var settings = ReminderSettings.Create(Guid.NewGuid(), Guid.NewGuid(), Now);
+        Assert.Equal([new(12, 0), new(15, 0), new(18, 0)], settings.RoutineNudgesAt);
+        void Update(IReadOnlyList<TimeOnly>? times) => settings.Update(null, null, null, null, new ReminderSwitches(), Now, times);
+        Update([new(16, 30), new(10, 0, 20), new(10, 0)]);
+        Assert.Equal([new(10, 0), new(16, 30)], settings.RoutineNudgesAt);
+        Update(null);
+        Assert.Equal(2, settings.RoutineNudgesAt.Length);
+        Assert.Throws<ArgumentException>(() => Update(Enumerable.Range(6, 13).Select(h => new TimeOnly(h, 0)).ToList()));
+        Update([]);
+        Assert.Empty(settings.RoutineNudgesAt);
+    }
+
+    [Fact]
     public void The_moments_stay_in_order_and_a_device_needs_https_and_its_keys()
     {
         var settings = ReminderSettings.Create(Guid.NewGuid(), Guid.NewGuid(), Now);

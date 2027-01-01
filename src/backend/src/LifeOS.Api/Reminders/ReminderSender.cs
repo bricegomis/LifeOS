@@ -130,6 +130,9 @@ public sealed class ReminderSender(IServiceScopeFactory scopes, IConfiguration c
         if (settings.StreakAt is { } streakAt && ReminderSettings.IsDue(streakAt, time)
             && await library.StreaksAtStakeAsync(settings.HouseholdId, settings.OwnerUserId, ct) is { } streaks)
             await library.NotifyAsync(settings.HouseholdId, settings.OwnerUserId, "streak", $"streak:{day:yyyy-MM-dd}", streaks, ct);
+        if (RoutineNudges.DueAt(settings.RoutineNudgesAt, time) is { } nudgeAt
+            && await library.RoutineNudgeAsync(settings.HouseholdId, settings.OwnerUserId, settings.RoutineNudgesAt, nudgeAt, ct) is { } nudge)
+            await library.NotifyAsync(settings.HouseholdId, settings.OwnerUserId, "routine", $"routines:{day:yyyy-MM-dd}:{nudgeAt:HHmm}", nudge, ct);
         if (settings.TimedTasks)
             foreach (var due in TimedTaskReminders.Due(await library.TimedTasksAsync(settings.HouseholdId, settings.OwnerUserId, ct), day, time))
                 await library.NotifyAsync(settings.HouseholdId, settings.OwnerUserId, "task", due.Key, due.Message, ct);

@@ -12,7 +12,7 @@ import { firstValueFrom } from 'rxjs'
 import { apiErrorMessage, LifeosApiService } from '@/app/core/api/lifeos-api.service'
 import { SkeletonComponent } from '@/app/shared/ui/skeleton.component'
 import { SettingsSummaryService } from './settings-summary.service'
-import { pushBlocker, timeField, timesInOrder, timeValue, type ReminderSettings } from './reminder-rules'
+import { MAX_ROUTINE_NUDGES, nextNudge, nudgeTimes, pushBlocker, timeField, timesInOrder, timeValue, type ReminderSettings } from './reminder-rules'
 import { UsagesService } from '@/app/core/usages/usages.service'
 
 /**
@@ -66,6 +66,22 @@ import { UsagesService } from '@/app/core/usages/usages.service'
               </mat-form-field>
             }
           </div>
+          <div class="nudges" role="group" aria-labelledby="nudges-label">
+            <p id="nudges-label">Routines à avancer <span class="lo-muted">— un rappel à ces heures si tes routines sportives du jour sont en retard ; sans heure, aucun</span></p>
+            <div class="nudge-times">
+              @for (nudge of nudges; track nudge) {
+                <div class="nudge">
+                  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                    <mat-label>Heure</mat-label><input matInput type="time" [name]="'nudge' + nudge.id" [(ngModel)]="nudge.time" />
+                  </mat-form-field>
+                  <button mat-icon-button type="button" [attr.aria-label]="'Retirer le rappel de ' + nudge.time" (click)="removeNudge(nudge.id)"><mat-icon svgIcon="close" /></button>
+                </div>
+              }
+            </div>
+            @if (nudges.length < maxNudges) {
+              <div><button mat-button type="button" (click)="addNudge()"><mat-icon svgIcon="add" />Ajouter une heure</button></div>
+            }
+          </div>
           }
           <h3>À traiter, compté dans le résumé du matin</h3>
           <p class="lo-muted">Ces éléments restent en tête de la cloche tant qu’ils ne sont pas traités, même coupés ici.</p>
@@ -107,6 +123,11 @@ import { UsagesService } from '@/app/core/usages/usages.service'
     .times { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
     .streak { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
     .streak mat-form-field { width: 140px; }
+    .nudges { display: grid; gap: 8px; }
+    .nudges p { margin: 0; }
+    .nudge-times { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+    .nudge { display: flex; align-items: center; }
+    .nudge mat-form-field { width: 130px; }
     .device { display: grid; gap: 8px; margin-top: 16px; }
   `],
 })
@@ -136,6 +157,10 @@ export class RemindersSettingsComponent implements OnInit {
   goals = true
   streakOn = true
   streakAt = '20:00'
+  /** Times of « Routines à avancer » being edited; the id keeps each field in place while its time changes. */
+  nudges: { id: number, time: string }[] = []
+  readonly maxNudges = MAX_ROUTINE_NUDGES
+  private nudgeId = 0
   pendingProposals = true
   pendingGarmin = true
   pendingBank = true
@@ -165,11 +190,18 @@ export class RemindersSettingsComponent implements OnInit {
     this.goals = settings.goals
     this.streakOn = settings.streakAt !== null
     this.streakAt = timeField(settings.streakAt) || '20:00'
+    this.nudges = settings.routineNudgesAt.map(time => this.nudge(timeField(time)))
     this.pendingProposals = settings.pendingProposals
     this.pendingGarmin = settings.pendingGarmin
     this.pendingBank = settings.pendingBank
     this.claudeMessages = settings.claudeMessages
   }
+
+  private nudge(time: string): { id: number, time: string } { return { id: this.nudgeId++, time } }
+
+  addNudge(): void { this.nudges = [...this.nudges, this.nudge(nextNudge(this.nudges.map(n => n.time)))] }
+
+  removeNudge(id: number): void { this.nudges = this.nudges.filter(n => n.id !== id) }
 
   async save(): Promise<void> {
     if (!timesInOrder(this.morning, this.noon, this.evening)) {
@@ -181,6 +213,7 @@ export class RemindersSettingsComponent implements OnInit {
       sportRoutines: this.sportRoutines, tasks: this.tasks, eveningRecap: this.eveningRecap, timedTasks: this.timedTasks,
       streakAt: this.streakOn ? timeValue(this.streakAt) : null, goals: this.goals, pendingProposals: this.pendingProposals,
       pendingGarmin: this.pendingGarmin, pendingBank: this.pendingBank, claudeMessages: this.claudeMessages,
+      routineNudgesAt: nudgeTimes(this.nudges.map(n => n.time)),
     }))))
   }
 

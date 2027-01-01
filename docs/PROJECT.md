@@ -124,7 +124,7 @@ en Web Push (iPhone : iOS 16.4 et la web app ajoutée à l'écran d'accueil) ; l
 seulement s'il reste quelque chose, en lisant les contrats de Tâches, Sport et Santé. Tâches à l'heure
 ([ADR 0034](architecture/decisions/0034-notifications.md)) : un todo daté ou une routine du foyer reçoit une heure facultative et
 « Me prévenir » (non, à l'heure, 15 min ou 1 h avant) ; la notification part seule à son heure, une fois, si la tâche n'est pas
-faite ; de même pour une séance prévue du semainier du jour qui n'est pas encore faite (elle ouvre le semainier). « Série en jeu » part à l'heure réglée (20:00 par défaut, coupable) avec les défis et routines sportives du profil
+faite ; de même pour une séance prévue du semainier du jour qui n'est pas encore faite (elle ouvre le semainier). « Routines à avancer » part aux heures choisies par le compte (12:00, 15:00 et 18:00 par défaut, aucune = coupé) avec les routines sportives du jour en retard, les séries étant attendues peu à peu d'une heure à l'autre. « Série en jeu » part à l'heure réglée (20:00 par défaut, coupable) avec les défis et routines sportives du profil
 principal pas encore faits dont la série atteint 3 jours, la longueur et les jokers restants ; le résumé du soir ajoute les
 objectifs de la semaine (nombre de séances) qui demandent une séance chaque jour restant ou sont hors d'atteinte. « À traiter »,
 calculé à la lecture : repas et séances proposés dans le Semainier (« 14 repas et 5 séances à accepter », jusqu'à la réponse ou l'expiration), propositions de Claude en attente (recettes, exercices, films et séries, jeux de société, jeux vidéo, lues par les contrats de

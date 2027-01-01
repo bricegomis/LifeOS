@@ -1,7 +1,7 @@
 /** A notification kept for the bell (ADR 0034). `url` is the app page it opens, as a hash route (`#/tasks/todo/…`). */
 export interface NotificationDto {
   id: string
-  kind: 'summary' | 'task' | 'streak' | 'claude' | 'test'
+  kind: 'summary' | 'task' | 'streak' | 'routine' | 'claude' | 'test'
   title: string
   body: string
   url: string
@@ -50,11 +50,11 @@ export function withoutRemoved(state: NotificationsDto | null, removed: Readonly
 export interface NotificationDay { label: string, items: NotificationDto[] }
 
 const KIND_ICONS: Record<NotificationDto['kind'], string> = {
-  summary: 'light_mode', task: 'task_alt', streak: 'local_fire_department', claude: 'star_shine', test: 'send',
+  summary: 'light_mode', task: 'task_alt', streak: 'local_fire_department', routine: 'fitness_center', claude: 'star_shine', test: 'send',
 }
 
 const KIND_LABELS: Record<NotificationDto['kind'], string> = {
-  summary: 'Résumé', task: 'Tâche à l’heure', streak: 'Série en jeu', claude: 'Message de Claude', test: 'Essai',
+  summary: 'Résumé', task: 'Tâche à l’heure', streak: 'Série en jeu', routine: 'Routines à avancer', claude: 'Message de Claude', test: 'Essai',
 }
 
 export function kindIcon(kind: NotificationDto['kind']): string { return KIND_ICONS[kind] ?? 'notifications' }
