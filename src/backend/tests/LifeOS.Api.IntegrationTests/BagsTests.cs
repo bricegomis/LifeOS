@@ -92,11 +92,11 @@ public sealed class BagsTests(PostgresContainerFixture postgres)
         await using var factory = new LifeOSApiFactory(postgres.ConnectionString);
         using var client = factory.CreateClient().AsUser(Guid.NewGuid());
         var bag = await Create(client, Work);
-        var suitcase = await Create(client, new("Valise", "luggage", "purple", [.. Enumerable.Range(1, 30).Select(i => new BagItemRequest($"Élément {i}"))]));
+        var suitcase = await Create(client, new("Valise", "luggage", "purple", [.. Enumerable.Range(1, 40).Select(i => new BagItemRequest($"Élément {i}"))]));
         Assert.Equal(("never", 1, 3), (bag.CardState, bag.Cards, suitcase.Cards));
 
-        // One card, three for the suitcase, one blank: two sheets, both sides.
-        var response = await client.PostAsJsonAsync("/api/tasks/bag-cards", new BagCardsRequest([bag.Id, suitcase.Id], 1));
+        // One card, three for the suitcase, eight blank: two sheets of ten, both sides.
+        var response = await client.PostAsJsonAsync("/api/tasks/bag-cards", new BagCardsRequest([bag.Id, suitcase.Id], 8));
         Assert.Equal("application/pdf", response.Content.Headers.ContentType?.MediaType);
         using (var pdf = PdfReader.Open(new MemoryStream(await response.Content.ReadAsByteArrayAsync()), PdfDocumentOpenMode.Import))
         {

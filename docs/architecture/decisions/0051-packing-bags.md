@@ -25,11 +25,12 @@ près du sac.
 ### Les fiches
 
 - `POST /api/tasks/bag-cards` rend un PDF des listes **telles qu'elles sont**. Il n'est **jamais stocké** : pas de volume.
-- A4 portrait, quatre fiches A6, traits de découpe en pointillés. Chaque page de rectos est suivie de ses versos, **colonnes
+- A4 portrait, dix fiches au format carte bancaire (54 × 85,6 mm) couchées au milieu de la page, traits de découpe en pointillés. Les
+  quatre fiches A6 prévues au départ étaient trop grandes à l'usage. Chaque page de rectos est suivie de ses versos, **colonnes
   inversées**, pour une impression recto verso sur le **bord long**, à 100 %.
 - Recto : bandeau de couleur, icône, nom, cases à cocher, options encadrées. Verso : couleur, grande icône, nom. Une fiche
   vierge a des lignes à remplir et un verso blanc avec contour.
-- Une liste trop longue passe de 10 à 9 puis 8 mm par ligne ; au-delà, elle continue sur d'autres fiches numérotées (1/2, 2/2).
+- Une liste trop longue passe de 6 à 5,25 puis 4,5 mm par ligne ; au-delà, elle continue sur d'autres fiches numérotées (1/2, 2/2).
   Un élément n'est jamais coupé ; les options restent ensemble quand elles tiennent sur une fiche.
 - La mise en page (`BagCardLayout`, Application) est calculée à part du dessin (`BagCardsPdf`, Infrastructure), pour être testée.
 

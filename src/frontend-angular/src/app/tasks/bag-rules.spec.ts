@@ -20,11 +20,13 @@ describe('bags « Prêt à partir » (ADR 0051)', () => {
   })
 
   it('previews the backs with their columns swapped, incomplete sheets included', () => {
-    const sheets = previewSheets([bag('pool'), bag('work', 2)], 2)
+    const sheets = previewSheets([bag('pool'), bag('work', 2)], 8)
+    const blank = (n: number) => Array<string>(n).fill('vierge')
+    const none = (n: number) => Array<string>(n).fill('')
     const icons = (side: 'front' | 'back') => sheets.map(sheet => sheet[side].map(card => card ? card.icon ?? 'vierge' : ''))
-    assert.deepEqual(icons('front'), [['pool', 'work', 'work', 'vierge'], ['vierge', '', '', '']])
-    assert.deepEqual(icons('back'), [['work', 'pool', 'vierge', 'work'], ['', 'vierge', '', '']])
-    assert.equal(previewLabel(sheets), '5 fiches sur 2 feuilles A4')
+    assert.deepEqual(icons('front'), [['pool', 'work', 'work', ...blank(7)], ['vierge', ...none(9)]])
+    assert.deepEqual(icons('back'), [[...blank(2), 'work', 'work', 'pool', ...blank(5)], [...none(4), 'vierge', ...none(5)]])
+    assert.equal(previewLabel(sheets), '11 fiches sur 2 feuilles A4')
     assert.deepEqual(previewSheets([], 0), [])
   })
 

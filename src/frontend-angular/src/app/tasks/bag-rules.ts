@@ -4,7 +4,7 @@ import type { BagDto, BagItemRequest, BagRequest } from './tasks.models.ts'
 
 export const MAX_BAG_ITEMS = 50
 export const MAX_BLANK_CARDS = 20
-const CARDS_PER_SHEET = 4
+const CARDS_PER_SHEET = 10
 
 export const BAG_ICONS = [
   { value: 'pool', label: 'Piscine' },
@@ -56,15 +56,16 @@ export function packing(bag: BagDto): { done: number, total: number, percent: nu
 export interface PreviewCard { icon: string | null, color: string | null }
 export interface PreviewSheet { front: (PreviewCard | null)[], back: (PreviewCard | null)[] }
 
-/** The A4 sheets to print: four places each, and the backs with their columns swapped, as in the PDF. */
+/** The A4 sheets to print: ten places each, seen with the cards upright (two rows of five), each row of the backs reversed. */
 export function previewSheets(bags: BagDto[], blankCards: number): PreviewSheet[] {
   const cards: PreviewCard[] = [
     ...bags.flatMap(bag => Array.from({ length: bag.cards }, () => ({ icon: bag.icon, color: bag.color }))),
     ...Array.from({ length: blankCards }, () => ({ icon: null, color: null })),
   ]
   return Array.from({ length: Math.ceil(cards.length / CARDS_PER_SHEET) }, (_, sheet) => {
-    const at = (place: number) => cards[sheet * CARDS_PER_SHEET + place] ?? null
-    return { front: [at(0), at(1), at(2), at(3)], back: [at(1), at(0), at(3), at(2)] }
+    const front = Array.from({ length: CARDS_PER_SHEET }, (_, place) => cards[sheet * CARDS_PER_SHEET + place] ?? null)
+    const row = CARDS_PER_SHEET / 2
+    return { front, back: [...front.slice(0, row).reverse(), ...front.slice(row).reverse()] }
   })
 }
 

@@ -37,7 +37,7 @@ public sealed class Bag : Entity
         ["grey"] = "Gris",
     };
 
-    /// <summary>Short enough for the coloured band of an A6 card.</summary>
+    /// <summary>Short enough for the coloured band of a printed card.</summary>
     public const int MaxNameLength = 40;
     public const int MaxItems = 50;
 

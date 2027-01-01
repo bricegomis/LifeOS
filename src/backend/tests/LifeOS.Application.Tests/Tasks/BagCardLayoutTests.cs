@@ -10,12 +10,9 @@ public sealed class BagCardLayoutTests
     private static BagCardContent Bag(string name, int items, int options = 0) => new(name, "pool", "blue",
         [.. Enumerable.Range(1, items).Select(i => $"Élément {i}")], [.. Enumerable.Range(1, options).Select(i => $"Option {i}")]);
 
-    private static string[] Grid(BagCardPage page)
-    {
-        var grid = new[] { "", "", "", "" };
-        foreach (var slot in page.Slots) grid[slot.Row * 2 + slot.Column] = slot.Card.Bag?.Name ?? "vierge";
-        return grid;
-    }
+    /// <summary>The page as it lies: one text per row, its two columns apart.</summary>
+    private static string[] Grid(BagCardPage page) => [.. Enumerable.Range(0, 5).Select(row => string.Join(' ', Enumerable.Range(0, 2)
+        .Select(column => page.Slots.SingleOrDefault(s => s.Row == row && s.Column == column) is { } slot ? slot.Card.Bag?.Name ?? "vierge" : "-")))];
 
     private static double Used(BagCard card) => BagCardLayout.Height(card.Items, card.Pitch) + (card.Options.Count == 0 ? 0
         : (card.Items.Count == 0 ? 0 : BagCardLayout.Gap) + BagCardLayout.OptionsHeight(card.Options, card.Pitch));
@@ -23,24 +20,28 @@ public sealed class BagCardLayoutTests
     [Fact]
     public void Each_page_of_fronts_is_followed_by_its_backs_with_the_columns_swapped()
     {
-        var pages = Layout.Pages([Bag("A", 3), Bag("B", 3), Bag("C", 3), Bag("D", 3)], 0);
+        var pages = Layout.Pages("ABCDEFGHIJ".Select(name => Bag($"{name}", 3)), 0);
         Assert.Equal([false, true], pages.Select(p => p.IsBack));
-        Assert.Equal(["A", "B", "C", "D"], Grid(pages[0]));
-        Assert.Equal(["B", "A", "D", "C"], Grid(pages[1]));
+        Assert.Equal(["F A", "G B", "H C", "I D", "J E"], Grid(pages[0]));
+        Assert.Equal(["A F", "B G", "C H", "D I", "E J"], Grid(pages[1]));
     }
 
     [Fact]
     public void The_backs_of_an_incomplete_page_stay_behind_their_fronts()
     {
-        var pages = Layout.Pages([Bag("A", 3), Bag("B", 3), Bag("C", 3), Bag("D", 3), Bag("E", 3)], 2);
+        var pages = Layout.Pages("ABCDEFGHIJK".Select(name => Bag($"{name}", 3)), 5);
         Assert.Equal([false, true, false, true], pages.Select(p => p.IsBack));
-        Assert.Equal(["E", "vierge", "vierge", ""], Grid(pages[2]));
-        Assert.Equal(["vierge", "E", "", "vierge"], Grid(pages[3]));
-
-        var alone = Layout.Pages([Bag("A", 3)], 0);
-        Assert.Equal(["A", "", "", ""], Grid(alone[0]));
-        Assert.Equal(["", "A", "", ""], Grid(alone[1]));
+        Assert.Equal(["vierge K", "- vierge", "- vierge", "- vierge", "- vierge"], Grid(pages[2]));
+        Assert.Equal(["K vierge", "vierge -", "vierge -", "vierge -", "vierge -"], Grid(pages[3]));
         Assert.Empty(Layout.Pages([], 0));
+    }
+
+    [Fact]
+    public void Ten_cards_of_the_size_of_a_bank_card_fit_on_an_a4_page_away_from_its_edges()
+    {
+        Assert.Equal((54, 85.6, 10), (BagCardLayout.CardWidth, BagCardLayout.CardHeight, BagCardLayout.CardsPerPage));
+        // A printer leaves about 5 mm unprinted on each side.
+        Assert.True(BagCardLayout.PageLeft >= 5 && BagCardLayout.PageTop >= 5);
     }
 
     [Fact]
@@ -58,12 +59,12 @@ public sealed class BagCardLayoutTests
     public void A_short_list_keeps_normal_rows_and_a_longer_one_gets_tighter_ones_on_one_card()
     {
         Assert.Equal(BagCardLayout.NormalPitch, Assert.Single(Layout.Cards(Bag("Court", 8))).Pitch);
-        Assert.Equal(9, Assert.Single(Layout.Cards(Bag("Moyen", 12))).Pitch);
+        Assert.Equal(5.25, Assert.Single(Layout.Cards(Bag("Moyen", 12))).Pitch);
         Assert.Equal(BagCardLayout.TightPitch, Assert.Single(Layout.Cards(Bag("Long", 13))).Pitch);
     }
 
     [Theory]
-    [InlineData(14, 0)]
+    [InlineData(16, 0)]
     [InlineData(16, 3)]
     [InlineData(13, 1)]
     [InlineData(50, 0)]
