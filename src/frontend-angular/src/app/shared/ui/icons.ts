@@ -192,6 +192,15 @@ import HomeWorkIcon from '@material-symbols/svg-400/rounded/home_work.svg'
 import LuggageIcon from '@material-symbols/svg-400/rounded/luggage.svg'
 import LockIcon from '@material-symbols/svg-400/rounded/lock.svg'
 import BeachAccessIcon from '@material-symbols/svg-400/rounded/beach_access.svg'
+import PrintIcon from '@material-symbols/svg-400/rounded/print.svg'
+import PoolFillIcon from '@material-symbols/svg-400/rounded/pool-fill.svg'
+import FitnessCenterFillIcon from '@material-symbols/svg-400/rounded/fitness_center-fill.svg'
+import WorkFillIcon from '@material-symbols/svg-400/rounded/work-fill.svg'
+import LuggageFillIcon from '@material-symbols/svg-400/rounded/luggage-fill.svg'
+import BackpackFillIcon from '@material-symbols/svg-400/rounded/backpack-fill.svg'
+import HikingFillIcon from '@material-symbols/svg-400/rounded/hiking-fill.svg'
+import BeachAccessFillIcon from '@material-symbols/svg-400/rounded/beach_access-fill.svg'
+import ChildCareFillIcon from '@material-symbols/svg-400/rounded/child_care-fill.svg'
 
 /**
  * Material Symbols used by the app (ADR 0016), bundled as SVG so only these icons ship and nothing is
@@ -389,6 +398,16 @@ export const ICONS: Record<string, string> = {
   home_work: HomeWorkIcon,
   luggage: LuggageIcon,
   beach_access: BeachAccessIcon,
+  print: PrintIcon,
+  // Bags « Prêt à partir », filled as on their printed cards (ADR 0051)
+  pool_fill: PoolFillIcon,
+  fitness_center_fill: FitnessCenterFillIcon,
+  work_fill: WorkFillIcon,
+  luggage_fill: LuggageFillIcon,
+  backpack_fill: BackpackFillIcon,
+  hiking_fill: HikingFillIcon,
+  beach_access_fill: BeachAccessFillIcon,
+  child_care_fill: ChildCareFillIcon,
 }
 
 export function provideLifeosIcons() {

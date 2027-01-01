@@ -10,12 +10,14 @@ public static class TasksModule
         .AddScoped<TaskProfiles>()
         .AddScoped<TodoLibrary>()
         .AddScoped<TaskRoutineLibrary>()
-        .AddScoped<TaskProjectLibrary>();
+        .AddScoped<TaskProjectLibrary>()
+        .AddScoped<BagLibrary>();
 
     public static IEndpointRouteBuilder MapTaskEndpoints(this IEndpointRouteBuilder app) => app
         .MapTodosEndpoints()
         .MapTaskRoutinesEndpoints()
-        .MapTaskProjectsEndpoints();
+        .MapTaskProjectsEndpoints()
+        .MapBagsEndpoints();
 }
 
 /// <summary>

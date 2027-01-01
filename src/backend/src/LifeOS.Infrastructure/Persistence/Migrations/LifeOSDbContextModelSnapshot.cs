@@ -4070,6 +4070,55 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("LifeOS.Domain.Tasks.Bag", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("ArchivedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Color")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("HouseholdId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Icon")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<DateTimeOffset?>("PrintedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("PrintedContent")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HouseholdId");
+
+                    b.ToTable("bags", "tasks", t =>
+                        {
+                            t.HasCheckConstraint("ck_bag_printed", "(\"PrintedAt\" IS NULL) = (\"PrintedContent\" IS NULL)");
+                        });
+                });
+
             modelBuilder.Entity("LifeOS.Domain.Tasks.TaskProject", b =>
                 {
                     b.Property<Guid>("Id")
@@ -7098,6 +7147,49 @@ namespace LifeOS.Infrastructure.Persistence.Migrations
                         .HasForeignKey("TemplateId", "HouseholdId")
                         .HasPrincipalKey("Id", "HouseholdId")
                         .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("LifeOS.Domain.Tasks.Bag", b =>
+                {
+                    b.HasOne("LifeOS.Domain.Households.Household", null)
+                        .WithMany()
+                        .HasForeignKey("HouseholdId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.OwnsMany("LifeOS.Domain.Tasks.BagItem", "Items", b1 =>
+                        {
+                            b1.Property<Guid>("Id")
+                                .HasColumnType("uuid");
+
+                            b1.Property<Guid>("BagId")
+                                .HasColumnType("uuid");
+
+                            b1.Property<bool>("IsOptional")
+                                .HasColumnType("boolean");
+
+                            b1.Property<bool>("IsPacked")
+                                .HasColumnType("boolean");
+
+                            b1.Property<string>("Label")
+                                .IsRequired()
+                                .HasMaxLength(200)
+                                .HasColumnType("character varying(200)");
+
+                            b1.Property<int>("Position")
+                                .HasColumnType("integer");
+
+                            b1.HasKey("Id");
+
+                            b1.HasIndex("BagId", "Position");
+
+                            b1.ToTable("bag_items", "tasks");
+
+                            b1.WithOwner()
+                                .HasForeignKey("BagId");
+                        });
+
+                    b.Navigation("Items");
                 });
 
             modelBuilder.Entity("LifeOS.Domain.Tasks.TaskProject", b =>

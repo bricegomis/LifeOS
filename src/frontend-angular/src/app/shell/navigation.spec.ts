@@ -15,7 +15,7 @@ describe('navigation', () => {
     assert.deepEqual(NAVIGATION_BLOCKS[3]!.items.map(item => item.label),
       ['Sport du jour', 'Où j’en suis', 'Séances', 'Progression', 'VO2max', 'Routines', 'Exercices', 'Défis', 'Objectifs', 'Séances types', 'Garmin'])
     assert.equal(NAVIGATION_BLOCKS[3]!.items[0]!.exact, true)
-    assert.deepEqual(NAVIGATION_BLOCKS[4]!.items.map(item => item.path), ['/tasks', '/tasks/all', '/tasks/routines', '/tasks/projects'])
+    assert.deepEqual(NAVIGATION_BLOCKS[4]!.items.map(item => item.path), ['/tasks', '/tasks/all', '/tasks/routines', '/tasks/projects', '/tasks/bags'])
   })
 
   it('finds the block and page of a URL for the open block and the phone title', () => {
@@ -126,7 +126,7 @@ describe('navigation', () => {
     assert.deepEqual(labels('/sports'), [['Aujourd’hui', 'Où j’en suis', 'Séances', 'Routines', 'Défis'], ['Progression', 'VO2max', 'Exercices', 'Objectifs', 'Séances types', 'Garmin']])
     assert.deepEqual(labels('/sports/garmin')[0], ['Aujourd’hui', 'Où j’en suis', 'Séances', 'Routines', 'Garmin'])
     assert.deepEqual(labels('/health/sleep')[0], ['Aujourd’hui', 'Compléments', 'Symptômes', 'Analyses', 'Sommeil'])
-    assert.deepEqual(labels('/tasks'), [['Aujourd’hui', 'Toutes', 'Routines', 'Projets'], []])
+    assert.deepEqual(labels('/tasks'), [['Aujourd’hui', 'Toutes', 'Routines', 'Projets', 'Prêt à partir'], []])
     assert.deepEqual(labels('/recipes'), [['Recettes', 'Aliments', 'Besoins', 'Produits', 'Magasins', 'Tickets'], []])
     assert.equal(phoneChips('/today'), null)
     assert.equal(phoneChips('/tasks/todo/7'), null)

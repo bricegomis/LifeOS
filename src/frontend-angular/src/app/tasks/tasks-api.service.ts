@@ -3,7 +3,7 @@ import { from, switchMap, type Observable } from 'rxjs'
 import { LifeosApiService } from '@/app/core/api/lifeos-api.service'
 import { LIBRARY_IMAGE, reduceImage } from '@/app/shared/image-reduction'
 import type {
-  RoutineStateFilter, TaskProjectDetailDto, TaskProjectDto, TaskProjectRequest, TaskRoutineDetailDto, TaskRoutineDto, TaskRoutineRequest, TaskTodayDto, TodoDto, TodoRequest, TodoStateFilter,
+  BagDto, BagRequest, RoutineStateFilter, TaskProjectDetailDto, TaskProjectDto, TaskProjectRequest, TaskRoutineDetailDto, TaskRoutineDto, TaskRoutineRequest, TaskTodayDto, TodoDto, TodoRequest, TodoStateFilter,
 } from './tasks.models'
 
 const id = (value: string) => encodeURIComponent(value)
@@ -98,4 +98,18 @@ export class TasksApiService {
     }))
   }
   removeProjectImage(projectId: string): Observable<void> { return this.api.delete(`/tasks/projects/${id(projectId)}/image`) }
+
+  /** « Prêt à partir » bags (ADR 0051), in use by default. */
+  bags(archived = false): Observable<BagDto[]> { return this.api.get<BagDto[]>('/tasks/bags', { archived }) }
+  bag(bagId: string): Observable<BagDto> { return this.api.get<BagDto>(`/tasks/bags/${id(bagId)}`) }
+  createBag(request: BagRequest): Observable<BagDto> { return this.api.post<BagDto>('/tasks/bags', request) }
+  updateBag(bagId: string, request: BagRequest): Observable<BagDto> { return this.api.put<BagDto>(`/tasks/bags/${id(bagId)}`, request) }
+  bagAction(bagId: string, action: 'duplicate' | 'archive' | 'restore' | 'reset'): Observable<BagDto> {
+    return this.api.post<BagDto>(`/tasks/bags/${id(bagId)}/${action}`, {})
+  }
+  setBagItemPacked(bagId: string, itemId: string, packed: boolean): Observable<BagDto> {
+    return this.api.put<BagDto>(`/tasks/bags/${id(bagId)}/items/${id(itemId)}/packed`, { packed })
+  }
+  /** The PDF of the chosen bags, as they are now; they count as printed from then on. */
+  bagCards(bagIds: string[], blankCards: number): Observable<Blob> { return this.api.postForBlob('/tasks/bag-cards', { bagIds, blankCards }) }
 }

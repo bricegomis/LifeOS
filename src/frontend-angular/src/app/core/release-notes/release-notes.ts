@@ -13,6 +13,11 @@ export interface Release {
 
 /** Newest first. */
 export const RELEASES: Release[] = [
+  { id: 32, date: '2027-01-01', items: [
+    'Tâches : « Prêt à partir » garde la liste de tes sacs (piscine, sport, travail…). Coche en préparant, puis « Réinitialiser » pour la prochaine fois.',
+    'Prêt à partir : « Générer les fiches » fait un PDF à imprimer recto verso, à découper et à plastifier ; un sac modifié depuis passe « À réimprimer ».',
+    'Claude peut lire, créer et modifier tes sacs.',
+  ] },
   { id: 31, date: '2026-12-31', items: [
     'Semainier : tes todos et routines du foyer y sont. Ceux qui ont une heure sont à leur place dans la journée, les autres en haut du jour ; coche-les sur place.',
     'Semainier : glisse un todo vers une autre heure ou un autre jour, ou du haut du jour vers une heure (appui long sur téléphone).',

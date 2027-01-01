@@ -74,6 +74,7 @@ public sealed class LifeOSDbContext(DbContextOptions<LifeOSDbContext> options) :
     public DbSet<Todo> Todos => Set<Todo>();
     public DbSet<TaskRoutine> TaskRoutines => Set<TaskRoutine>();
     public DbSet<TaskProject> TaskProjects => Set<TaskProject>();
+    public DbSet<Bag> Bags => Set<Bag>();
 
     // Notes module (ADR 0046): private per account
     public DbSet<NotePage> NotePages => Set<NotePage>();

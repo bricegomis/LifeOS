@@ -1,4 +1,6 @@
 import type { Routes } from '@angular/router'
+import { BagPageComponent } from './bag-page.component'
+import { BagsPageComponent } from './bags-page.component'
 import { ProjectPageComponent } from './project-page.component'
 import { ProjectsPageComponent } from './projects-page.component'
 import { RoutinePageComponent } from './routine-page.component'
@@ -16,4 +18,6 @@ export const TASK_ROUTES: Routes = [
   { path: 'routine/:id', component: RoutinePageComponent },
   { path: 'projects', component: ProjectsPageComponent },
   { path: 'project/:id', component: ProjectPageComponent },
+  { path: 'bags', component: BagsPageComponent },
+  { path: 'bag/:id', component: BagPageComponent },
 ]

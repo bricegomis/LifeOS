@@ -32,6 +32,11 @@ export class LifeosApiService {
     return this.url(path).pipe(switchMap(url => this.http.get(url, { responseType: 'blob' })))
   }
 
+  /** A file built on demand from a request (the printed bag cards). */
+  postForBlob(path: string, body: unknown): Observable<Blob> {
+    return this.url(path).pipe(switchMap(url => this.http.post(url, body, { responseType: 'blob' })))
+  }
+
   post<T>(path: string, body?: unknown): Observable<T> {
     return this.request<T>('POST', path, body)
   }
