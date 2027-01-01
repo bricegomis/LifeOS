@@ -32,6 +32,10 @@ Claude, qui lit Google Agenda, pas à LifeOS. Les notifications ne sont pas enco
 
 - **Série en jeu** : à une heure réglable (20:00 par défaut), une notification liste les défis du jour et les routines
   sportives pas encore faits dont la série atteint 3 jours ou plus, avec la longueur de la série et les jokers restants.
+- **Routines à avancer** (2027-01-01) : aux heures que chaque compte choisit (12 au plus ; 12:00, 15:00 et 18:00 par défaut ;
+  aucune = coupé), une notification liste les routines sportives du jour du profil principal qui sont en retard (« Squat
+  profond : 1 sur 6 séries »). Les séries sont attendues peu à peu : à la i-ème de n heures, i / (n + 1) d'entre elles. Rien
+  pour une routine dans le rythme ; une routine « midi » compte à partir de 14:00, une routine « soir » à partir de 18:00.
 - **Objectifs de la semaine** : dans le résumé du soir, une ligne pour chaque objectif qui ne peut plus être atteint qu'en
   faisant une séance chaque jour restant (ou plus du tout).
 

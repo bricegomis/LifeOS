@@ -12,6 +12,8 @@ export interface ReminderSettings {
   timedTasks: boolean
   /** Time of « Série en jeu » (ADR 0034), null = off. */
   streakAt: string | null
+  /** Times of « Routines à avancer » (ADR 0034), empty = off. */
+  routineNudgesAt: string[]
   goals: boolean
   pendingProposals: boolean
   pendingGarmin: boolean
@@ -29,6 +31,20 @@ export function timeField(value: string | null): string {
 /** A time field back to the API: "" means no reminder at that moment. */
 export function timeValue(field: string): string | null {
   return /^\d{2}:\d{2}$/.test(field.trim()) ? `${field.trim()}:00` : null
+}
+
+/** The most « Routines à avancer » times the API keeps. */
+export const MAX_ROUTINE_NUDGES = 12
+
+/** The times typed for « Routines à avancer », back to the API: in order, once each, empty fields left out. */
+export function nudgeTimes(fields: string[]): string[] {
+  return [...new Set(fields.map(timeValue).filter(t => t !== null))].sort()
+}
+
+/** The time proposed for one more nudge: an hour after the latest, at most 22:00; 12:00 first. */
+export function nextNudge(fields: string[]): string {
+  const last = nudgeTimes(fields).at(-1)
+  return last ? `${String(Math.min(22, Number(last.slice(0, 2)) + 1)).padStart(2, '0')}:00` : '12:00'
 }
 
 /** The order the API asks for: morning, then noon, then evening, among the times given. */

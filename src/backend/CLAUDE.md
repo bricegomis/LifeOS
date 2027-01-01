@@ -296,7 +296,7 @@
   (`/api/reminders/notifications`, `/{id}/read`, `/read`, `DELETE /{id}` then `/{id}/restore`: a deleted row only gets `DeletedAt`, its key still blocks a resend) whether or not a device got it; `ReminderLibrary.NotifyAsync` keeps
   then pushes, once per key. `Todo.DueAt` and `TaskRoutine.At` with `RemindMinutesBefore` (0, 15, 60, `TaskTime`) feed
   `Application/Reminders/TimedTaskReminders` through `TaskReadContract`; the sender runs without VAPID keys too, unless
-  `Reminders:Sender=false` (the integration tests call `RunOnceAsync` by hand). An account with a device but settings never saved gets default settings created by the sender. « Série en jeu » (`StreakAt`, 20:00 by default, null = off; key
+  `Reminders:Sender=false` (the integration tests call `RunOnceAsync` by hand). An account with a device but settings never saved gets default settings created by the sender. « Routines à avancer » (`RoutineNudgesAt`, times chosen per account, empty = off; key `routines:{day}:{HHmm}`) is `Application/Reminders/RoutineNudges` over the main profile's routines behind. « Série en jeu » (`StreakAt`, 20:00 by default, null = off; key
   `streak:{day}`) and the evening summary's weekly goals are `Application/Reminders/SportReminders` over `SportReadContract`
   (main profile); « À traiter » is `Application/Reminders/PendingItems`, computed on read (bell `Pending`, morning line counted
   by the switches `PendingProposals`/`PendingGarmin`/`PendingBank`) from the proposal counts of the Food, Sport, Screen and Games

@@ -4,8 +4,10 @@ using System.Text.Json;
 using LifeOS.Api.Games;
 using LifeOS.Api.Planning;
 using LifeOS.Api.Reminders;
+using LifeOS.Api.Sports;
 using LifeOS.Api.Tasks;
 using LifeOS.Api.VideoGames;
+using LifeOS.Application.Sports.Contracts;
 using LifeOS.Application.Tasks.Contracts;
 using LifeOS.Domain.Reminders;
 using LifeOS.Infrastructure.Persistence;
@@ -211,6 +213,39 @@ public sealed class RemindersTests(PostgresContainerFixture postgres)
         await sender.RunOnceAsync(CancellationToken.None);
         var sent = Assert.Single((await Read<NotificationsDto>(await mine.GetAsync("/api/reminders/notifications"))).Items);
         Assert.Equal(("task", "Crossfit", "#/planning"), (sent.Kind, sent.Title, sent.Url));
+    }
+
+    [Fact]
+    public async Task A_sport_routine_behind_is_nudged_once_at_a_time_its_account_chose()
+    {
+        await using var factory = new LifeOSApiFactory(postgres.ConnectionString);
+        using var mine = factory.CreateClient().AsUser(Guid.NewGuid());
+        using var other = factory.CreateClient().AsUser(Guid.NewGuid());
+        var sender = factory.Services.GetServices<IHostedService>().OfType<ReminderSender>().Single();
+        var time = ParisNow().Time;
+
+        var squat = await Read<ExerciseDto>(await mine.PostAsJsonAsync("/api/sport/exercises", new ExerciseRequest("Squat profond", null, "hold", null)));
+        var routine = (await Read<RoutineReportDto>(await mine.PostAsJsonAsync("/api/sport/routines",
+            new RoutineRequest(null, "Squat profond", null, 0, [new RoutineLineRequest(squat.Id, 6, 60, null)])))).Routine.Id;
+        var started = await Read<RoutineReportDto>(await mine.PostAsJsonAsync($"/api/sport/routines/{routine}/sessions", new RoutineSessionStartRequest(null)));
+        var sets = $"/api/sport/routines/{routine}/sessions/{started.TodaySessions[0].Id}/exercises/{squat.Id}";
+        await Read<RoutineReportDto>(await mine.PutAsJsonAsync(sets, new ExerciseSetsRequest(2)));
+
+        // Off, then on at the current time: half of the sets are expected at the only time of the day.
+        var off = await Read<ReminderSettingsDto>(await mine.PutAsJsonAsync("/api/reminders/settings", new ReminderSettingsRequest(null, null, null, RoutineNudgesAt: [])));
+        Assert.Empty(off.RoutineNudgesAt);
+        await sender.RunOnceAsync(CancellationToken.None);
+        Assert.Empty((await Read<NotificationsDto>(await mine.GetAsync("/api/reminders/notifications"))).Items);
+        var on = await Read<ReminderSettingsDto>(await mine.PutAsJsonAsync("/api/reminders/settings", new ReminderSettingsRequest(null, null, null, RoutineNudgesAt: [time])));
+        Assert.Equal([time], on.RoutineNudgesAt);
+        await sender.RunOnceAsync(CancellationToken.None);
+        await sender.RunOnceAsync(CancellationToken.None);
+        var sent = Assert.Single((await Read<NotificationsDto>(await mine.GetAsync("/api/reminders/notifications"))).Items);
+        Assert.Equal(("routine", "Routines à avancer", "Squat profond : 2 sur 6 séries"), (sent.Kind, sent.Title, sent.Body));
+
+        // Another account keeps its own times and hears nothing of it.
+        Assert.Equal(3, (await Read<ReminderSettingsDto>(await other.GetAsync("/api/reminders/settings"))).RoutineNudgesAt.Count);
+        Assert.Empty((await Read<NotificationsDto>(await other.GetAsync("/api/reminders/notifications"))).Items);
     }
 
     [Fact]

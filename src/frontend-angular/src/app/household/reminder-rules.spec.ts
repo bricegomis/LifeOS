@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { keyBytes, pushBlocker, timeField, timesInOrder, timeValue } from './reminder-rules.ts'
+import { keyBytes, nextNudge, nudgeTimes, pushBlocker, timeField, timesInOrder, timeValue } from './reminder-rules.ts'
 
 describe('reminder rules', () => {
   it('turns API times into fields and back', () => {
@@ -14,6 +14,13 @@ describe('reminder rules', () => {
     assert.equal(timesInOrder('07:30', '', '21:00'), true)
     assert.equal(timesInOrder('12:00', '08:00', ''), false)
     assert.equal(timesInOrder('', '', ''), true)
+  })
+
+  it('sends the routine nudges in order, once each, and proposes the next one', () => {
+    assert.deepEqual(nudgeTimes(['15:00', '', '09:30', '15:00']), ['09:30:00', '15:00:00'])
+    assert.equal(nextNudge([]), '12:00')
+    assert.equal(nextNudge(['15:30', '12:00']), '16:00')
+    assert.equal(nextNudge(['22:15']), '22:00')
   })
 
   it('says why a device cannot receive notifications', () => {

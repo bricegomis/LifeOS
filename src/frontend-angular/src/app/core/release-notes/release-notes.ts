@@ -13,6 +13,9 @@ export interface Release {
 
 /** Newest first. */
 export const RELEASES: Release[] = [
+  { id: 34, date: '2027-01-01', items: [
+    'Notifications : un rappel dans la journée si tes routines sportives n’avancent pas assez (« Squat profond : 1 sur 6 séries »), à 12 h, 15 h et 18 h, ou aux heures que tu choisis dans Paramètres › Notifications.',
+  ] },
   { id: 33, date: '2027-01-01', items: [
     'Prêt à partir : les fiches ont la taille d’une carte bancaire, 10 par feuille A4.',
   ] },

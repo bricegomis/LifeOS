@@ -13,6 +13,7 @@ public sealed class ReminderSettings : Entity
     /// <summary>A reminder missed by more than that (the API was down) is not sent late.</summary>
     public static readonly TimeSpan Window = TimeSpan.FromMinutes(45);
     public static readonly TimeOnly DefaultStreakAt = new(20, 0);
+    public const int MaxRoutineNudges = 12;
 
     public Guid HouseholdId { get; private set; }
     public Guid OwnerUserId { get; private set; }
@@ -29,6 +30,8 @@ public sealed class ReminderSettings : Entity
     public bool Goals { get; private set; } = true;
     /// <summary>Time of « Série en jeu » (ADR 0034); null = off.</summary>
     public TimeOnly? StreakAt { get; private set; } = DefaultStreakAt;
+    /// <summary>Times of « Routines à avancer » (ADR 0034), chosen by the user, in order; empty = off.</summary>
+    public TimeOnly[] RoutineNudgesAt { get; private set; } = [new(12, 0), new(15, 0), new(18, 0)];
     /// <summary>Which « À traiter » groups the morning summary counts (ADR 0034); the bell always shows them.</summary>
     public bool PendingProposals { get; private set; } = true;
     public bool PendingGarmin { get; private set; } = true;
@@ -49,11 +52,16 @@ public sealed class ReminderSettings : Entity
     }
 
     /// <param name="streakAt">Time of « Série en jeu », null = off.</param>
-    public void Update(TimeOnly? morningAt, TimeOnly? noonAt, TimeOnly? eveningAt, TimeOnly? streakAt, ReminderSwitches switches, DateTimeOffset now)
+    /// <param name="routineNudgesAt">Times of « Routines à avancer », empty = off; null keeps them (an app not updated yet).</param>
+    public void Update(TimeOnly? morningAt, TimeOnly? noonAt, TimeOnly? eveningAt, TimeOnly? streakAt, ReminderSwitches switches, DateTimeOffset now,
+        IReadOnlyList<TimeOnly>? routineNudgesAt = null)
     {
         if (morningAt is { } m && noonAt is { } n && n <= m) throw new ArgumentException("Le midi vient après le matin.");
         if (noonAt is { } n2 && eveningAt is { } e && e <= n2) throw new ArgumentException("Le soir vient après le midi.");
         if (morningAt is { } m2 && eveningAt is { } e2 && e2 <= m2) throw new ArgumentException("Le soir vient après le matin.");
+        var nudges = routineNudgesAt?.Select(t => new TimeOnly(t.Hour, t.Minute)).Distinct().Order().ToArray() ?? RoutineNudgesAt;
+        if (nudges.Length > MaxRoutineNudges) throw new ArgumentException($"{MaxRoutineNudges} rappels de routines par jour au maximum.");
+        RoutineNudgesAt = nudges;
         (MorningAt, NoonAt, EveningAt) = (Minute(morningAt), Minute(noonAt), Minute(eveningAt));
         (Supplements, SportRoutines, Tasks, EveningRecap, TimedTasks) =
             (switches.Supplements, switches.SportRoutines, switches.Tasks, switches.EveningRecap, switches.TimedTasks);
@@ -141,7 +149,7 @@ public sealed class PushDevice : Entity
 /// </summary>
 public sealed class SentNotification : Entity
 {
-    public static readonly IReadOnlyList<string> Kinds = ["summary", "task", "streak", "claude", "test"];
+    public static readonly IReadOnlyList<string> Kinds = ["summary", "task", "streak", "routine", "claude", "test"];
     public static readonly TimeSpan KeptFor = TimeSpan.FromDays(30);
     /// <summary>Claude sends at most that many messages a day (Paris), ADR 0034.</summary>
     public const int MaxClaudeMessagesPerDay = 5;

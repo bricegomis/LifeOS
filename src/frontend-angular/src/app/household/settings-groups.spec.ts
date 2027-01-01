@@ -9,7 +9,7 @@ const now = new Date('2026-12-15T13:40:00Z')
 function reminders(patch: Partial<ReminderSettings> = {}): ReminderSettings {
   return {
     available: true, publicKey: null, morningAt: '07:30:00', noonAt: '12:30:00', eveningAt: '20:00:00', supplements: true,
-    sportRoutines: true, tasks: true, eveningRecap: true, timedTasks: true, streakAt: '20:00:00', goals: true, pendingProposals: true,
+    sportRoutines: true, tasks: true, eveningRecap: true, timedTasks: true, streakAt: '20:00:00', routineNudgesAt: ['12:00:00'], goals: true, pendingProposals: true,
     pendingGarmin: true, pendingBank: true, claudeMessages: true, devices: 1, ...patch,
   }
 }
